@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+ * Copyright (C) 2026 Bro. Ed */
 // 0.4.7: lemmas, intralinear view, footnote marks, a Bible's own switches, compare panel, reading aloud
 window.__errs = [];
 window.addEventListener('error', e => window.__errs.push(e.message));
