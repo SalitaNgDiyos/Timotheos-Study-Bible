@@ -599,12 +599,14 @@
     } else {
       // Fallback: show paragraph starts or verse milestones so the user can still jump by section
       const t = typeof activeText === 'function' ? activeText() : $('#grid');
-      const vEls = t ? [...t.querySelectorAll('tr[data-v], .pv[data-v]')] : [];
+      const seenV = new Set();
+      const vEls = t ? [...t.querySelectorAll('tr[data-v], .pv[data-v]')].filter(el => { const v = +el.dataset.v; if (seenV.has(v)) return false; seenV.add(v); return true; }) : [];
       html += `<div class="small" style="padding:4px 12px">No section headings in this chapter; showing passage sections:</div>`;
       for (let i = 0; i < vEls.length; i++) {
         const vEl = vEls[i];
         const v = +vEl.dataset.v;
-        const hasPara = v === 1 || i % 5 === 0 || !!vEl.querySelector('.pbr');
+        const blk = vEl.closest('.pblk');
+        const hasPara = v === 1 || i % 5 === 0 || (blk && blk.firstElementChild === vEl) || !!vEl.querySelector('.pbr');
         if (!hasPara) continue;
         const clone = vEl.cloneNode(true);
         clone.querySelectorAll('sup, .vn, .vnum, .xrs, .unote, .noteicon').forEach(n => n.remove());
