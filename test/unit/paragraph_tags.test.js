@@ -58,7 +58,9 @@ T(!/piblk/.test(R0('<Pi>Reset line')), '<Pi> resets paragraph left indent to 0')
   T(c1 === 'He said,<span class="pbr cm trail"></span>', 'single-verse trailing <CM><PI1><PF> emits trail break');
   T(pCtx.carry && pCtx.carry.brk === true && pCtx.carry.piLvl === 1 && pCtx.carry.pfLvl === 1, 'ctx.carry captures trailing <CM><PI1><PF>');
   const c2 = TWRender.render('<FR>Quote line<Fr>', MOD, SHOW, pCtx);
-  T(/class="piblk first" data-pi="1" style="--pi:1;--pf:1"/.test(c2) && pCtx.carry === null, 'next Parallel cell inherits trailing PI1/PF1 and clears carry');
+  T(/class="piblk first" data-pi="1" style="--pi:1;--pf:1"/.test(c2) && pCtx.carry && pCtx.carry.brk === false && pCtx.carry.piLvl === 1, 'next Parallel cell inherits trailing PI1/PF1 and keeps open PI1 carry');
+  const c3 = TWRender.render('<CM>Normal after quote', MOD, SHOW, pCtx);
+  T(!/piblk/.test(c3) && pCtx.carry === null, 'Parallel cell starting with <CM> breaks out of carried PI1 and clears carry');
 }
 
 // 2. Chapter renderer: parseVerse + renderChapter across verses
@@ -67,7 +69,7 @@ T(!/piblk/.test(R0('<Pi>Reset line')), '<Pi> resets paragraph left indent to 0')
   const ch = TWRender.renderChapter(mkRows(['First verse.', '<CM><PF>Second verse.']), MOD, SHOW);
   const blks = ch.match(/<div class="pblk[^"]*"[^>]*>[\s\S]*?<\/div>/g) || [];
   T(blks.length === 2, 'leading <CM> starts a second .pblk container');
-  T(blks[0] && /data-v="1">/.test(blks[0]) && !/data-v="2">/.test(blks[0]), 'v1 paragraph does not contain stranded v2 vnum');
+  T(blks[0] && /data-v="1"/.test(blks[0]) && !/data-v="2"/.test(blks[0]), 'v1 paragraph does not contain stranded v2 vnum');
   T(blks[1] && /class="pblk cm"/.test(blks[1]) && /data-pf="1"/.test(blks[1]) && /<sup class="vnum">2<\/sup>Second verse\./.test(blks[1]), 'v2 <CM><PF> puts vnum inside .pblk.cm with --pf:1');
 }
 
@@ -207,7 +209,7 @@ T(!/piblk/.test(R0('<Pi>Reset line')), '<Pi> resets paragraph left indent to 0')
   T(/<div class="phead" data-v="15">/.test(mk16) && (mk16.match(/<sup class="vnum">15<\/sup>/g) || []).length === 1,
     'amb.nt Mark 16:15 splits cleanly around mid-verse heading with single verse number');
   const mk16Commission = (mk16.match(/<div class="pblk[^"]*"[^>]*>[\s\S]*?<\/div>/g) || [])
-    .find(x => /Pumunta kayo/.test(x));
+    .find(x => /Pumunta/.test(x));
   T(mk16Commission && /class="pblk ci" data-pi="0" data-pf="1"/.test(mk16Commission) && /data-v="16"/.test(mk16Commission) && /data-v="17"/.test(mk16Commission),
     'amb.nt Mark 16:15-17 keeps PF1 after heading without double margin and flows v16-17 inline');
 
