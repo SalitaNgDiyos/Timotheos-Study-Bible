@@ -435,7 +435,7 @@ class Library {
       : e.ext === '.bbl.mybible' ? await mysword.load(e.file, this.settings.eswordBookMap || {})
       : e.ext === '.gbk.twm' ? await twbook.load(e.file) : e.ext === '.sword' ? await sword.load(e.file) : e.ext === '.usfm' ? usfm.loadUsfm(e.file) : e.ext === '.usfx' ? usfm.loadUsfx(e.file) : theword.load(e.file);
     m.id = id;
-    const arr = arrange.load(e.file);   // the books, chapters and verses as arranged in iBiblia (<module>.order)
+    const arr = arrange.load(e.file, m);   // the books, chapters and verses as arranged in iBiblia (<module>.order)
     if (arr) m.arr = arr;
     this.bibles.set(id, m);
     return m;
@@ -446,7 +446,7 @@ class Library {
     const m = await this.bible(id);
     if (o.transient && !had && !this._openIds().has(id)) setTimeout(() => { if (!this._openIds().has(id)) this._release(id); }, 0); // only its name and features were wanted
     return {
-      id, abbr: m.abbr, title: m.title, format: m.format, rtl: m.rtl, books: m.books, arranged: !!m.arr,
+      id, abbr: m.abbr, title: m.title, format: m.format, rtl: m.rtl, books: m.books, chapter0: m.chapter0 || null, arranged: !!m.arr,
       rules: (m.props && m.props._rules) || [], tagRules: (m.props && m.props._tagRules) || [],
       warnings: m.warnings || [], hasStrongs: m.hasStrongs,
       strongsDct: m.strongsDct || null, morphDct: m.morphDct || null, lemmaDct: m.lemmaDct || null,
@@ -463,7 +463,11 @@ class Library {
     const arranged = prim ? prim.arr.chapter(+b, +c) : null;
     if (arranged) return this._arrangedChapter(mods, +b, +c, arranged);
     let max = 0;
-    for (const m of mods) if (m && m.books[b] && m.books[b][c - 1]) max = Math.max(max, m.books[b][c - 1]);
+    for (const m of mods) {
+      if (!m) continue;
+      if (+c === 0) max = Math.max(max, (m.chapter0 && m.chapter0[b]) || 0);
+      else if (m.books[b] && m.books[b][c - 1]) max = Math.max(max, m.books[b][c - 1]);
+    }
     const rows = [];
     const getV = (m, v) => {
       if (!m) return null;
@@ -502,7 +506,10 @@ class Library {
       for (const ent of bk.chapters) {
         let any = false;
         for (const [id, m] of loaded) {
-          if (m.books && m.books[ent.b] && m.books[ent.b][ent.c - 1] > 0) { (has[id] = has[id] || []).push(ent.cn); any = true; }
+          const okCh = ent.c === 0
+            ? (m.chapter0 && m.chapter0[ent.b] > 0)
+            : (m.books && m.books[ent.b] && m.books[ent.b][ent.c - 1] > 0);
+          if (okCh) { (has[id] = has[id] || []).push(ent.cn); any = true; }
         }
         if (any) numbers.push(ent.cn);
       }
@@ -525,10 +532,12 @@ class Library {
       loaded.push([id, m]);
       const isTl = canon.isTagalogBible(m); if (isTl) tlIds.push(id);
       if (tl === null) tl = isTl;
-      for (const b in m.books) {
+      const bIds = new Set([...Object.keys(m.books || {}), ...Object.keys(m.chapter0 || {})]);
+      for (const b of bIds) {
         const set = books[b] || (books[b] = new Set());
         const own = (has[b] = has[b] || {})[id] = [];   // the chapters this Bible itself has, for the lists of a view that shows only this Bible
-        m.books[b].forEach((n, i) => { if (n > 0) { set.add(i + 1); own.push(i + 1); } });
+        if (m.chapter0 && m.chapter0[b] > 0) { set.add(0); own.push(0); }
+        (m.books[b] || []).forEach((n, i) => { if (n > 0) { set.add(i + 1); own.push(i + 1); } });
         if (!own.length) delete has[b][id];
       }
     }

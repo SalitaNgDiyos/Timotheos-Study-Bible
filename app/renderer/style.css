@@ -132,6 +132,7 @@ sup.strong { color: var(--strong); }
 sup.morph { color: var(--morph); }
 sup.strong.hide, sup.morph.hide { display: none; }
 sup.fn, sup.xref { color: var(--fn); font: 600 10px var(--font-ui); cursor: pointer; padding: 0 1px; }
+sup.vsub { color: var(--muted); font: 600 .72em var(--font-ui); margin-right: 2px; }
 .word[data-strong], .word[data-morph], a.strong { cursor: help; }
 .word[data-strong]:hover, a.strong:hover { background: var(--accent-soft); border-radius: 3px; }
 a.link, a.strong { color: var(--strong); cursor: pointer; text-decoration: none; }

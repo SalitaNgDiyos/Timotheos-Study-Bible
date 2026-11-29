@@ -114,10 +114,40 @@ const ESWORD_SCHEMES = {
     75: 75, 76: 76, 77: 77, 78: 78, 79: 82, 80: 84, 81: 81, 82: 80,
     83: 83, 84: 85, 85: 86,
   }),
+  // The Bible Maker / iBiblia internal Apocrypha numbering (67..87 -> Timotheos book IDs)
+  tbm: makeProtBase({
+    67: 79, // 1 Esdras
+    68: 83, // 2 Esdras
+    69: 67, // Tobit
+    70: 68, // Judith
+    71: 77, // 1 Maccabees
+    72: 78, // 2 Maccabees
+    73: 82, // 3 Maccabees
+    74: 84, // 4 Maccabees
+    75: 80, // Prayer of Manasseh
+    76: 70, // Wisdom
+    77: 71, // Sirach
+    78: 72, // Baruch
+    79: 73, // Letter of Jeremiah
+    80: 74, // Prayer of Azariah
+    81: 75, // Susanna
+    82: 76, // Bel and the Dragon
+    83: 69, // Additions to Esther
+    84: 81, // Psalm 151
+    85: 86, // Psalms of Solomon
+    86: 85, // Odes
+    87: 87, // Laodiceans
+  }),
   // Direct Timotheos IDs (67..87)
   direct: (() => { const m = {}; for (let i = 1; i <= 87; i++) m[i] = i; return m; })(),
   catholic_inline_drb: MAP_CATHOLIC_DRB,
   catholic_inline_nab: MAP_CATHOLIC_NAB,
+};
+
+const TBM_AP = {
+  67: 79, 68: 83, 69: 67, 70: 68, 71: 77, 72: 78, 73: 82,
+  74: 84, 75: 80, 76: 70, 77: 71, 78: 72, 79: 73, 80: 74,
+  81: 75, 82: 76, 83: 69, 84: 81, 85: 86, 86: 85, 87: 87,
 };
 
 // Expected chapter counts for Timotheos Apocrypha/Deuterocanonical book IDs (67..87)
@@ -215,7 +245,7 @@ function detectBookMap(chCounts = {}, firstVerses = {}, customOverride = {}) {
     return { map, scheme: 'standard' };
   }
 
-  const candidateOrder = ['standard', 'kjv1611', 'kjv14', 'catholic_appended', 'lxx_brenton', 'direct'];
+  const candidateOrder = ['standard', 'kjv1611', 'kjv14', 'catholic_appended', 'lxx_brenton', 'tbm', 'direct'];
   let bestScheme = 'standard';
   let bestScore = -1;
 
@@ -451,5 +481,5 @@ function htmlish(s) {
 module.exports = {
   bookMap, setOverride, detectBookMap, mapChapter,
   eswordToHtml, htmlish, looksRtf,
-  ESWORD_AP, ESWORD_SCHEMES, EXPECTED_AP_CHS, clean,
+  ESWORD_AP, TBM_AP, ESWORD_SCHEMES, EXPECTED_AP_CHS, clean,
 };

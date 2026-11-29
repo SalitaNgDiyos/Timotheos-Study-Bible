@@ -14,8 +14,10 @@ const BOOKS = [
   [3, 'Leviticus', ['Lev', 'Le', 'Lv'], 'OT'], [4, 'Numbers', ['Num', 'Nu', 'Nm', 'Nb'], 'OT'],
   [5, 'Deuteronomy', ['Deut', 'De', 'Dt', 'Deu'], 'OT'], [6, 'Joshua', ['Josh', 'Jos', 'Jsh', 'Josue'], 'OT'],
   [7, 'Judges', ['Judg', 'Jdg', 'Jg', 'Jdgs'], 'OT'], [8, 'Ruth', ['Ruth', 'Rth', 'Ru'], 'OT'],
-  [9, '1 Samuel', ['1Sam', '1Sa', '1S', '1 Sam', '1Kgdms'], 'OT'], [10, '2 Samuel', ['2Sam', '2Sa', '2S', '2 Sam', '2Kgdms'], 'OT'],
-  [11, '1 Kings', ['1Kgs', '1Ki', '1K', '1 Kings', '3Kgdms'], 'OT'], [12, '2 Kings', ['2Kgs', '2Ki', '2K', '2 Kings', '4Kgdms'], 'OT'],
+  [9, '1 Samuel', ['1Sam', '1Sa', '1S', '1 Sam', '1Kgdms', '1 Kgdms', '1Kingdoms', '1 Kingdoms'], 'OT'],
+  [10, '2 Samuel', ['2Sam', '2Sa', '2S', '2 Sam', '2Kgdms', '2 Kgdms', '2Kingdoms', '2 Kingdoms'], 'OT'],
+  [11, '1 Kings', ['1Kgs', '1Ki', '1K', '1 Kings', '3Kgdms', '3 Kgdms', '3Kingdoms', '3 Kingdoms'], 'OT'],
+  [12, '2 Kings', ['2Kgs', '2Ki', '2K', '2 Kings', '4Kgdms', '4 Kgdms', '4Kingdoms', '4 Kingdoms'], 'OT'],
   [13, '1 Chronicles', ['1Chr', '1Ch', '1 Chron', '1Paralipomenon', '1Par', '1 Paralipomenon'], 'OT'],
   [14, '2 Chronicles', ['2Chr', '2Ch', '2 Chron', '2Paralipomenon', '2Par', '2 Paralipomenon'], 'OT'],
   [15, 'Ezra', ['Ezra', 'Ezr', 'Esdras'], 'OT'], [16, 'Nehemiah', ['Neh', 'Ne', 'Nehemias'], 'OT'],
@@ -105,10 +107,21 @@ const ORDER_NETS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 79, 15, 16, 1
   28, 30, 33, 29, 31, 32, 34, 35, 36, 37, 38, 39, 23, 24, 72, 25, 73, 26, 75, 27, 74, 76, 83];
 const ORDER_ORTHODOX = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 79, 15, 16, 67, 68, 17, 69, 77, 78, 82, 19, 81, 85, 18, 20, 21, 22, 70, 71,
   28, 30, 33, 29, 31, 32, 34, 35, 36, 37, 38, 39, 23, 24, 72, 25, 73, 26, 27, 74, 75, 76, 84, 80, 86, 83];
-const LXX = { catholic: ORDER_CATHOLIC, nets: ORDER_NETS, orthodox: ORDER_ORTHODOX };
+const ORDER_RAHLFS = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+  79, 15, 16, 17, 69, 68, 67, 77, 78, 82, 84,
+  19, 81, 85, 80, 20, 21, 22, 18, 70, 71, 86,
+  28, 30, 33, 29, 31, 32, 34, 35, 36, 37, 38, 39,
+  23, 24, 72, 25, 73, 26, 75, 27, 74, 76, 83,
+];
+const NAMES_RAHLFS = {
+  9: '1 Kingdoms', 10: '2 Kingdoms', 11: '3 Kingdoms', 12: '4 Kingdoms',
+  13: '1 Paralipomenon', 14: '2 Paralipomenon', 15: '2 Esdras', 79: '1 Esdras',
+};
+const LXX = { catholic: ORDER_CATHOLIC, nets: ORDER_NETS, orthodox: ORDER_ORTHODOX, rahlfs: ORDER_RAHLFS };
 // the order used when a caller does not name one (set from the user's choice)
 let current = '1611';
-function setOrder(mode) { current = ['1611', 'end', 'catholic', 'nets', 'orthodox'].includes(mode) ? mode : '1611'; }
+function setOrder(mode) { current = ['1611', 'end', 'catholic', 'nets', 'orthodox', 'rahlfs'].includes(mode) ? mode : '1611'; }
 function getOrder() { return current; }
 function apMode(mode) { const m = mode || current; return m === 'end' ? 'end' : LXX[m] ? m : '1611'; }
 
@@ -143,7 +156,9 @@ function inScope(id, scope, mode) {
 function book(id, mode) {
   const b = byId.get(id) || { id, name: 'Book ' + id, abbr: 'B' + id, abbrs: [], t: 'AP' };
   const out = { ...b, grp: group(id, mode), order: orderKey(id, mode) };
-  if (apMode(mode) === '1611' && NAMES_1611[id]) out.name = NAMES_1611[id];
+  const m = apMode(mode);
+  if (m === '1611' && NAMES_1611[id]) out.name = NAMES_1611[id];
+  if (m === 'rahlfs' && NAMES_RAHLFS[id]) out.name = NAMES_RAHLFS[id];
   return out;
 }
 
@@ -266,13 +281,19 @@ function normalizeRef(r) {
   return r;
 }
 
-/** "Jn 3:16", "1 Cor 13", "Tob 1:3", "Sirach 24:1-5", "Dan 13:42", "Bar 6:1" -> {b,c,v} */
+/** "Jn 3:16", "1 Cor 13", "Tob 1:3", "Sirach 24:1-5", "Dan 13:42", "3 Kgdms 2:35a", "Sirach Prologue 5" -> {b,c,v} */
 function parseRef(s) {
-  const m = String(s).trim().match(/^((?:[1-4]\s*)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .-]*?)\s*(\d+)?(?:\s*[:.,]\s*(\d+))?(?:\s*[-–]\s*\d+)?\s*$/);
+  const raw = String(s).trim();
+  const mp = /^((?:[1-4]\s*)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .-]*?)\s+Prologue(?:\s*[:., ]\s*(\d+))?(?:\s*[-–]\s*\d+)?\s*$/i.exec(raw);
+  if (mp) {
+    const bp = findBook(mp[1]);
+    if (bp) return normalizeRef({ b: bp, c: 0, v: mp[2] ? +mp[2] : 1 });
+  }
+  const m = raw.match(/^((?:[1-4]\s*)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .-]*?)\s*(\d+)?(?:\s*[:.,]\s*(\d+)[a-z]?)?(?:\s*[-–]\s*(?:\d+[a-z]?|[a-z]))?\s*$/i);
   if (!m) return null;
   const b = findBook(m[1]);
   if (!b) return null;
-  return normalizeRef({ b, c: m[2] ? +m[2] : 1, v: m[3] ? +m[3] : 1 });
+  return normalizeRef({ b, c: m[2] !== undefined ? +m[2] : 1, v: m[3] ? +m[3] : 1 });
 }
 
 /** the book as a Tagalog Bible names it (name and abbreviation in Tagalog; the English ones still work when typing a reference) */
@@ -290,7 +311,7 @@ function isTagalogBible(m) {
 
 module.exports = {
   tagalogBook, isTagalogBible,
-  BOOKS, TAGALOG_NAMES, UBS_CODES, bookFromUbsCode, ORDER_CATHOLIC, ORDER_NETS, ORDER_ORTHODOX,
+  BOOKS, TAGALOG_NAMES, UBS_CODES, bookFromUbsCode, ORDER_CATHOLIC, ORDER_NETS, ORDER_ORTHODOX, ORDER_RAHLFS, NAMES_RAHLFS,
   setOrder, getOrder, book, orderKey, group, inScope,
   AP_1611, AP_OTHER, NAMES_1611, kjvChapters, ontLine,
   ONT_TOTAL: ONT_INDEX.total, OT_LINES, NT_LINES, parseRef, normalizeRef, findBook,

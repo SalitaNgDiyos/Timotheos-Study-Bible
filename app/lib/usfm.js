@@ -43,8 +43,8 @@ function padDetect(textOrTexts) {
   padLetter.G = padLetter.H = true;
   // unfoldingWord writes EVERY Greek (and padded Hebrew) number with 5 digits; a number with fewer digits in a strong="…" attribute shows the file is not padded
   for (const t of all) for (const a of String(t || '').matchAll(/(?:strong|\bs)="([^"]*)"/g)) for (const tok of a[1].split(/[\s,;]+/)) { const m = /^(?:[a-z]:)?([GHgh])0*(\d+)[a-z]?$/.exec(tok); if (m && m[2].length < 5 && tok.replace(/^[a-z]:/, '').replace(/^[GHgh]/, '').length < 5) padLetter[m[1].toUpperCase()] = false; }
-  // iBiblia writes the numbers as they are tagged and says so in each book
-  if (all.some(t => /\\rem[^\n]*iBiblia: Strong/.test(String(t || '')))) { padStrongs = false; return; }
+  // iBiblia / The Bible Maker writes the numbers as they are tagged and says so in each book
+  if (all.some(t => /\\rem[^\n]*(?:iBiblia|The Bible Maker): Strong/i.test(String(t || '')))) { padStrongs = false; return; }
   for (const t of all) {
     const re = /(?:^|[^0-9A-Za-z])[GHgh](\d{5})(?![0-9])/g;
     let m;
@@ -317,19 +317,20 @@ function parseUsfmTexts(texts) {
   for (const text of texts) {
     const lines = String(text || '').replace(/^\uFEFF/, '').replace(/\r+\n/g, '\n').split(/\r\n|\n|\r/);
     let curBook = null;
-    let curChap = 0;
+    let curChap = -1;
     let curVerse = 0;
+    let curVSuf = '';
     let pendingHeading = '';
     let vBuf = '';
 
     const flushVerse = (trailBreak = '') => {
-      if (!curBook || !curChap || !curVerse) { vBuf = ''; return; }
+      if (!curBook || curChap < 0 || !curVerse) { vBuf = ''; return; }
       const htmlBody = usfmInlineToHtml(vBuf, meta);
       vBuf = '';
       if (!htmlBody && !pendingHeading) return;
       const fullHtml = (pendingHeading ? pendingHeading : '') + htmlBody + trailBreak;
       pendingHeading = '';
-      entries.push({ b: curBook, c: curChap, v: curVerse, html: fullHtml });
+      entries.push({ b: curBook, c: curChap, v: curVerse, suf: curVSuf, html: fullHtml });
     };
 
     for (const rawLine of lines) {
@@ -346,8 +347,9 @@ function parseUsfmTexts(texts) {
         flushVerse();
         curBook = canon.bookFromUbsCode(mId[1]);
         if (curBook && curBook >= 67) standaloneBooks.add(curBook);
-        curChap = 0;
+        curChap = -1;
         curVerse = 0;
+        curVSuf = '';
         pendingHeading = '';
         if (mId[2] && !meta.about) meta.about = escT(mId[2].trim());
         continue;
@@ -361,11 +363,12 @@ function parseUsfmTexts(texts) {
         flushVerse();
         curChap = parseInt(mChap[1], 10);
         curVerse = 0;
+        curVSuf = '';
         pendingHeading = '';
         continue;
       }
 
-      if (!curChap) continue;
+      if (curChap < 0) continue;
 
       const mSec = /^\\(s[1-4]?|ms[1-3]?|mr|d|sp|r)\b\s*(.*)$/.exec(line);
       if (mSec) {
@@ -406,11 +409,12 @@ function parseUsfmTexts(texts) {
 
       const vParts = rest.split(/(?=\\v\s+\d+)/);
       for (const part of vParts) {
-        const mv = /^\\v\s+(\d+)(?:-\d+)?[a-z]?\s*([\s\S]*)$/.exec(part);
+        const mv = /^\\v\s+(\d+)(?:-\d+)?([a-z])?(?=\s|\\|$)\s*([\s\S]*)$/i.exec(part);
         if (mv) {
           flushVerse();
           curVerse = parseInt(mv[1], 10);
-          vBuf = mv[2] || '';
+          curVSuf = (mv[2] || '').toLowerCase();
+          vBuf = mv[3] || '';
         } else if (curVerse > 0) {
           vBuf += (vBuf ? ' ' : '') + part;
         }
@@ -452,17 +456,18 @@ function parseUsfxXml(xmlStr) {
     if (!b) continue;
     if (b >= 67) standaloneBooks.add(b);
 
-    let curChap = 0;
+    let curChap = -1;
     let curVerse = 0;
+    let curVSuf = '';
     let pendingHeading = '';
     let vBuf = '';
 
     const flushVerse = (trailBreak = '') => {
-      if (!b || !curChap || !curVerse) { vBuf = ''; return; }
+      if (!b || curChap < 0 || !curVerse) { vBuf = ''; return; }
       const cleaned = vBuf.replace(/^(\s*<br>\s*)+/, '').replace(/(\s*<br>\s*)+$/, '').replace(/\s+/g, ' ').trim();
       vBuf = '';
       if (!cleaned && !pendingHeading) return;
-      entries.push({ b, c: curChap, v: curVerse, html: (pendingHeading || '') + cleaned + trailBreak });
+      entries.push({ b, c: curChap, v: curVerse, suf: curVSuf, html: (pendingHeading || '') + cleaned + trailBreak });
       pendingHeading = '';
     };
 
@@ -491,7 +496,7 @@ function parseUsfxXml(xmlStr) {
         if (inNote) { inNote.buf += decoded; continue; }
         if (inWord) { inWord.buf += decoded; continue; }
         if (inHeading) { headingBuf += decoded; continue; }
-        if (curChap > 0 && curVerse > 0) vBuf += decoded;
+        if (curChap >= 0 && curVerse > 0) vBuf += decoded;
         continue;
       }
 
@@ -501,7 +506,7 @@ function parseUsfxXml(xmlStr) {
         if (!isClose) {
           flushVerse();
           const cid = (/\bid\s*=\s*["'](\d+)["']/i.exec(tAttrs) || [])[1];
-          if (cid) { curChap = parseInt(cid, 10); curVerse = 0; pendingHeading = ''; }
+          if (cid !== undefined) { curChap = parseInt(cid, 10); curVerse = 0; curVSuf = ''; pendingHeading = ''; }
         }
         continue;
       }
@@ -510,16 +515,18 @@ function parseUsfxXml(xmlStr) {
         if (isClose) {
           flushVerse();
           curVerse = 0;
+          curVSuf = '';
         } else {
           flushVerse();
-          const vid = (/\bid\s*=\s*["'](\d+)/i.exec(tAttrs) || [])[1];
-          if (vid) curVerse = parseInt(vid, 10);
+          const vm = /\bid\s*=\s*["'](\d+)(?:-\d+)?([a-z])?/i.exec(tAttrs);
+          if (vm) { curVerse = parseInt(vm[1], 10); curVSuf = (vm[2] || '').toLowerCase(); }
         }
         continue;
       }
       if (tag === 've') {
         flushVerse();
         curVerse = 0;
+        curVSuf = '';
         continue;
       }
 
@@ -637,7 +644,7 @@ function parseUsfxXml(xmlStr) {
         } else if (isClose && inWord) {
           const rendered = renderTaggedWord(inWord.buf, inWord.strongs, inWord.morphs, inWord.lemma);
           if (inHeading) headingBuf += rendered;
-          else if (curChap > 0 && curVerse > 0) vBuf += rendered;
+          else if (curChap >= 0 && curVerse > 0) vBuf += rendered;
           inWord = null;
         }
         continue;
@@ -646,7 +653,7 @@ function parseUsfxXml(xmlStr) {
       // Inline formatting tags (<wj>, <add>, <nd>, <sc>, <bd>, <it>, <bdit>, <qt>, <qs>, <ref>)
       const targetAdd = txt => {
         if (inHeading) headingBuf += txt;
-        else if (curChap > 0 && curVerse > 0) vBuf += txt;
+        else if (curChap >= 0 && curVerse > 0) vBuf += txt;
       };
       if (tag === 'wj') targetAdd(isClose ? '</span>' : '<span class="woj">');
       else if (tag === 'add') targetAdd(isClose ? '</span>' : '<span class="added">');
@@ -678,17 +685,30 @@ function parseUsfxXml(xmlStr) {
 function finalizeParsedBible(entries, standaloneBooks, meta) {
   const verseMap = new Map(); // "b.c.v" -> '<_HTML_>' + html
   const books = {};
+  const chapter0 = {};
+  const slotMeta = new Map();
   const warnings = [];
   let daniel3MaxV = 0;
 
-  for (const { b: rawB, c: rawC, v, html } of entries) {
+  for (const { b: rawB, c: rawC, v, suf = '', html } of entries) {
     const [b, c] = mapDeutChapter(rawB, rawC, standaloneBooks);
-    const tagged = '<_HTML_>' + html;
     const key = `${b}.${c}.${v}`;
-    if (verseMap.has(key)) {
-      verseMap.set(key, verseMap.get(key) + ' ' + html);
+    const sufLead = suf ? `<sup class="vsub">${escT(suf)}</sup>` : '';
+    const tagged = '<_HTML_>' + sufLead + html;
+    const prev = verseMap.get(key);
+    if (prev != null) {
+      const prevMeta = slotMeta.get(key);
+      if (suf) {
+        verseMap.set(key, `${prev} <sup class="vnum vsub">${v}${escT(suf)}</sup>${html}`);
+        if (prevMeta) prevMeta.hadSuf = true;
+      } else if (prevMeta && prevMeta.hadSuf) {
+        verseMap.set(key, `${prev} <sup class="vnum vsub">${v}</sup>${html}`);
+      } else {
+        verseMap.set(key, prev + ' ' + html);
+      }
     } else {
       verseMap.set(key, tagged);
+      slotMeta.set(key, { hadSuf: !!suf });
     }
     const rawKey = `${rawB}.${rawC}.${v}`;
     if (!verseMap.has(rawKey)) verseMap.set(rawKey, tagged);
@@ -696,8 +716,13 @@ function finalizeParsedBible(entries, standaloneBooks, meta) {
       verseMap.set(`69.${c - 10}.${v}`, tagged);
     }
 
-    const chArr = books[b] || (books[b] = []);
-    if (!chArr[c - 1] || v > chArr[c - 1]) chArr[c - 1] = v;
+    if (c === 0) {
+      chapter0[b] = Math.max(chapter0[b] || 0, v);
+      if (!books[b]) books[b] = [];
+    } else {
+      const chArr = books[b] || (books[b] = []);
+      if (!chArr[c - 1] || v > chArr[c - 1]) chArr[c - 1] = v;
+    }
     if (rawB === 27 && rawC === 3 && v > daniel3MaxV) daniel3MaxV = v;
   }
 
@@ -718,7 +743,7 @@ function finalizeParsedBible(entries, standaloneBooks, meta) {
     for (let i = 0; i < arr.length; i++) if (!arr[i]) arr[i] = 0;
   }
 
-  return { verseMap, books, warnings, meta };
+  return { verseMap, books, chapter0, warnings, meta };
 }
 
 /* ============================================================================
@@ -768,6 +793,7 @@ function makeBibleMod(idPrefix, formatLabel, kindLabel, file, parsed) {
     },
     rules: [],
     books: parsed.books,
+    chapter0: parsed.chapter0 || {},
     warnings: parsed.warnings,
     about: parsed.meta.about || '',
     rtl: /^(heb|ara|arc|fas|urd|syr|he|ar|fa|ur)$/i.test(parsed.meta.lang || ''),
@@ -778,7 +804,13 @@ function makeBibleMod(idPrefix, formatLabel, kindLabel, file, parsed) {
     close() {},
     *allVerses() {
       const bks = Object.keys(parsed.books).map(Number).sort((a, b) => a - b);
+      const ch0 = parsed.chapter0 || {};
       for (const b of bks) {
+        const maxV0 = ch0[b] || 0;
+        for (let v = 1; v <= maxV0; v++) {
+          const val0 = parsed.verseMap.get(`${b}.0.${v}`);
+          if (val0 != null) yield [b, 0, v, val0];
+        }
         const chs = parsed.books[b] || [];
         for (let c = 1; c <= chs.length; c++) {
           const maxV = chs[c - 1] || 0;

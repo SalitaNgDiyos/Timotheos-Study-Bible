@@ -51,12 +51,18 @@
 
   let chapterRowsCache = []; // cached rows of active chapter for heading/verse count extraction
 
+  const chLbl = (b, c, short = false) => typeof chapLabel === 'function'
+    ? chapLabel(b, c, short)
+    : (+c === 0 ? (+b === 71 ? (short ? 'Prol.' : 'Prologue') : (short ? '0' : 'Intro')) : String(c));
+
   function verseCountOf(b, c) {
     let maxV = 0;
     const openIds = (state.settings && state.settings.openBibles) || [];
     for (const id of openIds) {
       const inf = state.infos && state.infos.get(id);
-      const n = inf && inf.books && inf.books[b] ? (inf.books[b][c - 1] || 0) : 0;
+      const n = +c === 0
+        ? (inf && inf.chapter0 ? (inf.chapter0[b] || 0) : 0)
+        : (inf && inf.books && inf.books[b] ? (inf.books[b][c - 1] || 0) : 0);
       if (n > maxV) maxV = n;
     }
     if (!maxV && b === state.ref.b && c === state.ref.c && chapterRowsCache.length) {
@@ -196,7 +202,7 @@
     const tileStyle = (state.settings && state.settings.navBookStyle) || 'tiles'; // 'tiles' | 'list'
     const NL = navList(), bk = NL.find(x => x.id === popState.selB) || NL[0];
     if (!bk) return;
-    if (!bk.chapterList.includes(popState.selC)) popState.selC = bk.chapterList[0] || 1;
+    if (!bk.chapterList.includes(popState.selC)) popState.selC = bk.chapterList.length ? bk.chapterList[0] : 1;
     const vMax = verseCountOf(bk.id, popState.selC);
     const cat = bookCategory(bk.id, bk.grp);
 
@@ -209,7 +215,7 @@
           </button>
           <span class="np-arr">›</span>
           <button type="button" class="npstep ${popState.step === 'chapter' && layout === 'cascade' ? 'on' : ''}" data-npstep="chapter">
-            <b>2. Ch:</b> ${popState.selC} <span class="small">/${bk.chapterList.length}</span>
+            <b>2. Ch:</b> ${esc(chLbl(bk.id, popState.selC))} <span class="small">/${bk.chapterList.length}</span>
           </button>
           <span class="np-arr">›</span>
           <button type="button" class="npstep ${popState.step === 'verse' && layout === 'cascade' ? 'on' : ''}" data-npstep="verse">
@@ -222,7 +228,7 @@
           <button type="button" id="npBookStyleBtn" class="nptog" title="Switch Book display between compact 3-letter Abbreviation Tiles and Full Names">${tileStyle === 'tiles' ? 'Tiles' : 'Names'}</button>
           <button type="button" id="npLayoutBtn" class="nptog" title="Switch between 3-Step Cascade and 3-Column All-in-One view">${layout === 'cascade' ? '3-Step' : '3-Col'}</button>
         </div>
-        <button type="button" id="npGoNow" class="primary npgo" title="Go directly to ${esc(bk.name)} ${popState.selC}:1">Go ${esc(bk.abbr)} ${popState.selC}</button>
+        <button type="button" id="npGoNow" class="primary npgo" title="Go directly to ${esc(bk.name)} ${esc(chLbl(bk.id, popState.selC))}:1">Go ${esc(bk.abbr)} ${esc(chLbl(bk.id, popState.selC, true))}</button>
         <button type="button" id="npClose" class="cpx" title="Close (Esc)">${TimotheosIcons.icon('close', 14)}</button>
       </div>`;
 
@@ -236,7 +242,7 @@
             <div class="npgrid npgrid-ch">${buildChaptersHtml(bk)}</div>
           </div>
           <div class="npcol npcol-verses">
-            <div class="npcol-title">Verses in ${esc(bk.abbr)} ${popState.selC} (${vMax})</div>
+            <div class="npcol-title">Verses in ${esc(bk.abbr)} ${esc(chLbl(bk.id, popState.selC))} (${vMax})</div>
             <div class="npgrid npgrid-vs">${buildVersesHtml(bk, popState.selC, vMax)}</div>
           </div>
         </div>`;
@@ -257,7 +263,7 @@
         bodyHtml = `
           <div class="npbody npcascade">
             <div class="np-subbar">
-              <span><b style="color:${cat.color}">${cat.icon} ${esc(bk.name)} ${popState.selC}</b> — Select a verse (${vMax} verses):</span>
+              <span><b style="color:${cat.color}">${cat.icon} ${esc(bk.name)} ${esc(chLbl(bk.id, popState.selC))}</b> — Select a verse (${vMax} verses):</span>
               <span class="grow"></span>
               <button type="button" class="nplink" data-npstep="chapter">← Change Chapter</button>
             </div>
@@ -300,7 +306,7 @@
   }
 
   function buildChaptersHtml(bk) {
-    return bk.chapterList.map(c => `<button type="button" data-c="${c}" class="${c === popState.selC ? 'on' : ''}">${c}</button>`).join('');
+    return bk.chapterList.map(c => `<button type="button" data-c="${c}" class="${c === popState.selC ? 'on' : ''}">${esc(chLbl(bk.id, c, true))}</button>`).join('');
   }
 
   function buildVersesHtml(bk, c, vMax) {
@@ -373,7 +379,7 @@
       bt.onclick = () => {
         popState.selB = +bt.dataset.b;
         const nb = navList().find(x => x.id === popState.selB) || navList()[0];
-        popState.selC = nb.chapterList[0] || 1;
+        popState.selC = nb.chapterList.length ? nb.chapterList[0] : 1;
         popState.filter = '';
         if (nb.chapterList.length === 1) {
           navGo({ b: nb.id, c: popState.selC, v: 1 });
@@ -385,7 +391,7 @@
       };
       bt.ondblclick = () => {
         const nb = navList().find(x => x.id === +bt.dataset.b) || navList()[0];
-        navGo({ b: nb.id, c: nb.chapterList[0] || 1, v: 1 });
+        navGo({ b: nb.id, c: nb.chapterList.length ? nb.chapterList[0] : 1, v: 1 });
         closeNavPopover();
       };
     });
@@ -670,7 +676,7 @@
           if (firstBook) {
             const bId = +firstBook.dataset.b;
             const bk = state.nav.find(x => x.id === bId);
-            if (bk) go({ b: bk.id, c: bk.chapterList[0] || 1, v: 1 });
+            if (bk) go({ b: bk.id, c: bk.chapterList.length ? bk.chapterList[0] : 1, v: 1 });
           }
         }
       };
@@ -730,9 +736,9 @@
           <div class="tpin-hdr" style="--cat-col:${curCat.color}">
             <span>${curCat.icon} <b>${esc(curBk.name)}</b> — Chapters (${curBk.chapterList.length})</span>
           </div>
-          <div class="chgrid tpin-ch">${curBk.chapterList.map(c => `<button type="button" data-b="${curBk.id}" data-c="${c}" class="${c === state.ref.c ? 'cur' : ''}">${c}</button>`).join('')}</div>
+          <div class="chgrid tpin-ch">${curBk.chapterList.map(c => `<button type="button" data-b="${curBk.id}" data-c="${c}" class="${c === state.ref.c ? 'cur' : ''}">${esc(chLbl(curBk.id, c, true))}</button>`).join('')}</div>
           <div class="tpin-hdr">
-            <span>📍 <b>${esc(curBk.abbr)} ${state.ref.c}</b> — Verses (${vMax})</span>
+            <span>📍 <b>${esc(curBk.abbr)} ${esc(chLbl(curBk.id, state.ref.c))}</b> — Verses (${vMax})</span>
           </div>
           <div class="chgrid tpin-vs">${Array.from({ length: vMax }, (_, i) => i + 1).map(v => `<button type="button" data-v="${v}" class="${v === state.ref.v ? 'cur' : ''}">:${v}</button>`).join('')}</div>
         </div>`;
@@ -742,7 +748,7 @@
         const bBtn = e.target.closest('button.ttile[data-b]');
         if (bBtn) {
           const nb = state.nav.find(x => x.id === +bBtn.dataset.b);
-          if (nb) go({ b: nb.id, c: nb.chapterList[0] || 1, v: 1 });
+          if (nb) go({ b: nb.id, c: nb.chapterList.length ? nb.chapterList[0] : 1, v: 1 });
           return;
         }
         const cBtn = e.target.closest('button[data-c]');
@@ -769,8 +775,8 @@
       html += `
         <details data-b="${bk.id}" class="tbook ${bk.id === state.ref.b ? 'active-book' : ''}" style="--cat-col:${cat.color}" ${isOpen ? 'open' : ''}>
           <summary><span class="tb-dot" style="background:${cat.color}"></span><span class="tb-name">${esc(bk.name)}</span></summary>
-          <div class="chgrid">${bk.chapterList.map(c => `<button type="button" data-b="${bk.id}" data-c="${c}" class="${bk.id === state.ref.b && c === state.ref.c ? 'cur' : ''}">${c}</button>`).join('')}</div>
-          ${bk.id === state.ref.b ? `<div class="tvs-wrap"><div class="tvs-lbl">📍 Verses in ${esc(bk.abbr)} ${state.ref.c}:</div><div class="chgrid tvs-grid">${Array.from({ length: vMax }, (_, i) => i + 1).map(v => `<button type="button" data-v="${v}" class="${v === state.ref.v ? 'cur' : ''}">:${v}</button>`).join('')}</div></div>` : ''}
+          <div class="chgrid">${bk.chapterList.map(c => `<button type="button" data-b="${bk.id}" data-c="${c}" class="${bk.id === state.ref.b && c === state.ref.c ? 'cur' : ''}">${esc(chLbl(bk.id, c, true))}</button>`).join('')}</div>
+          ${bk.id === state.ref.b ? `<div class="tvs-wrap"><div class="tvs-lbl">📍 Verses in ${esc(bk.abbr)} ${esc(chLbl(bk.id, state.ref.c))}:</div><div class="chgrid tvs-grid">${Array.from({ length: vMax }, (_, i) => i + 1).map(v => `<button type="button" data-v="${v}" class="${v === state.ref.v ? 'cur' : ''}">:${v}</button>`).join('')}</div></div>` : ''}
         </details>`;
     }
     box.innerHTML = html;
@@ -825,8 +831,9 @@
       // each Bible view shows the book in its own Bible's language (a Tagalog Bible: Mateo; an English one: Matthew)
       const g = h.closest('.dgroup'), sv = g && (g.querySelector('.bv:not(.hidden)') || g.querySelector('.bv'));
       const pb = (sv && typeof paneBook === 'function' && paneBook(bk.id, +sv.dataset.i || 0)) || bk;
-      if (lbl) lbl.textContent = `${pb.name} ${r.c}:${r.v || 1}`;
-      const sh = h.querySelector('.np-short'); if (sh) sh.textContent = `${pb.abbr || pb.name} ${r.c}:${r.v || 1}`;   // the short form is shown in a narrow panel, with the verse
+      const cl = chLbl(bk.id, r.c), cs = chLbl(bk.id, r.c, true);
+      if (lbl) lbl.textContent = `${pb.name} ${cl}:${r.v || 1}`;
+      const sh = h.querySelector('.np-short'); if (sh) sh.textContent = `${pb.abbr || pb.name} ${cs}:${r.v || 1}`;   // the short form is shown in a narrow panel, with the verse
       const bb = h.querySelector('[data-nav="back"]'), ff = h.querySelector('[data-nav="fwd"]');
       if (bb) bb.disabled = !(state.back && state.back.length);
       if (ff) ff.disabled = !(state.fwd && state.fwd.length);
@@ -839,7 +846,7 @@
       if (+chBox.dataset.b !== bk.id || +chBox.dataset.len !== bk.chapterList.length) {
         chBox.dataset.b = bk.id;
         chBox.dataset.len = bk.chapterList.length;
-        chBox.innerHTML = bk.chapterList.map(c => `<button type="button" data-c="${c}" class="${c === r.c ? 'cur' : ''}">${c}</button>`).join('');
+        chBox.innerHTML = bk.chapterList.map(c => `<button type="button" data-c="${c}" class="${c === r.c ? 'cur' : ''}">${esc(chLbl(bk.id, c, true))}</button>`).join('');
       } else {
         chBox.querySelectorAll('button.cur').forEach(x => x.classList.remove('cur'));
         const curBtn = chBox.querySelector(`button[data-c="${r.c}"]`);

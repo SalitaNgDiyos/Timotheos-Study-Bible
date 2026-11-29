@@ -1,2 +1,4 @@
 Timotheos 0.6.133
 
+- LXX (Rahlfs) versification & The Bible Maker compatibility: added "Septuagint order (LXX Rahlfs)" under Options -> Modules -> Place the Apocrypha (1-4 Kingdoms, 1-2 Paralipomenon, 1-2 Esdras), Chapter 0 support (such as Sirach Prologue and Lamentations 0:1) across USFM, USFX, e-Sword, MySword, .order arrangements and live sync, lettered verses (like 3 Kingdoms 2:35a-o and Esther 1:1a-r), automatic detection of The Bible Maker Apocrypha book numbers (67..87), and updated Download modules to skip The-Bible-Maker app installers.
+
