@@ -1262,19 +1262,32 @@ async function renderChapter(scroll, only) {
   TimotheosStudy.renderTree();
 }
 window.renderChapter = renderChapter;
-/** the chapter before (-1) or after (1) a chapter, over the books of the Bibles on screen; null at the ends */
-function adjChapter(b, c, d) {
-  const i = state.nav.findIndex(x => x.id === b); if (i < 0) return null;
-  const list = state.nav[i].chapterList, j = list.indexOf(c) + d;
-  if (j < 0) { const p = state.nav[i - 1]; return p ? { b: p.id, c: p.chapterList[p.chapterList.length - 1] } : null; }
-  if (j >= list.length) { const n = state.nav[i + 1]; return n ? { b: n.id, c: n.chapterList[0] } : null; }
+/** the chapter before (-1) or after (1) a chapter, over the books of this pane's Bible; null at the ends */
+function adjChapter(b, c, d, paneIdx = state.active) {
+  const bid = (views()[paneIdx] || {}).bible;
+  const listAll = [];
+  for (const x of state.nav || []) {
+    const chs = bid && x.has ? x.has[bid] : x.chapterList;
+    if (chs && chs.length) listAll.push({ id: x.id, chs });
+  }
+  const books = listAll.length ? listAll : (state.nav || []).map(x => ({ id: x.id, chs: x.chapterList || [] }));
+  const i = books.findIndex(x => x.id === b); if (i < 0) return null;
+  const list = books[i].chs, j = list.indexOf(c) + d;
+  if (j < 0) { const p = books[i - 1]; return p ? { b: p.id, c: p.chs[p.chs.length - 1] } : null; }
+  if (j >= list.length) { const n = books[i + 1]; return n ? { b: n.id, c: n.chs[0] } : null; }
   return { b, c: list[j] };
 }
 const chapName = (b, c, i = state.active) => { const k = paneBook(b, i); return `${k ? k.name : (window.BOOK_ABBR || {})[b] || b} ${chapLabel(b, c)}`; };
-/** phone: at the end of a chapter, a card to go on to the next one (with the first words of it), and the one before */
+/** at the end of a chapter: on phones a full card, on computers centered <Previous Chapter / Next Chapter> links */
 function chapterFoot(i, b, c) {
-  if (!document.documentElement.classList.contains('sk')) return '';
-  const nx = adjChapter(b, c, 1), pv = adjChapter(b, c, -1);
+  const nx = adjChapter(b, c, 1, i), pv = adjChapter(b, c, -1, i);
+  if (!document.documentElement.classList.contains('sk')) {
+    if (!pv && !nx) return '';
+    return `<nav class="nextch nextch-desk" data-pane="${i}" aria-label="Chapter navigation">`
+      + (pv ? `<button type="button" class="nc-link" data-nc="prev" data-b="${pv.b}" data-c="${pv.c}" title="${esc(chapName(pv.b, pv.c, i))}">&lt;Previous Chapter</button>` : '')
+      + (nx ? `<button type="button" class="nc-link" data-nc="next" data-b="${nx.b}" data-c="${nx.c}" title="${esc(chapName(nx.b, nx.c, i))}">Next Chapter&gt;</button>` : '')
+      + '</nav>';
+  }
   return `<div class="nextch" data-pane="${i}">${nx
     ? `<button type="button" class="nc-card" data-nc="next" data-b="${nx.b}" data-c="${nx.c}"><span class="nc-t"><small>NEXT CHAPTER</small><b>${esc(chapName(nx.b, nx.c, i))}</b><i class="nc-pv"></i></span><span class="nc-arr">›</span></button>`
     : '<p class="nc-end">End of the Bible</p>'}
@@ -1329,7 +1342,7 @@ async function renderPane(i, scroll, seq) {
   const t = sec.querySelector('.bvtext'); const keep = t.scrollTop;
   const foot = rows.length ? chapterFoot(i, b, c) : '';
   t.innerHTML = html + foot; t.dataset.layout = layout;
-  if (foot) chapterFootPreview(sec, id, adjChapter(b, c, 1));
+  if (foot && document.documentElement.classList.contains('sk')) chapterFootPreview(sec, id, adjChapter(b, c, 1, i));
   if (show.tags) t.dataset.tags = '1'; else delete t.dataset.tags;
   applyPaneLook(sec, i);
   t.classList.toggle('colmode', !!show.columns);
