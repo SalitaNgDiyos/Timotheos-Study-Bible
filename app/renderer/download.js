@@ -13,7 +13,7 @@ const TimotheosDownload = (() => {
     catalog: 'https://raw.githubusercontent.com/SalitaNgDiyos/Timotheos/timotheos-tauri/catalog/catalog.json',
     ebible: 'https://ebible.org/Scriptures/'
   };
-  const APP_REPOS = new Set(['timotheos', 'dark-skinned-ibiblia']);
+  const APP_REPOS = new Set(['timotheos', 'dark-skinned-ibiblia', 'the-bible-maker']);
   const AMB_REPO = 'ang-malayang-biblia-translation';
   const MOD_EXT_RE = /\.(ont|ot|nt|twm|twzip|zip|7z|bblx|bbli|cmtx|cmti|dctx|dcti|topx|topi|refx|refi|devx|devi|lexx|lexi|mapx|mapi|harx|hari|usfm|sfm|usfx|mybible)$/i;
   const SHOW = 120;
@@ -113,7 +113,7 @@ const TimotheosDownload = (() => {
       if (!a || !a.name || !a.browser_download_url) continue;
       if (!MOD_EXT_RE.test(a.name)) continue;
       if (isEncryptedModule({ file: a.name, url: a.browser_download_url, title: a.name })) continue;
-      if (/source|timotheos|ibiblia/i.test(a.name) && /\.zip$/i.test(a.name)) continue;
+      if (/source|timotheos|ibiblia|the[-_ ]?bible[-_ ]?maker/i.test(a.name) && /\.zip$/i.test(a.name)) continue;
       const modKey = normalizeModuleKey(a.name);
       const updatedAt = String(a.updated_at || pubDate || '');
       const niceTitle = a.name

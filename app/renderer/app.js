@@ -129,7 +129,7 @@ async function init() {
 async function handleExternalSync(data) {
   if (!data) return;
   try {
-    if ((data.cmd === 'verse' || (!data.cmd && data.b)) && data.b && data.c && data.v) {
+    if ((data.cmd === 'verse' || (!data.cmd && data.b)) && data.b && data.c != null && +data.c >= 0 && data.v) {
       extSyncSuppressUntil = Date.now() + 900;
       let targetB = +data.b, targetC = +data.c, targetV = +data.v;
       if (targetB >= 67 && data.bookName) {
@@ -1079,12 +1079,19 @@ function groupLabel(g) {
   return { OT: 'Old Testament', NT: 'New Testament', AP: s1611 ? 'Apocrypha (as in the 1611 KJV)' : 'Apocrypha', APX: 'Other deuterocanonical books (not in the 1611 KJV)' }[g] || g;
 }
 
+function chapLabel(b, c, short = false) {
+  if (+c === 0) return +b === 71 ? (short ? 'Prol.' : 'Prologue') : (short ? '0' : 'Intro');
+  return String(c);
+}
+window.chapLabel = chapLabel;
+
 function syncNavControls() {
   const r = state.ref; const bk = state.nav.find(x => x.id === r.b);
   if (!bk) return;
-  const ri = $('#refInput'); if (ri && document.activeElement !== ri) ri.value = `${bk.name} ${r.c}:${r.v}`;
-  $('#stRef').textContent = `${bk.name} ${r.c}:${r.v}`;
-  $('#chapterHead').innerHTML = `${esc(bk.name)} ${r.c}<span class="sub">${esc(groupLabel(bk.grp))}</span>`;
+  const cl = chapLabel(bk.id, r.c);
+  const ri = $('#refInput'); if (ri && document.activeElement !== ri) ri.value = `${bk.name} ${cl}:${r.v}`;
+  $('#stRef').textContent = `${bk.name} ${cl}:${r.v}`;
+  $('#chapterHead').innerHTML = `${esc(bk.name)} ${esc(cl)}<span class="sub">${esc(groupLabel(bk.grp))}</span>`;
   updateHistoryButtons();
   if (window.TimotheosNav) TimotheosNav.syncAll();
 }
@@ -1092,8 +1099,11 @@ function syncNavControls() {
 async function go(ref, pushSave = true) {
   if (!state.nav.length) { paneTexts().forEach(t => { t.innerHTML = ''; }); $('#chapterHead').textContent = ''; return; }
   let bk = state.nav.find(x => x.id === ref.b) || state.nav[0];
-  let c = ref.c || 1;
-  if (!bk.chapterList.includes(c)) c = bk.chapterList.find(x => x >= c) || bk.chapterList[bk.chapterList.length - 1];
+  let c = ref.c != null ? +ref.c : 1;
+  if (!bk.chapterList.includes(c)) {
+    const next = bk.chapterList.find(x => x >= c);
+    c = next != null ? next : bk.chapterList[bk.chapterList.length - 1];
+  }
   const prev = state.ref;
   state.ref = { b: bk.id, c, v: ref.v || 1 };
   if (pushSave && ref.history !== false && prev && (prev.b !== state.ref.b || prev.c !== state.ref.c || prev.v !== state.ref.v)) {
@@ -1119,7 +1129,7 @@ function updateHistoryButtons() {
   if (b) { b.disabled = !state.back.length; b.title = state.back.length ? 'Back to ' + refName(state.back[state.back.length - 1]) + ' (Alt+←)' : 'Back (Alt+←)'; }
   if (f) { f.disabled = !state.fwd.length; f.title = state.fwd.length ? 'Forward to ' + refName(state.fwd[state.fwd.length - 1]) + ' (Alt+→)' : 'Forward (Alt+→)'; }
 }
-function refName(r) { const bk = state.nav.find(x => x.id === r.b); return `${bk ? bk.abbr : (window.BOOK_ABBR || {})[r.b] || r.b} ${r.c}:${r.v}`; }
+function refName(r) { const bk = state.nav.find(x => x.id === r.b); return `${bk ? bk.abbr : (window.BOOK_ABBR || {})[r.b] || r.b} ${chapLabel(r.b, r.c)}:${r.v}`; }
 /** the books (and chapters) of the active Bible only: a New Testament module shows no Old Testament, in the tree, the book lists and the book / chapter buttons */
 function navList() {
   const act = (views()[state.active] || {}).bible, all = state.nav || [];
@@ -1259,7 +1269,7 @@ function adjChapter(b, c, d) {
   if (j >= list.length) { const n = state.nav[i + 1]; return n ? { b: n.id, c: n.chapterList[0] } : null; }
   return { b, c: list[j] };
 }
-const chapName = (b, c, i = state.active) => { const k = paneBook(b, i); return `${k ? k.name : (window.BOOK_ABBR || {})[b] || b} ${c}`; };
+const chapName = (b, c, i = state.active) => { const k = paneBook(b, i); return `${k ? k.name : (window.BOOK_ABBR || {})[b] || b} ${chapLabel(b, c)}`; };
 /** phone: at the end of a chapter, a card to go on to the next one (with the first words of it), and the one before */
 function chapterFoot(i, b, c) {
   if (!document.documentElement.classList.contains('sk')) return '';
@@ -1296,12 +1306,12 @@ async function renderPane(i, scroll, seq) {
   const vnPos = v.vnPos || ap.vnPos;
   const fontOf = ap.useModFont && !v.font && inf && inf.font ? ` style="font-family:'TwGreek', 'TwHebrew', '${esc(inf.font.split(',')[0])}', var(--font-text)"` : '';
   const cell = raw => TWRender.render(raw, inf || EMPTY_MOD, show, ctx);
-  const drop = n => ap.chapNum === 'drop' && n === 1 ? `<span class="dropcap">${c}</span>` : '';
+  const drop = n => ap.chapNum === 'drop' && n === 1 && c > 0 ? `<span class="dropcap">${c}</span>` : '';
   const rows = data.rows.filter(r => r.cells[0] != null);
-  sec.querySelector('.bvref').textContent = v.linked ? '' : `${(paneBook(b, i) || data.book).name} ${c}`;   // in this Bible's language
+  sec.querySelector('.bvref').textContent = v.linked ? '' : `${(paneBook(b, i) || data.book).name} ${chapLabel(b, c)}`;   // in this Bible's language
   sec.dataset.ref = `${b}.${c}`; sec.dataset.layout = layout;
   let html = '';
-  if (!rows.length) html = `<p class="hint bvnone">${esc(data.book.name)} ${c} is not in ${esc(inf ? inf.abbr : 'this Bible')}.</p>`;
+  if (!rows.length) html = `<p class="hint bvnone">${esc(data.book.name)} ${esc(chapLabel(b, c))} is not in ${esc(inf ? inf.abbr : 'this Bible')}.</p>`;
   else {
     html = `<div class="paraview"><div class="pcol${inf && inf.rtl ? ' rtl' : ''}" data-colwrap="${i}"${fontOf}>`;
     let paraOpen = true;   // the next verse begins a paragraph (chapter start, or the verse before ended with <CM>/<CI>)
@@ -1861,7 +1871,7 @@ function wireUi() {
   wireModuleManager();
   $('#addFolderBtn').onclick = addFolder;
   $('#rescanBtn').onclick = rescan;
-  $('#apPlacement').value = ['end', 'catholic', 'nets', 'orthodox'].includes(state.settings.apocryphaPlacement) ? state.settings.apocryphaPlacement : '1611';
+  $('#apPlacement').value = ['end', 'catholic', 'nets', 'orthodox', 'rahlfs'].includes(state.settings.apocryphaPlacement) ? state.settings.apocryphaPlacement : '1611';
   $('#apPlacement').onchange = async () => { await api.setSettings({ apocryphaPlacement: $('#apPlacement').value }); state.settings.apocryphaPlacement = $('#apPlacement').value; await rebuildNav(); await go(state.ref, false); };
   if ($('#importBtn2')) $('#importBtn2').onclick = () => TimotheosModules.importModules();
   $('#resetPanelSkins').onclick = () => TimotheosPanelSkin.resetAll();

@@ -113,7 +113,7 @@
     if (set && navKey !== ids.join('|')) loadNav().then(() => { if (navKey === ids.join('|')) drawBar(); });   // the names of books that only this set has
     // one row: the set, the verse picker (as in a Bible view), then the layout, Differences and Follow (0.6.128)
     bar.innerHTML = `<button type="button" class="parset" data-a="sets" title="Choose another parallel set, make a new one, or change this one (add, remove or order its Bibles)"><b>${esc(set ? setName(set) : 'No set yet')}</b>${ic('down', 13)}</button>${unsaved() ? `<button type="button" class="parsave" data-a="savedraft" title="Save these Bibles in the set “${esc(setName(set))}” (Auto save is off)" aria-label="Save">${ic('save', 15)}</button>` : ''}
-      ${set ? `<button type="button" class="navpill parpill" data-a="pick" title="Choose the book, chapter and verse${follow() ? ' (the Bible views go along: Follow is on)' : ''}"><span class="np-lbl">${esc(bk ? bk.name : '')} ${r.c || ''}:${r.v || 1}</span><span class="np-caret">▾</span></button><span class="navsteps parsteps" role="group" aria-label="Move through the Bible">${STEPS.map(([k, i, t]) => `<button type="button" class="dbtn navic" data-pn="${k}" title="${esc(t)}" aria-label="${esc(t)}">${ic(i, 14)}</button>`).join('')}</span>` : `<button type="button" class="primary" data-a="new">${ic('plus', 14)}Set up parallel Bibles</button>`}
+      ${set ? `<button type="button" class="navpill parpill" data-a="pick" title="Choose the book, chapter and verse${follow() ? ' (the Bible views go along: Follow is on)' : ''}"><span class="np-lbl">${esc(bk ? bk.name : '')} ${r.c != null ? (typeof chapLabel === 'function' ? chapLabel(bk ? bk.id : r.b, r.c) : r.c) : ''}:${r.v || 1}</span><span class="np-caret">▾</span></button><span class="navsteps parsteps" role="group" aria-label="Move through the Bible">${STEPS.map(([k, i, t]) => `<button type="button" class="dbtn navic" data-pn="${k}" title="${esc(t)}" aria-label="${esc(t)}">${ic(i, 14)}</button>`).join('')}</span>` : `<button type="button" class="primary" data-a="new">${ic('plus', 14)}Set up parallel Bibles</button>`}
       <span class="pargrow"></span>
       <span class="parseg" role="group" aria-label="Layout"><button type="button" data-a="cols" class="${mode === 'cols' ? 'on' : ''}" title="Bibles side by side">Columns</button><button type="button" data-a="stack" class="${mode === 'stack' ? 'on' : ''}" title="Each verse with every Bible under it">Stacked</button></span>
       <button type="button" data-a="more" class="parmore${menu && !menu.classList.contains('hidden') ? ' on' : ''}" aria-haspopup="true" aria-expanded="${menu && !menu.classList.contains('hidden') ? 'true' : 'false'}" title="More: Differences, Follow and the text tools" aria-label="More">⋯</button>`;
@@ -487,7 +487,7 @@
     if (key !== navKey || !navList0) { try { navList0 = ids.length ? await api.nav(ids) : []; navKey = key; } catch (e) { navList0 = null; } }
     return navList0 || state.nav || [];
   }
-  const nameOf = r => { const bk = (state.nav || []).find(x => x.id === r.b) || (navList0 || []).find(x => x.id === r.b); return `${bk ? bk.abbr || bk.name : r.b} ${r.c}:${r.v || 1}`; };
+  const nameOf = r => { const bk = (state.nav || []).find(x => x.id === r.b) || (navList0 || []).find(x => x.id === r.b); const cl = typeof chapLabel === 'function' ? chapLabel(r.b, r.c) : r.c; return `${bk ? bk.abbr || bk.name : r.b} ${cl}:${r.v || 1}`; };
   /** the books and chapters that the Bibles of this set have */
   function books() {
     const ids = effBibles(curSet()).filter(bibleOf), out = [];
@@ -498,7 +498,7 @@
     }
     return out;
   }
-  const lastVerse = (b, c) => { let m = 0; for (const id of effBibles(curSet())) { const inf = state.infos && state.infos.get(id); const n = inf && inf.books && inf.books[b] ? (inf.books[b][c - 1] || 0) : 0; if (n > m) m = n; } return m || 1; };
+  const lastVerse = (b, c) => { let m = 0; for (const id of effBibles(curSet())) { const inf = state.infos && state.infos.get(id); const n = +c === 0 ? (inf && inf.chapter0 ? (inf.chapter0[b] || 0) : 0) : (inf && inf.books && inf.books[b] ? (inf.books[b][c - 1] || 0) : 0); if (n > m) m = n; } return m || 1; };
   /** where a step button leads from the place shown now */
   function target(kind) {
     const r = ref(), L = books(), i = L.findIndex(x => x.id === r.b); if (i < 0) return null;

@@ -60,7 +60,7 @@ async function load(file, bookMapOverride = {}) {
 
   const rows = db.exec(`select Book, Chapter, max(Verse) from "${bibleTable}" group by Book, Chapter order by Book, Chapter`)[0];
   const chCounts = {};
-  if (rows) for (const [eb, ec] of rows.values) if (!chCounts[eb] || ec > chCounts[eb]) chCounts[eb] = ec;
+  if (rows) for (const [eb, ec] of rows.values) if (ec >= 1 && (!chCounts[eb] || ec > chCounts[eb])) chCounts[eb] = ec;
 
   const firstVerses = {};
   const v1 = db.prepare(`select Scripture from "${bibleTable}" where Book = ? and Chapter = 1 and Verse = 1 limit 1`);
@@ -71,11 +71,16 @@ async function load(file, bookMapOverride = {}) {
   const hasStandalone = new Set();
   for (const eb of Object.keys(chCounts).map(Number)) { const m = map[eb] || eb; if (m >= 67) hasStandalone.add(m); }
 
-  const books = {}, fromT = {};   // fromT: "b.c" -> [mysword book, chapter]
+  const books = {}, chapter0 = {}, fromT = {};   // fromT: "b.c" -> [mysword book, chapter]
   if (rows) for (const [eb, ec, maxv] of rows.values) {
     const [b, c] = esw.mapChapter(eb, ec, map, hasStandalone);
     fromT[`${b}.${c}`] = [eb, ec];
-    (books[b] = books[b] || [])[c - 1] = maxv;
+    if (c === 0) {
+      chapter0[b] = Math.max(chapter0[b] || 0, maxv);
+      if (!books[b]) books[b] = [];
+    } else {
+      (books[b] = books[b] || [])[c - 1] = maxv;
+    }
   }
   for (const b in books) { const a = books[b]; for (let i = 0; i < a.length; i++) if (!a[i]) a[i] = 0; }
 
@@ -91,7 +96,7 @@ async function load(file, bookMapOverride = {}) {
   const cache = new Map();
   return {
     id: 'my:' + path.basename(file), file, format: 'MySword', kind: 'mysword', eswordScheme: scheme,
-    abbr, title, props, rules: [], tagRules: [], books, warnings: [],
+    abbr, title, props, rules: [], tagRules: [], books, chapter0, warnings: [],
     about: details.comments ? esw.htmlish(str(details.comments)) : '',
     rtl: details.righttoleft == 1,
     hasStrongs,

@@ -36,7 +36,7 @@ async function load(file, bookMapOverride = {}) {
   const chCounts = {};
   if (rows) {
     for (const [eb, ec] of rows.values) {
-      if (!chCounts[eb] || ec > chCounts[eb]) chCounts[eb] = ec;
+      if (ec >= 1 && (!chCounts[eb] || ec > chCounts[eb])) chCounts[eb] = ec;
     }
   }
 
@@ -60,7 +60,7 @@ async function load(file, bookMapOverride = {}) {
     if (mapped >= 67) hasStandalone.add(mapped);
   }
 
-  const books = {}; const warnings = [];
+  const books = {}; const chapter0 = {}; const warnings = [];
   // e-Sword keeps Susanna and Bel and the Dragon as Daniel 13 and 14, Additions to Esther as Esther 11-16,
   // Letter of Jeremiah as Baruch 6, and Psalm 151 as Psalms 151 when not stored as separate books.
   const toT = (eb, ec) => esw.mapChapter(eb, ec, map, hasStandalone);
@@ -75,7 +75,12 @@ async function load(file, bookMapOverride = {}) {
     if (!fromT[`${rawB}.${ec}`]) fromT[`${rawB}.${ec}`] = [eb, ec, 0];
     // If Additions to Esther are numbered 11..16, also alias chapters 1..6 to 11..16
     if (b === 69 && c > 10 && !fromT[`69.${c - 10}`]) fromT[`69.${c - 10}`] = [eb, ec, 0];
-    (books[b] = books[b] || [])[c - 1] = maxv;
+    if (c === 0) {
+      chapter0[b] = Math.max(chapter0[b] || 0, maxv);
+      if (!books[b]) books[b] = [];
+    } else {
+      (books[b] = books[b] || [])[c - 1] = maxv;
+    }
     if (rawB === 27 && ec === 3 && maxv > 35) { danielEb = eb; daniel3MaxV = maxv; }
   }
 
@@ -111,7 +116,7 @@ async function load(file, bookMapOverride = {}) {
   return {
     id: 'es:' + path.basename(file), file, format: 'e-Sword', kind: 'esword', eswordScheme: scheme,
     abbr: String(abbr), title: String(details.title || details.description || abbr),
-    props: details, rules: [], books, warnings,
+    props: details, rules: [], books, chapter0, warnings,
     about: details.information || details.comments ? esw.eswordToHtml(str(details.information || details.comments)) : '',
     rtl: details.righttoleft == 1,
     hasStrongs: !!(details.strongs || details.strong),

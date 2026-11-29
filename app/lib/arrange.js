@@ -18,6 +18,41 @@
 // book gets the next free number after the book's own chapters (so Susanna,
 // dragged under Daniel, becomes Daniel 13).
 const fs = require('fs');
+const { TBM_AP } = require('./eswordfmt');
+
+function remapTbmBooks(books, mod) {
+  if (!mod || !mod.books) return books;
+  const apBooks = books.filter(bk => bk.b >= 67);
+  if (!apBooks.length) return books;
+  let directHits = 0, tbmHits = 0;
+  for (const bk of apBooks) {
+    if (mod.books[bk.b] || (mod.chapter0 && mod.chapter0[bk.b])) directHits++;
+    const tb = TBM_AP[bk.b];
+    if (tb && (mod.books[tb] || (mod.chapter0 && mod.chapter0[tb]))) tbmHits++;
+  }
+  if (tbmHits === 0) return books;
+  if (mod.eswordScheme !== 'tbm' && directHits >= tbmHits) {
+    // Disambiguate when IDs overlap (e.g., 67..87 exist in both sets) using chapter counts
+    let directShape = 0, tbmShape = 0;
+    for (const bk of apBooks) {
+      const nCh = bk.chapters.filter(c => c.b === bk.b && c.c > 0).length;
+      if (!nCh) continue;
+      if (mod.books[bk.b] && mod.books[bk.b].length === nCh) directShape++;
+      const tb = TBM_AP[bk.b];
+      if (tb && mod.books[tb] && mod.books[tb].length === nCh) tbmShape++;
+    }
+    if (tbmShape <= directShape) return books;
+  }
+  const mapB = b => (b >= 67 && TBM_AP[b]) ? TBM_AP[b] : b;
+  return books.map(bk => ({
+    b: mapB(bk.b),
+    chapters: bk.chapters.map(ch => ({
+      b: mapB(ch.b),
+      c: ch.c,
+      verses: ch.verses.map(([vb, vc, vv]) => [mapB(vb), vc, vv]),
+    })),
+  }));
+}
 
 /** the books of an order file's text, or null when it is not one */
 function parse(text) {
@@ -57,12 +92,14 @@ class Arrangement {
 }
 
 /** the arrangement kept next to a module file, or null */
-function load(file) {
+function load(file, mod = null) {
   try {
     const f = file + '.order';
     if (!fs.existsSync(f)) return null;
-    const books = parse(fs.readFileSync(f, 'utf8'));
-    return books ? new Arrangement(books) : null;
+    const raw = parse(fs.readFileSync(f, 'utf8'));
+    if (!raw) return null;
+    const books = mod ? remapTbmBooks(raw, mod) : raw;
+    return new Arrangement(books);
   } catch (e) { return null; }
 }
 
