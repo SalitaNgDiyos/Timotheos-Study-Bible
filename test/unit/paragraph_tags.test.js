@@ -234,13 +234,20 @@ T(!/piblk/.test(R0('<Pi>Reset line')), '<Pi> resets paragraph left indent to 0')
     'amb.nt Rev 22:6 trailing <CM><PI2> indents v7 first segment to level 2');
 }
 
-// 4. Static CSS checks for paragraph block styling & RTL
+// 4. Static CSS checks for paragraph block styling & RTL + desktop chapter footer
 {
   const css = fs.readFileSync(path.join(__dirname, '../../app/renderer/style.css'), 'utf8');
   T(/\.pcol\.rtl\s*\{[^}]*direction:\s*rtl/.test(css), 'style.css sets direction: rtl on .pcol.rtl');
   T(/\.pblk\[data-pi\]:not\(\[data-pi="0"\]\)[^}]*margin-inline-start:/.test(css), 'style.css indents .pblk proportionally using margin-inline-start');
   T(/\.pblk\[data-pf\]:not\(\[data-pf="0"\]\)[^}]*text-indent:/.test(css), 'style.css applies text-indent for .pblk[data-pf]');
   T(/\.pcell\s*>\s*\.pbr\.trail/.test(css), 'style.css hides stray .pbr.trail in Parallel Bibles cells');
+
+  const wbCss = fs.readFileSync(path.join(__dirname, '../../app/renderer/workbench.css'), 'utf8');
+  T(!/\.bvtext\s*\{\s*padding-bottom:\s*var\(--half/.test(wbCss), 'workbench.css does not reserve empty half-viewport padding at the bottom of desktop Bible view');
+  T(/\.nextch\.nextch-desk\s*\{[^}]*justify-content:\s*center/.test(wbCss), 'workbench.css styles desktop centered .nextch-desk chapter links');
+
+  const appSrc = fs.readFileSync(path.join(__dirname, '../../app/renderer/app.js'), 'utf8');
+  T(/&lt;Previous Chapter/.test(appSrc) && /Next Chapter&gt;/.test(appSrc) && /class="nc-card"/.test(appSrc), 'app.js chapterFoot renders <Previous Chapter / Next Chapter> on desktop while keeping .nc-card on phone');
 }
 
 console.log(`paragraph_tags: ${ok} ok, ${bad} failed`);

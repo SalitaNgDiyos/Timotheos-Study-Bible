@@ -688,8 +688,13 @@ body.altkeys .tmenu u { text-decoration: underline; }
 .bvpenhint { padding: 2px 10px 6px; max-width: 280px; }
 @media print { .bvside { display: none !important; } }
 
-/* the active verse stays in the middle: room above the first verse and below the last */
-body.centered .bv > .bvbody > .bvtext { padding-bottom: var(--half, 0px); box-sizing: border-box; }
+/* keep desktop Bible views compact at the bottom, with room for the chapter navigation footer */
+html:not(.phone) .bv > .bvbody > .bvtext,
+body.centered:not(.phone) .bv > .bvbody > .bvtext { padding-bottom: 12px; box-sizing: border-box; }
+.nextch.nextch-desk { display: flex; justify-content: center; align-items: center; gap: clamp(28px, 12%, 96px); max-width: calc(var(--textw) * var(--ncols, 1)); margin: 12px auto 4px; padding: 10px 6px 4px; border-top: 1px solid var(--line); }
+.nextch.nextch-desk .nc-link { background: transparent; border: 0; padding: 4px 8px; border-radius: 5px; font: 600 13px var(--font-ui); color: var(--accent); cursor: pointer; white-space: nowrap; }
+.nextch.nextch-desk .nc-link:hover { background: var(--accent-soft); text-decoration: underline; }
+@media print { .nextch { display: none !important; } }
 
 /* lookup hits inside the Library panel */
 .libfeedwrap { display: none; flex-direction: column; flex: 1; min-height: 0; }
@@ -1002,7 +1007,7 @@ body.dragging .dslot { opacity: 0.25; }
 .ld-bar button:hover { border-color: var(--accent); }
 
 /* Desktop Bible view margins reduced by 3/4 (0.6.116): 24px -> 6px in paragraph view, 14px -> 4px in verse-by-verse table */
-html:not(.phone) .bvtext .paraview { padding: 4px 6px 20px; gap: 16px; }
+html:not(.phone) .bvtext .paraview { padding: 4px 6px 6px; gap: 16px; }
 html:not(.phone) .bvtext table.chapter td, html:not(.phone) .bvtext table.chapter thead th { padding-left: 4px; padding-right: 4px; }
 html:not(.phone) .bvtext .bvnone { padding: 6px; }
 /* "Split…" in an empty space of Detach edges mode (0.6.124) */
