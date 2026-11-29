@@ -97,7 +97,8 @@
       const p = pieces[k]; const t = String(p.text || '').replace(/\s+/g, ' ').trim();
       if (!t) { k++; continue; }
       marks(false);
-      if (p.el) { p.el.classList.add('speaking'); p.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      if (p.els && p.els.length) { for (const x of p.els) x.classList.add('speaking'); p.els[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      else if (p.el) { p.el.classList.add('speaking'); p.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
       bar(p.label || label);
       ctl.jump = 0; const cs = chunks(t);
       for (let ci = 0; ci < cs.length;) {
@@ -151,8 +152,21 @@
         const cur = refOfView(i); let lo = 1, hi = Infinity;
         if (range) { if (sameCh(cur, range.from)) lo = range.from.v; if (sameCh(cur, range.to)) hi = range.to.v; }
         else if (mode === 'bible' && first) lo = cur.v || 1;                                   // from the selected verse on
-        const rows = [...root.querySelectorAll('tr[data-v], .pv[data-v]')].filter(r => +r.dataset.v >= lo && +r.dataset.v <= hi);
-        const ok = await speakPieces(rows.map(r => ({ text: readable(r.querySelector('td[data-col]') || r), el: r, label: refName({ b: cur.b, c: cur.c, v: +r.dataset.v }) })), lang, my);
+        const byV = new Map();
+        for (const r of root.querySelectorAll('tr[data-v], .pv[data-v]')) {
+          const v = +r.dataset.v;
+          if (v < lo || v > hi) continue;
+          let g = byV.get(v);
+          if (!g) { g = []; byV.set(v, g); }
+          g.push(r);
+        }
+        const pieces = [...byV.entries()].map(([v, els]) => ({
+          text: els.map(el => readable(el.querySelector('td[data-col]') || el)).filter(Boolean).join(' '),
+          el: els[0],
+          els,
+          label: refName({ b: cur.b, c: cur.c, v }),
+        }));
+        const ok = await speakPieces(pieces, lang, my);
         if (!ok) break;
         if (mode === 'chapter') continue;                                                      // the same chapter again
         if (range && sameCh(cur, range.to)) { await goRef(i, range.from); continue; }          // the range again
@@ -203,8 +217,8 @@
       if (ns !== s) return;
     }
     marks(false);
-    const root = paneTexts()[s.i]; const el = root && root.querySelector(`tr[data-v="${m.v}"], .pv[data-v="${m.v}"]`);
-    if (el) { el.classList.add('speaking'); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    const root = paneTexts()[s.i]; const els = root ? [...root.querySelectorAll(`tr[data-v="${m.v}"], .pv[data-v="${m.v}"]`)] : [];
+    if (els.length) { for (const el of els) el.classList.add('speaking'); els[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   }
   async function pump() {
     const s = ns; if (!s || s.pumping) return; s.pumping = true;

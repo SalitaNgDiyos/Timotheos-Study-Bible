@@ -981,19 +981,26 @@ async function decorateChapter(b, c, root, show) {
   const sec = root.closest('.bv'); if (sec && sec.dataset.ref !== `${b}.${c}`) return;
   if (state.ref.b === b && state.ref.c === c) { lib.xr = xr; lib.marks = marks; }
   // the verses flow as paragraphs: the cross-references follow the verse's own words, and the commentary mark sits by its number
+  const pvGroups = new Map();
   for (const pv of root.querySelectorAll('.pv[data-v]')) {
     const v = +pv.dataset.v;
+    let g = pvGroups.get(v);
+    if (!g) { g = []; pvGroups.set(v, g); }
+    g.push(pv);
+  }
+  for (const [v, group] of pvGroups) {
+    const firstPv = group[0], lastPv = group[group.length - 1];
     const refs = xr[v] || [];
     if (refs.length) {
       // by default a small mark with the number of references ends the verse (a click lists them); "written out" prints them in the text
-      if (!show.xrefsFull) { verseEnd(pv, `<span class="xrs xrmk" data-v="${v}"><a class="xrmore" data-v="${v}" title="${refs.length} cross-reference${refs.length === 1 ? '' : 's'}: click to list them">†${refs.length}</a></span>`); }
+      if (!show.xrefsFull) { verseEnd(lastPv, `<span class="xrs xrmk" data-v="${v}"><a class="xrmore" data-v="${v}" title="${refs.length} cross-reference${refs.length === 1 ? '' : 's'}: click to list them">†${refs.length}</a></span>`); }
       else {
       const shown = refs.slice(0, 8).map(r => `<a class="xr${r.back ? ' back' : ''}${r.user ? ' mine' : ''}" data-xr="${r.b}.${r.c}.${r.v}.${r.span}">${r.back ? '[' : ''}${esc(abbrRef(r.b, r.c, r.v, r.span))}${r.back ? ']' : ''}</a>`).join('; ');
-      verseEnd(pv, `<span class="xrs" data-v="${v}">${shown}${refs.length > 8 ? ` <a class="xrmore" data-v="${v}">+${refs.length - 8} more</a>` : ''}</span>`);
+      verseEnd(lastPv, `<span class="xrs" data-v="${v}">${shown}${refs.length > 8 ? ` <a class="xrmore" data-v="${v}">+${refs.length - 8} more</a>` : ''}</span>`);
       }
     }
     const cm = Object.entries(marks).filter(([, m]) => m.verses.includes(v));
-    if (cm.length) { const at = pv.querySelector('sup.vnum, .dropcap'); const h = `<sup class="cm" title="Commentary: ${esc(cm.map(([, m]) => m.abbr).join(', '))}">c</sup>`; if (at) at.insertAdjacentHTML('afterend', h); else pv.insertAdjacentHTML('afterbegin', h); }
+    if (cm.length) { const at = firstPv.querySelector('sup.vnum, .dropcap'); const h = `<sup class="cm" title="Commentary: ${esc(cm.map(([, m]) => m.abbr).join(', '))}">c</sup>`; if (at) at.insertAdjacentHTML('afterend', h); else firstPv.insertAdjacentHTML('afterbegin', h); }
   }
   function abbrRef(bb, cc, vv, span) { const k = state.nav.find(x => x.id === bb); return `${k ? k.abbr : (window.BOOK_ABBR && window.BOOK_ABBR[bb]) || bb} ${cc}:${vv}${span ? '–' + (vv + span) : ''}`; }
 }

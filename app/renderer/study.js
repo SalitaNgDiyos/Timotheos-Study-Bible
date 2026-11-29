@@ -128,19 +128,30 @@ function afterRender(p) {
 
 const SKIP_SEL = 'sup, .xrs, .heading, .unote, .rabbr, .noteicon, .vnum, .cm, .diffpct, .dropcap';
 function coreNodes(el) {
-  const out = []; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement && n.parentElement.closest(SKIP_SEL) && el.contains(n.parentElement.closest(SKIP_SEL))) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
-  let n; while ((n = w.nextNode())) out.push(n);
+  const els = Array.isArray(el) ? el : [el];
+  const out = [];
+  for (const host of els) {
+    if (!host) continue;
+    const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement && n.parentElement.closest(SKIP_SEL) && host.contains(n.parentElement.closest(SKIP_SEL))) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    let n; while ((n = w.nextNode())) out.push(n);
+  }
   return out;
 }
 function cellFor(root, v, col) { return root.querySelector(`[data-v="${v}"][data-col="${col}"]`) || root.querySelector(`tr[data-v="${v}"] [data-col="${col}"]`); }
+function cellsFor(root, v, col) {
+  const list = [...root.querySelectorAll(`.pv[data-v="${v}"][data-col="${col}"]`)];
+  if (list.length) return list;
+  const one = cellFor(root, v, col);
+  return one ? [one] : [];
+}
 
 /* ======================================================================= highlighting */
 function applyHighlights(p) {
   const hl = (study.ud.highlights || {})[p.id]; if (!hl) return;
   for (const k in hl) {
     const r = parseKey(k); if (r.b !== p.b || r.c !== p.c) continue;
-    const el = cellFor(p.root, r.v, p.col); if (!el) continue;
-    for (const m of hl[k]) wrapRange(el, m.s, m.e, m.style);
+    const els = cellsFor(p.root, r.v, p.col); if (!els.length) continue;
+    for (const m of hl[k]) wrapRange(els, m.s, m.e, m.style);
   }
 }
 function wrapRange(el, s, e, style) {
@@ -162,7 +173,12 @@ function selectionTarget(fallbackEl) {
     const range = sel.getRangeAt(0);
     const startEl = (range.startContainer.nodeType === 3 ? range.startContainer.parentElement : range.startContainer).closest('[data-col]');
     if (startEl && startEl.closest && startEl.closest('.bv')) {
-      const nodes = coreNodes(startEl); let pos = 0, s = null, e = null;
+      const col = +startEl.dataset.col;
+      const vEl = startEl.closest('[data-v]');
+      const v = vEl ? +vEl.dataset.v : 0;
+      const scope = startEl.closest('.bvtext') || document;
+      const nodes = coreNodes(v ? cellsFor(scope, v, col) : startEl);
+      let pos = 0, s = null, e = null;
       for (const n of nodes) {
         if (range.intersectsNode(n)) {
           const from = n === range.startContainer ? range.startOffset : 0;
@@ -171,11 +187,16 @@ function selectionTarget(fallbackEl) {
         }
         pos += n.length;
       }
-      const v = +startEl.closest('[data-v]').dataset.v;
-      if (s !== null && e > s) return { col: +startEl.dataset.col, v, s, e, partial: true };
+      if (s !== null && e > s) return { col, v, s, e, partial: true };
     }
   }
-  if (fallbackEl) { const len = coreNodes(fallbackEl).reduce((a, n) => a + n.length, 0); return { col: +fallbackEl.dataset.col, v: +fallbackEl.closest('[data-v]').dataset.v, s: 0, e: len, partial: false }; }
+  if (fallbackEl) {
+    const col = +fallbackEl.dataset.col;
+    const v = +fallbackEl.closest('[data-v]').dataset.v;
+    const scope = fallbackEl.closest('.bvtext') || document;
+    const len = coreNodes(cellsFor(scope, v, col)).reduce((a, n) => a + n.length, 0);
+    return { col, v, s: 0, e: len, partial: false };
+  }
   return null;
 }
 function highlight(t, style) {
@@ -224,26 +245,31 @@ function markDifferences() {
   const secs = [...panes()].filter(s => s.dataset.linked === '1');
   if (secs.length < 2) return;
   const layout = state.settings.layout === 'rows' ? 'rows' : 'cols';
+  const seen = new Set();
   for (const pv of secs[0].querySelectorAll('.pv[data-v]')) {
-    const cells = secs.map(s => s.querySelector(`.pv[data-v="${pv.dataset.v}"]`)).filter(Boolean);
-    if (cells.length < 2) continue;
-    const texts = cells.map(el => coreNodes(el).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim());
+    const v = pv.dataset.v;
+    if (seen.has(v)) continue;
+    seen.add(v);
+    const groups = secs.map(s => [...s.querySelectorAll(`.pv[data-v="${v}"]`)]).filter(g => g.length);
+    if (groups.length < 2) continue;
+    const texts = groups.map(g => coreNodes(g).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim());
     const base = words(texts[0]);
     const baseMarks = new Set();
-    cells.forEach((el, i) => {
+    groups.forEach((grp, i) => {
       if (i === 0) return;
       const other = words(texts[i]); const { ia, ib, common } = lcsMarks(base, other);
-      if (cells.length === 2) base.forEach((x, k) => { if (!ia.has(k)) baseMarks.add(k); });
+      if (groups.length === 2) base.forEach((x, k) => { if (!ia.has(k)) baseMarks.add(k); });
       const pct = Math.round(100 * (1 - (2 * common) / Math.max(1, base.length + other.length)));
-      rebuild(el, other, ib, layout === 'rows' ? pct : null);
+      rebuild(grp[0], other, ib, layout === 'rows' ? pct : null, null, grp.slice(1));
     });
-    rebuild(cells[0], base, null, null, baseMarks);
+    rebuild(groups[0][0], base, null, null, baseMarks, groups[0].slice(1));
   }
-  function rebuild(el, ws, keep, pct, marks) {
+  function rebuild(el, ws, keep, pct, marks, extra) {
     const abbr = el.querySelector('.rabbr'); const num = el.querySelector('sup.vnum, .dropcap');
     const html = ws.map((x, k) => ((keep && !keep.has(k)) || (marks && marks.has(k))) ? `<mark class="dif">${esc(x.w)}</mark>` : esc(x.w)).join(' ');
     el.innerHTML = (num ? num.outerHTML : '') + (abbr ? abbr.outerHTML + ' ' : '') + html + (pct != null ? ` <span class="diffpct" title="share of words that differ from ${esc((state.infos.get(state.settings.openBibles[0]) || {}).abbr || 'the first Bible')}">${pct}%</span>` : '');
     el.title = 'Differences are shown on plain text (Strong\'s numbers and formatting are hidden while “Mark differences” is on)';
+    if (extra) for (const x of extra) x.innerHTML = '';
   }
 }
 
@@ -254,7 +280,9 @@ function showNotes(p) {
     const r = parseKey(k); if (r.b !== b || r.c !== c) continue;
     const n = notes[k], sb = noteSubs(n), head = n.topic ? `${n.topic}${sb.length ? ': ' + sb.join(', ') : ''}` : sb.join(', ');
     const plain = (head ? head + ' — ' : '') + (n.html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-    const pv = root.querySelector(`.pv[data-v="${r.v}"]`); if (!pv) continue;
+    const pvs = root.querySelectorAll(`.pv[data-v="${r.v}"]`);
+    const pv = pvs.length ? pvs[pvs.length - 1] : null;
+    if (!pv) continue;
     // in the flowing text a note is a mark, and (while My notes is on) a short line of it that opens the note
     const inl = (n.topic ? `<b class="ntopic">${esc(n.topic)}</b> ` : '') + (sb.length ? `<i class="nstmt">${esc(sb.join(' · '))}</i> ` : '') + (n.html || '').replace(/<\/?(p|div|br|h\d|ul|ol|li|blockquote)\b[^>]*>/gi, ' ').replace(/\s+/g, ' ').trim();
     verseEnd(pv, `<span class="noteicon" data-note="${k}" title="My note: ${esc(plain.slice(0, 200))}">✎</span>${state.settings.show.notes && inl ? `<span class="unote inl" data-note="${k}" title="Click to edit">${inl}</span>` : ''}`);

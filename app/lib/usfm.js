@@ -372,7 +372,7 @@ function parseUsfmTexts(texts) {
 
       const mSec = /^\\(s[1-4]?|ms[1-3]?|mr|d|sp|r)\b\s*(.*)$/.exec(line);
       if (mSec) {
-        flushVerse('<span class="para cm"></span>');
+        flushVerse('<span class="pbr cm trail"></span>');
         const mk = mSec[1];
         const txt = usfmInlineToHtml(mSec[2], meta);
         if (txt) {
@@ -397,7 +397,7 @@ function parseUsfmTexts(texts) {
         if (curVerse > 0) {
           if (!rest || /^\\v\s+\d+/.test(rest)) {
             // Paragraph/poetry break occurs between the current verse and the next verse
-            flushVerse(isQ ? '<br>' : '<span class="para cm"></span>');
+            flushVerse(isQ ? '<br>' : '<span class="pbr cm trail"></span>');
             curVerse = 0;
           } else if (vBuf) {
             vBuf += isQ ? '<br>\u00A0\u00A0' : '<br>';
@@ -579,7 +579,7 @@ function parseUsfxXml(xmlStr) {
       // Headings: <s level="1">...</s>, <d>...</d>, <ms>...</ms>
       if (tag === 's' || tag === 'd' || tag === 'ms') {
         if (!isClose && !selfClose) {
-          flushVerse('<span class="para cm"></span>');
+          flushVerse('<span class="pbr cm trail"></span>');
           const lvl = (/\blevel\s*=\s*["'](\d+)["']/i.exec(tAttrs) || [])[1] || '1';
           inHeading = tag === 'd' ? 'd' : `h${Math.min(3, +lvl || 1)}`;
           headingBuf = '';
@@ -603,7 +603,7 @@ function parseUsfxXml(xmlStr) {
             continue;
           }
           if (/^(s[1-4]?|ms[1-3]?|d|r|sp)$/.test(sfm)) {
-            flushVerse('<span class="para cm"></span>');
+            flushVerse('<span class="pbr cm trail"></span>');
             inHeading = sfm === 'd' || sfm === 'sp' ? 'd' : sfm === 'r' ? 'r' : sfm.endsWith('2') ? 'h2' : sfm.endsWith('3') ? 'h3' : 'h1';
             headingBuf = '';
             tagStack.push({ tag, isHeading: true });
@@ -626,7 +626,7 @@ function parseUsfxXml(xmlStr) {
           } else if (top && !top.isHeading && !curVerse && entries.length && entries[entries.length - 1].b === b && entries[entries.length - 1].c === curChap) {
             // Paragraph/poetry tag closed right after <ve/>: mark paragraph break on the just-flushed verse
             const lastEnt = entries[entries.length - 1];
-            const brk = top.isQ ? '<br>' : '<span class="para cm"></span>';
+            const brk = top.isQ ? '<br>' : '<span class="pbr cm trail"></span>';
             if (!lastEnt.html.endsWith(brk)) lastEnt.html += brk;
           }
         }

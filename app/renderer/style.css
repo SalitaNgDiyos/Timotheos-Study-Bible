@@ -519,13 +519,22 @@ html.phone #ttsbar { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
 .hfopts label { display: flex; align-items: center; gap: 8px; }
 .hfopts select { flex: 1; min-width: 0; }
 
-/* paragraph breaks and indents from the module's tags; the text itself stays inline across verses */
+/* paragraph breaks and indents from the module's tags (theWord rules: PI1..PI7 = 40..160px, PF1..PF7 = 20..140px at default size) */
+.pcol.rtl { direction: rtl; text-align: right; }
+.pblk { display: block; margin: 0; }
+.pblk.cm { margin-top: .55em; }
+.pblk.ci, .pblk.cl { margin-top: 0; }
+.pblk:first-child { margin-top: 0; }
+.pblk[data-pi]:not([data-pi="0"]) { margin-inline-start: min(calc((var(--pi, 0) + 1) * var(--ind-step, 1.2em)), 45%); }
+.pblk[data-pf]:not([data-pf="0"]) { text-indent: min(calc(var(--pf, 0) * var(--ind-step, 1.2em)), 30%); }
+.phead { display: block; }
+.phead .heading { display: block; margin-top: .6em; }
+.phead:first-child .heading { margin-top: .1em; }
 .pbr { display: block; height: 0; }
 .pbr.cm { margin-top: .55em; }
 .pind { display: inline-block; height: 1px; vertical-align: baseline; }
-.piblk { display: block; margin-left: min(calc(var(--pi, 0) * var(--pi-step, 1.25em)), 45%); text-indent: var(--pf, 0px); }
+.piblk { display: block; margin-inline-start: min(calc((var(--pi, 0) + 1) * var(--ind-step, 1.2em)), 45%); text-indent: min(calc(var(--pf, 0) * var(--ind-step, 1.2em)), 30%); }
 .piblk.cm { margin-top: .55em; }
-.pcol.rtl .piblk { margin-left: 0; margin-right: min(calc(var(--pi, 0) * var(--pi-step, 1.25em)), 45%); }
 .pv.sel .piblk { background: var(--sel); }
 .pv.pvmark .piblk { background: var(--p-markv, var(--sel)); }
 .pv.speaking .piblk { background: var(--p-speak, var(--accent-soft)); }
@@ -659,6 +668,7 @@ sup.gloss, sup.gloss font { font: italic 400 .66em var(--font-text); color: var(
 .ptable .pvrow.cur > * { background: var(--sel); }
 .pcell.pmiss { color: var(--muted); font: italic 12px var(--font-ui); background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(127,127,127,.07) 6px 12px); }
 .pcell.rtl { text-align: right; }
+.pcell > .pbr.trail, .pcell > .pbr:first-child { display: none; }
 .pstack .psv { padding: 6px 12px 8px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .pstack .psv.cur { background: var(--sel); }
 .pstack .psl { display: grid; grid-template-columns: 4.2em 1fr; gap: 8px; padding: 2px 0; }

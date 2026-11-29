@@ -371,7 +371,7 @@
       { woj: !!ps.woj, headings: !!ps.headings, added: !!ps.added, footnotes: !!ps.footnotes, strongs: !!ps.strongs, morph: !!ps.morph });
     if (body) body.classList.toggle('novn', !ps.vnums);
     const infos = ids.map(id => state.infos.get(id) || EMPTY_MOD);
-    const ctxs = ids.map(() => ({ fn: { n: 0 }, b: r.b }));
+    const ctxs = ids.map(() => ({ fn: { n: 0 }, b: r.b, carry: null }));
     const rows = data.rows.filter(row => row.cells.some(x => x != null));
     const base = ids.includes(set.base) ? ids.indexOf(set.base) : 0;
     const diff = !!S().parDiff && ids.length >= 2;

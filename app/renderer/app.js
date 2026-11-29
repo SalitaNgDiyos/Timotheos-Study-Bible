@@ -640,12 +640,13 @@ window.setLineSpacing = setLineSpacing;
 /** developer view: the verse exactly as stored in the module, each tag shown and coloured */
 function rawTags(raw) {
   return String(raw == null ? '' : raw).split(/(<[^>]*>)/).map(p => !p ? '' : p[0] === '<' && p.endsWith('>')
-    ? `<span class="rawtag${/^<(CM|CL|CI|PI|Pi|PF|Pf)/.test(p) ? ' brk' : /^<(W[GHT]|wt)/.test(p) ? ' word' : ''}">${esc(p)}</span>` : esc(p)).join('');
+    ? `<span class="rawtag${/^<(?:CM|CL|CI|_CM|PI[0-7]?|Pi|PF[0-7]?)>/.test(p) ? ' brk' : /^<(W[GHT]|wt)/.test(p) ? ' word' : ''}">${esc(p)}</span>` : esc(p)).join('');
 }
-/** add html at the end of a verse's words in a paragraph view: inside its last paragraph, before a break that ends the verse */
+/** add html at the end of a verse's words in a paragraph view: inside its last block/paragraph, before a break that ends the verse */
 function verseEnd(pv, html) {
   const last = pv.lastElementChild;
   if (last && last.classList.contains('pbr') && last.classList.contains('trail')) last.insertAdjacentHTML('beforebegin', html);
+  else if (last && last.classList.contains('piblk')) last.insertAdjacentHTML('beforeend', html);
   else pv.insertAdjacentHTML('beforeend', html);
 }
 window.verseEnd = verseEnd;
@@ -1313,19 +1314,15 @@ async function renderPane(i, scroll, seq) {
   let html = '';
   if (!rows.length) html = `<p class="hint bvnone">${esc(data.book.name)} ${esc(chapLabel(b, c))} is not in ${esc(inf ? inf.abbr : 'this Bible')}.</p>`;
   else {
-    html = `<div class="paraview"><div class="pcol${inf && inf.rtl ? ' rtl' : ''}" data-colwrap="${i}"${fontOf}>`;
-    let paraOpen = true;   // the next verse begins a paragraph (chapter start, or the verse before ended with <CM>/<CI>)
-    for (const row of rows) {
-      const vnum = drop(row.v) || (vnPos === 'hidden' ? '' : `<sup class="vnum">${row.v === 0 ? '¶' : row.v}</sup>`);
-      let cHtml = show.tags ? rawTags(row.cells[0]) : cell(row.cells[0]);
-      // an indent (<PI>/<PF>) on a verse that goes on in the same paragraph would break the line: it stays inline
-      if (!paraOpen && !/^<span class="heading/.test(cHtml)) cHtml = cHtml.replace(/^<span class="pind first"[^>]*><\/span>/, '');
-      paraOpen = /<span class="pbr (cm|ci) trail"><\/span>$/.test(cHtml);
-      if (vnum) {
-        const mLead = /^((?:<span class="heading[^"]*">[\s\S]*?<\/span>)*)((?:<span class="piblk[^"]*"[^>]*>)?(?:<span class="pind[^"]*"[^>]*><\/span>)?)([\s\S]*)$/.exec(cHtml);
-        cHtml = mLead ? `${mLead[1] || ''}${mLead[2] || ''}${vnum}${mLead[3] || ''}` : `${vnum}${cHtml}`;
+    const rtlAttr = inf && inf.rtl ? ' dir="rtl"' : '';
+    html = `<div class="paraview"><div class="pcol${inf && inf.rtl ? ' rtl' : ''}"${rtlAttr} data-colwrap="${i}"${fontOf}>`;
+    if (show.tags) {
+      for (const row of rows) {
+        const vnum = drop(row.v) || (vnPos === 'hidden' ? '' : `<sup class="vnum">${row.v === 0 ? '¶' : row.v}</sup>`);
+        html += `<span class="pv${row.v === vv ? ' sel' : ''}" data-v="${row.v}" data-col="${i}">${vnum}${rawTags(row.cells[0])}</span> `;
       }
-      html += `<span class="pv${row.v === vv ? ' sel' : ''}" data-v="${row.v}" data-col="${i}">${cHtml}</span> `;
+    } else {
+      html += TWRender.renderChapter(rows, inf || EMPTY_MOD, show, { col: i, curV: vv, b, vnPos, chapDrop: drop });
     }
     html += '</div></div>';
   }
