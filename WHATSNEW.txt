@@ -1,6 +1,2 @@
-Timotheos 0.6.133
-
-- LXX (Rahlfs) versification & The Bible Maker compatibility: added "Septuagint order (LXX Rahlfs)" under Options -> Modules -> Place the Apocrypha (1-4 Kingdoms, 1-2 Paralipomenon, 1-2 Esdras), Chapter 0 support (such as Sirach Prologue and Lamentations 0:1) across USFM, USFX, e-Sword, MySword, .order arrangements and live sync, lettered verses (like 3 Kingdoms 2:35a-o and Esther 1:1a-r), automatic detection of The Bible Maker Apocrypha book numbers (67..87), and updated Download modules to skip The-Bible-Maker app installers.
-- Bible view paragraph formatting: fixed multi-verse indented blocks (<PI1>..<PI7>), trailing paragraph/indent markers (<CM><PI1><PF>, <CM><PI0><PF>), leading <CM>/<CI> verse numbers, <CL> line breaks inside indented paragraphs, proportional theWord indent spacing, and right-to-left paragraph alignment so the Bible view matches theWord module rules across consecutive verses.
-- Desktop Bible view bottom space & chapter navigation: removed the oversized empty space below the last verse on desktop and added centered <Previous Chapter and Next Chapter> links at the end of each chapter.
+Timotheos 0.6.134
 
