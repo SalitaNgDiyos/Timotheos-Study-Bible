@@ -1,0 +1,4 @@
+Timotheos 0.6.135
+
+- Speed up USFM Bible loading and switching by converting USFM verses to HTML lazily on demand instead of eagerly parsing every verse in the entire Bible up front.
+- Precompile USFM inline formatting matchers, skip unnecessary regex passes on plain text, and bound Strong's 5-digit padding detection so large Strong's, lemma, and morphology tagged USFM Bibles open and switch dramatically faster with much lower memory usage.
