@@ -386,23 +386,24 @@ function commonUsfmTitle(texts) {
 function classifyParaMarker(rawTag, levelAttr = '') {
   const t = String(rawTag || '').toLowerCase().trim();
   const attrLvl = parseInt(levelAttr, 10) || 0;
-  if (!t || t === 'p' || t === 'b') return { brk: 'cm', pi: 0 };
+  if (!t || t === 'p' || t === 'b') return { brk: 'cm', pi: 0, pf: 0 };
   if (/^pi(\d)?$/.test(t)) {
     const n = parseInt(t.slice(2), 10) || attrLvl || 1;
-    return { brk: 'cm', pi: Math.min(7, Math.max(1, n)) };
+    return { brk: 'cm', pi: Math.min(7, Math.max(1, n)), pf: 1 };
   }
-  if (/^(?:pmo|pm|pmc|pmr|mi)$/.test(t)) return { brk: 'cm', pi: 1 };
-  if (/^(?:m|nb|pc|pr|cls)$/.test(t)) return { brk: 'ci', pi: 0 };
+  if (/^(?:pmo|pm)$/.test(t)) return { brk: 'cm', pi: 1, pf: 1 };
+  if (/^(?:pmc|pmr|mi)$/.test(t)) return { brk: 'cm', pi: 1, pf: 0 };
+  if (/^(?:m|nb|pc|pr|cls)$/.test(t)) return { brk: 'ci', pi: 0, pf: 0 };
   if (/^q(\d)?$/.test(t)) {
     const n = parseInt(t.slice(1), 10) || attrLvl || 1;
-    return { brk: 'cl', pi: Math.min(7, Math.max(1, n)) };
+    return { brk: 'cl', pi: Math.min(7, Math.max(1, n)), pf: 0 };
   }
   if (/^(?:qm|li)(\d)?$/.test(t)) {
     const n = parseInt(t.slice(2), 10) || attrLvl || 1;
-    return { brk: 'cl', pi: Math.min(7, Math.max(1, n)) };
+    return { brk: 'cl', pi: Math.min(7, Math.max(1, n)), pf: 0 };
   }
-  if (/^(?:qr|qc|qd)$/.test(t)) return { brk: 'cl', pi: Math.min(7, Math.max(1, attrLvl || 1)) };
-  return { brk: 'cm', pi: 0 };
+  if (/^(?:qr|qc|qd)$/.test(t)) return { brk: 'cl', pi: Math.min(7, Math.max(1, attrLvl || 1)), pf: 0 };
+  return { brk: 'cm', pi: 0, pf: 0 };
 }
 
 function mergePendingPara(prev, next) {
@@ -410,17 +411,19 @@ function mergePendingPara(prev, next) {
   if (!next) return prev;
   return {
     brk: (prev.brk === 'cm' || next.brk === 'cm') ? 'cm' : next.brk,
-    pi: next.pi
+    pi: next.pi,
+    pf: next.pf || 0
   };
 }
 
 function pbrSpan(pm, { leadFirst = false } = {}) {
   if (!pm) return '';
+  const pfAttr = pm.pf > 0 ? ` data-pf="${pm.pf}"` : '';
   if (leadFirst) {
-    return pm.pi > 0 ? `<span class="pbr" data-pi="${pm.pi}"></span>` : '';
+    return (pm.pi > 0 || pm.pf > 0) ? `<span class="pbr"${pm.pi > 0 ? ` data-pi="${pm.pi}"` : ''}${pfAttr}></span>` : '';
   }
   const piAttr = (pm.pi > 0 || pm.brk === 'cl') ? ` data-pi="${pm.pi}"` : '';
-  return `<span class="pbr ${pm.brk}"${piAttr}></span>`;
+  return `<span class="pbr ${pm.brk}"${piAttr}${pfAttr}></span>`;
 }
 
 const HAS_STRONGS_LINE_RE = /(?:strong\s*=|\\zaln-s[^\\]*x-strong\s*=|\\\+?w[gh]\s|\\\+?w\s+[^\\|]*\|\s*[GH]\d)/i;

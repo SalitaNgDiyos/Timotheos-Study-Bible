@@ -266,8 +266,8 @@ T(!/piblk/.test(R0('<Pi>Reset line')), '<Pi> resets paragraph left indent to 0')
   const ontVerses = [
     '<TS1>Main Heading<Ts>Opening narrative.',
     '<CM>Second paragraph.<CM>Mid-verse paragraph.',
-    '<CM><PI1>Indented one.<CM><PI2>Mid-verse indent two.',
-    '<CM><PI3>Indented three.',
+    '<CM><PI1><PF>Indented one.<CM><PI2><PF>Mid-verse indent two.',
+    '<CM><PI3><PF>Indented three.',
     '<CI>Tight margin line.',
     '<TS2>Poetry Section<Ts><CL><PI1>Poetry line one<CL><PI2>Poetry line two',
     '<CL><PI3>Poetry line three<CL><PI4>Poetry line four',
@@ -353,9 +353,9 @@ T(!/piblk/.test(R0('<Pi>Reset line')), '<Pi> resets paragraph left indent to 0')
     T(/<div class="phead" data-v="1"><span class="heading h1">Main Heading<\/span><\/div>/.test(html), `${label}: h1 heading matches`);
     T(/<div class="phead" data-v="6"><span class="heading h2">Poetry Section<\/span><\/div>/.test(html), `${label}: h2 heading matches`);
     T(/<div class="phead" data-v="8"><span class="heading h3">Final Note<\/span><\/div>/.test(html), `${label}: h3 heading matches`);
-    T(/<div class="pblk cm" data-pi="1" style="--pi:1">/.test(html), `${label}: \\pi1 renders .pblk.cm data-pi=1`);
-    T(/<div class="pblk cm" data-pi="2" style="--pi:2">/.test(html), `${label}: mid-verse \\pi2 renders .pblk.cm data-pi=2`);
-    T(/<div class="pblk cm" data-pi="3" style="--pi:3">/.test(html), `${label}: \\pi3 renders .pblk.cm data-pi=3`);
+    T(/<div class="pblk cm" data-pi="1" data-pf="1" style="--pi:1;--pf:1">/.test(html), `${label}: \\pi1 renders .pblk.cm data-pi=1 data-pf=1`);
+    T(/<div class="pblk cm" data-pi="2" data-pf="1" style="--pi:2;--pf:1">/.test(html), `${label}: mid-verse \\pi2 renders .pblk.cm data-pi=2 data-pf=1`);
+    T(/<div class="pblk cm" data-pi="3" data-pf="1" style="--pi:3;--pf:1">/.test(html), `${label}: \\pi3 renders .pblk.cm data-pi=3 data-pf=1`);
     T(/<div class="pblk ci" data-pi="0"><span class="pv" data-v="5"[^>]*><sup class="vnum">5<\/sup>Tight margin line\.<\/span><\/div>/.test(html), `${label}: \\m renders tight .pblk.ci (no blank-line gap)`);
     T(/<div class="pblk ci" data-pi="1" style="--pi:1">[\s\S]*Poetry line one/.test(html), `${label}: \\q1 after heading preserves data-pi=1 with .pblk.ci`);
     T(/<div class="pblk cl" data-pi="2" style="--pi:2">[\s\S]*Poetry line two/.test(html), `${label}: mid-verse \\q2 renders .pblk.cl data-pi=2`);
@@ -375,9 +375,39 @@ T(!/piblk/.test(R0('<Pi>Reset line')), '<Pi> resets paragraph left indent to 0')
   // Parallel-View (TWRender.render with ctx.carry): USFM and USFX preserve .piblk indent levels
   const pUsfmV3 = TWRender.render(parsedUsfm.verseMap.get('19.1.3'), MOD, SHOW, { fn: { n: 0 }, b: 19, carry: null });
   const pUsfxV3 = TWRender.render(parsedUsfx.verseMap.get('19.1.3'), MOD, SHOW, { fn: { n: 0 }, b: 19, carry: null });
-  T(/class="piblk first" data-pi="1" style="--pi:1"/.test(pUsfmV3) && /class="piblk cm" data-pi="2" style="--pi:2"/.test(pUsfmV3),
+  T(/class="piblk first" data-pi="1" style="--pi:1;--pf:1"/.test(pUsfmV3) && /class="piblk cm" data-pi="2" style="--pi:2;--pf:1"/.test(pUsfmV3),
     'Parallel-View USFM renders .piblk with data-pi=1 and mid-verse data-pi=2');
   T(pUsfmV3 === pUsfxV3, 'Parallel-View USFX matches USFM .piblk output identically');
+
+  // USFM 3.0 \pi1 / \pm / \pmo carry first-line indent (matching <CM><PI1><PF>), while \mi stays flush-left indented (matching <CM><PI1>)
+  const piMiOnt = TWRender.renderChapter(mkRows([
+    'Lead narrative.',
+    '<CM><PI1><PF>Quoted paragraph with first-line indent.',
+    '<CM><PI1>Flush-left indented paragraph without first-line indent.',
+  ]), MOD, SHOW, { b: 1 });
+  const piMiUsfm = usfm.parseUsfmTexts([[
+    '\\id GEN PiMiTest',
+    '\\c 1',
+    '\\p',
+    '\\v 1 Lead narrative.',
+    '\\pi1',
+    '\\v 2 Quoted paragraph with first-line indent.',
+    '\\mi',
+    '\\v 3 Flush-left indented paragraph without first-line indent.',
+  ].join('\n')]);
+  const piMiUsfx = usfm.parseUsfxXml('<usfx><book id="GEN"><c id="1"/><p sfm="p"><v id="1"/>Lead narrative.<ve/></p><p sfm="pi1"><v id="2"/>Quoted paragraph with first-line indent.<ve/></p><p sfm="mi"><v id="3"/>Flush-left indented paragraph without first-line indent.<ve/></p></book></usfx>');
+  const piMiUsfmHtml = TWRender.renderChapter([1, 2, 3].map(v => ({ v, cells: [piMiUsfm.verseMap.get(`1.1.${v}`)] })), MOD, SHOW, { b: 1 });
+  const piMiUsfxHtml = TWRender.renderChapter([1, 2, 3].map(v => ({ v, cells: [piMiUsfx.verseMap.get(`1.1.${v}`)] })), MOD, SHOW, { b: 1 });
+  T(piMiUsfmHtml === piMiOnt, 'USFM \\pi1 matches <CM><PI1><PF> and \\mi matches flush-left <CM><PI1> character-for-character');
+  T(piMiUsfxHtml === piMiOnt, 'USFX <p sfm="pi1"> matches <CM><PI1><PF> and <p sfm="mi"> matches flush-left <CM><PI1> character-for-character');
+  T(/<div class="pblk cm" data-pi="1" data-pf="1" style="--pi:1;--pf:1">[\s\S]*Quoted paragraph/.test(piMiUsfmHtml), '\\pi1 emits data-pi="1" data-pf="1" with --pf:1');
+  T(/<div class="pblk cm" data-pi="1" style="--pi:1">[\s\S]*Flush-left indented/.test(piMiUsfmHtml), '\\mi emits data-pi="1" without data-pf');
+
+  // Chapter starting directly with \pi1 preserves data-pi="1" and data-pf="1"
+  const leadPiOnt = TWRender.renderChapter(mkRows(['<PI1><PF>Opening indented quote.']), MOD, SHOW, { b: 1 });
+  const leadPiUsfm = usfm.parseUsfmTexts(['\\id GEN LeadPi\n\\c 1\n\\pi1\n\\v 1 Opening indented quote.']);
+  const leadPiUsfmHtml = TWRender.renderChapter([{ v: 1, cells: [leadPiUsfm.verseMap.get('1.1.1')] }], MOD, SHOW, { b: 1 });
+  T(leadPiUsfmHtml === leadPiOnt, 'USFM chapter starting directly with \\pi1 matches theWord <PI1><PF> character-for-character');
 }
 
 console.log(`paragraph_tags: ${ok} ok, ${bad} failed`);

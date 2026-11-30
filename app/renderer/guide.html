@@ -197,6 +197,9 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.138</h3>
+<ul><li><b>USFM &amp; USFX first-line indent parity for indented paragraphs (0.6.138).</b> USFM <code>\pi</code>/<code>\pi1</code>-<code>\pi7</code>, <code>\pm</code>, and <code>\pmo</code> (and matching USFX tags) now emit <code>data-pf="1"</code> so indented quote paragraphs match theWord <code>&lt;CM&gt;&lt;PI1&gt;&lt;PF&gt;</code> first-line indentation, while <code>\mi</code> stays flush-left indented without first-line indent.</li></ul>
+
 <h3>New in 0.6.137</h3>
 <ul><li><b>Instant single-pane Bible switching and warm module cache (0.6.137).</b> Switching a pane's Bible now re-renders only that pane instead of reloading every open view, runs navigation matrix updates asynchronously in the background only when the book/chapter list changes, and keeps up to 12 recently switched or preloaded Bibles warm in memory (with a 15-minute idle timeout) instead of immediately releasing transient loads.</li></ul>
 
