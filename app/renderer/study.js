@@ -31,8 +31,18 @@ function saveUD(key, now) {
 /* ======================================================================= View menu */
 function wireViewMenu() {
   const menu = $('#viewMenu');
-  $('#viewBtn').onclick = e => { e.stopPropagation(); menu.classList.toggle('hidden'); };
-  document.addEventListener('click', e => { if (!e.target.closest('#viewMenu, #viewBtn')) menu.classList.add('hidden'); if (!e.target.closest('#ctxMenu')) hideCtx(); });
+  $('#viewBtn').onclick = e => {
+    e.stopPropagation();
+    const openNow = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden');
+    if (openNow && window.wireMenuHoverClose) window.wireMenuHoverClose(menu, $('#viewBtn'), () => menu.classList.add('hidden'));
+  };
+  document.addEventListener('click', e => {
+    const isTouch = document.documentElement.classList.contains('sk') || document.documentElement.classList.contains('mobile');
+    if (!isTouch) return;
+    if (!e.target.closest('#viewMenu, #viewBtn')) menu.classList.add('hidden');
+    if (!e.target.closest('#ctxMenu')) hideCtx();
+  });
   $('#fontUp').onclick = () => font(1); $('#fontDown').onclick = () => font(-1);
   $('#printBtn').onclick = () => { menu.classList.add('hidden'); window.print(); };
   $('#copyBtn').onclick = () => copyDialog();
@@ -47,7 +57,7 @@ function setLayout(l) {
 const TOGGLE_MAP = [
   ['toggleStrongs', 'strongs'], ['toggleMorph', 'morph'], ['toggleLemma', 'lemma'],
   ['toggleFootnotes', 'footnotes'], ['toggleHeadings', 'headings'], ['toggleWoj', 'woj'],
-  ['toggleAdded', 'added'], ['toggleXrefs', 'xrefs'], ['toggleCmtLinks', 'cmtLinks'],
+  ['toggleAdded', 'added'], ['toggleXrefs', 'xrefs'],
   ['toggleHighlights', 'highlights'], ['toggleNotes', 'notes'],
 ];
 function typing(e) { const t = e.target; return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || (t.classList && t.classList.contains('rec'))); }
@@ -743,7 +753,7 @@ function wireContextMenu() {
         : word ? `<button data-a="look" data-q="${esc(word)}">Look up “${esc(word)}” in Library</button>` : '',
       noteEl ? `<button data-a="pin">Show this ${noteEl.classList.contains('fn') ? 'footnote' : 'cross-reference'} in the Library</button>` : '',
     ];
-    const m = $('#ctxMenu'); m.innerHTML = items.join(''); m.classList.remove('hidden');
+    const m = $('#ctxMenu'); m.innerHTML = items.join(''); m.classList.remove('hidden'); if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, null, hideCtx);
     const W = window.innerWidth, H = window.innerHeight; const mw = m.offsetWidth, mh = m.offsetHeight;
     m.style.left = Math.min(e.clientX, W - mw - 8) + 'px'; m.style.top = Math.min(e.clientY, H - mh - 8) + 'px';
     m.onclick = async ev => {
@@ -1042,7 +1052,7 @@ function showKeys() {
   const rows = [['←  →', 'Previous / next chapter'], ['Ctrl+← →', 'Previous / next book'], ['↑  ↓', 'Previous / next verse'], ['Alt+← →, Backspace', 'Back / forward in history'],
     ['type a number', 'Go to that verse (Shift+number: chapter)'], [sc.goto || 'Ctrl+G', 'Go to a reference'], [sc.search || 'Ctrl+F', 'Bible search'], [sc.bookSearch || 'Ctrl+Shift+F', 'Book search'], [sc.guide || 'F1', 'User Guide'], ['Alt+F / Alt+V / Alt+H', 'Open the File, View or Help menu'], [sc.import || 'Ctrl+I', 'Import modules'], [sc.addFolder || 'Ctrl+O', 'Add a module folder'], ['Ctrl+Shift+1…0 / Ctrl+1…0', 'Set / go to bookmark'],
     ['Ctrl+C', 'Copy the current verse (or the selection)'], [sc.copyVerses || 'F9', 'Copy Verses dialog'], [sc.addVerseList || 'Ctrl+L', 'Add the current verse to the verse list'], [`${sc.layoutCols || 'Ctrl+H'} / ${sc.layoutRows || 'Ctrl+J'}`, 'Bibles side by side / one under another'],
-    [`${sc.toggleStrongs || 'S'} ${sc.toggleMorph || 'M'} ${sc.toggleFootnotes || 'F'} ${sc.toggleHeadings || 'H'} ${sc.toggleWoj || 'J'} ${sc.toggleAdded || 'I'} ${sc.toggleXrefs || 'X'} ${sc.toggleCmtLinks || 'C'}`, "Strong's, morphology, footnotes, headings, red letters, italics, cross-references, commentary marks"], [`${sc.toggleHighlights || 'U'} ${sc.toggleNotes || 'N'}`, 'My highlighting, my notes'],
+    [`${sc.toggleStrongs || 'S'} ${sc.toggleMorph || 'M'} ${sc.toggleFootnotes || 'F'} ${sc.toggleHeadings || 'H'} ${sc.toggleWoj || 'J'} ${sc.toggleAdded || 'I'} ${sc.toggleXrefs || 'X'}`, "Strong's, morphology, footnotes, headings, red letters, italics, cross-references"], [`${sc.toggleHighlights || 'U'} ${sc.toggleNotes || 'N'}`, 'My highlighting, my notes'],
     ['Ctrl + / Ctrl −', 'Bible text size'], ['Ctrl + mouse wheel', 'Text size of the Bible, Commentary, Lookup, Library or Search panel under the mouse'], ['Ctrl+P', 'Print'], [sc.options || 'Ctrl+,', 'Options (fonts, skins, verse numbers, shortcuts…)'], ['drag a panel caption', 'Move, tab, stack or float a panel'], ['Esc', 'Close menus and popups'], ['right-click a verse', 'Copy, bookmark, highlight, note, cross-references, find']];
   TimotheosModules.messageBox('Keyboard shortcuts', `<table class="imp">${rows.map(([k, d]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(d)}</td></tr>`).join('')}</table><div class="row"><button id="editKeysFromHelp" class="primary">Customize shortcuts in Options…</button></div>`);
   setTimeout(() => { const b = $('#editKeysFromHelp'); if (b) b.onclick = () => { $('#modal').classList.add('hidden'); TimotheosOptions.open('keys'); }; }, 30);

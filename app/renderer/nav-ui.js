@@ -462,14 +462,7 @@
       };
     });
 
-    setTimeout(() => {
-      document.addEventListener('mousedown', function off(e) {
-        if (!m.contains(e.target) && e.target !== btn) {
-          m.remove();
-          document.removeEventListener('mousedown', off, true);
-        }
-      }, true);
-    }, 0);
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, btn, () => m.remove());
   }
 
   /* ======================================================================= Design 2: Collapsible Chapter Strip, Verse Minimap, Pericopes & Bookmarks */
@@ -630,14 +623,7 @@
       };
     });
 
-    setTimeout(() => {
-      document.addEventListener('mousedown', function off(e) {
-        if (!m.contains(e.target) && e.target !== btn) {
-          m.remove();
-          document.removeEventListener('mousedown', off, true);
-        }
-      }, true);
-    }, 0);
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, btn, () => m.remove());
   }
 
   function renderBookmarkRibbon() {
