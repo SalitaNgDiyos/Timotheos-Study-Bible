@@ -1,2 +1,4 @@
 Timotheos 0.6.134
 
+- Made USFM 3.0 and USFX Bibles render paragraph breaks, tight line breaks, heading levels, and left block indentation levels identically to theWord (.ont/.ot/.nt) Bibles in both Single-View and Parallel-View.
+- Preserved \p (spaced paragraph break), \pi1..\pi3 / \pm* / \mi (spaced paragraph break with indent levels 1-3), \m (tight break with no blank-line gap), \q1..\q4 / \li1..\li3 (tight poetry/list break with indent levels 1-4), and \s1..\s3 headings both between verses and mid-verse across USFM and USFX.

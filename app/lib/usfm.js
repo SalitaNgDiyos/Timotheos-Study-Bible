@@ -307,6 +307,54 @@ function commonUsfmTitle(texts) {
   return descs.every(d => d === first) ? first : '';
 }
 
+/**
+ * Map a USFM or USFX paragraph/poetry/indent marker to canonical Timotheos break + indent level:
+ *  - \p / <p sfm="p"> -> { brk: 'cm', pi: 0 } (spaced paragraph break, equivalent to <CM>)
+ *  - \pi1..3 / <p sfm="pi1..3"> / \pm* / \mi -> { brk: 'cm', pi: 1..3 } (equivalent to <CM><PI1..3>)
+ *  - \m / <p sfm="m"> / \nb / \pc / \pr / \cls -> { brk: 'ci', pi: 0 } (tight break, no gap, equivalent to <CI>)
+ *  - \q1..4 / <q level="1..4" sfm="q1..4"> / \li1..3 / \qm1..2 -> { brk: 'cl', pi: 1..4 } (equivalent to <CL><PI1..4>)
+ *  - \b / <b/> -> { brk: 'cm', pi: 0 } (blank line vertical gap)
+ */
+function classifyParaMarker(rawTag, levelAttr = '') {
+  const t = String(rawTag || '').toLowerCase().trim();
+  const attrLvl = parseInt(levelAttr, 10) || 0;
+  if (!t || t === 'p' || t === 'b') return { brk: 'cm', pi: 0 };
+  if (/^pi(\d)?$/.test(t)) {
+    const n = parseInt(t.slice(2), 10) || attrLvl || 1;
+    return { brk: 'cm', pi: Math.min(7, Math.max(1, n)) };
+  }
+  if (/^(?:pmo|pm|pmc|pmr|mi)$/.test(t)) return { brk: 'cm', pi: 1 };
+  if (/^(?:m|nb|pc|pr|cls)$/.test(t)) return { brk: 'ci', pi: 0 };
+  if (/^q(\d)?$/.test(t)) {
+    const n = parseInt(t.slice(1), 10) || attrLvl || 1;
+    return { brk: 'cl', pi: Math.min(7, Math.max(1, n)) };
+  }
+  if (/^(?:qm|li)(\d)?$/.test(t)) {
+    const n = parseInt(t.slice(2), 10) || attrLvl || 1;
+    return { brk: 'cl', pi: Math.min(7, Math.max(1, n)) };
+  }
+  if (/^(?:qr|qc|qd)$/.test(t)) return { brk: 'cl', pi: Math.min(7, Math.max(1, attrLvl || 1)) };
+  return { brk: 'cm', pi: 0 };
+}
+
+function mergePendingPara(prev, next) {
+  if (!prev) return next;
+  if (!next) return prev;
+  return {
+    brk: (prev.brk === 'cm' || next.brk === 'cm') ? 'cm' : next.brk,
+    pi: next.pi
+  };
+}
+
+function pbrSpan(pm, { leadFirst = false } = {}) {
+  if (!pm) return '';
+  if (leadFirst) {
+    return pm.pi > 0 ? `<span class="pbr" data-pi="${pm.pi}"></span>` : '';
+  }
+  const piAttr = (pm.pi > 0 || pm.brk === 'cl') ? ` data-pi="${pm.pi}"` : '';
+  return `<span class="pbr ${pm.brk}"${piAttr}></span>`;
+}
+
 function parseUsfmTexts(texts) {
   padDetect(texts);
   const meta = { title: '', abbr: '', about: '', lang: '', hasStrongs: false };
@@ -320,16 +368,23 @@ function parseUsfmTexts(texts) {
     let curChap = -1;
     let curVerse = 0;
     let curVSuf = '';
+    let chapHasVerse = false;
     let pendingHeading = '';
+    let pendingPara = null;
     let vBuf = '';
 
     const flushVerse = (trailBreak = '') => {
       if (!curBook || curChap < 0 || !curVerse) { vBuf = ''; return; }
-      const htmlBody = usfmInlineToHtml(vBuf, meta);
+      const htmlBody = usfmInlineToHtml(vBuf, meta)
+        .replace(/(<span class="pbr[^>]*"><\/span>)\s+/g, '$1')
+        .replace(/\s+(<span class="pbr\b)/g, '$1');
       vBuf = '';
       if (!htmlBody && !pendingHeading) return;
-      const fullHtml = (pendingHeading ? pendingHeading : '') + htmlBody + trailBreak;
+      const lead = pbrSpan(pendingPara, { leadFirst: !chapHasVerse && !pendingHeading });
+      const fullHtml = (pendingHeading ? pendingHeading : '') + lead + htmlBody + trailBreak;
       pendingHeading = '';
+      pendingPara = null;
+      chapHasVerse = true;
       entries.push({ b: curBook, c: curChap, v: curVerse, suf: curVSuf, html: fullHtml });
     };
 
@@ -350,7 +405,9 @@ function parseUsfmTexts(texts) {
         curChap = -1;
         curVerse = 0;
         curVSuf = '';
+        chapHasVerse = false;
         pendingHeading = '';
+        pendingPara = null;
         if (mId[2] && !meta.about) meta.about = escT(mId[2].trim());
         continue;
       }
@@ -364,7 +421,9 @@ function parseUsfmTexts(texts) {
         curChap = parseInt(mChap[1], 10);
         curVerse = 0;
         curVSuf = '';
+        chapHasVerse = false;
         pendingHeading = '';
+        pendingPara = null;
         continue;
       }
 
@@ -372,7 +431,9 @@ function parseUsfmTexts(texts) {
 
       const mSec = /^\\(s[1-4]?|ms[1-3]?|mr|d|sp|r)\b\s*(.*)$/.exec(line);
       if (mSec) {
-        flushVerse('<span class="pbr cm trail"></span>');
+        flushVerse();
+        curVerse = 0;
+        pendingPara = null;
         const mk = mSec[1];
         const txt = usfmInlineToHtml(mSec[2], meta);
         if (txt) {
@@ -389,19 +450,21 @@ function parseUsfmTexts(texts) {
       }
 
       let rest = line;
-      const mPar = /^\\(p|m|pmo|pm|pmc|pmr|pi[1-3]?|mi|nb|pc|pr|cls|q[1-4]?|qr|qc|qm[1-2]?|qd|b|li[1-3]?)\b\s*(.*)$/.exec(rest);
+      const mPar = /^\\(p|m|pmo|pm|pmc|pmr|pi[1-7]?|mi|nb|pc|pr|cls|q[1-4]?|qr|qc|qm[1-2]?|qd|b|li[1-3]?)\b\s*(.*)$/.exec(rest);
       if (mPar) {
-        const pTag = mPar[1];
+        const pm = classifyParaMarker(mPar[1]);
         rest = mPar[2];
-        const isQ = pTag.startsWith('q') || pTag === 'b';
-        if (curVerse > 0) {
-          if (!rest || /^\\v\s+\d+/.test(rest)) {
-            // Paragraph/poetry break occurs between the current verse and the next verse
-            flushVerse(isQ ? '<br>' : '<span class="pbr cm trail"></span>');
+        if (!rest || /^\\v\s+\d+/.test(rest)) {
+          if (curVerse > 0) {
+            flushVerse();
             curVerse = 0;
-          } else if (vBuf) {
-            vBuf += isQ ? '<br>\u00A0\u00A0' : '<br>';
           }
+          pendingPara = mergePendingPara(pendingPara, pm);
+        } else if (curVerse > 0) {
+          if (vBuf.trim()) vBuf += pbrSpan(pm);
+          else pendingPara = mergePendingPara(pendingPara, pm);
+        } else {
+          pendingPara = mergePendingPara(pendingPara, pm);
         }
       }
 
@@ -416,7 +479,7 @@ function parseUsfmTexts(texts) {
           curVSuf = (mv[2] || '').toLowerCase();
           vBuf = mv[3] || '';
         } else if (curVerse > 0) {
-          vBuf += (vBuf ? ' ' : '') + part;
+          vBuf += (vBuf && !/<span class="pbr[^>]*"><\/span>$/.test(vBuf) ? ' ' : '') + part;
         }
       }
     }
@@ -459,16 +522,27 @@ function parseUsfxXml(xmlStr) {
     let curChap = -1;
     let curVerse = 0;
     let curVSuf = '';
+    let chapHasVerse = false;
     let pendingHeading = '';
+    let pendingPara = null;
     let vBuf = '';
 
     const flushVerse = (trailBreak = '') => {
       if (!b || curChap < 0 || !curVerse) { vBuf = ''; return; }
-      const cleaned = vBuf.replace(/^(\s*<br>\s*)+/, '').replace(/(\s*<br>\s*)+$/, '').replace(/\s+/g, ' ').trim();
+      const cleaned = vBuf
+        .replace(/^(\s*<br>\s*)+/, '')
+        .replace(/(\s*<br>\s*)+$/, '')
+        .replace(/\s+/g, ' ')
+        .replace(/(<span class="pbr[^>]*"><\/span>)\s+/g, '$1')
+        .replace(/\s+(<span class="pbr\b)/g, '$1')
+        .trim();
       vBuf = '';
       if (!cleaned && !pendingHeading) return;
-      entries.push({ b, c: curChap, v: curVerse, suf: curVSuf, html: (pendingHeading || '') + cleaned + trailBreak });
+      const lead = pbrSpan(pendingPara, { leadFirst: !chapHasVerse && !pendingHeading });
+      entries.push({ b, c: curChap, v: curVerse, suf: curVSuf, html: (pendingHeading || '') + lead + cleaned + trailBreak });
       pendingHeading = '';
+      pendingPara = null;
+      chapHasVerse = true;
     };
 
     // Tokenize tags and text inside <book>
@@ -506,7 +580,7 @@ function parseUsfxXml(xmlStr) {
         if (!isClose) {
           flushVerse();
           const cid = (/\bid\s*=\s*["'](\d+)["']/i.exec(tAttrs) || [])[1];
-          if (cid !== undefined) { curChap = parseInt(cid, 10); curVerse = 0; curVSuf = ''; pendingHeading = ''; }
+          if (cid !== undefined) { curChap = parseInt(cid, 10); curVerse = 0; curVSuf = ''; chapHasVerse = false; pendingHeading = ''; pendingPara = null; }
         }
         continue;
       }
@@ -579,7 +653,9 @@ function parseUsfxXml(xmlStr) {
       // Headings: <s level="1">...</s>, <d>...</d>, <ms>...</ms>
       if (tag === 's' || tag === 'd' || tag === 'ms') {
         if (!isClose && !selfClose) {
-          flushVerse('<span class="pbr cm trail"></span>');
+          flushVerse();
+          curVerse = 0;
+          pendingPara = null;
           const lvl = (/\blevel\s*=\s*["'](\d+)["']/i.exec(tAttrs) || [])[1] || '1';
           inHeading = tag === 'd' ? 'd' : `h${Math.min(3, +lvl || 1)}`;
           headingBuf = '';
@@ -598,20 +674,28 @@ function parseUsfxXml(xmlStr) {
       if (tag === 'p' || tag === 'q') {
         if (!isClose && !selfClose) {
           const sfm = ((/\bsfm\s*=\s*["']([^"']+)["']/i.exec(tAttrs) || [])[1] || '').toLowerCase();
+          const lvlAttr = (/\blevel\s*=\s*["'](\d+)["']/i.exec(tAttrs) || [])[1] || '';
           if (/^(mt|mte|h|toc|ip|im|iot|io|is|ide|sts|rem)/.test(sfm)) {
             skipStack.push(tag);
             continue;
           }
           if (/^(s[1-4]?|ms[1-3]?|d|r|sp)$/.test(sfm)) {
-            flushVerse('<span class="pbr cm trail"></span>');
+            flushVerse();
+            curVerse = 0;
+            pendingPara = null;
             inHeading = sfm === 'd' || sfm === 'sp' ? 'd' : sfm === 'r' ? 'r' : sfm.endsWith('2') ? 'h2' : sfm.endsWith('3') ? 'h3' : 'h1';
             headingBuf = '';
             tagStack.push({ tag, isHeading: true });
             continue;
           }
-          const isQ = tag === 'q' || sfm.startsWith('q');
-          tagStack.push({ tag, isHeading: false, isQ });
-          if (curVerse > 0 && vBuf) vBuf += isQ ? '<br>\u00A0\u00A0' : '<br>';
+          const pm = classifyParaMarker(sfm || tag, lvlAttr);
+          tagStack.push({ tag, isHeading: false, pm });
+          if (curVerse > 0) {
+            if (vBuf.trim()) vBuf += pbrSpan(pm);
+            else pendingPara = mergePendingPara(pendingPara, pm);
+          } else {
+            pendingPara = mergePendingPara(pendingPara, pm);
+          }
         } else if (isClose) {
           const top = tagStack.pop();
           if (top && top.isHeading && inHeading) {
@@ -623,11 +707,6 @@ function parseUsfxXml(xmlStr) {
             }
             inHeading = null;
             headingBuf = '';
-          } else if (top && !top.isHeading && !curVerse && entries.length && entries[entries.length - 1].b === b && entries[entries.length - 1].c === curChap) {
-            // Paragraph/poetry tag closed right after <ve/>: mark paragraph break on the just-flushed verse
-            const lastEnt = entries[entries.length - 1];
-            const brk = top.isQ ? '<br>' : '<span class="pbr cm trail"></span>';
-            if (!lastEnt.html.endsWith(brk)) lastEnt.html += brk;
           }
         }
         continue;
@@ -661,7 +740,7 @@ function parseUsfxXml(xmlStr) {
       else if (tag === 'bd' || tag === 'k') targetAdd(isClose ? '</b>' : '<b>');
       else if (tag === 'it' || tag === 'qt' || tag === 'qs' || tag === 'tl' || tag === 'bk') targetAdd(isClose ? '</i>' : '<i>');
       else if (tag === 'bdit') targetAdd(isClose ? '</i></b>' : '<b><i>');
-      else if (tag === 'b' && selfClose) targetAdd('<br>');
+      else if (tag === 'b' && selfClose) { if (curVerse > 0 && vBuf.trim()) vBuf += pbrSpan({ brk: 'cm', pi: 0 }); else pendingPara = mergePendingPara(pendingPara, { brk: 'cm', pi: 0 }); }
       else if (tag === 'ref') {
         if (!isClose && !selfClose) {
           const tgt = (/\btgt\s*=\s*["']([^"']+)["']/i.exec(tAttrs) || [])[1];
