@@ -174,17 +174,12 @@
     document.addEventListener('keydown', e => { if (e.key === 'Alt') document.body.classList.add('altkeys'); });
     document.addEventListener('keyup', e => { if (e.key === 'Alt') document.body.classList.remove('altkeys'); });
     let tbLeaveT = null;
-    const tbHost = bar.querySelector('.tmenus') || bar;
-    const tbHovering = () => !!(tbHost.matches(':hover') || document.querySelector('.tmdrop:not(.hidden):hover, .tmsub:hover'));
+    const tbHovering = () => !!document.querySelector('.tmwrap:hover, .tmdrop:not(.hidden):hover, .tmsub:hover');
     const tbSchedule = () => {
       clearTimeout(tbLeaveT);
       tbLeaveT = setTimeout(() => { if (open != null && !tbHovering()) close(); }, 180);
     };
     const tbCancel = () => { clearTimeout(tbLeaveT); tbLeaveT = null; };
-    bar.querySelectorAll('.tmwrap').forEach(w => {
-      w.addEventListener('mouseenter', tbCancel);
-      w.addEventListener('mouseleave', tbSchedule);
-    });
     document.addEventListener('mousemove', () => {
       if (open == null) return;
       if (tbHovering()) tbCancel();

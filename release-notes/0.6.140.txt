@@ -1,0 +1,3 @@
+Timotheos 0.6.140
+
+- Fix a startup ReferenceError in titlebar.js (wireKeys) introduced in 0.6.139 when wiring hover-leave dismissal for top titlebar menus.
