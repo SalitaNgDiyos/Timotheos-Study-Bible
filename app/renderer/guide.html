@@ -197,6 +197,9 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.136</h3>
+<ul><li><b>Much faster Bible switching on tagged Bibles and large libraries (0.6.136).</b> Switching between Bibles on the same chapter no longer re-queries every commentary and cross-reference database or rewrites settings twice, skips interlinear gloss DOM scanning on non-Greek/Hebrew text, avoids redundant navigation tree rebuilds, and pauses background module preloading while a switch is in progress.</li></ul>
+
 <h3>New in 0.6.135</h3>
 <ul><li><b>Faster USFM Bible loading and switching (0.6.135).</b> Large USFM 3.0 Bibles (especially Strong's, lemma, and morphology tagged modules) now parse verses lazily on demand with precompiled inline matchers and fast Strong's padding detection, making switching to and from USFM Bibles dramatically faster and lowering memory usage.</li></ul>
 
