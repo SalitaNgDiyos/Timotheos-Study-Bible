@@ -197,6 +197,9 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.137</h3>
+<ul><li><b>Instant single-pane Bible switching and warm module cache (0.6.137).</b> Switching a pane's Bible now re-renders only that pane instead of reloading every open view, runs navigation matrix updates asynchronously in the background only when the book/chapter list changes, and keeps up to 12 recently switched or preloaded Bibles warm in memory (with a 15-minute idle timeout) instead of immediately releasing transient loads.</li></ul>
+
 <h3>New in 0.6.136</h3>
 <ul><li><b>Much faster Bible switching on tagged Bibles and large libraries (0.6.136).</b> Switching between Bibles on the same chapter no longer re-queries every commentary and cross-reference database or rewrites settings twice, skips interlinear gloss DOM scanning on non-Greek/Hebrew text, avoids redundant navigation tree rebuilds, and pauses background module preloading while a switch is in progress.</li></ul>
 

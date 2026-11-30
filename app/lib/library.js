@@ -418,10 +418,17 @@ class Library {
 
   _bibleId(e) { return (e.ext === '.bblx' || e.ext === '.bbli' ? 'es:' : e.ext === '.bbl.mybible' ? 'my:' : e.ext === '.gbk.twm' ? 'bk:' : e.ext === '.sword' ? 'sw:' : e.ext === '.usfm' ? 'usfm:' : e.ext === '.usfx' ? 'usfx:' : 'tw:') + e.name; }
 
-  /** Bibles that are shown in a view stay loaded; the others are let go when nobody has used them for a while (RAM) */
+  /** Bibles that are shown in a view stay loaded; recently switched/preloaded Bibles stay warm up to an LRU cap (RAM) */
   _openIds() { return new Set([...(this.settings.openBibles || []), ...((this.settings.views || []).map(v => v && v.bible))]); }
   _release(id) { const m = this.bibles.get(id); if (!m) return; try { if (m.close) m.close(); } catch (e) { /* closed */ } this.bibles.delete(id); this.bibleUse.delete(id); }
-  sweepBibles(idleMs = 5 * 60 * 1000) {
+  _trimWarmBibles(maxWarm = 12) {
+    const keep = this._openIds();
+    const unopened = [...this.bibles.keys()].filter(id => !keep.has(id));
+    if (unopened.length <= maxWarm) return;
+    unopened.sort((a, b) => (this.bibleUse.get(a) || 0) - (this.bibleUse.get(b) || 0));
+    for (let i = 0; i < unopened.length - maxWarm; i++) this._release(unopened[i]);
+  }
+  sweepBibles(idleMs = 15 * 60 * 1000) {
     const keep = this._openIds(); const now = Date.now();
     for (const id of [...this.bibles.keys()]) if (!keep.has(id) && now - (this.bibleUse.get(id) || 0) >= idleMs) this._release(id);
   }
@@ -438,13 +445,13 @@ class Library {
     const arr = arrange.load(e.file, m);   // the books, chapters and verses as arranged in iBiblia (<module>.order)
     if (arr) m.arr = arr;
     this.bibles.set(id, m);
+    this._trimWarmBibles();
     return m;
   }
 
   async info(id, o = {}) {
-    const had = this.bibles.has(id);
     const m = await this.bible(id);
-    if (o.transient && !had && !this._openIds().has(id)) setTimeout(() => { if (!this._openIds().has(id)) this._release(id); }, 0); // only its name and features were wanted
+    if (o.transient) this._trimWarmBibles();
     return {
       id, abbr: m.abbr, title: m.title, format: m.format, rtl: m.rtl, books: m.books, chapter0: m.chapter0 || null, arranged: !!m.arr,
       rules: (m.props && m.props._rules) || [], tagRules: (m.props && m.props._tagRules) || [],

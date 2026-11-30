@@ -5,7 +5,7 @@
  * double-click to rename), colour pickers for the text and the active verse, the highlighter and the underline pen.
  * Everything here belongs to one view, so several views keep their own looks side by side. */
 /* global TimotheosProps, state, views, viewName, storeViews, ensurePanes, renderChapter, paneMenu, viewShow, effShow, toggleViewShow,
-   setViewShowMany, setLineSpacing, setVerseNumbers, viewOptions, setViews, addView, ensureInfo, flashMsg, esc, TimotheosOptions,
+   setViewShowMany, setLineSpacing, setVerseNumbers, viewOptions, setViews, switchPaneBible, addView, ensureInfo, flashMsg, esc, TimotheosOptions,
    TimotheosStudy, TimotheosSpeech, TimotheosIcons, dupFile */
 (function () {
   const $ = s => document.querySelector(s);
@@ -76,9 +76,9 @@
       m.querySelector('.bvreset').onclick = () => { setLabel(i, ''); m.remove(); openFor = null; };
       inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); save(); } if (e.key === 'Escape') { m.remove(); openFor = null; } });
       m.querySelectorAll('[data-b]').forEach(b => b.onclick = async () => {
-        m.remove(); openFor = null; await ensureInfo(b.dataset.b);
-        if (b.dataset.b !== v.bible) delete v.label; // a name you gave belongs to the Bible it was given for
-        v.bible = b.dataset.b; await setViews([...views()]);
+        m.remove(); openFor = null;
+        if (typeof switchPaneBible === 'function') await switchPaneBible(i, b.dataset.b);
+        else { await ensureInfo(b.dataset.b); if (b.dataset.b !== v.bible) delete v.label; v.bible = b.dataset.b; await setViews([...views()]); }
       });
     });
     // the menu sits right under the label: no gap to cross

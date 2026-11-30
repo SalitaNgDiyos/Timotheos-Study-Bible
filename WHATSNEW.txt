@@ -1,4 +1,4 @@
-Timotheos 0.6.136
+Timotheos 0.6.137
 
-- Speed up switching between Bibles by caching per-chapter cross-references and commentary marks, skipping redundant commentary database queries and duplicate settings writes when staying on the same verse, and persisting view changes after the new chapter renders.
-- Fast-path interlinear gloss detection on non-Greek/Hebrew Bibles (avoiding thousands of per-word regex and DOM checks on heavily Strong's/morphology-tagged chapters), remove duplicate navigation tree rebuilds, and pause background Bible preloading during an active Bible switch.
+- Add a fast single-pane Bible switching path (switchPaneBible) that re-renders only the pane whose Bible changed (renderChapter(false, [i])) instead of reloading all panes, commentaries, and navigation state, and runs rebuildNav() asynchronously in the background only when the book/chapter list or language actually changes.
+- Keep up to 12 recently switched and preloaded Bibles warm in memory with an LRU cache and a 15-minute idle sweep timeout in library.js instead of immediately releasing transient preload loads.
