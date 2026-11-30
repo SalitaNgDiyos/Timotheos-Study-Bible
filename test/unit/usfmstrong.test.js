@@ -63,5 +63,14 @@ T(/data-strong="G3056"/.test(jhn11) && /data-morph="N-NSM"/.test(jhn11), 'USFM 2
 const jhn11Tog = TWRender.render(jhn11, {}, { strongs: false, morph: false, footnotes: true, headings: false, woj: true, added: false, xrefs: false });
 T(/class="added plain"/.test(jhn11Tog) && !/class="heading/.test(jhn11Tog), 'TWRender toggles added and nested headings cleanly');
 
+
+// Lazy per-verse conversion: two USFM modules with different 5-digit Strong's padding rules must not clobber each other
+const paddedUW = usfm.parseUsfmTexts(['\\id JHN ULT\n\\c 1\n\\p\n\\v 1 \\w Word|strong="G30560"\\w*']);
+const unpaddedTbm = usfm.parseUsfmTexts(['\\id SIR TBM\n\\rem iBiblia: Strong\x27s numbers are written exactly as tagged\n\\c 1\n\\p\n\\v 1 \\w Word|strong="G13970"\\w*']);
+T(paddedUW.meta.hasStrongs === true, 'lazy USFM detects hasStrongs before reading any verse');
+T(unpaddedTbm.meta.hasStrongs === true, 'lazy TBM USFM detects hasStrongs before reading any verse');
+T((paddedUW.verseMap.get('43.1.1') || '').includes('data-strong="G3056"'), 'lazy padded USFM keeps G30560 -> G3056 even after loading unpadded USFM');
+T((unpaddedTbm.verseMap.get('71.1.1') || '').includes('data-strong="G13970"'), 'lazy unpadded TBM USFM preserves G13970');
+
 console.log(bad ? 'FAILED ' + bad : 'ok ' + ok);
 process.exit(bad ? 1 : 0);

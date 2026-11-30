@@ -197,6 +197,9 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.135</h3>
+<ul><li><b>Faster USFM Bible loading and switching (0.6.135).</b> Large USFM 3.0 Bibles (especially Strong's, lemma, and morphology tagged modules) now parse verses lazily on demand with precompiled inline matchers and fast Strong's padding detection, making switching to and from USFM Bibles dramatically faster and lowering memory usage.</li></ul>
+
 <h3>New in 0.6.134</h3>
 <ul><li><b>USFM &amp; USFX paragraph, poetry &amp; indentation parity with theWord (0.6.134).</b> USFM 3.0 and USFX Bibles now render paragraph breaks (<code>\p</code>), indented paragraphs (<code>\pi1</code>–<code>\pi3</code>, <code>\pm*</code>, <code>\mi</code>), tight no-gap breaks (<code>\m</code>), poetry and list indentation levels (<code>\q1</code>–<code>\q4</code>, <code>\li1</code>–<code>\li3</code>), mid-verse breaks, and section headings (<code>\s1</code>–<code>\s3</code>) identically to theWord (<code>.ont</code>/<code>.ot</code>/<code>.nt</code>) modules in both Single-View and Parallel-View.</li></ul>
 <h3>New in 0.6.133</h3>

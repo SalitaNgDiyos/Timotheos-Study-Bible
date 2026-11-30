@@ -39,24 +39,66 @@ let padStrongs = true;
 const padLetter = { G: true, H: true };
 function padDetect(textOrTexts) {
   const all = Array.isArray(textOrTexts) ? textOrTexts : [textOrTexts];
-  let seen = 0;
   padLetter.G = padLetter.H = true;
-  // unfoldingWord writes EVERY Greek (and padded Hebrew) number with 5 digits; a number with fewer digits in a strong="…" attribute shows the file is not padded
-  for (const t of all) for (const a of String(t || '').matchAll(/(?:strong|\bs)="([^"]*)"/g)) for (const tok of a[1].split(/[\s,;]+/)) { const m = /^(?:[a-z]:)?([GHgh])0*(\d+)[a-z]?$/.exec(tok); if (m && m[2].length < 5 && tok.replace(/^[a-z]:/, '').replace(/^[GHgh]/, '').length < 5) padLetter[m[1].toUpperCase()] = false; }
-  // iBiblia / The Bible Maker writes the numbers as they are tagged and says so in each book
-  if (all.some(t => /\\rem[^\n]*(?:iBiblia|The Bible Maker): Strong/i.test(String(t || '')))) { padStrongs = false; return; }
+  // iBiblia / The Bible Maker writes the numbers as they are tagged and says so in each book:
+  // check this FIRST so large tagged files short-circuit in <1ms without scanning every word attribute.
   for (const t of all) {
-    const re = /(?:^|[^0-9A-Za-z])[GHgh](\d{5})(?![0-9])/g;
+    const s = String(t || '');
+    if (/\\rem[^\n]*(?:iBiblia|The Bible Maker): Strong/i.test(s.slice(0, 8192)) ||
+        /\\rem[^\n]*(?:iBiblia|The Bible Maker): Strong/i.test(s)) {
+      padStrongs = false;
+      padLetter.G = padLetter.H = false;
+      return { padStrongs: false, G: false, H: false };
+    }
+  }
+  // unfoldingWord writes EVERY Greek (and padded Hebrew) number with 5 digits; a number with fewer digits in a strong="…" attribute shows the file is not padded
+  const attrRe = /(?:strong|\bs)="([^"]*)"/g;
+  let scannedAttrs = 0;
+  for (const t of all) {
+    if ((!padLetter.G && !padLetter.H) || scannedAttrs >= 500) break;
+    const s = String(t || '');
+    attrRe.lastIndex = 0;
+    let a;
+    while ((a = attrRe.exec(s))) {
+      scannedAttrs++;
+      for (const tok of a[1].split(/[\s,;]+/)) {
+        const m = /^(?:[a-z]:)?([GHgh])0*(\d+)[a-z]?$/.exec(tok);
+        if (m && m[2].length < 5 && tok.replace(/^[a-z]:/, '').replace(/^[GHgh]/, '').length < 5) {
+          padLetter[m[1].toUpperCase()] = false;
+          if (!padLetter.G && !padLetter.H) break;
+        }
+      }
+      if ((!padLetter.G && !padLetter.H) || scannedAttrs >= 500) break;
+    }
+  }
+  if (!padLetter.G && !padLetter.H) {
+    padStrongs = false;
+    return { padStrongs: false, G: false, H: false };
+  }
+  const fiveRe = /(?:^|[^0-9A-Za-z])[GHgh](\d{5})(?![0-9])/g;
+  let scannedFive = 0;
+  for (const t of all) {
+    if (scannedFive >= 500) break;
+    const s = String(t || '');
+    fiveRe.lastIndex = 0;
     let m;
-    while ((m = re.exec(String(t || '')))) {
-      seen++;
-      if (m[1][4] !== '0') { padStrongs = false; return; }
+    while ((m = fiveRe.exec(s))) {
+      scannedFive++;
+      if (m[1][4] !== '0') {
+        padStrongs = false;
+        return { padStrongs: false, G: padLetter.G, H: padLetter.H };
+      }
+      if (scannedFive >= 500) break;
     }
   }
   padStrongs = true;
+  return { padStrongs: true, G: padLetter.G, H: padLetter.H };
 }
 
-function normStrong(raw) {
+function normStrong(raw, padCfg) {
+  const usePad = padCfg ? padCfg.padStrongs : padStrongs;
+  const pG = padCfg ? padCfg.G : padLetter.G;
+  const pH = padCfg ? padCfg.H : padLetter.H;
   const out = [];
   for (const tok of String(raw || '').split(/[\s,;]+/)) {
     const m = /^([GHgh])0*(\d+)([a-z]?)$/.exec(tok.trim());
@@ -65,7 +107,7 @@ function normStrong(raw) {
     let num = parseInt(m[2], 10);
     const suf = m[3] || '';
     // unfoldingWord USFM 3.0 appends a 5th disambiguation digit (usually 0) when raw digits === 5
-    if (padStrongs && padLetter[L] && m[2].length === 5 && ((L === 'G' && num > 5624) || (L === 'H' && num > 8674)) && num % 10 === 0) {
+    if (usePad && (L === 'G' ? pG : pH) && m[2].length === 5 && ((L === 'G' && num > 5624) || (L === 'H' && num > 8674)) && num % 10 === 0) {
       num = Math.floor(num / 10);
     }
     if (num > 0) out.push(L + num + suf);
@@ -103,8 +145,8 @@ function mapDeutChapter(b, c, hasStandalone) {
 /**
  * Render a word with optional Strong's, morphology, and lemma into Timotheos's interactive HTML span.
  */
-function renderTaggedWord(wordHtml, strongs, morphs, lemma) {
-  const st = normStrong(strongs);
+function renderTaggedWord(wordHtml, strongs, morphs, lemma, padCfg) {
+  const st = normStrong(strongs, padCfg);
   const mo = String(morphs || '').split(/\s+/).map(x => x.trim()).filter(Boolean);
   const le = String(lemma || '').trim();
   if (!st.length && !mo.length && !le) return wordHtml;
@@ -124,113 +166,139 @@ function renderTaggedWord(wordHtml, strongs, morphs, lemma) {
 /**
  * Convert USFM inline markup within a single verse/heading fragment to Timotheos HTML.
  */
+const CHAR_PAIR_RES = [
+  ['wj', 'span', ' class="woj"'],
+  ['add', 'span', ' class="added"'],
+  ['nd', 'span', ' class="sc"'],
+  ['sc', 'span', ' class="sc"'],
+  ['bd', 'b', ''],
+  ['it', 'i', ''],
+  ['em', 'i', ''],
+  ['bdit', 'b', ' style="font-style:italic"'],
+  ['qt', 'i', ''],
+  ['qs', 'i', ' class="selah"'],
+  ['tl', 'i', ''],
+  ['bk', 'i', ''],
+  ['k', 'b', ''],
+  ['sup', 'sup', ''],
+].map(([tag, elem, attr]) => [
+  new RegExp(`\\\\(\\+?)${tag}\\s+([\\s\\S]*?)\\\\\\1${tag}\\*`, 'g'),
+  `<${elem}${attr}>`,
+  `</${elem}>`,
+]);
+
 function usfmInlineToHtml(raw, state = {}) {
   let s = String(raw || '');
 
-  // 1. Extract footnotes (\f / \fe) and cross-references (\x) before word/tag parsing so nested markers
-  //    or URLs (e.g. tw://bible...) inside data-note attributes are never mutated or double-escaped.
   const notes = [];
-  const holdNote = html => {
-    if (!html) return '';
-    const idx = notes.length;
-    notes.push(html);
-    return `\uE000N${idx}\uE001`;
-  };
-  s = s.replace(/\\f(?:e)?\s+([^\s\\]+\s+)?([\s\S]*?)\\f(?:e)?\*/g, (_, _caller, body) => {
-    const noteHtml = formatUsfmNote(body, false);
-    return noteHtml ? holdNote(`<sup class="fn" data-note="${escA(noteHtml)}">f</sup>`) : '';
-  });
-  s = s.replace(/\\x\s+([^\s\\]+\s+)?([\s\S]*?)\\x\*/g, (_, _caller, body) => {
-    const xrefHtml = formatUsfmNote(body, true);
-    return xrefHtml ? holdNote(`<sup class="fn xref" data-note="${escA(xrefHtml)}">x</sup>`) : '';
-  });
-
-  // 2. Strip figures \fig ... \fig* and alternate verse/chapter numbers \va...\va*, \vp...\vp*, \ca...\ca*
-  s = s.replace(/\\(?:fig|va|vp|ca)\b[\s\S]*?\\(?:fig|va|vp|ca)\*/g, '');
-
-  // 3. Handle USFM 3.0 alignment milestones (\zaln-s |... \* ... \zaln-e\*), word tags (\w ... \w* and nested \+w ... \+w*),
-  //    and USFM 2.x trailing \wg / \wh / \wm tags in a single pass.
-  const zalnStack = [];
-  s = s.replace(
-    /\\zaln-s\s*\|([^\\]*?)\\\*|\\zaln-e\\\*|\\(\+?)w\s+([\s\S]*?)\\\2w\*((?:\s*\\\+?w[ghm]\s+[\s\S]*?\\\+?w[ghm]\*)*)/g,
-    (m, zAttrs, _plus, wBody, trailing) => {
-      if (zAttrs !== undefined) {
-        const st = (/x-strong=["']([^"']*)["']/.exec(zAttrs) || [])[1] || '';
-        const mo = (/x-morph=["']([^"']*)["']/.exec(zAttrs) || [])[1] || '';
-        const le = (/x-lemma=["']([^"']*)["']/.exec(zAttrs) || [])[1] || '';
-        zalnStack.push({ st, mo, le });
-        return '';
-      }
-      if (m.startsWith('\\zaln-e')) {
-        zalnStack.pop();
-        return '';
-      }
-      if (wBody !== undefined) {
-        let extraAttrs = '';
-        if (trailing) {
-          const sts = [], mos = [];
-          for (const tm of trailing.matchAll(/\\\+?w([ghm])\s+([\s\S]*?)\\\+?w\1\*/gi)) {
-            const k = tm[1].toLowerCase(), val = tm[2].trim();
-            if (!val) continue;
-            if (k === 'g' || k === 'h') sts.push(val);
-            else if (k === 'm') mos.push(val);
-          }
-          if (sts.length) extraAttrs += ` strong="${sts.join(' ')}"`;
-          if (mos.length) extraAttrs += ` x-morph="${mos.join(' ')}"`;
-        }
-        const bodyWithExtra = extraAttrs
-          ? (wBody.includes('|') ? `${wBody}${extraAttrs}` : `${wBody}|${extraAttrs.trim()}`)
-          : wBody;
-        return renderUsfmWord(bodyWithExtra, zalnStack[zalnStack.length - 1], state);
-      }
-      return m;
+  if (s.includes('\\')) {
+    // 1. Extract footnotes (\f / \fe) and cross-references (\x) before word/tag parsing so nested markers
+    //    or URLs (e.g. tw://bible...) inside data-note attributes are never mutated or double-escaped.
+    const holdNote = html => {
+      if (!html) return '';
+      const idx = notes.length;
+      notes.push(html);
+      return `\uE000N${idx}\uE001`;
+    };
+    if (s.includes('\\f')) {
+      s = s.replace(/\\f(?:e)?\s+([^\s\\]+\s+)?([\s\S]*?)\\f(?:e)?\*/g, (_, _caller, body) => {
+        const noteHtml = formatUsfmNote(body, false);
+        return noteHtml ? holdNote(`<sup class="fn" data-note="${escA(noteHtml)}">f</sup>`) : '';
+      });
     }
-  );
+    if (s.includes('\\x')) {
+      s = s.replace(/\\x\s+([^\s\\]+\s+)?([\s\S]*?)\\x\*/g, (_, _caller, body) => {
+        const xrefHtml = formatUsfmNote(body, true);
+        return xrefHtml ? holdNote(`<sup class="fn xref" data-note="${escA(xrefHtml)}">x</sup>`) : '';
+      });
+    }
 
-  // Strip any other remaining USFM 3.0 milestones like \ts\*, \qt-s |...\*, \qt-e\*
-  s = s.replace(/\\[a-z0-9]+-[se](?:\s*\|[^\\]*?)?\\\*/gi, '').replace(/\\ts\\\*/gi, '');
+    // 2. Strip figures \fig ... \fig* and alternate verse/chapter numbers \va...\va*, \vp...\vp*, \ca...\ca*
+    if (s.includes('\\')) {
+      s = s.replace(/\\(?:fig|va|vp|ca)\b[\s\S]*?\\(?:fig|va|vp|ca)\*/g, '');
+    }
 
-  // 4. Standalone \wg / \wh (and nested \+wg / \+wh) not preceded by \w
-  s = s.replace(/\\(\+?)w([gh])\s+([\s\S]*?)\\\1w\2\*/gi, (_, _p, l, rawVal) => {
-    const val = rawVal.trim();
-    const st = normStrong(/^[GH]?\d/i.test(val) ? (/^[GH]/i.test(val) ? val : l.toUpperCase() + val) : '');
-    if (!st.length) return escT(val);
-    state.hasStrongs = true;
-    return st.map(x => `<sup class="strong" data-strong="${escA(x)}">${escT(x)}</sup>`).join('');
-  });
+    // 3. Handle USFM 3.0 alignment milestones (\zaln-s |... \* ... \zaln-e\*), word tags (\w ... \w* and nested \+w ... \+w*),
+    //    and USFM 2.x trailing \wg / \wh / \wm tags in a single pass.
+    if (s.includes('\\')) {
+      const zalnStack = [];
+      s = s.replace(
+        /\\zaln-s\s*\|([^\\]*?)\\\*|\\zaln-e\\\*|\\(\+?)w\s+([\s\S]*?)\\\2w\*((?:\s*\\\+?w[ghm]\s+[\s\S]*?\\\+?w[ghm]\*)*)/g,
+        (m, zAttrs, _plus, wBody, trailing) => {
+          if (zAttrs !== undefined) {
+            const st = (/x-strong=["']([^"']*)["']/.exec(zAttrs) || [])[1] || '';
+            const mo = (/x-morph=["']([^"']*)["']/.exec(zAttrs) || [])[1] || '';
+            const le = (/x-lemma=["']([^"']*)["']/.exec(zAttrs) || [])[1] || '';
+            zalnStack.push({ st, mo, le });
+            return '';
+          }
+          if (m.startsWith('\\zaln-e')) {
+            zalnStack.pop();
+            return '';
+          }
+          if (wBody !== undefined) {
+            let extraAttrs = '';
+            if (trailing) {
+              const sts = [], mos = [];
+              for (const tm of trailing.matchAll(/\\\+?w([ghm])\s+([\s\S]*?)\\\+?w\1\*/gi)) {
+                const k = tm[1].toLowerCase(), val = tm[2].trim();
+                if (!val) continue;
+                if (k === 'g' || k === 'h') sts.push(val);
+                else if (k === 'm') mos.push(val);
+              }
+              if (sts.length) extraAttrs += ` strong="${sts.join(' ')}"`;
+              if (mos.length) extraAttrs += ` x-morph="${mos.join(' ')}"`;
+            }
+            const bodyWithExtra = extraAttrs
+              ? (wBody.includes('|') ? `${wBody}${extraAttrs}` : `${wBody}|${extraAttrs.trim()}`)
+              : wBody;
+            return renderUsfmWord(bodyWithExtra, zalnStack[zalnStack.length - 1], state);
+          }
+          return m;
+        }
+      );
+    }
 
-  // 5. Paired character markers: \wj...\wj*, \add...\add*, \nd...\nd*, \bd...\bd*, \it...\it*, \bdit...\bdit*, \sc...\sc*, \qt...\qt*, \qs...\qs*, \tl...\tl*, \bk...\bk*, \k...\k*
-  const charPairs = [
-    ['wj', 'span', ' class="woj"'],
-    ['add', 'span', ' class="added"'],
-    ['nd', 'span', ' class="sc"'],
-    ['sc', 'span', ' class="sc"'],
-    ['bd', 'b', ''],
-    ['it', 'i', ''],
-    ['em', 'i', ''],
-    ['bdit', 'b', ' style="font-style:italic"'],
-    ['qt', 'i', ''],
-    ['qs', 'i', ' class="selah"'],
-    ['tl', 'i', ''],
-    ['bk', 'i', ''],
-    ['k', 'b', ''],
-    ['sup', 'sup', ''],
-  ];
-  for (let pass = 0; pass < 3; pass++) {
-    for (const [tag, elem, attr] of charPairs) {
-      const re = new RegExp(`\\\\(\\+?)${tag}\\s+([\\s\\S]*?)\\\\\\1${tag}\\*`, 'g');
-      s = s.replace(re, (_, _p, inner) => `<${elem}${attr}>${inner}</${elem}>`);
+    // Strip any other remaining USFM 3.0 milestones like \ts\*, \qt-s |...\*, \qt-e\*
+    if (s.includes('\\')) {
+      s = s.replace(/\\[a-z0-9]+-[se](?:\s*\|[^\\]*?)?\\\*/gi, '').replace(/\\ts\\\*/gi, '');
+    }
+
+    // 4. Standalone \wg / \wh (and nested \+wg / \+wh) not preceded by \w
+    if (s.includes('\\')) {
+      s = s.replace(/\\(\+?)w([gh])\s+([\s\S]*?)\\\1w\2\*/gi, (_, _p, l, rawVal) => {
+        const val = rawVal.trim();
+        const st = normStrong(/^[GH]?\d/i.test(val) ? (/^[GH]/i.test(val) ? val : l.toUpperCase() + val) : '', state.pad);
+        if (!st.length) return escT(val);
+        state.hasStrongs = true;
+        return st.map(x => `<sup class="strong" data-strong="${escA(x)}">${escT(x)}</sup>`).join('');
+      });
+    }
+
+    // 5. Paired character markers (precompiled regexes, early exit when no backslashes remain)
+    if (s.includes('\\')) {
+      for (let pass = 0; pass < 3 && s.includes('\\'); pass++) {
+        const before = s;
+        for (let i = 0; i < CHAR_PAIR_RES.length; i++) {
+          const [re, open, close] = CHAR_PAIR_RES[i];
+          if (!s.includes('\\')) break;
+          s = s.replace(re, (_, _p, inner) => open + inner + close);
+        }
+        if (s === before) break;
+      }
+    }
+
+    // Strip any remaining unknown paired or unpaired backslash markers cleanly
+    if (s.includes('\\')) {
+      s = s.replace(/\\\+?[a-z0-9-]+\*/gi, '');
+      s = s.replace(/\\\+?[a-z0-9-]+\s?/gi, '');
     }
   }
-
-  // Strip any remaining unknown paired or unpaired backslash markers cleanly
-  s = s.replace(/\\\+?[a-z0-9-]+\*/gi, '');
-  s = s.replace(/\\\+?[a-z0-9-]+\s?/gi, '');
   // Clean up USFM ~ (non-breaking space) and // (optional line break) outside HTML tags and URLs
-  s = s.replace(/(<[^>]+>)|~/g, (m, tag) => tag || '\u00A0');
-  s = s.replace(/(<[^>]+>)|([A-Za-z]+:\/\/[^\s<]+)|(\s*\/\/\s*)/g, (m, tag, url) => tag || url || '<br>');
+  if (s.includes('~')) s = s.replace(/(<[^>]+>)|~/g, (m, tag) => tag || '\u00A0');
+  if (s.includes('//')) s = s.replace(/(<[^>]+>)|([A-Za-z]+:\/\/[^\s<]+)|(\s*\/\/\s*)/g, (m, tag, url) => tag || url || '<br>');
   // Restore footnotes and cross-references
-  s = s.replace(/\uE000N(\d+)\uE001/g, (_, idx) => notes[+idx] || '');
+  if (notes.length) s = s.replace(/\uE000N(\d+)\uE001/g, (_, idx) => notes[+idx] || '');
   return s.replace(/\s+/g, ' ').trim();
 }
 
@@ -255,7 +323,7 @@ function renderUsfmWord(wBody, zaln, state) {
     if (!lemma && zaln.le) lemma = zaln.le;
   }
   if (strongs) state.hasStrongs = true;
-  return renderTaggedWord(wordText, strongs, morphs, lemma);
+  return renderTaggedWord(wordText, strongs, morphs, lemma, state && state.pad);
 }
 
 function formatUsfmNote(body, isXref) {
@@ -355,15 +423,64 @@ function pbrSpan(pm, { leadFirst = false } = {}) {
   return `<span class="pbr ${pm.brk}"${piAttr}></span>`;
 }
 
+const HAS_STRONGS_LINE_RE = /(?:strong\s*=|\\zaln-s[^\\]*x-strong\s*=|\\\+?w[gh]\s|\\\+?w\s+[^\\|]*\|\s*[GH]\d)/i;
+
+function compileUsfmSeg(seg, meta) {
+  if (typeof seg.html === 'string') return seg.html;
+  const htmlBody = usfmInlineToHtml(seg.raw, meta)
+    .replace(/(<span class="pbr[^>]*"><\/span>)\s+/g, '$1')
+    .replace(/\s+(<span class="pbr\b)/g, '$1');
+  if (!htmlBody && !seg.head) return '';
+  return (seg.head || '') + (seg.lead || '') + htmlBody + (seg.trail || '');
+}
+
+function compileLazyVerse(lazy, meta) {
+  const segs = lazy.segs;
+  let out = '';
+  let hadSuf = false;
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i];
+    const html = compileUsfmSeg(seg, meta);
+    if (i === 0) {
+      const sufLead = seg.suf ? `<sup class="vsub">${escT(seg.suf)}</sup>` : '';
+      out = '<_HTML_>' + sufLead + html;
+      hadSuf = !!seg.suf;
+    } else if (seg.suf) {
+      out += ` <sup class="vnum vsub">${seg.v}${escT(seg.suf)}</sup>${html}`;
+      hadSuf = true;
+    } else if (hadSuf) {
+      out += ` <sup class="vnum vsub">${seg.v}</sup>${html}`;
+    } else {
+      out += ' ' + html;
+    }
+  }
+  return out;
+}
+
+class LazyVerseMap extends Map {
+  constructor(meta) {
+    super();
+    this._meta = meta;
+  }
+  get(key) {
+    const val = super.get(key);
+    if (val == null || typeof val === 'string') return val;
+    const html = compileLazyVerse(val, this._meta);
+    super.set(key, html);
+    return html;
+  }
+}
+
 function parseUsfmTexts(texts) {
-  padDetect(texts);
-  const meta = { title: '', abbr: '', about: '', lang: '', hasStrongs: false };
+  const pad = padDetect(texts);
+  const meta = { title: '', abbr: '', about: '', lang: '', hasStrongs: false, pad };
   const sharedIdTitle = commonUsfmTitle(texts);
   const standaloneBooks = new Set();
-  const entries = []; // [{b, c, v, html}]
+  const entries = []; // [{b, c, v, suf, raw, head, lead, trail}]
 
   for (const text of texts) {
-    const lines = String(text || '').replace(/^\uFEFF/, '').replace(/\r+\n/g, '\n').split(/\r\n|\n|\r/);
+    const lines = String(text || '').split(/\r?\n|\r/);
+    if (lines.length && lines[0].charCodeAt(0) === 0xFEFF) lines[0] = lines[0].slice(1);
     let curBook = null;
     let curChap = -1;
     let curVerse = 0;
@@ -375,22 +492,23 @@ function parseUsfmTexts(texts) {
 
     const flushVerse = (trailBreak = '') => {
       if (!curBook || curChap < 0 || !curVerse) { vBuf = ''; return; }
-      const htmlBody = usfmInlineToHtml(vBuf, meta)
-        .replace(/(<span class="pbr[^>]*"><\/span>)\s+/g, '$1')
-        .replace(/\s+(<span class="pbr\b)/g, '$1');
+      const raw = vBuf;
       vBuf = '';
-      if (!htmlBody && !pendingHeading) return;
+      if (!raw.trim() && !pendingHeading) return;
       const lead = pbrSpan(pendingPara, { leadFirst: !chapHasVerse && !pendingHeading });
-      const fullHtml = (pendingHeading ? pendingHeading : '') + lead + htmlBody + trailBreak;
+      const head = pendingHeading;
       pendingHeading = '';
       pendingPara = null;
       chapHasVerse = true;
-      entries.push({ b: curBook, c: curChap, v: curVerse, suf: curVSuf, html: fullHtml });
+      entries.push({ b: curBook, c: curChap, v: curVerse, suf: curVSuf, raw, head, lead, trail: trailBreak });
     };
 
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
+    for (let li = 0; li < lines.length; li++) {
+      const line = lines[li].trim();
       if (!line) continue;
+      if (!meta.hasStrongs && line.indexOf('\\') !== -1 && HAS_STRONGS_LINE_RE.test(line)) {
+        meta.hasStrongs = true;
+      }
       if (line.startsWith('#')) {
         const mMeta = /^#\s*timotheos\.(title|abbr|lang)\s*=\s*(.+)$/i.exec(line);
         if (mMeta) meta[mMeta[1].toLowerCase()] = mMeta[2].trim();
@@ -762,37 +880,55 @@ function parseUsfxXml(xmlStr) {
  * (Susanna, Bel, Additions to Esther, Letter of Jeremiah, Prayer of Azariah, Psalm 151), and warnings.
  */
 function finalizeParsedBible(entries, standaloneBooks, meta) {
-  const verseMap = new Map(); // "b.c.v" -> '<_HTML_>' + html
+  const verseMap = new LazyVerseMap(meta); // "b.c.v" -> '<_HTML_>' + html (compiled lazily for USFM)
   const books = {};
   const chapter0 = {};
   const slotMeta = new Map();
   const warnings = [];
   let daniel3MaxV = 0;
 
-  for (const { b: rawB, c: rawC, v, suf = '', html } of entries) {
+  for (let ei = 0; ei < entries.length; ei++) {
+    const ent = entries[ei];
+    const { b: rawB, c: rawC, v, suf = '' } = ent;
     const [b, c] = mapDeutChapter(rawB, rawC, standaloneBooks);
     const key = `${b}.${c}.${v}`;
-    const sufLead = suf ? `<sup class="vsub">${escT(suf)}</sup>` : '';
-    const tagged = '<_HTML_>' + sufLead + html;
-    const prev = verseMap.get(key);
-    if (prev != null) {
-      const prevMeta = slotMeta.get(key);
-      if (suf) {
-        verseMap.set(key, `${prev} <sup class="vnum vsub">${v}${escT(suf)}</sup>${html}`);
-        if (prevMeta) prevMeta.hadSuf = true;
-      } else if (prevMeta && prevMeta.hadSuf) {
-        verseMap.set(key, `${prev} <sup class="vnum vsub">${v}</sup>${html}`);
+    const isLazy = typeof ent.html !== 'string';
+    let stored;
+    if (isLazy) {
+      const seg = { v, suf, raw: ent.raw, head: ent.head, lead: ent.lead, trail: ent.trail };
+      const prev = Map.prototype.get.call(verseMap, key);
+      if (prev != null && typeof prev !== 'string') {
+        prev.segs.push(seg);
+        stored = prev;
       } else {
-        verseMap.set(key, prev + ' ' + html);
+        stored = { segs: [seg] };
+        verseMap.set(key, stored);
       }
     } else {
-      verseMap.set(key, tagged);
-      slotMeta.set(key, { hadSuf: !!suf });
+      const html = ent.html;
+      const sufLead = suf ? `<sup class="vsub">${escT(suf)}</sup>` : '';
+      const tagged = '<_HTML_>' + sufLead + html;
+      const prev = Map.prototype.get.call(verseMap, key);
+      if (prev != null && typeof prev === 'string') {
+        const prevMeta = slotMeta.get(key);
+        if (suf) {
+          verseMap.set(key, `${prev} <sup class="vnum vsub">${v}${escT(suf)}</sup>${html}`);
+          if (prevMeta) prevMeta.hadSuf = true;
+        } else if (prevMeta && prevMeta.hadSuf) {
+          verseMap.set(key, `${prev} <sup class="vnum vsub">${v}</sup>${html}`);
+        } else {
+          verseMap.set(key, prev + ' ' + html);
+        }
+      } else {
+        verseMap.set(key, tagged);
+        slotMeta.set(key, { hadSuf: !!suf });
+      }
+      stored = tagged;
     }
     const rawKey = `${rawB}.${rawC}.${v}`;
-    if (!verseMap.has(rawKey)) verseMap.set(rawKey, tagged);
+    if (!verseMap.has(rawKey)) verseMap.set(rawKey, stored);
     if (b === 69 && c > 10 && !verseMap.has(`69.${c - 10}.${v}`)) {
-      verseMap.set(`69.${c - 10}.${v}`, tagged);
+      verseMap.set(`69.${c - 10}.${v}`, stored);
     }
 
     if (c === 0) {
@@ -808,7 +944,7 @@ function finalizeParsedBible(entries, standaloneBooks, meta) {
   if (daniel3MaxV > 35 && !books[74]) {
     let maxAz = 0;
     for (let v = 24; v <= Math.min(91, daniel3MaxV); v++) {
-      const dv = verseMap.get(`27.3.${v}`);
+      const dv = Map.prototype.get.call(verseMap, `27.3.${v}`);
       if (dv) {
         maxAz = v - 23;
         verseMap.set(`74.1.${maxAz}`, dv);
