@@ -714,10 +714,51 @@ window.TimotheosNewViewIn = async rect => {
   const bid = ((state.settings.views || [])[state.active] || {}).bible || (state.modules.bibles[0] && state.modules.bibles[0].id);
   if (bid) await addView(bid, rect);
 };
+function booksSig(inf) {
+  if (!inf) return '';
+  const bks = inf.books || {};
+  const ch0 = inf.chapter0 || {};
+  const ids = Object.keys(bks).map(Number).sort((a, b) => a - b);
+  return ids.map(b => `${b}:${ch0[b] ? '0,' : ''}${(bks[b] || []).map((n, k) => (n > 0 ? k + 1 : '')).filter(Boolean).join(',')}`).join('|');
+}
+async function switchPaneBible(i, bible) {
+  const vs = views(); const v = vs[i];
+  if (!v) return addView(bible);
+  if (v.bible === bible) return;
+  bibleSwitchBusy++;
+  try {
+    const prevBible = v.bible;
+    const prevInf = state.infos.get(prevBible);
+    const inf = await ensureInfo(bible);
+    delete v.label; // a name you gave belongs to the Bible it was given for
+    v.bible = bible;
+    syncOpen();
+    const curRef = refOfView(i);
+    const hasCurChap = !inf || (curRef.c === 0
+      ? !!(inf.chapter0 && inf.chapter0[curRef.b] > 0)
+      : !!(inf.books && inf.books[curRef.b] && inf.books[curRef.b][curRef.c - 1] > 0));
+    if (!hasCurChap && i === state.active) {
+      renderModuleList(); statusMods();
+      await rebuildNav();
+      await go(state.ref, false);
+      storeViews();
+      return;
+    }
+    renderModuleList(); statusMods();
+    await renderChapter(false, [i]);
+    storeViews();
+    const navChanged = !prevInf || !inf || booksSig(prevInf) !== booksSig(inf) || isTlBible(prevBible) !== isTlBible(bible) || !!prevInf.arranged !== !!inf.arranged;
+    if (navChanged) {
+      rebuildNav().then(() => { syncNavControls(); }).catch(() => {});
+    }
+  } finally {
+    bibleSwitchBusy = Math.max(0, bibleSwitchBusy - 1);
+  }
+}
+window.switchPaneBible = switchPaneBible;
 async function useBible(bible) {
   if (!views().length) return addView(bible);
-  await ensureInfo(bible);
-  views()[state.active].bible = bible; await setViews([...views()]);
+  return switchPaneBible(state.active, bible);
 }
 window.TimotheosCloseView = i => closeView(i);
 function closeView(i) {
@@ -1841,7 +1882,7 @@ function about() {
   const verse = l => `<b>${esc(ABOUT_VERSE[l].ref)}</b><br>“${esc(ABOUT_VERSE[l].text)}”`;
   const html = `<div class="about">
     <img class="abouticon" data-logo="384" src="${TimotheosLogo.src(384)}" alt="Timotheos icon" width="96" height="96" draggable="false">
-    <p><b>Timotheos ${esc(s.version || '0.6.136')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
+    <p><b>Timotheos ${esc(s.version || '0.6.137')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
     <table class="imp aboutt"><tr><th>License</th><td>GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later). Free to use, study, change and share, for any purpose; a changed version that you share must stay free software under the same licence.<br>Copyright © 2026 Edmund P. Valdez. There is no warranty.</td></tr>
     <tr><th>Source code</th><td>The complete source code of this version is free for anyone who has this program: <a class="link" data-href="https://github.com/SalitaNgDiyos/Timotheos">https://github.com/SalitaNgDiyos/Timotheos</a> (each release there is named with its build number and commit).</td></tr>
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
