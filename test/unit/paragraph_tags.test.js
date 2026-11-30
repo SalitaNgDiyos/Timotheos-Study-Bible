@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const TWRender = require('../../app/renderer/render');
+const usfm = require('../../app/lib/usfm');
 const kjv = require('../../app/lib/kjv_versification.json');
 
 let ok = 0;
@@ -248,6 +249,135 @@ T(!/piblk/.test(R0('<Pi>Reset line')), '<Pi> resets paragraph left indent to 0')
 
   const appSrc = fs.readFileSync(path.join(__dirname, '../../app/renderer/app.js'), 'utf8');
   T(/&lt;Previous Chapter/.test(appSrc) && /Next Chapter&gt;/.test(appSrc) && /class="nc-card"/.test(appSrc), 'app.js chapterFoot renders <Previous Chapter / Next Chapter> on desktop while keeping .nc-card on phone');
+}
+
+
+// 5. Three-way parity: theWord (.ont) === USFM 3.0 === USFX rendered chapter HTML & Parallel-View rendering
+{
+  // (a) theWord .ont sample chapter covering:
+  //   v1: <TS1>Main Heading<Ts> + normal narrative
+  //   v2: <CM> spaced paragraph break + mid-verse <CM> break
+  //   v3: <CM><PI1> indented paragraph level 1 + mid-verse <CM><PI2> indent level 2
+  //   v4: <CM><PI3> indented paragraph level 3
+  //   v5: <CI> tight margin paragraph (no blank-line gap)
+  //   v6: <TS2>Poetry Section<Ts> + <CL><PI1> line 1 + mid-verse <CL><PI2> line 2
+  //   v7: <CL><PI3> line 3 + mid-verse <CL><PI4> line 4
+  //   v8: <TS3>Final Note<Ts> + closing text
+  const ontVerses = [
+    '<TS1>Main Heading<Ts>Opening narrative.',
+    '<CM>Second paragraph.<CM>Mid-verse paragraph.',
+    '<CM><PI1>Indented one.<CM><PI2>Mid-verse indent two.',
+    '<CM><PI3>Indented three.',
+    '<CI>Tight margin line.',
+    '<TS2>Poetry Section<Ts><CL><PI1>Poetry line one<CL><PI2>Poetry line two',
+    '<CL><PI3>Poetry line three<CL><PI4>Poetry line four',
+    '<TS3>Final Note<Ts>Closing line.',
+  ];
+
+  // (b) USFM 3.0 encoding of the exact same chapter
+  const usfmText = [
+    '\\id PSA Sample Parity',
+    '\\c 1',
+    '\\s1 Main Heading',
+    '\\p',
+    '\\v 1 Opening narrative.',
+    '\\p',
+    '\\v 2 Second paragraph.',
+    '\\p Mid-verse paragraph.',
+    '\\pi1',
+    '\\v 3 Indented one.',
+    '\\pi2 Mid-verse indent two.',
+    '\\pi3',
+    '\\v 4 Indented three.',
+    '\\m',
+    '\\v 5 Tight margin line.',
+    '\\s2 Poetry Section',
+    '\\q1',
+    '\\v 6 Poetry line one',
+    '\\q2 Poetry line two',
+    '\\q3',
+    '\\v 7 Poetry line three',
+    '\\q4 Poetry line four',
+    '\\s3 Final Note',
+    '\\p',
+    '\\v 8 Closing line.',
+  ].join('\n');
+
+  // (c) USFX encoding of the exact same chapter
+  const usfxXml = `<?xml version="1.0" encoding="utf-8"?>
+<usfx>
+  <book id="PSA">
+    <c id="1"/>
+    <s level="1">Main Heading</s>
+    <p sfm="p"><v id="1"/>Opening narrative.<ve/></p>
+    <p sfm="p"><v id="2"/>Second paragraph.</p>
+    <p sfm="p">Mid-verse paragraph.<ve/></p>
+    <p sfm="pi1"><v id="3"/>Indented one.</p>
+    <p sfm="pi2">Mid-verse indent two.<ve/></p>
+    <p sfm="pi3"><v id="4"/>Indented three.<ve/></p>
+    <p sfm="m"><v id="5"/>Tight margin line.<ve/></p>
+    <s level="2">Poetry Section</s>
+    <q level="1" sfm="q1"><v id="6"/>Poetry line one</q>
+    <q level="2" sfm="q2">Poetry line two<ve/></q>
+    <q level="3" sfm="q3"><v id="7"/>Poetry line three</q>
+    <q level="4" sfm="q4">Poetry line four<ve/></q>
+    <s level="3">Final Note</s>
+    <p sfm="p"><v id="8"/>Closing line.<ve/></p>
+  </book>
+</usfx>`;
+
+  const parsedUsfm = usfm.parseUsfmTexts([usfmText]);
+  const parsedUsfx = usfm.parseUsfxXml(usfxXml);
+
+  const ontRows = mkRows(ontVerses, 1);
+  const usfmRows = Array.from({ length: 8 }, (_, i) => ({ v: i + 1, cells: [parsedUsfm.verseMap.get(`19.1.${i + 1}`)] }));
+  const usfxRows = Array.from({ length: 8 }, (_, i) => ({ v: i + 1, cells: [parsedUsfx.verseMap.get(`19.1.${i + 1}`)] }));
+
+  const htmlOnt = TWRender.renderChapter(ontRows, MOD, SHOW, { b: 19 });
+  const htmlUsfm = TWRender.renderChapter(usfmRows, MOD, SHOW, { b: 19 });
+  const htmlUsfx = TWRender.renderChapter(usfxRows, MOD, SHOW, { b: 19 });
+
+  if (htmlOnt !== htmlUsfm) {
+    console.log('ONT :', htmlOnt);
+    console.log('USFM:', htmlUsfm);
+  }
+  if (htmlOnt !== htmlUsfx) {
+    console.log('ONT :', htmlOnt);
+    console.log('USFX:', htmlUsfx);
+  }
+  T(htmlOnt === htmlUsfm, 'USFM 3.0 renderChapter HTML matches theWord .ont character-for-character');
+  T(htmlOnt === htmlUsfx, 'USFX renderChapter HTML matches theWord .ont character-for-character');
+
+  // Verify specific structural expectations on all three formats
+  for (const [label, html] of [['theWord', htmlOnt], ['USFM', htmlUsfm], ['USFX', htmlUsfx]]) {
+    T(/<div class="phead" data-v="1"><span class="heading h1">Main Heading<\/span><\/div>/.test(html), `${label}: h1 heading matches`);
+    T(/<div class="phead" data-v="6"><span class="heading h2">Poetry Section<\/span><\/div>/.test(html), `${label}: h2 heading matches`);
+    T(/<div class="phead" data-v="8"><span class="heading h3">Final Note<\/span><\/div>/.test(html), `${label}: h3 heading matches`);
+    T(/<div class="pblk cm" data-pi="1" style="--pi:1">/.test(html), `${label}: \\pi1 renders .pblk.cm data-pi=1`);
+    T(/<div class="pblk cm" data-pi="2" style="--pi:2">/.test(html), `${label}: mid-verse \\pi2 renders .pblk.cm data-pi=2`);
+    T(/<div class="pblk cm" data-pi="3" style="--pi:3">/.test(html), `${label}: \\pi3 renders .pblk.cm data-pi=3`);
+    T(/<div class="pblk ci" data-pi="0"><span class="pv" data-v="5"[^>]*><sup class="vnum">5<\/sup>Tight margin line\.<\/span><\/div>/.test(html), `${label}: \\m renders tight .pblk.ci (no blank-line gap)`);
+    T(/<div class="pblk ci" data-pi="1" style="--pi:1">[\s\S]*Poetry line one/.test(html), `${label}: \\q1 after heading preserves data-pi=1 with .pblk.ci`);
+    T(/<div class="pblk cl" data-pi="2" style="--pi:2">[\s\S]*Poetry line two/.test(html), `${label}: mid-verse \\q2 renders .pblk.cl data-pi=2`);
+    T(/<div class="pblk cl" data-pi="3" style="--pi:3">[\s\S]*Poetry line three/.test(html), `${label}: \\q3 renders .pblk.cl data-pi=3`);
+    T(/<div class="pblk cl" data-pi="4" style="--pi:4">[\s\S]*Poetry line four/.test(html), `${label}: mid-verse \\q4 renders .pblk.cl data-pi=4`);
+  }
+
+  // Chapter starting directly with \q1 (no preceding heading) matches theWord <PI1>
+  const q1Ont = TWRender.renderChapter(mkRows(['<PI1>Blessed is the man<CL><PI2>who walks not']), MOD, SHOW, { b: 19 });
+  const q1Usfm = usfm.parseUsfmTexts(['\\id PSA\n\\c 1\n\\q1\n\\v 1 Blessed is the man\n\\q2 who walks not']);
+  const q1Usfx = usfm.parseUsfxXml('<usfx><book id="PSA"><c id="1"/><q level="1" sfm="q1"><v id="1"/>Blessed is the man</q><q level="2" sfm="q2">who walks not<ve/></q></book></usfx>');
+  const q1UsfmHtml = TWRender.renderChapter([{ v: 1, cells: [q1Usfm.verseMap.get('19.1.1')] }], MOD, SHOW, { b: 19 });
+  const q1UsfxHtml = TWRender.renderChapter([{ v: 1, cells: [q1Usfx.verseMap.get('19.1.1')] }], MOD, SHOW, { b: 19 });
+  T(q1Ont === q1UsfmHtml, 'USFM chapter starting with \\q1 matches theWord <PI1> character-for-character');
+  T(q1Ont === q1UsfxHtml, 'USFX chapter starting with <q level="1"> matches theWord <PI1> character-for-character');
+
+  // Parallel-View (TWRender.render with ctx.carry): USFM and USFX preserve .piblk indent levels
+  const pUsfmV3 = TWRender.render(parsedUsfm.verseMap.get('19.1.3'), MOD, SHOW, { fn: { n: 0 }, b: 19, carry: null });
+  const pUsfxV3 = TWRender.render(parsedUsfx.verseMap.get('19.1.3'), MOD, SHOW, { fn: { n: 0 }, b: 19, carry: null });
+  T(/class="piblk first" data-pi="1" style="--pi:1"/.test(pUsfmV3) && /class="piblk cm" data-pi="2" style="--pi:2"/.test(pUsfmV3),
+    'Parallel-View USFM renders .piblk with data-pi=1 and mid-verse data-pi=2');
+  T(pUsfmV3 === pUsfxV3, 'Parallel-View USFX matches USFM .piblk output identically');
 }
 
 console.log(`paragraph_tags: ${ok} ok, ${bad} failed`);

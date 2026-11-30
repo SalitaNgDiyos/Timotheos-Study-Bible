@@ -183,13 +183,23 @@
   function parseHtmlVerse(h, show) {
     const segs = [];
     let cur = { kind: 'text', brk: null, pi: null, pf: null, html: '', afterHeading: false };
-    const re = /<span\s+class="heading(?:\s+h([1-3]))?[^"]*"[^>]*>|<span\s+class="(?:pbr|para)\s+(cm|ci)(?:\s+trail)?"\s*><\/span>/g;
+    const re = /<span\s+class="heading(?:\s+h([1-3]))?[^"]*"[^>]*>|<span\s+class="(?:pbr|para)(?:\s+(cm|ci|cl))?(?:\s+trail)?"(?:\s+data-pi="(\d+)")?(?:\s+data-pf="(\d+)")?\s*><\/span>/g;
     let pos = 0, m;
     while ((m = re.exec(h))) {
       cur.html += h.slice(pos, m.index);
-      if (m[2]) {
-        if (cur.brk || hasVisible(cur.html)) segs.push(cur);
-        cur = { kind: 'text', brk: m[2], pi: null, pf: null, html: '', afterHeading: false };
+      if (!m[0].includes('class="heading')) {
+        const brk = m[2] || null;
+        const pi = m[3] !== undefined ? +m[3] : null;
+        const pf = m[4] !== undefined ? +m[4] : null;
+        if (brk) {
+          if (cur.brk || cur.pi !== null || cur.pf !== null || hasVisible(cur.html) || cur.afterHeading) segs.push(cur);
+          cur = { kind: 'text', brk, pi, pf, html: '', afterHeading: false };
+        } else {
+          if (!hasVisible(cur.html)) {
+            if (pi !== null) cur.pi = pi;
+            if (pf !== null) cur.pf = pf;
+          }
+        }
         pos = m.index + m[0].length;
         re.lastIndex = pos;
       } else {
@@ -472,8 +482,55 @@
     const incoming = trackCarry ? ctx.carry : null;
     if (trackCarry) ctx.carry = null;
 
-    if (raw.startsWith('<_HTML_>')) { // e-Sword / book-module text: already HTML; apply the view toggles
-      return applyHtmlToggles(raw.slice(8), show);
+    if (raw.startsWith('<_HTML_>')) { // e-Sword / USFM / USFX / book-module text: already HTML; apply the view toggles
+      const h = applyHtmlToggles(raw.slice(8), show);
+      if (/(?:data-pi=|class="pbr\s+cl\b)/.test(h) || (trackCarry && incoming && incoming.piLvl > 0)) {
+        const { segs, trail } = parseHtmlVerse(h, show);
+        let out = '';
+        let openPi = (trackCarry && incoming && incoming.piLvl > 0) ? incoming.piLvl : 0;
+        let firstText = true;
+        for (let idx = 0; idx < segs.length; idx++) {
+          const seg = segs[idx];
+          if (seg.kind === 'heading') {
+            out += `<span class="heading h${seg.level}">${seg.html}</span>`;
+            openPi = 0;
+            continue;
+          }
+          let piLvl = 0;
+          if (seg.brk) {
+            piLvl = seg.brk === 'cl' ? (seg.pi !== null ? seg.pi : openPi) : (seg.pi !== null ? seg.pi : 0);
+          } else if (seg.pi !== null) {
+            piLvl = seg.pi;
+          } else {
+            piLvl = openPi;
+          }
+          const pfLvl = seg.pf !== null ? seg.pf : 0;
+          const hasBreak = !firstText && !!seg.brk && !/<span class="heading[^"]*">[^<]*<\/span>$/.test(out);
+          const brkCls = seg.brk === 'cl' ? 'ci' : seg.brk;
+          if (piLvl > 0) {
+            const cls = `piblk${firstText ? ' first' : ''}${hasBreak ? ' ' + brkCls : ''}`;
+            const st = `--pi:${piLvl}${pfLvl ? `;--pf:${pfLvl}` : ''}`;
+            out += `<span class="${cls}" data-pi="${piLvl}" style="${st}">${seg.html}</span>`;
+          } else {
+            if (hasBreak) out += `<span class="pbr ${brkCls}"></span>`;
+            out += seg.html;
+          }
+          openPi = piLvl;
+          firstText = false;
+        }
+        if (trail && (trail.brk === 'cm' || trail.brk === 'ci' || trail.brk === 'cl')) {
+          const tCls = trail.brk === 'cl' ? 'ci' : trail.brk;
+          out += `<span class="pbr ${tCls} trail"></span>`;
+          if (trackCarry) {
+            const nextPi = trail.brk === 'cl' ? (trail.pi !== null ? trail.pi : openPi) : (trail.pi !== null ? trail.pi : 0);
+            ctx.carry = nextPi > 0 || (trail.pf || 0) > 0 ? { brk: true, piLvl: nextPi, pfLvl: trail.pf || 0 } : null;
+          }
+        } else if (trackCarry && openPi > 0) {
+          ctx.carry = { brk: false, piLvl: openPi, pfLvl: 0 };
+        }
+        return out;
+      }
+      return h;
     }
     const s = preprocessVerse(raw, mod, show, ctx);
 
