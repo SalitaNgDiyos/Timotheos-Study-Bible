@@ -328,6 +328,7 @@ async function editUserCommentaryDialog(modId) {
   const ref = scope === 'book' ? { b, c: 0, fvi: 0, tvi: 0 } : scope === 'chapter' ? { b, c, fvi: 0, tvi: 0 } : { b, c, fvi: v, tvi: Math.max(v, v2) };
   const bodyHtml = res === 'del' ? '' : (($('#ucEd') || {}).innerHTML || '');
   await api.userModSaveCmt(modId, ref, bodyHtml);
+  invalidateChapterCache();
   await updateCommentary();
   await window.renderChapter(false);
   TimotheosStudy.flash(res === 'del' ? 'Comment deleted' : 'Comment saved');
@@ -973,10 +974,21 @@ async function updateCommentary() {
 }
 
 /* ---------------- Bible view decorations: cross-references, commentary marks ---------------- */
+const xrChapCache = new Map(), marksChapCache = new Map();
+function invalidateChapterCache() { xrChapCache.clear(); marksChapCache.clear(); }
+function cachedChap(cache, key, fetchFn) {
+  if (cache.has(key)) return cache.get(key);
+  const p = fetchFn().catch(() => ({}));
+  if (cache.size >= 16) cache.delete(cache.keys().next().value);
+  cache.set(key, p);
+  return p;
+}
 async function decorateChapter(b, c, root, show) {
+  const backKey = state.settings.show.xrefsBack !== false ? '1' : '0';
+  const ck = `${b}.${c}`;
   const [xr, marks] = await Promise.all([
-    show.xrefs ? api.xrefsChapter(b, c).catch(() => ({})) : {},
-    show.cmtLinks ? api.commentaryMarks(b, c).catch(() => ({})) : {},
+    show.xrefs ? cachedChap(xrChapCache, `${ck}.${backKey}`, () => api.xrefsChapter(b, c)) : {},
+    show.cmtLinks ? cachedChap(marksChapCache, ck, () => api.commentaryMarks(b, c)) : {},
   ]);
   const sec = root.closest('.bv'); if (sec && sec.dataset.ref !== `${b}.${c}`) return;
   if (state.ref.b === b && state.ref.c === c) { lib.xr = xr; lib.marks = marks; }
@@ -1028,6 +1040,7 @@ async function addXref(v) {
   if (!r) return messageBox('Not a reference', `Timotheos could not read “${esc(txt)}” as a Bible reference.`);
   const m = /[-–]\s*(\d+)\s*$/.exec(txt);
   await api.xrefsAdd({ b, c, v }, { b: r.b, c: r.c, v: r.v, v2: m ? +m[1] : r.v });
+  invalidateChapterCache();
   state.settings.show.xrefs = true;
   await window.renderChapter(false);
 }
@@ -1183,7 +1196,7 @@ function wireModules() {
     if (xr) { e.preventDefault(); e.stopPropagation(); const [b, c, v] = xr.dataset.xr.split('.').map(Number); return go({ b, c, v }); }
     const more = e.target.closest('a.xrmore'); if (more) { e.stopPropagation(); return showAllXrefs(+more.dataset.v); }
     const rmx = e.target.closest('button.rmx');
-    if (rmx) { e.stopPropagation(); const [b, c, v] = rmx.dataset.from.split('.').map(Number); const [tb, tc, tv] = rmx.dataset.to.split('.').map(Number); await api.xrefsRemove({ b, c, v }, { b: tb, c: tc, v: tv }); await window.renderChapter(false); return showAllXrefs(v); }
+    if (rmx) { e.stopPropagation(); const [b, c, v] = rmx.dataset.from.split('.').map(Number); const [tb, tc, tv] = rmx.dataset.to.split('.').map(Number); await api.xrefsRemove({ b, c, v }, { b: tb, c: tc, v: tv }); invalidateChapterCache(); await window.renderChapter(false); return showAllXrefs(v); }
     const addx = e.target.closest('button.addx'); if (addx) { e.stopPropagation(); return addXref(+addx.dataset.v); }
     const bl = e.target.closest('a[data-book]'); if (bl) { e.stopPropagation(); return openBookModule(bl.dataset.book, isNaN(+bl.dataset.tid) ? bl.dataset.tid : +bl.dataset.tid); }
     const cm = e.target.closest('.pv sup.cm'); if (cm && (window.TimotheosClickLookup.on() || TimotheosDock.isVisible('cmt'))) setTimeout(() => openTab('cmt'), 0);
@@ -1252,4 +1265,4 @@ function wireModules() {
   });
 }
 
-window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, followBookLink, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
+window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };

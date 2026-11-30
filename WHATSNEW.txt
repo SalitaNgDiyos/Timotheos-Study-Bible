@@ -1,4 +1,4 @@
-Timotheos 0.6.135
+Timotheos 0.6.136
 
-- Speed up USFM Bible loading and switching by converting USFM verses to HTML lazily on demand instead of eagerly parsing every verse in the entire Bible up front.
-- Precompile USFM inline formatting matchers, skip unnecessary regex passes on plain text, and bound Strong's 5-digit padding detection so large Strong's, lemma, and morphology tagged USFM Bibles open and switch dramatically faster with much lower memory usage.
+- Speed up switching between Bibles by caching per-chapter cross-references and commentary marks, skipping redundant commentary database queries and duplicate settings writes when staying on the same verse, and persisting view changes after the new chapter renders.
+- Fast-path interlinear gloss detection on non-Greek/Hebrew Bibles (avoiding thousands of per-word regex and DOM checks on heavily Strong's/morphology-tagged chapters), remove duplicate navigation tree rebuilds, and pause background Bible preloading during an active Bible switch.

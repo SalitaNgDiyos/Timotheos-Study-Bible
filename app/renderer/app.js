@@ -354,6 +354,7 @@ function visibleModules(l) {
   return Object.assign({}, l, { bibles: keep(l.bibles), books: keep(l.books), dicts: keep(l.dicts) });
 }
 async function refreshModules(list) {
+  if (window.TimotheosModules && TimotheosModules.invalidateChapterCache) TimotheosModules.invalidateChapterCache();
   state.allModules = list || await api.listModules();
   // The first start, with no Bible at all: the Bible that comes with Timotheos (Ang Malayang Biblia, New Testament) is
   // put in, once. Uninstalling it later does not bring it back.
@@ -403,14 +404,16 @@ async function ensureInfo(id, transient) {
 
 /* ---------------- Bibles: no drawer. Every Bible is listed in the name menu of a Bible view; Panels → Bible View adds a view ---------------- */
 /** preload what is known of every Bible (name, abbreviation, features) so the menus are complete at once */
+let bibleSwitchBusy = 0;
 function preloadBibles() {
   let ids = state.modules.bibles.map(b => b.id).filter(id => !state.infos.has(id));
   // the Bibles of the Parallel Bibles panel first, when it is on screen (0.6.128)
   try { if (window.TimotheosParallel && TimotheosParallel.visible()) { const first = TimotheosParallel.setBibles(); ids = [...ids.filter(x => first.includes(x)), ...ids.filter(x => !first.includes(x))]; } } catch (e) { /* */ }
   let i = 0;
   const next = async () => {
+    if (bibleSwitchBusy > 0) { setTimeout(next, 150); return; }
     if (i >= ids.length) { renderPopupSelects(); refreshPaneNames(); return; }
-    await ensureInfo(ids[i++], true); setTimeout(next, 0);
+    await ensureInfo(ids[i++], true); setTimeout(next, 20);
   };
   setTimeout(next, 50);
 }
@@ -661,9 +664,15 @@ function activeText() { return paneTexts()[state.active] || $('#grid'); }
 window.activeText = activeText;
 
 async function setViews(vs) {
-  state.settings.views = vs; if (state.active >= vs.length) state.active = vs.length - 1;
-  state.ref = refOfView(state.active);
-  storeViews(); renderModuleList(); statusMods(); await rebuildNav(); await go(state.ref, false);
+  bibleSwitchBusy++;
+  try {
+    state.settings.views = vs; if (state.active >= vs.length) state.active = vs.length - 1;
+    state.ref = refOfView(state.active);
+    syncOpen(); renderModuleList(); statusMods(); await rebuildNav(); await go(state.ref, false);
+    storeViews();
+  } finally {
+    bibleSwitchBusy = Math.max(0, bibleSwitchBusy - 1);
+  }
 }
 function applyNewBibleViewDefaults(v) {
   v.show = {
@@ -812,9 +821,10 @@ function makePane(i) {
 }
 function ensurePanes() {
   const vs = views();
+  const prevLen = paneEls.length;
   while (paneEls.length > vs.length) { const k = paneEls.length - 1; paneEls.pop(); if (window.TimotheosDock) TimotheosDock.remove('bv' + k); }
   while (paneEls.length < vs.length) makePane(paneEls.length);
-  if (window.TimotheosNav) TimotheosNav.syncAll();
+  if (paneEls.length !== prevLen && window.TimotheosNav) TimotheosNav.syncAll();
   const host = $('#grid');
   document.body.classList.toggle('centered', centerOn());
   paneEls.forEach((sec, i) => {
@@ -941,17 +951,21 @@ function showLemmas(root) {
    It is shown small, raised and in its own colour, as in theWord's interlinears. Glosses already written as <sup><font> are
    recognised too. Needs no marking in the module: Latin letters inside a verse that is mostly Greek/Hebrew are the gloss. */
 const ORIG_RE = /[\u0370-\u03FF\u1F00-\u1FFF\u0590-\u05FF\uFB1D-\uFB4F]/;
+const ORIG_RE_G = /[\u0370-\u03FF\u1F00-\u1FFF\u0590-\u05FF\uFB1D-\uFB4F]/g;
+const LATIN_RE_G = /[A-Za-z\u00C0-\u024F]/g;
 const GLOSS_RUN = /[A-Za-z\u00C0-\u024F][^\u0370-\u03FF\u1F00-\u1FFF\u0590-\u05FF\uFB1D-\uFB4F]*/g;
 function markGlosses(root) {
+  if (!ORIG_RE.test(root.textContent || '')) return;
   const verses = [...root.querySelectorAll('[data-v]')].filter(e => !e.closest('sup.vnum') && !e.parentElement.closest('[data-v]'));
   for (const el of verses.length ? verses : [root]) {
     if (el.dataset.gl) continue; el.dataset.gl = '1';
+    if (!ORIG_RE.test(el.textContent || '')) continue;
     const skip = n => n.parentElement && n.parentElement.closest('sup, a, .fn, .noteicon, .vnum, h1, h2, h3, h4, .head, .ptitle, .gloss');
     const nodes = []; const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let orig = 0, latin = 0;
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-      const t = n.nodeValue; const o = (t.match(new RegExp(ORIG_RE.source, 'g')) || []).length; const l = (t.match(/[A-Za-z\u00C0-\u024F]/g) || []).length;
       if (skip(n)) continue;
+      const t = n.nodeValue; const o = (t.match(ORIG_RE_G) || []).length; const l = (t.match(LATIN_RE_G) || []).length;
       orig += o; latin += l; nodes.push(n);
     }
     if (orig < 3 || !latin || orig < latin * 0.5 && !el.querySelector('.word')) continue;       // an ordinary Bible: leave it alone
@@ -1107,16 +1121,17 @@ async function go(ref, pushSave = true) {
   }
   const prev = state.ref;
   state.ref = { b: bk.id, c, v: ref.v || 1 };
-  if (pushSave && ref.history !== false && prev && (prev.b !== state.ref.b || prev.c !== state.ref.c || prev.v !== state.ref.v)) {
+  const refChanged = !prev || prev.b !== state.ref.b || prev.c !== state.ref.c || prev.v !== state.ref.v;
+  if (pushSave && ref.history !== false && prev && refChanged) {
     const last = state.back[state.back.length - 1];
     if (!last || last.b !== prev.b || last.c !== prev.c || last.v !== prev.v) state.back.push({ ...prev });
     if (state.back.length > 200) state.back.shift();
     if (!ref.keepFwd) state.fwd = [];
   }
-  commitRef();
+  if (refChanged || pushSave) commitRef();
   syncNavControls();
   await renderChapter(true, views().map((_, i) => i).filter(i => sameMove(i, state.active) || !(paneTexts()[i] && paneTexts()[i].childElementCount)));
-  TimotheosModules.updateCommentary();
+  if (refChanged || !($('#cmtHead') && $('#cmtHead').textContent)) TimotheosModules.updateCommentary();
 }
 
 function historyGo(d) {
@@ -1826,7 +1841,7 @@ function about() {
   const verse = l => `<b>${esc(ABOUT_VERSE[l].ref)}</b><br>“${esc(ABOUT_VERSE[l].text)}”`;
   const html = `<div class="about">
     <img class="abouticon" data-logo="384" src="${TimotheosLogo.src(384)}" alt="Timotheos icon" width="96" height="96" draggable="false">
-    <p><b>Timotheos ${esc(s.version || '0.6.135')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
+    <p><b>Timotheos ${esc(s.version || '0.6.136')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
     <table class="imp aboutt"><tr><th>License</th><td>GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later). Free to use, study, change and share, for any purpose; a changed version that you share must stay free software under the same licence.<br>Copyright © 2026 Edmund P. Valdez. There is no warranty.</td></tr>
     <tr><th>Source code</th><td>The complete source code of this version is free for anyone who has this program: <a class="link" data-href="https://github.com/SalitaNgDiyos/Timotheos">https://github.com/SalitaNgDiyos/Timotheos</a> (each release there is named with its build number and commit).</td></tr>
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
