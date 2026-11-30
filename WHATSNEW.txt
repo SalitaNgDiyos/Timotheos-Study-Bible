@@ -1,4 +1,4 @@
-Timotheos 0.6.137
+Timotheos 0.6.138
 
-- Add a fast single-pane Bible switching path (switchPaneBible) that re-renders only the pane whose Bible changed (renderChapter(false, [i])) instead of reloading all panes, commentaries, and navigation state, and runs rebuildNav() asynchronously in the background only when the book/chapter list or language actually changes.
-- Keep up to 12 recently switched and preloaded Bibles warm in memory with an LRU cache and a 15-minute idle sweep timeout in library.js instead of immediately releasing transient preload loads.
+- Match USFM 3.0 and USFX first-line indentation for indented paragraphs (\pi, \pi1-\pi7, \pm, \pmo) to theWord <CM><PI1><PF> by emitting data-pf="1" while keeping \mi flush-left indented without first-line indent.
+- Add unit tests verifying character-for-character parity between USFM/USFX \pi1 and theWord <CM><PI1><PF>, as well as flush-left \mi parity with <CM><PI1>.

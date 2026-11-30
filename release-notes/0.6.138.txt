@@ -1,0 +1,4 @@
+Timotheos 0.6.138
+
+- Match USFM 3.0 and USFX first-line indentation for indented paragraphs (\pi, \pi1-\pi7, \pm, \pmo) to theWord <CM><PI1><PF> by emitting data-pf="1" while keeping \mi flush-left indented without first-line indent.
+- Add unit tests verifying character-for-character parity between USFM/USFX \pi1 and theWord <CM><PI1><PF>, as well as flush-left \mi parity with <CM><PI1>.
