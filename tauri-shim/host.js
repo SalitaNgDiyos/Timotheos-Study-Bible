@@ -242,7 +242,14 @@ const api = {
   getSettings: () => call('settings:get'), setSettings: p => call('settings:set', p),
   fxImport: () => call('fx:import'), fxList: () => call('fx:list'), fxRemove: id => call('fx:remove', id),
   listModules: () => call('modules:list'), rescan: () => call('modules:rescan'), addFolder: () => call('modules:addFolder'),
-  removeFolder: p => call('modules:removeFolder', p), importDialog: () => call('modules:importDialog'), importFiles: (p, o) => call('modules:import', p, o),
+  removeFolder: p => call('modules:removeFolder', p),
+  importDialog: async () => {
+    if (isAndroid) return call('modules:importDialog');
+    const r = await hostOp('open', [{ title: 'Import modules or documents', properties: ['openFile', 'multiSelections'] }]);
+    if (!r || r.canceled || !r.filePaths || !r.filePaths.length) return null;
+    return call('modules:import', r.filePaths);
+  },
+  importFiles: (p, o) => call('modules:import', p, o),
   removeImported: f => call('modules:removeImported', f), setHiddenModules: ids => call('modules:setHidden', ids), locateModuleFolder: id => call('modules:locateFolder', id), deleteModuleFile: id => call('modules:deleteFile', id),
   syncStatus: () => call('sync:status'), syncDetectFolders: () => call('sync:detectFolders'), syncChooseFolder: () => call('sync:chooseFolder'),
   syncSaveConfig: cfg => call('sync:saveConfig', cfg), syncRun: dir => call('sync:run', dir),

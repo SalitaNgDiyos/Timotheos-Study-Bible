@@ -821,14 +821,7 @@ function openCmtMenu(anchorBtn) {
   const curEl = m.querySelector(".cm-item.on");
   if (curEl) curEl.scrollIntoView({ block: "nearest" });
 
-  setTimeout(() => {
-    document.addEventListener("mousedown", function off(e) {
-      if (!m.contains(e.target) && e.target !== anchorBtn && !anchorBtn.contains(e.target)) {
-        m.remove();
-        document.removeEventListener("mousedown", off, true);
-      }
-    }, true);
-  }, 0);
+  if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, anchorBtn, () => m.remove());
 }
 
 async function updateCommentary() {
@@ -974,8 +967,8 @@ async function updateCommentary() {
 }
 
 /* ---------------- Bible view decorations: cross-references, commentary marks ---------------- */
-const xrChapCache = new Map(), marksChapCache = new Map();
-function invalidateChapterCache() { xrChapCache.clear(); marksChapCache.clear(); }
+const xrChapCache = new Map();
+function invalidateChapterCache() { xrChapCache.clear(); }
 function cachedChap(cache, key, fetchFn) {
   if (cache.has(key)) return cache.get(key);
   const p = fetchFn().catch(() => ({}));
@@ -986,13 +979,10 @@ function cachedChap(cache, key, fetchFn) {
 async function decorateChapter(b, c, root, show) {
   const backKey = state.settings.show.xrefsBack !== false ? '1' : '0';
   const ck = `${b}.${c}`;
-  const [xr, marks] = await Promise.all([
-    show.xrefs ? cachedChap(xrChapCache, `${ck}.${backKey}`, () => api.xrefsChapter(b, c)) : {},
-    show.cmtLinks ? cachedChap(marksChapCache, ck, () => api.commentaryMarks(b, c)) : {},
-  ]);
+  const xr = show.xrefs ? await cachedChap(xrChapCache, `${ck}.${backKey}`, () => api.xrefsChapter(b, c)) : {};
   const sec = root.closest('.bv'); if (sec && sec.dataset.ref !== `${b}.${c}`) return;
-  if (state.ref.b === b && state.ref.c === c) { lib.xr = xr; lib.marks = marks; }
-  // the verses flow as paragraphs: the cross-references follow the verse's own words, and the commentary mark sits by its number
+  if (state.ref.b === b && state.ref.c === c) { lib.xr = xr; lib.marks = {}; }
+  // the verses flow as paragraphs: a small cross-reference mark ends each verse that has references
   const pvGroups = new Map();
   for (const pv of root.querySelectorAll('.pv[data-v]')) {
     const v = +pv.dataset.v;
@@ -1001,20 +991,12 @@ async function decorateChapter(b, c, root, show) {
     g.push(pv);
   }
   for (const [v, group] of pvGroups) {
-    const firstPv = group[0], lastPv = group[group.length - 1];
+    const lastPv = group[group.length - 1];
     const refs = xr[v] || [];
     if (refs.length) {
-      // by default a small mark with the number of references ends the verse (a click lists them); "written out" prints them in the text
-      if (!show.xrefsFull) { verseEnd(lastPv, `<span class="xrs xrmk" data-v="${v}"><a class="xrmore" data-v="${v}" title="${refs.length} cross-reference${refs.length === 1 ? '' : 's'}: click to list them">†${refs.length}</a></span>`); }
-      else {
-      const shown = refs.slice(0, 8).map(r => `<a class="xr${r.back ? ' back' : ''}${r.user ? ' mine' : ''}" data-xr="${r.b}.${r.c}.${r.v}.${r.span}">${r.back ? '[' : ''}${esc(abbrRef(r.b, r.c, r.v, r.span))}${r.back ? ']' : ''}</a>`).join('; ');
-      verseEnd(lastPv, `<span class="xrs" data-v="${v}">${shown}${refs.length > 8 ? ` <a class="xrmore" data-v="${v}">+${refs.length - 8} more</a>` : ''}</span>`);
-      }
+      verseEnd(lastPv, `<span class="xrs xrmk" data-v="${v}"><a class="xrmore" data-v="${v}" title="${refs.length} cross-reference${refs.length === 1 ? '' : 's'}: click to list them">†${refs.length}</a></span>`);
     }
-    const cm = Object.entries(marks).filter(([, m]) => m.verses.includes(v));
-    if (cm.length) { const at = firstPv.querySelector('sup.vnum, .dropcap'); const h = `<sup class="cm" title="Commentary: ${esc(cm.map(([, m]) => m.abbr).join(', '))}">c</sup>`; if (at) at.insertAdjacentHTML('afterend', h); else firstPv.insertAdjacentHTML('afterbegin', h); }
   }
-  function abbrRef(bb, cc, vv, span) { const k = state.nav.find(x => x.id === bb); return `${k ? k.abbr : (window.BOOK_ABBR && window.BOOK_ABBR[bb]) || bb} ${cc}:${vv}${span ? '–' + (vv + span) : ''}`; }
 }
 
 async function showAllXrefs(v) {
@@ -1066,7 +1048,7 @@ document.addEventListener('contextmenu', e => {
   e.preventDefault();
   const q = esc(w || copyTxt);
   const items = [w && w.length > 1 ? `<button data-a="look" data-q="${q}">Look up “${esc(shortQ(w))}” in Library</button>` : '', w ? `<button data-a="find" data-q="${q}">Find “${esc(shortQ(w))}” in this Bible</button>` : '', `<button data-a="copyword" data-q="${esc(copyTxt)}">Copy “${esc(shortQ(copyTxt))}”</button>`];
-  const mn = document.getElementById('ctxMenu'); mn.innerHTML = items.join(''); mn.classList.remove('hidden');
+  const mn = document.getElementById('ctxMenu'); mn.innerHTML = items.join(''); mn.classList.remove('hidden'); if (window.wireMenuHoverClose) window.wireMenuHoverClose(mn, null, () => mn.classList.add('hidden'));
   mn.style.left = Math.min(e.clientX, innerWidth - mn.offsetWidth - 8) + 'px'; mn.style.top = Math.min(e.clientY, innerHeight - mn.offsetHeight - 8) + 'px';
   mn.onclick = async ev => { const bt = ev.target.closest('button'); if (!bt) return; mn.classList.add('hidden'); const k = bt.dataset.a;
     if (k === 'look') lookupWord(bt.dataset.q); else if (k === 'find') window.TimotheosSearch.find(bt.dataset.q, (state.settings.openBibles || [])[0]);
@@ -1199,7 +1181,6 @@ function wireModules() {
     if (rmx) { e.stopPropagation(); const [b, c, v] = rmx.dataset.from.split('.').map(Number); const [tb, tc, tv] = rmx.dataset.to.split('.').map(Number); await api.xrefsRemove({ b, c, v }, { b: tb, c: tc, v: tv }); invalidateChapterCache(); await window.renderChapter(false); return showAllXrefs(v); }
     const addx = e.target.closest('button.addx'); if (addx) { e.stopPropagation(); return addXref(+addx.dataset.v); }
     const bl = e.target.closest('a[data-book]'); if (bl) { e.stopPropagation(); return openBookModule(bl.dataset.book, isNaN(+bl.dataset.tid) ? bl.dataset.tid : +bl.dataset.tid); }
-    const cm = e.target.closest('.pv sup.cm'); if (cm && (window.TimotheosClickLookup.on() || TimotheosDock.isVisible('cmt'))) setTimeout(() => openTab('cmt'), 0);
   }, true);
   $('#libSpeak').onclick = () => TimotheosSpeech.speakTopic($('#libSpeak'));
   $('#workbench').addEventListener('click', e => {

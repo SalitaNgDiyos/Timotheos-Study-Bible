@@ -1,4 +1,5 @@
-Timotheos 0.6.138
+Timotheos 0.6.139
 
-- Match USFM 3.0 and USFX first-line indentation for indented paragraphs (\pi, \pi1-\pi7, \pm, \pmo) to theWord <CM><PI1><PF> by emitting data-pf="1" while keeping \mi flush-left indented without first-line indent.
-- Add unit tests verifying character-for-character parity between USFM/USFX \pi1 and theWord <CM><PI1><PF>, as well as flush-left \mi parity with <CM><PI1>.
+- Speed up the Import modules file picker by opening the native file chooser directly from the main window without waiting on the background worker queue or applying dozens of per-extension glob filters.
+- Remove the Commentary links (commentary marks) feature and the cross-references "written out in the text" option across desktop and phone views.
+- Make every desktop popup menu (view menus, Bible picker, commentary picker, history and outline menus, context menu, and titlebar menus) disappear only when unhovering the mouse away from it.

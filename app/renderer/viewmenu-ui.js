@@ -99,7 +99,6 @@
       clearTimeout(intent); over = null;
       const m = document.querySelector('.bvmenu.biblemenu'); if (m && !(e.relatedTarget && m.contains(e.relatedTarget))) armClose(m);
     });
-    document.addEventListener('mousedown', e => { if (!e.target.closest('.bvmenu')) openFor = null; }, true);
   }
 
   /* text alignment of a view: four small buttons (left, centre, justified, right) */
@@ -132,8 +131,6 @@
       ${row('columns', 'Intralinear View', sh.columns, 'Alt+I')}
       ${row('added', 'Added words in italics', sh.added, 'I')}
       ${row('xrefs', 'Cross-references', sh.xrefs, 'X')}
-      ${row('xrefsFull', '   …written out in the text', sh.xrefsFull)}
-      ${row('cmtLinks', 'Commentary links', sh.cmtLinks, 'C')}
       <button type="button" data-t="speak">${TimotheosIcons.icon('speaker', 14)} Read this chapter aloud</button>
       <div class="mh">Developer</div>
       ${row('tags', 'Show the module\'s tags', sh.tags, '')}`, m => {

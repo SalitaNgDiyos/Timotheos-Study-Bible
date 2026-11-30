@@ -58,7 +58,7 @@ const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'settings.json');
 const DEFAULTS = {
   moduleFolders: [], openBibles: [], ref: { b: 43, c: 1, v: 1 },
   greekDict: null, hebrewDict: null, morphDict: null,
-  show: { strongs: false, morph: false, footnotes: true, headings: true, woj: true, added: true, xrefs: true, cmtLinks: true },
+  show: { strongs: false, morph: false, footnotes: true, headings: true, woj: true, added: true, xrefs: true },
   eswordBookMap: {}, fontSize: 17, theme: 'light', lang: 'en',
   windowBounds: { width: 1280, height: 860, maximized: false, fullScreen: false },
   apocryphaPlacement: '1611', // '1611' = between Malachi and Matthew (1611 KJV order); 'end' = after Revelation; 'nets'; 'orthodox'
@@ -383,26 +383,7 @@ app.whenReady().then(async () => {
   handle('modules:importDialog', async () => {
     const r = await dialog.showOpenDialog(win, {
       title: 'Import modules or documents', properties: ['openFile', 'multiSelections'],
-      // one line per kind of module, so the drop-down of the dialog is a vertical list
-      filters: [
-        { name: 'All supported modules and documents', extensions: ['txt', 'text', 'rtf', 'docx', 'odt', 'ont', 'ot', 'nt', 'twm', 'twzip', 'zip', '7z', 'rar', 'tar', 'tgz', 'gz', 'bz2', 'xz', 'zst', 'bblx', 'bbli', 'cmtx', 'cmti', 'dctx', 'dcti', 'topx', 'topi', 'refx', 'refi', 'devx', 'devi', 'lexx', 'lexi', 'mapx', 'mapi', 'harx', 'hari', 'notx', 'jnlx', 'usfm', 'sfm', 'ptx', 'usfx', 'xml', 'mybible', 'order'] },
-        { name: 'Documents to turn into a book, Bible or notes (.txt .rtf .docx .odt)', extensions: ['txt', 'text', 'rtf', 'docx', 'odt'] },
-        { name: 'MySword modules', extensions: ['mybible'] },
-        { name: 'theWord Bibles', extensions: ['ont', 'ot', 'nt'] },
-        { name: 'theWord books, commentaries, dictionaries', extensions: ['twm'] },
-        { name: 'theWord packages', extensions: ['twzip', 'zip'] },
-        { name: 'Archives and compressed files (.zip .7z .rar .tar .tgz .gz .bz2 .xz .zst)', extensions: ['zip', 'twzip', '7z', 'rar', 'tar', 'tgz', 'gz', 'bz2', 'xz', 'zst', 'tbz2', 'txz', 'tzst', 'lzma'] },
-        { name: 'e-Sword Bibles', extensions: ['bblx', 'bbli'] },
-        { name: 'e-Sword commentaries', extensions: ['cmtx', 'cmti'] },
-        { name: 'e-Sword dictionaries', extensions: ['dctx', 'dcti'] },
-        { name: 'e-Sword topics', extensions: ['topx', 'topi'] },
-        { name: 'e-Sword references', extensions: ['refx', 'refi'] },
-        { name: 'e-Sword devotions', extensions: ['devx', 'devi'] },
-        { name: 'e-Sword lexicons', extensions: ['lexx', 'lexi'] },
-        { name: 'e-Sword maps and harmonies', extensions: ['mapx', 'mapi', 'harx', 'hari'] },
-        { name: 'e-Sword notes and journals', extensions: ['notx', 'jnlx'] },
-        { name: 'USFM, USFX and XML Bibles', extensions: ['usfm', 'sfm', 'ptx', 'usfx', 'xml'] },
-        { name: 'All files', extensions: ['*'] }],
+      filters: [{ name: 'All files', extensions: ['*'] }],
     });
     if (r.canceled || !r.filePaths.length) return null;
     return doImport(r.filePaths);

@@ -173,7 +173,23 @@
     }, true);
     document.addEventListener('keydown', e => { if (e.key === 'Alt') document.body.classList.add('altkeys'); });
     document.addEventListener('keyup', e => { if (e.key === 'Alt') document.body.classList.remove('altkeys'); });
-    document.addEventListener('mousedown', e => { if (open != null && !e.target.closest('.tmwrap')) close(); });
+    let tbLeaveT = null;
+    const tbHost = bar.querySelector('.tmenus') || bar;
+    const tbHovering = () => !!(tbHost.matches(':hover') || document.querySelector('.tmdrop:not(.hidden):hover, .tmsub:hover'));
+    const tbSchedule = () => {
+      clearTimeout(tbLeaveT);
+      tbLeaveT = setTimeout(() => { if (open != null && !tbHovering()) close(); }, 180);
+    };
+    const tbCancel = () => { clearTimeout(tbLeaveT); tbLeaveT = null; };
+    bar.querySelectorAll('.tmwrap').forEach(w => {
+      w.addEventListener('mouseenter', tbCancel);
+      w.addEventListener('mouseleave', tbSchedule);
+    });
+    document.addEventListener('mousemove', () => {
+      if (open == null) return;
+      if (tbHovering()) tbCancel();
+      else if (!tbLeaveT) tbSchedule();
+    }, true);
     window.addEventListener('blur', close);
   }
 

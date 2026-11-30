@@ -197,6 +197,9 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.139</h3>
+<ul><li><b>Instant Import file picker, cleaner Bible view options &amp; hover-leave popup menus (0.6.139).</b> Opening <i>Import modules</i> now launches the native file chooser directly without waiting on background worker queues or evaluating dozens of file-extension glob filters; removed the inline <i>Commentary links</i> and cross-reference <i>written out in the text</i> options; and updated all desktop popup menus to dismiss smoothly when you move the mouse away from them.</li></ul>
+
 <h3>New in 0.6.138</h3>
 <ul><li><b>USFM &amp; USFX first-line indent parity for indented paragraphs (0.6.138).</b> USFM <code>\pi</code>/<code>\pi1</code>-<code>\pi7</code>, <code>\pm</code>, and <code>\pmo</code> (and matching USFX tags) now emit <code>data-pf="1"</code> so indented quote paragraphs match theWord <code>&lt;CM&gt;&lt;PI1&gt;&lt;PF&gt;</code> first-line indentation, while <code>\mi</code> stays flush-left indented without first-line indent.</li></ul>
 
@@ -375,7 +378,7 @@
 <ul>
   <li>Timotheos comes with one Bible, <i>Ang Malayang Biblia</i> (New Testament), put in on the first start when no Bible is there.</li>
   <li><i>File → My Study → Back Up…</i> and <i>Restore My Study…</i> keep your notes, highlights, bookmarks, verse lists and reading plans as one file.</li>
-  <li>Cross-references show as a small mark (†3) at the end of a verse; <i>≡ → …written out in the text</i> prints them as before.</li>
+  <li>Cross-references show as a small mark (†3) at the end of a verse; click the mark to list them.</li>
   <li>The panels reach the edges of the window. Drop-down lists follow the skin. In a narrow Library panel the topic list stays on the left, only narrower. Bible search gives its results the whole width of the panel.</li>
   <li><i>Help → About → Copy problem report</i> puts the version, the device and the last errors on the clipboard, to paste when you report a problem.</li>
 </ul>
@@ -491,7 +494,7 @@
       <li>Devotionals open at today's reading.</li>
       <li><b>ⓘ</b> opens the module's <b>Properties</b>; the box icon makes the file smaller (see below).</li>
     </ul></li>
-  <li><b>Cross-references</b>: when <kbd>X</kbd> is on, a verse that has them ends with a small mark such as <b>†3</b> (three references). Click the mark to list them. <i>≡ → …written out in the text</i> prints the references themselves in the text instead.
+  <li><b>Cross-references</b>: when <kbd>X</kbd> is on, a verse that has them ends with a small mark such as <b>†3</b> (three references). Click the mark to list them.
     <ul>
       <li>References in [brackets] point <i>to</i> this verse.</li>
       <li>Rest the mouse on one to read it; click it to go there.</li>
@@ -942,7 +945,7 @@
       <li><code>G26</code> or <code>H430</code>: a Strong's number.</li>
     </ul></li>
   <li><b>Study</b>: your notes, highlights, bookmarks, verse lists and reading plans. <i>Back up my study</i> saves them all as one file where you choose (for example Downloads or Drive); <i>Restore</i> reads such a file, also one made on a computer.</li>
-  <li><b>Cross-references</b> show as a small mark such as <b>†3</b> at the end of a verse; tap it to list them. <i>Aa → Cross-refs written out</i> prints them in the text.</li>
+  <li><b>Cross-references</b> show as a small mark such as <b>†3</b> at the end of a verse; tap it to list them.</li>
   <li><b>Copy verses</b>: pick the range and the format. Ranges can run across chapters and books.</li>
   <li><b>Your own marks in books</b>: select words in a commentary or book and choose a colour, bold or underline. The module itself is not changed.</li>
 </ul>

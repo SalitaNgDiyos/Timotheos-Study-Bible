@@ -367,7 +367,7 @@
     mk('chapter');
     shown = { b: r.b, c: r.c };
     const ps = pshow();
-    const show = Object.assign({}, S().show || {}, { lemma: false, columns: false, tags: false, xrefs: false, xrefsFull: false, cmtLinks: false },
+    const show = Object.assign({}, S().show || {}, { lemma: false, columns: false, tags: false, xrefs: false },
       { woj: !!ps.woj, headings: !!ps.headings, added: !!ps.added, footnotes: !!ps.footnotes, strongs: !!ps.strongs, morph: !!ps.morph });
     if (body) body.classList.toggle('novn', !ps.vnums);
     const infos = ids.map(id => state.infos.get(id) || EMPTY_MOD);
@@ -533,9 +533,8 @@
       + (back.length ? '<div class="mh small">Earlier Passages</div>' + back.map((r, k) => `<button type="button" data-hdir="back" data-hidx="${k}">↩ ${esc(nameOf(r))}</button>`).join('') : (fwd.length ? '' : '<div class="small" style="padding:6px 12px">No earlier passages in history yet.</div>'));
     document.body.appendChild(m);
     const r = btn.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - 260)) + 'px'; m.style.top = r.bottom + 4 + 'px';
-    const off = e => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('mousedown', off, true); } };
-    setTimeout(() => document.addEventListener('mousedown', off, true), 0);
-    m.onclick = e => { const bt = e.target.closest('button[data-hdir]'); if (!bt) return; m.remove(); document.removeEventListener('mousedown', off, true); for (let k = 0; k <= +bt.dataset.hidx; k++) histGo(bt.dataset.hdir === 'back' ? -1 : 1); };
+    const closeHist = window.wireMenuHoverClose ? window.wireMenuHoverClose(m, btn, () => m.remove()) : () => m.remove();
+    m.onclick = e => { const bt = e.target.closest('button[data-hdir]'); if (!bt) return; closeHist(); for (let k = 0; k <= +bt.dataset.hidx; k++) histGo(bt.dataset.hdir === 'back' ? -1 : 1); };
   }
   async function stepAction(btn) {
     const k = btn.dataset.pn; await loadNav();

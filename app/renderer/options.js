@@ -69,7 +69,6 @@
     toggleWoj: 'J',
     toggleAdded: 'I',
     toggleXrefs: 'X',
-    toggleCmtLinks: 'C',
     toggleHighlights: 'U',
     toggleNotes: 'N',
   };
@@ -98,7 +97,6 @@
     ['toggleWoj', 'Toggle words of Jesus in red'],
     ['toggleAdded', 'Toggle added words in italics'],
     ['toggleXrefs', 'Toggle cross-references'],
-    ['toggleCmtLinks', 'Toggle commentary marks'],
     ['toggleHighlights', 'Toggle my highlighting'],
     ['toggleNotes', 'Toggle my notes under verses'],
   ];

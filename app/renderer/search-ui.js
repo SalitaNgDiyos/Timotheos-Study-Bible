@@ -150,6 +150,7 @@ function historyMenu(e) {
   const m = $('#ctxMenu');
   m.innerHTML = '<div class="mh">Earlier searches</div>' + (h.map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('') || '<div class="small" style="padding:4px 10px">none yet</div>');
   m.classList.remove('hidden');
+  if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, e.target, () => m.classList.add('hidden'));
   const r = e.target.getBoundingClientRect(); m.style.left = Math.max(8, r.right - m.offsetWidth) + 'px'; m.style.top = (r.bottom + 4) + 'px';
   m.onclick = ev => { const b = ev.target.closest('button[data-q]'); if (b) { m.classList.add('hidden'); run(b.dataset.q); } };
 }

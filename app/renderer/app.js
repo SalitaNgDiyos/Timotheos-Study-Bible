@@ -582,7 +582,7 @@ async function rescan() {
 }
 
 /* ---------------- Bible views ---------------- */
-const VIEW_KEYS = ['strongs', 'morph', 'lemma', 'columns', 'footnotes', 'headings', 'woj', 'added', 'xrefs', 'xrefsFull', 'cmtLinks', 'tags'];
+const VIEW_KEYS = ['strongs', 'morph', 'lemma', 'columns', 'footnotes', 'headings', 'woj', 'added', 'xrefs', 'tags'];
 const SIDE = [['strongs', 'S', "Strong's numbers (S)"], ['morph', 'M', 'Morphology codes (M)'], ['lemma', 'L', 'Lemmas (L)'], ['columns', '⫼', 'Intralinear View: each word over its original word (Alt+I)'], ['footnotes', 'F', 'Footnotes (F)'], ['headings', 'H', 'Headings (H)'],
   ['woj', 'J', 'Words of Jesus in red (J)'], ['added', 'I', 'Added words in italics (I)'], ['xrefs', 'X', 'Cross-references (X)']];
 const views = () => state.settings.views || [];
@@ -677,8 +677,7 @@ async function setViews(vs) {
 function applyNewBibleViewDefaults(v) {
   v.show = {
     strongs: false, morph: false, woj: true, footnotes: true, headings: true,
-    lemma: false, columns: false, added: true, xrefs: true, xrefsFull: false,
-    cmtLinks: false, tags: false
+    lemma: false, columns: false, added: true, xrefs: true, tags: false
   };
   v.align = 'left';
   const ap = window.TimotheosOptions ? TimotheosOptions.appearance() : {};
@@ -884,14 +883,69 @@ function ensurePanes() {
     applyPaneLook(sec, i);
   });
 }
+/** On desktop, every popup menu closes only by unhovering the mouse away from it (phones keep tap-outside). */
+function wireMenuHoverClose(m, anchor, onClose) {
+  const isTouch = document.documentElement.classList.contains('sk') || document.documentElement.classList.contains('mobile');
+  let closed = false, leaveT = null;
+  const cleanup = () => {
+    clearTimeout(leaveT); leaveT = null;
+    if (anchor) { anchor.removeEventListener('mouseenter', cancel); anchor.removeEventListener('mouseleave', onAnchorLeave); }
+    document.removeEventListener('mousemove', onDocMove, true);
+    document.removeEventListener('mousedown', onTouchOut, true);
+  };
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    cleanup();
+    onClose();
+  };
+  const cancel = () => { clearTimeout(leaveT); leaveT = null; };
+  const hovering = () => (m.isConnected && !m.classList.contains('hidden') && m.matches(':hover'))
+    || (anchor && anchor.isConnected && anchor.matches(':hover'));
+  const inputFocused = () => {
+    const a = document.activeElement;
+    return !!(a && m.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  };
+  const schedule = () => {
+    cancel();
+    leaveT = setTimeout(() => {
+      if (closed || !m.isConnected || m.classList.contains('hidden')) return;
+      if (hovering() || inputFocused()) return;
+      close();
+    }, 180);
+  };
+  const onAnchorLeave = e => { if (e.relatedTarget && m.contains(e.relatedTarget)) return; schedule(); };
+  let armedAt = Date.now() + 140;
+  const onDocMove = () => {
+    if (closed || !m.isConnected || m.classList.contains('hidden')) { cleanup(); return; }
+    if (Date.now() < armedAt) return;
+    if (hovering()) { cancel(); return; }
+    if (!leaveT) schedule();
+  };
+  const onTouchOut = e => {
+    if (!m.contains(e.target) && !(anchor && anchor.contains(e.target))) close();
+  };
+  if (isTouch) {
+    setTimeout(() => { if (!closed) document.addEventListener('mousedown', onTouchOut, true); }, 0);
+  } else {
+    m.addEventListener('mouseenter', cancel);
+    m.addEventListener('mouseleave', e => { if (anchor && e.relatedTarget && anchor.contains(e.relatedTarget)) return; schedule(); });
+    m.addEventListener('focusout', () => { setTimeout(() => { if (!hovering() && !inputFocused()) schedule(); }, 0); });
+    if (anchor) { anchor.addEventListener('mouseenter', cancel); anchor.addEventListener('mouseleave', onAnchorLeave); }
+    document.addEventListener('mousemove', onDocMove, true);
+  }
+  m._hoverClose = close;
+  return close;
+}
+window.wireMenuHoverClose = wireMenuHoverClose;
 function paneMenu(btn, html, wire) {
-  document.querySelectorAll('.bvmenu').forEach(m => m.remove());
+  document.querySelectorAll('.bvmenu').forEach(m => { if (m._hoverClose) m._hoverClose(); else m.remove(); });
   const m = document.createElement('div'); m.className = 'menu bvmenu'; m.innerHTML = html; document.body.appendChild(m);
   const r = btn.getBoundingClientRect(); const side = !!btn.closest('.bvside');
   m.style.left = Math.max(4, Math.min(side ? r.right + 4 : r.left, innerWidth - m.offsetWidth - 8)) + 'px';
   m.style.top = Math.max(4, Math.min(side ? r.top : r.bottom + 2, innerHeight - m.offsetHeight - 8)) + 'px';
   wire(m);
-  setTimeout(() => document.addEventListener('mousedown', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('mousedown', off, true); } }, true), 0);
+  wireMenuHoverClose(m, btn, () => m.remove());
 }
 function toggleLink(i) {
   const v = views()[i]; if (!v) return;
@@ -1882,7 +1936,7 @@ function about() {
   const verse = l => `<b>${esc(ABOUT_VERSE[l].ref)}</b><br>“${esc(ABOUT_VERSE[l].text)}”`;
   const html = `<div class="about">
     <img class="abouticon" data-logo="384" src="${TimotheosLogo.src(384)}" alt="Timotheos icon" width="96" height="96" draggable="false">
-    <p><b>Timotheos ${esc(s.version || '0.6.138')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
+    <p><b>Timotheos ${esc(s.version || '0.6.139')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
     <table class="imp aboutt"><tr><th>License</th><td>GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later). Free to use, study, change and share, for any purpose; a changed version that you share must stay free software under the same licence.<br>Copyright © 2026 Edmund P. Valdez. There is no warranty.</td></tr>
     <tr><th>Source code</th><td>The complete source code of this version is free for anyone who has this program: <a class="link" data-href="https://github.com/SalitaNgDiyos/Timotheos">https://github.com/SalitaNgDiyos/Timotheos</a> (each release there is named with its build number and commit).</td></tr>
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
