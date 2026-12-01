@@ -1,2 +1,4 @@
 Timotheos 0.6.141
-
+- USFM and USFX Bibles: the book picker and browser follow the Bible itself. Each book is found by its \id code, named with the Bible's own \toc2 (else \h), abbreviated with \toc3, and shown in the Bible's own order (Options, Apocrypha placement, "As in the Bible"; other placements still sort the books their way). Books with codes Timotheos does not know are kept. theWord and e-Sword Bibles are unchanged.
+- Parallel Bibles on the phone: a new thumb-friendly top. One large bar with the chapter arrows around the verse; the set, recent passages and More under it; the verse arrows float at the bottom right. Columns or Stacked moved into More.
+- Pinch to zoom now also works on the text of Parallel Bibles, the Commentary and My notes on the phone. The size is remembered.

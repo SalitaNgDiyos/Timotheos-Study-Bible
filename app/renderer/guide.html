@@ -197,6 +197,10 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.141</h3>
+<ul><li><b>USFM and USFX Bibles bring their own book list (0.6.141).</b> The book picker and browser now follow the Bible itself: each book is found by its <code>\id</code> code, named with its own short name (<code>\toc2</code>, else <code>\h</code>), abbreviated with <code>\toc3</code>, and shown in the order the books have in the file. A book with a code Timotheos does not know (some LXX or Orthodox books) is kept under its own name instead of being dropped. <i>Options → Apocrypha placement → As in the Bible</i> is the new choice for this; any other placement still sorts the books its own way, and the Bible's own names stay. theWord and e-Sword Bibles have no such names inside and are unchanged. Search, cross-references and Parallel Bibles still match books by their code.</li>
+<li><b>Pinch to zoom in more panels (0.6.141).</b> Two fingers on the text of Parallel Bibles, the Commentary and My notes now make the text bigger or smaller, as they already did in the Bible view and the Library. The size is remembered.</li></ul>
+
 <h3>New in 0.6.140</h3>
 <ul><li><b>Fixed titlebar startup error (0.6.140).</b> Fixed a <code>ReferenceError</code> in <code>titlebar.js</code> during startup when wiring hover-leave menu dismissal.</li></ul>
 
@@ -994,6 +998,10 @@
 <p>On Android, Timotheos now opens directly onto the dark <i>Timotheos</i> splash screen without flashing a white screen first, and waits cleanly for the app to finish starting after an update instead of freezing on an empty screen.</p>
 <h3>Bible view tap on the phone (0.6.87)</h3>
 <p>Tapping a word in the Bible view no longer opens a word lookup popup on any phone screen (<i>Quiet Reader</i>, <i>Clear Tabs</i>, <i>Study Desk</i>, or <i>Classic</i>). Press and hold a verse whenever you want the verse menu (Copy, Highlight, Note, Dictionary, Cross-references).</p>
+<h3>Parallel Bibles on the phone (0.6.141)</h3>
+<p>The top of Parallel Bibles is made for the thumb: one large bar with the chapter arrows ‹ › on either side of the verse (tap the verse to choose any book, chapter and verse). Under it are the set (tap it to choose another set), the recent passages and More (⋯), which holds Columns or Stacked, Differences, Follow, Auto save and the Show switches. The verse arrows ˄ ˅ float at the bottom right of the screen. Pinch the text with two fingers to make it bigger or smaller; the size is remembered.</p>
+<h3>Book names from USFM Bibles (0.6.141)</h3>
+<p>A USFM or USFX Bible shows its own book names and its own book order (Options → Apocrypha placement → As in the Bible).</p>
 <h3>Parallel Bibles (0.6.120)</h3>
 <p>Open the menu of your screen (Layout, More or the command list) and choose <b>Parallel Bibles</b>. The first time, it asks for a name or kind (optional) and the Bibles (2 to 8; ▲ ▼ set the order). With two or more saved sets it asks which one to open. On the phone it starts <b>Stacked</b>: each verse with every Bible under it; <b>Columns</b> puts them side by side (swipe sideways). Tap a Bible's name to make it the ★ Bible for <b>≠ Differences</b>. Press and hold (or right-click) a verse for the same menu as in a Bible view.</p>
 <h3>Panel layouts on computer vs. phone (0.6.82)</h3>

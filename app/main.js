@@ -61,7 +61,7 @@ const DEFAULTS = {
   show: { strongs: false, morph: false, footnotes: true, headings: true, woj: true, added: true, xrefs: true },
   eswordBookMap: {}, fontSize: 17, theme: 'light', lang: 'en',
   windowBounds: { width: 1280, height: 860, maximized: false, fullScreen: false },
-  apocryphaPlacement: '1611', // '1611' = between Malachi and Matthew (1611 KJV order); 'end' = after Revelation; 'nets'; 'orthodox'
+  apocryphaPlacement: 'file', // 'file' = as the Bible itself orders its books (USFM/USFX); others fall back to 1611 // '1611' = between Malachi and Matthew (1611 KJV order); 'end' = after Revelation; 'nets'; 'orthodox'
 };
 
 function loadSettings() {

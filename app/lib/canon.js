@@ -154,7 +154,7 @@ function inScope(id, scope, mode) {
 }
 
 function book(id, mode) {
-  const b = byId.get(id) || { id, name: 'Book ' + id, abbr: 'B' + id, abbrs: [], t: 'AP' };
+  const b = byId.get(id) || extra.get(id) || { id, name: 'Book ' + id, abbr: 'B' + id, abbrs: [], t: 'AP' };
   const out = { ...b, grp: group(id, mode), order: orderKey(id, mode) };
   const m = apMode(mode);
   if (m === '1611' && NAMES_1611[id]) out.name = NAMES_1611[id];
@@ -242,6 +242,23 @@ function bookFromUbsCode(code) {
   return UBS_CODES[k] || null;
 }
 
+/* Books a USFM/USFX Bible names with a code Timotheos does not know (some LXX or Orthodox books): each gets a fixed number
+ * made from its code (the same code always gets the same number, in every Bible), so it is kept instead of dropped. */
+const PERIPH_CODES = new Set(['FRT', 'BAK', 'OTH', 'INT', 'CNC', 'GLO', 'TDX', 'NDX', 'XXA', 'XXB', 'XXC', 'XXD', 'XXE', 'XXF', 'XXG']);
+const extra = new Map();
+function extIdOf(code) { return 1000 + parseInt(code, 36); }
+/** the book number of a USFM/USFX book code: the known books, else a kept number for an unknown code (null for front/back matter) */
+function bookIdForCode(code) {
+  const known = bookFromUbsCode(code); if (known) return known;
+  const k = String(code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{3}$/.test(k) || PERIPH_CODES.has(k)) return null;
+  const id = extIdOf(k);
+  if (!extra.has(id)) extra.set(id, { id, name: k, abbr: k, abbrs: [k], t: 'AP', code: k });
+  return id;
+}
+/** the name a Bible gives an unknown-code book (only those: the known books keep their names here) */
+function nameExtraBook(id, name, abbr) { const b = extra.get(id); if (!b) return; if (name && b.name === b.code) b.name = name; if (abbr && b.abbr === b.code) { b.abbr = abbr; b.abbrs = [abbr, b.code]; } }
+
 const NAME_INDEX = (() => {
   const m = new Map();
   const norm = s => s.toLowerCase().replace(/[\s.]/g, '');
@@ -311,7 +328,7 @@ function isTagalogBible(m) {
 
 module.exports = {
   tagalogBook, isTagalogBible,
-  BOOKS, TAGALOG_NAMES, UBS_CODES, bookFromUbsCode, ORDER_CATHOLIC, ORDER_NETS, ORDER_ORTHODOX, ORDER_RAHLFS, NAMES_RAHLFS,
+  BOOKS, TAGALOG_NAMES, UBS_CODES, bookFromUbsCode, bookIdForCode, nameExtraBook, ORDER_CATHOLIC, ORDER_NETS, ORDER_ORTHODOX, ORDER_RAHLFS, NAMES_RAHLFS,
   setOrder, getOrder, book, orderKey, group, inScope,
   AP_1611, AP_OTHER, NAMES_1611, kjvChapters, ontLine,
   ONT_TOTAL: ONT_INDEX.total, OT_LINES, NT_LINES, parseRef, normalizeRef, findBook,

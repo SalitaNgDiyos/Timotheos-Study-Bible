@@ -19,7 +19,7 @@ html.sk .bvtext table.chapter:not(:has(td[data-col] ~ td[data-col])) td { displa
 html.sk .bvtext td.vn { width: auto !important; text-align: left; white-space: nowrap; }
 html.sk .bvtext td.vn .vno { font: 600 .56em var(--p-ui); color: var(--p-acc); vertical-align: .6em; margin-right: .35em; }
 html.sk .bvtext .pv sup.cm { display: none; }   /* no dot before a verse that has a commentary note; the note is under Verse tools */
-html.sk .pbody, html.sk #libBody, html.sk #libFeed, html.sk .sres .hit p { zoom: var(--mod-zoom, 1); }   /* pinch with two fingers */
+html.sk .pbody, html.sk #libBody, html.sk #libFeed, html.sk .sres .hit p, html.sk #cmtBody, html.sk #studyBody { zoom: var(--mod-zoom, 1); }   /* pinch with two fingers */
 html.sk .bvtext .xrs { display: inline; font: 500 .6em/1.3 var(--p-ui); color: var(--p-muted); margin: 0 .2em 0 .35em; }
 html.sk .bvtext .xrs a { color: var(--p-acc2); }
 html.sk .bvtext tr.sel, html.sk .bvtext .pv.sel .piblk { background: var(--sel, var(--p-selv)) !important; }
@@ -161,6 +161,10 @@ label.pfield, .pfield { display: flex; align-items: center; gap: 10px; backgroun
 .modpage .hidden { display: none !important; }
 .fullpanel .pgbody { padding: 0 12px 30px; }
 .fullpanel .pgbody > * { display: block !important; position: static !important; height: auto !important; max-height: none !important; }
+/* Parallel Bibles fills its page, so only the verses scroll and its bar stays at the top */
+.fullpanel .pgbody:has(> #tab-par) { padding-bottom: 0; overflow: hidden; display: flex; flex-direction: column; }
+.fullpanel .pgbody > #tab-par { display: flex !important; flex-direction: column; flex: 1 1 auto; min-height: 0; height: auto !important; }
+.fullpanel .pgbody > #tab-par > .parmain { flex: 1 1 auto; min-height: 0; }
 .fullpanel #studyBody, .fullpanel #tab-search, .fullpanel #tab-bsearch { color: var(--p-ink); background: transparent; font-family: var(--p-ui); }
 .ppage #libFeed { overflow: visible; height: auto; background: transparent; color: var(--p-ink); }
 /* search */

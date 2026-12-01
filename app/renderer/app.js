@@ -257,7 +257,8 @@ function pinchTarget(el) {
   if (!el || !el.closest) return null;
   const tx = el.closest('.bvtext'); if (tx) { const bv = tx.closest('.bv'); return bv ? +bv.dataset.i : null; }
   if (el.closest('#popup .pzbody')) return 'popup';
-  if (document.documentElement.classList.contains('sk')) return el.closest('.pbody, #libBody, #libFeed, .sres .hit p') ? 'mod' : null;
+  if (el.closest('#tab-par .parbody')) return 'par';   // Parallel Bibles: its own text size
+  if (document.documentElement.classList.contains('sk')) return el.closest('.pbody, #libBody, #libFeed, .sres .hit p, #cmtBody, #studyBody') ? 'mod' : null;
   const pn = el.closest('.dpanel'); const id = pn && pn.dataset.panel;
   if (id && ZOOM_TARGETS[id] && ZOOM_TARGETS[id].some(s => el.closest(s))) return id;
   return null;
@@ -278,7 +279,7 @@ function wirePinch() {
     const r = dist(e.touches) / d0;
     if (r < 1.15 && r > 1 / 1.15) return;
     const d = r > 1 ? 1 : -1; d0 = dist(e.touches);
-    if (tgt === 'popup') stepPopupZoom(d); else zoomPanel(tgt, d);
+    if (tgt === 'popup') stepPopupZoom(d); else if (tgt === 'par') { if (window.TimotheosParallel && TimotheosParallel.zoom) TimotheosParallel.zoom(d, true); } else zoomPanel(tgt, d);
   }, { passive: false, capture: true });
   document.addEventListener('touchend', e => { if (e.touches.length < 2) { tgt = null; d0 = 0; } }, { capture: true });
   ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
@@ -1991,7 +1992,7 @@ function wireUi() {
   wireModuleManager();
   $('#addFolderBtn').onclick = addFolder;
   $('#rescanBtn').onclick = rescan;
-  $('#apPlacement').value = ['end', 'catholic', 'nets', 'orthodox', 'rahlfs'].includes(state.settings.apocryphaPlacement) ? state.settings.apocryphaPlacement : '1611';
+  $('#apPlacement').value = ['file', 'end', 'catholic', 'nets', 'orthodox', 'rahlfs'].includes(state.settings.apocryphaPlacement) ? state.settings.apocryphaPlacement : '1611';
   $('#apPlacement').onchange = async () => { await api.setSettings({ apocryphaPlacement: $('#apPlacement').value }); state.settings.apocryphaPlacement = $('#apPlacement').value; await rebuildNav(); await go(state.ref, false); };
   if ($('#importBtn2')) $('#importBtn2').onclick = () => TimotheosModules.importModules();
   $('#resetPanelSkins').onclick = () => TimotheosPanelSkin.resetAll();

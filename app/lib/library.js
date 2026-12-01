@@ -549,10 +549,21 @@ class Library {
       }
     }
     const mode = this.settings.apocryphaPlacement;
-    const nav = Object.keys(books).map(Number).filter(b => books[b].size).sort((a, b) => canon.orderKey(a, mode) - canon.orderKey(b, mode))
+    // a USFM/USFX Bible first in the list brings its own book names, and (placement "As in the Bible") its own order of books
+    const own = loaded.length && loaded[0][1].bookNames ? loaded[0][1] : null;
+    const fileOrder = own && (mode === 'file' || !mode) && Array.isArray(own.bookOrder) && own.bookOrder.length ? own.bookOrder : null;
+    const pos = fileOrder ? new Map(fileOrder.map((b, i) => [b, i])) : null;
+    const key = b => pos ? (pos.has(b) ? pos.get(b) : 100000 + canon.orderKey(b, '1611')) : canon.orderKey(b, mode);
+    // in the Bible's own order, a deuterocanonical book placed among the Old Testament books counts as Old Testament
+    const lastOt = fileOrder ? Math.max(-1, ...fileOrder.map((b, i) => (b <= 39 ? i : -1))) : -1;
+    const nav = Object.keys(books).map(Number).filter(b => books[b].size).sort((a, b) => key(a) - key(b))
       .map(b => { const list = [...books[b]].sort((x, y) => x - y); const en = canon.book(b, mode), t = canon.tagalogBook(en);
-        return { ...(tl ? t : en), chapters: list[list.length - 1], chapterList: list, has: has[b] || {},
-          en: { name: en.name, abbr: en.abbr, abbrs: en.abbrs }, tl: { name: t.name, abbr: t.abbr, abbrs: t.abbrs }, tlIds }; });
+        const e = { ...(tl ? t : en), chapters: list[list.length - 1], chapterList: list, has: has[b] || {},
+          en: { name: en.name, abbr: en.abbr, abbrs: en.abbrs }, tl: { name: t.name, abbr: t.abbr, abbrs: t.abbrs }, tlIds };
+        const nm = own && own.bookNames[b];
+        if (nm && nm.name) { e.name = nm.name; e.abbr = nm.abbr || e.abbr; e.abbrs = [...new Set([nm.abbr, nm.name, ...(e.abbrs || [])].filter(Boolean))]; e.own = { name: nm.name, abbr: nm.abbr || '', code: nm.code }; }
+        if (fileOrder && (e.grp === 'AP' || e.grp === 'APX') && pos.has(b) && pos.get(b) < lastOt) e.grp = 'OT';
+        return e; });
     const prim = loaded.find(([, m]) => m.arr);
     return prim ? this._arrangeNav(nav, prim[1], loaded) : nav;
   }

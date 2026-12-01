@@ -67,6 +67,7 @@
     body.addEventListener('pointerdown', onLabelDown);
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.classList.contains('hidden')) { e.stopPropagation(); closeMenu(); } });
     bar.addEventListener('click', onBar);
+    { let wasPhone = isPhone(); new MutationObserver(() => { if (isPhone() !== wasPhone) { wasPhone = isPhone(); drawBar(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); }   // phone and computer bars swap when the layout changes
     side.addEventListener('click', onSide);
     applyLook();
     showSnapshot();
@@ -111,6 +112,7 @@
     const base = set && ids.includes(set.base) ? set.base : ids[0];
     const r = ref(); const bk = (state.nav || []).find(x => x.id === r.b) || (navList0 || []).find(x => x.id === r.b);
     if (set && navKey !== ids.join('|')) loadNav().then(() => { if (navKey === ids.join('|')) drawBar(); });   // the names of books that only this set has
+    if (isPhone()) { phoneBar(set, ids, r, bk, mode); syncSide(); return; }
     // one row: the set, the verse picker (as in a Bible view), then the layout, Differences and Follow (0.6.128)
     bar.innerHTML = `<button type="button" class="parset" data-a="sets" title="Choose another parallel set, make a new one, or change this one (add, remove or order its Bibles)"><b>${esc(set ? setName(set) : 'No set yet')}</b>${ic('down', 13)}</button>${unsaved() ? `<button type="button" class="parsave" data-a="savedraft" title="Save these Bibles in the set “${esc(setName(set))}” (Auto save is off)" aria-label="Save">${ic('save', 15)}</button>` : ''}
       ${set ? `<button type="button" class="navpill parpill" data-a="pick" title="Choose the book, chapter and verse${follow() ? ' (the Bible views go along: Follow is on)' : ''}"><span class="np-lbl">${esc(bk ? bk.name : '')} ${r.c != null ? (typeof chapLabel === 'function' ? chapLabel(bk ? bk.id : r.b, r.c) : r.c) : ''}:${r.v || 1}</span><span class="np-caret">▾</span></button><span class="navsteps parsteps" role="group" aria-label="Move through the Bible">${STEPS.map(([k, i, t]) => `<button type="button" class="dbtn navic" data-pn="${k}" title="${esc(t)}" aria-label="${esc(t)}">${ic(i, 14)}</button>`).join('')}</span>` : `<button type="button" class="primary" data-a="new">${ic('plus', 14)}Set up parallel Bibles</button>`}
@@ -122,6 +124,32 @@
     if (menu) menu.querySelector('.parmtop').innerHTML = `<button type="button" data-a="diff" class="tog${S().parDiff ? ' on' : ''}" title="Mark the words that differ from the ★ Bible (click a column title to choose it)">≠<span class="lbl"> Differences</span></button>
       <button type="button" data-a="follow" class="tog${follow() ? ' on' : ''}" title="Follow the main Bible view (click to read on by itself)">${ic('link', 14)}<span class="lbl">Follow</span></button>`;
     syncSide();
+  }
+  /** the phone: one large bar with the chapter arrows around the verse, the set, history and More under it, and the verse
+   *  arrows floating at the foot of the screen (the layout and the other switches are in More) */
+  function phoneBar(set, ids, r, bk, mode) {
+    const lbl = set ? `${bk ? bk.name : ''} ${r.c != null ? (typeof chapLabel === 'function' ? chapLabel(r.b, r.c) : r.c) : ''}:${r.v || 1}` : 'No set yet';
+    const open = menu && !menu.classList.contains('hidden');
+    bar.innerHTML = `<div class="pphrow">
+        <button type="button" class="pphnav" data-pn="prevChap" aria-label="Previous chapter"${set ? '' : ' disabled'}>${ic('prev', 24)}</button>
+        <button type="button" class="pphmid" data-a="${set ? 'pick' : 'new'}" aria-label="Choose the book, chapter and verse"><span class="pphref">${esc(lbl)}</span></button>
+        <button type="button" class="pphnav" data-pn="nextChap" aria-label="Next chapter"${set ? '' : ' disabled'}>${ic('next', 24)}</button>
+      </div>
+      <div class="pphrow2">
+        <button type="button" class="pphset" data-a="sets" aria-label="Choose another parallel set"><b>${esc(set ? setName(set) : 'No set yet')}</b><span class="small">${set ? ` · ${ids.length} Bible${ids.length === 1 ? '' : 's'}` : ''}</span>${ic('down', 14)}</button>
+        ${unsaved() ? `<button type="button" class="pphic parsave" data-a="savedraft" aria-label="Save these Bibles in the set">${ic('save', 20)}</button>` : ''}
+        <span class="pargrow"></span>
+        <button type="button" class="pphic" data-pn="hist" aria-label="Recent passages">${ic('history', 20)}</button>
+        <button type="button" class="pphic parmore${open ? ' on' : ''}" data-a="more" aria-haspopup="true" aria-expanded="${open ? 'true' : 'false'}" aria-label="More: layout, Differences, Follow, Show">${ic('dots', 20)}</button>
+      </div>
+      ${set ? `<div class="pphvs" role="group" aria-label="Verse"><button type="button" data-pn="prevVerse" aria-label="Previous verse">${ic('up', 24)}</button><button type="button" data-pn="nextVerse" aria-label="Next verse">${ic('down', 24)}</button></div>` : ''}`;
+    if (menu) {
+      const ps = pshow();
+      menu.querySelector('.parmtop').innerHTML = `<span class="parseg" role="group" aria-label="Layout"><button type="button" data-a="cols" class="${mode === 'cols' ? 'on' : ''}">Columns</button><button type="button" data-a="stack" class="${mode === 'stack' ? 'on' : ''}">Stacked</button></span>
+        <button type="button" data-a="diff" class="tog${S().parDiff ? ' on' : ''}">≠ Differences</button><button type="button" data-a="follow" class="tog${follow() ? ' on' : ''}">${ic('link', 14)} Follow</button>`;
+      menu.querySelector('.parshow').innerHTML = '<div class="pshh">Show in Parallel Bibles</div>' + PSHOW.map(([k, l, t]) => `<label title="${esc(t)}"><input type="checkbox" data-ps="${k}"${ps[k] ? ' checked' : ''}> ${esc(l)}</label>`).join('');
+      menu.querySelector('.parauto').innerHTML = `<label><input type="checkbox" data-auto${autoSave() ? ' checked' : ''}> Auto save changes to the set</label>`;
+    }
   }
   /* ---------------------------------------------------------------- the icons beside the text (as in a Bible view) */
   const AL = ['left', 'center', 'justify', 'right'];
@@ -244,9 +272,10 @@
       return TimotheosNav.openNavPopover('book', b, null, follow() ? null : { ref: ref(), onPick: r => { save({ parRef: { b: r.b, c: r.c, v: r.v || 1 } }); drawBar(); render(true); } });
     }
   }
-  function zoom(d) {
+  function zoom(d, say) {
     const z = Math.round(Math.min(2.5, Math.max(0.6, (+S().parZoom || 1) + d * 0.1)) * 10) / 10;
     save({ parZoom: z }); applyZoom();
+    if (say) flash(`Parallel Bibles text ${Math.round(z * 100)}%`);
   }
   function applyZoom() { if (body) body.style.setProperty('--size', Math.round((S().fontSize || 17) * (+S().parZoom || 1) * 10) / 10 + 'px'); }
   function flash(t) { if (typeof flashMsg === 'function') flashMsg(t); }
@@ -630,5 +659,5 @@
   }
   function onModulesChanged() { if (curSet()) { drawBar(); render(false); } }
 
-  window.TimotheosParallel = { showSnapshot, setBibles: () => { const st = curSet(); return st ? effBibles(st).filter(bibleOf) : []; }, visible, syncSide, shownRef: () => (shown ? { ...shown } : { ...ref() }), following: follow, init, render, onRef, onModulesChanged, setupDialog, chooseSetDialog, wake, wordPopupAllowed: shift => !!(shift || S().parWpop), MAX };
+  window.TimotheosParallel = { showSnapshot, setBibles: () => { const st = curSet(); return st ? effBibles(st).filter(bibleOf) : []; }, visible, syncSide, shownRef: () => (shown ? { ...shown } : { ...ref() }), following: follow, init, render, onRef, onModulesChanged, setupDialog, chooseSetDialog, wake, wordPopupAllowed: shift => !!(shift || S().parWpop), zoom, MAX };
 })();
