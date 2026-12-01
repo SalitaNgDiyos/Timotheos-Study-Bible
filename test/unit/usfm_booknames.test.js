@@ -36,6 +36,11 @@ const book = (code, toc2, toc3, h, extra = '') => `\\id ${code} Test\n\\h ${h}\n
   nav = await lib.navigation([lib._bibleId(lib.entries[0])]);
   T(nav[0].id === 1 && nav[1].id === 19 && nav[2].id === 23, '1611 placement overrides the file order: ' + nav.map(k => k.id).join());
   T(nav[0].name === 'Henesis', 'own names kept in any placement');
+  T(nav.find(k => k.id === 70).grp === 'AP', 'KJV versification, 1611 placement: Tobit in the Apocrypha');
+  const m = await lib.bible(lib._bibleId(lib.entries[0])); m.sword = { versification: 'LXX' };
+  nav = await lib.navigation([lib._bibleId(lib.entries[0])]);
+  T(nav.find(k => k.id === 70).grp === 'OT' && nav.find(k => k.id === 67).grp === 'OT', 'non-KJV versification: the Apocrypha counts as Old Testament');
+  T(require('../../app/lib/canon').inScope(70, 'OT', '1611'), 'an Old Testament search covers the Apocrypha');
   // USFX
   const ux = `<?xml version="1.0" encoding="utf-8"?><usfx><book id="GEN"><id id="GEN">x</id><h>Henesis</h><toc level="2">Henesis</toc><toc level="3">Hen</toc><c id="1"/><p><v id="1"/>Sa pasimula.<ve/></p></book><book id="SIR"><h>Sirac</h><toc level="2">Ang Karunungan ni Sirac</toc><c id="1"/><p><v id="1"/>Lahat ng karunungan.<ve/></p></book></usfx>`;
   const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-usfxnames-'));

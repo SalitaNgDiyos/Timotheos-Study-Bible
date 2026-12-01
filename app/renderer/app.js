@@ -1223,6 +1223,7 @@ async function go(ref, pushSave = true) {
     if (!last || last.b !== prev.b || last.c !== prev.c || last.v !== prev.v) state.back.push({ ...prev });
     if (state.back.length > 200) state.back.shift();
     if (!ref.keepFwd) state.fwd = [];
+    if (prev.b !== state.ref.b || prev.c !== state.ref.c) window.dispatchEvent(new CustomEvent('timotheos-jump', { detail: { from: { ...prev }, to: { ...state.ref } } }));   // another chapter: one step for the phone's back and forward
   }
   if (refChanged || pushSave) commitRef();
   syncNavControls();
@@ -1399,7 +1400,7 @@ function chapterFoot(i, b, c) {
       + (nx ? `<button type="button" class="nc-link" data-nc="next" data-b="${nx.b}" data-c="${nx.c}" title="${esc(chapName(nx.b, nx.c, i))}">Next Chapter&gt;</button>` : '')
       + '</nav>';
   }
-  return `<div class="nextch" data-pane="${i}">${nx
+  return `<div class="nextch" data-pane="${i}" data-b="${b}">${nx
     ? `<button type="button" class="nc-card" data-nc="next" data-b="${nx.b}" data-c="${nx.c}"><span class="nc-t"><small>NEXT CHAPTER</small><b>${esc(chapName(nx.b, nx.c, i))}</b><i class="nc-pv"></i></span><span class="nc-arr">›</span></button>`
     : '<p class="nc-end">End of the Bible</p>'}
     <div class="nc-sub">${pv ? `<button type="button" data-nc="prev" data-b="${pv.b}" data-c="${pv.c}">‹ ${esc(chapName(pv.b, pv.c, i))}</button><span>·</span>` : ''}<button type="button" data-nc="all">All chapters</button></div></div>`;
@@ -1414,7 +1415,7 @@ async function chapterFootPreview(sec, id, nx) {
 }
 document.addEventListener('click', e => {
   const x = e.target.closest('.nextch [data-nc]'); if (!x) return;
-  if (x.dataset.nc === 'all') { if (window.PUI && PUI.goSheetGrid) PUI.goSheetGrid(); return; }
+  if (x.dataset.nc === 'all') { if (window.PUI && PUI.goSheetGrid) PUI.goSheetGrid({ book: (x.closest('.nextch') && +x.closest('.nextch').dataset.b) || state.ref.b }); return; }   // the chapters of the book being read
   const pn = +x.closest('.nextch').dataset.pane; if (views()[pn]) state.active = pn;
   go({ b: +x.dataset.b, c: +x.dataset.c, v: 1 });
 });

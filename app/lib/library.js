@@ -565,7 +565,12 @@ class Library {
         if (fileOrder && (e.grp === 'AP' || e.grp === 'APX') && pos.has(b) && pos.get(b) < lastOt) e.grp = 'OT';
         return e; });
     const prim = loaded.find(([, m]) => m.arr);
-    return prim ? this._arrangeNav(nav, prim[1], loaded) : nav;
+    const out = prim ? this._arrangeNav(nav, prim[1], loaded) : nav;
+    // a Bible that does not follow the KJV versification (an LXX/Rahlfs arrangement from The Bible Maker, or a SWORD module with
+    // another versification) keeps its deuterocanonical books inside the Old Testament, not in a separate Apocrypha group
+    const pm = loaded.length ? loaded[0][1] : null, v11n = pm && pm.sword && pm.sword.versification;
+    if (pm && (pm.arr || (v11n && !/^kjva?$/i.test(String(v11n))))) for (const k of out) if (k.grp === 'AP' || k.grp === 'APX') k.grp = 'OT';
+    return out;
   }
 
   /* ---------------- book modules ---------------- */

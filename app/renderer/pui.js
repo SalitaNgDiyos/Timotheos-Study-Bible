@@ -32,15 +32,60 @@
    * When the screen closes it itself, that step is taken out again. */
   // one history step stands for all of them: Back closes the top one, and the step is put back while more are open
   const backs = []; let armed = false, pending = false;
-  const arm = () => { if (armed || pending || !backs.length) return; try { history.pushState({ pui: 1 }, ''); armed = true; } catch (e) { /* */ } };
+  const arm = () => { if (armed || pending || (!backs.length && !navBack.length)) return; try { history.pushState({ pui: 1 }, ''); armed = true; } catch (e) { /* */ } };
   function pushBack(close, tag) { if (!root.classList.contains('sk')) return; backs.push({ close, tag }); arm(); }
   function dropBack(tag) { const i = backs.map(b => b.tag).lastIndexOf(tag); if (i < 0) return; backs.splice(i, 1);
-    if (!backs.length && armed && !pending) { pending = true; try { history.back(); } catch (e) { pending = false; } } }
+    if (!backs.length && !navBack.length && armed && !pending) { pending = true; try { history.back(); } catch (e) { pending = false; } } }
   window.addEventListener('popstate', () => {
     if (pending) { pending = false; armed = false; arm(); return; }
-    armed = false; const b = backs.pop(); if (b) { try { b.close(true); } catch (e) { /* */ } } arm();
+    armed = false; const b = backs.pop(); if (b) { try { b.close(true); } catch (e) { /* */ } } else navGo(-1); arm();
   });
   const fromBack = tag => { const b = backs.find(x => x.tag === tag); return !b; };
+
+  /* ================================================================ back and forward through the app (0.6.141)
+   * The last ten steps: each screen that opened (Library, Search, a module, Parallel Bibles…) and each jump to another chapter.
+   * ← (and the phone's Back button) undoes the last step: it closes that screen, or goes back to the chapter before; → does it
+   * again. A small pill at the bottom left holds ← and →; it fades while the text scrolls. */
+  const NAV_MAX = 10; const navBack = [], navFwd = []; let navMoving = false;
+  const isSk = () => root.classList.contains('sk');
+  function navPush(e) { if (navMoving || !isSk()) return; navBack.push(e); while (navBack.length > NAV_MAX) navBack.shift(); navFwd.length = 0; navDraw(); arm(); }
+  function navGo(d) {
+    const from = d < 0 ? navBack : navFwd, to = d < 0 ? navFwd : navBack, e = from.pop(); if (!e) return navDraw();
+    navMoving = true;
+    try {
+      if (e.t === 'page') {
+        if (d < 0) { const top = stack[stack.length - 1]; if (top && top.el === e.el) popPage(); else { const k = stack.findIndex(p => p.el === e.el); if (k >= 0) { while (stack.length > k) popPage(); } } to.push(e); }
+        else if (e.reopen) { const p = e.reopen(); const el = p && p.el ? p.el : (stack[stack.length - 1] || {}).el; to.push({ ...e, el }); }
+      } else if (e.t === 'ref') {
+        const cur = { b: state.ref.b, c: state.ref.c, v: state.ref.v };
+        go({ ...e.ref, keepFwd: true }); to.push({ t: 'ref', ref: cur });
+      }
+    } finally { navMoving = false; }
+    while (to.length > NAV_MAX) to.shift();
+    navDraw();
+  }
+  /** a page closed by hand (its own ← or a swipe) is a step back too: it can be opened again with → */
+  function navPageClosed(el) {
+    if (navMoving) return; const k = navBack.map(x => x.el).lastIndexOf(el); if (k < 0) return;
+    const [e] = navBack.splice(k, 1); if (e.reopen) { navFwd.push(e); while (navFwd.length > NAV_MAX) navFwd.shift(); }
+    navDraw();
+  }
+  new MutationObserver(() => navDraw()).observe(root, { attributes: true, attributeFilter: ['class'] });   // the pill shows with the phone skin
+  window.addEventListener('timotheos-jump', ev => { const f = ev.detail && ev.detail.from; if (f) navPush({ t: 'ref', ref: { b: f.b, c: f.c, v: f.v } }); });
+  let navPill = null, navFade = 0;
+  function navDraw() {
+    if (!isSk()) { if (navPill) navPill.classList.add('hidden'); return; }
+    if (!navPill) {
+      navPill = document.createElement('div'); navPill.id = 'pNavPill'; navPill.setAttribute('role', 'group'); navPill.setAttribute('aria-label', 'Back and forward');
+      navPill.innerHTML = `<button type="button" data-nav="-1" aria-label="Back">${ic('back', 22)}</button><button type="button" data-nav="1" aria-label="Forward">${ic('forward', 22)}</button>`;
+      navPill.addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b && !b.disabled) navGo(+b.dataset.nav); });
+      document.body.appendChild(navPill);
+      document.addEventListener('scroll', () => { navPill.classList.add('fade'); clearTimeout(navFade); navFade = setTimeout(() => navPill.classList.remove('fade'), 700); }, true);
+    }
+    navPill.classList.remove('hidden');
+    navPill.querySelector('[data-nav="-1"]').disabled = !navBack.length;
+    navPill.querySelector('[data-nav="1"]').disabled = !navFwd.length;
+  }
 
   /* ================================================================ drag a popup back to the edge it came from
    * swipeAway(el, dir, close): dir is the way it goes out ('down' for a sheet from the bottom, 'up' for one dropped from the top bar,
@@ -112,6 +157,7 @@
     const el = document.createElement('section'); el.className = 'ppage ' + (o.cls || '');
     el.innerHTML = `<header class="pgbar">${o.back === false ? '' : `<button type="button" class="pib pgback" aria-label="Back">${ic('chevL', 24)}</button>`}<span class="pgtitle">${o.big ? '' : esc(o.title || '')}</span><span class="grow"></span>${o.actions || ''}</header><div class="pgbody">${o.big ? `<h2 class="pgbig">${esc(o.title || '')}</h2>` : ''}</div>`;
     host().appendChild(el); stack.push({ el, o }); root.classList.add('pg-open'); pushBack(() => popPage(true), 'page');
+    if (o.back !== false) navPush({ t: 'page', el, reopen: o.reopen || null });
     const b = el.querySelector('.pgback'); if (b) b.onclick = () => popPage();
     // a page came in from the right: drag it back to the right to close it (screen tabs, which are not stacked pages, stay)
     if (o.back !== false) swipeAway(el, 'right', () => { if (stack.length && stack[stack.length - 1].el === el) popPage(); }, { reset: false });
@@ -119,7 +165,7 @@
     return { el, body: el.querySelector('.pgbody'), bar: el.querySelector('.pgbar') };
   }
   function popPage(viaBack) {
-    const p = stack.pop(); if (!p) return; if (viaBack !== true) dropBack('page'); p.el.classList.remove('in'); p.el.classList.add('out'); setTimeout(() => p.el.remove(), 200);
+    const p = stack.pop(); if (!p) return; if (viaBack !== true) dropBack('page'); navPageClosed(p.el); p.el.classList.remove('in'); p.el.classList.add('out'); setTimeout(() => p.el.remove(), 200);
     if (p.o.onClose) try { p.o.onClose(); } catch (e) { /* */ }
     // the last page closed: the Bible text is shown again, not the old panel a page may have opened behind it
     if (!stack.length) { root.classList.remove('pg-open'); if (root.classList.contains('sk') && window.TimotheosPhone && TimotheosPhone.reading) TimotheosPhone.reading(); }
@@ -378,7 +424,7 @@
   /* ================================================================ Go to: book → chapter (→ verse) */
   function books(filter) { return navList().filter(b => !filter || filter === 'all' || b.grp === filter || (filter === 'AP' && b.grp === 'APX')); }
   /** Quiet Reader: a grid of book names, then the chapters */
-  function goSheetGrid() {
+  function goSheetGrid(o = {}) {   // o.book: open straight on that book's chapters
     const groups = [...new Set(navList().map(b => b.grp))]; const hasAp = groups.some(g => g === 'AP' || g === 'APX');
     const cur = bookOf(state.ref.b);
     const s = sheet(`<div class="pseg" data-seg>${[['OT', 'Old Testament'], ['all', 'All'], ['NT', 'New'], ...(hasAp ? [['AP', 'Apocrypha']] : [])].map(([k, l]) => `<button type="button" data-f="${k}" class="${k === 'all' ? 'on' : ''}">${l}</button>`).join('')}</div><div class="gbody"></div>`, { title: 'Go to <em>Book · Chapter · Verse</em>', cls: 'go tall' });
@@ -388,7 +434,7 @@
     const showCh = b => { const k = bookOf(b); body.innerHTML = `<div class="ghead"><button type="button" class="pib" data-backb>${ic('chevL', 20)}</button><b>${esc(k.name)}</b></div><div class="cgrid">${k.chapterList.map(c => `<button type="button" data-c="${c}" class="${b === state.ref.b && c === state.ref.c ? 'hl' : ''}">${chLblP(b, c)}</button>`).join('')}</div>`; selB = b; };
     const showVs = (b, c) => { const n = verseCountOf(b, c); if (!n) { closeSheet(); return go({ b, c, v: 1 }); }
       body.innerHTML = `<div class="ghead"><button type="button" class="pib" data-backc>${ic('chevL', 20)}</button><b>${esc(chapterTitle(b, c))}</b><small>choose a verse</small></div><div class="cgrid">${Array.from({ length: n }, (_, k) => `<button type="button" data-v="${k + 1}">${k + 1}</button>`).join('')}</div>`; selC = c; };
-    showBooks();
+    showBooks(); if (o.book && bookOf(o.book)) showCh(o.book);
     s.addEventListener('click', e => {
       const t = e.target.closest('[data-f]'); if (t) { f = t.dataset.f; $$('[data-f]', s).forEach(x => x.classList.toggle('on', x === t)); return showBooks(); }
       if (e.target.closest('[data-backb]')) return showBooks();
@@ -458,13 +504,15 @@
       <div class="prow pr3"><span>Line height</span><div class="pseg" data-rd="l">${RD.l.map((x, i) => `<button type="button" data-i="${i}" class="${rdGet().l === i ? 'on' : ''}">${x[0]}</button>`).join('')}</div></div>
       <div class="prow pr3"><span>Align</span><div class="pseg palign">${['left', 'center', 'justify', 'right'].map(k => `<button type="button" data-al="${k}" class="${(v.align || 'left') === k ? 'on' : ''}" aria-label="${window.TimotheosAlign ? TimotheosAlign.names[k][0] : k}">${window.TimotheosAlign ? TimotheosAlign.icon(k, 18) : k}</button>`).join('')}</div></div>
       <h4 class="sec">Show in the text</h4><div class="tgls">${tog('strongs', "Strong's", 'lexicon')}${tog('morph', 'Morphology', 'hash')}${tog('columns', 'Interlinear', 'compare')}${tog('footnotes', 'Footnotes', 'note')}${tog('headings', 'Headings', 'outline')}${tog('woj', 'Words of Jesus', 'fontColor')}${tog('added', 'Added words', 'type')}${tog('xrefs', 'Cross-refs', 'xref')}${tog('highlights', 'My highlights', 'highlight')}${tog('notes', 'My notes', 'note')}${tog('tags', 'Module tags (developer)', 'cmd')}</div>
-      <h4 class="sec">This view</h4><div class="pills"><button type="button" class="pill" data-x="font">${ic('type', 16)} Font</button><button type="button" class="pill" data-x="hfont">${ic('outline', 16)} Heading font</button><button type="button" class="pill" data-x="fcolor">${ic('fontColor', 16)} Text colour</button><button type="button" class="pill" data-x="selbg">${ic('verseBg', 16)} Active verse colour</button><button type="button" class="pill" data-x="pen">${ic('highlighter', 16)} Highlighter pen</button><button type="button" class="pill" data-x="ul">${ic('underline', 16)} Underline pen</button><button type="button" class="pill${v.linked ? ' on' : ''}" data-x="link">${ic('link', 16)} Move with other views</button><button type="button" class="pill" data-x="vn">${ic('hash', 16)} Verse numbers</button><button type="button" class="pill" data-x="menu">${ic('menu', 16)} All view options</button><button type="button" class="pill" data-x="info">${ic('info', 16)} About this Bible</button></div>`, { title: 'Reading view' });
+      <h4 class="sec">This view</h4><div class="pills"><button type="button" class="pill" data-x="font">${ic('type', 16)} Font</button><button type="button" class="pill" data-x="hfont">${ic('outline', 16)} Heading font</button><button type="button" class="pill" data-x="fcolor">${ic('fontColor', 16)} Text colour</button><button type="button" class="pill" data-x="selbg">${ic('verseBg', 16)} Active verse colour</button><button type="button" class="pill" data-x="pen">${ic('highlighter', 16)} Highlighter pen</button><button type="button" class="pill" data-x="ul">${ic('underline', 16)} Underline pen</button><button type="button" class="pill${v.linked ? ' on' : ''}" data-x="link">${ic('link', 16)} Move with other views</button><button type="button" class="pill" data-x="vn">${ic('hash', 16)} Verse numbers</button><button type="button" class="pill" data-x="menu">${ic('menu', 16)} All view options</button><button type="button" class="pill" data-x="info">${ic('info', 16)} About this Bible</button></div>
+      <button type="button" class="pexit" data-x="exit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20.5H5.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9M15.5 16.5 20 12l-4.5-4.5M20 12H9"/></svg> Exit Timotheos</button>`, { title: 'Reading view' });
     s.addEventListener('click', e => {
       const z = e.target.closest('[data-z]'); if (z) { zoomView(state.active, +z.dataset.z); const vv = views()[state.active] || {}; z.parentNode.querySelector('b').textContent = Math.round((vv.zoom || 1) * 100) + '%'; return; }
       const al = e.target.closest('[data-al]'); if (al) { setTextAlign(state.active, al.dataset.al); al.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === al)); return; }
       const rb = e.target.closest('[data-rd] > button'); if (rb) { rdSet(rb.parentNode.dataset.rd, +rb.dataset.i); rb.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === rb)); return; }
       const t = e.target.closest('[data-show]'); if (t) { const on = !t.classList.contains('on'); setShow(t.dataset.show, on); t.classList.toggle('on', on); return; }
       const x = e.target.closest('[data-x]'); if (!x) return; const a = x.dataset.x;
+      if (a === 'exit') { closeSheet(); if (typeof runCommand === 'function') runCommand('quit'); return; }
       if (a === 'link') { toggleLink(state.active); x.classList.toggle('on'); return; }
       if (a === 'vn') { const ap = TimotheosOptions.appearance(); const vv = views()[state.active] || {}; setVerseNumbers(state.active, (vv.vnPos || ap.vnPos) === 'hidden'); return; }
       if (a === 'font') { closeSheet(); setTimeout(() => fontSheet(iv), 120); return; }
@@ -502,14 +550,14 @@
       if (e.target.closest('[data-newmod]')) return TimotheosModules.newUserModuleDialog(ck === 'book' ? 'book' : ck === 'dictionary' ? 'dictionary' : 'commentary');
     };
   }
-  function library() { const p = pushPage({ title: 'Library', big: true, actions: `<button type="button" class="pib" data-x="import" aria-label="Import">${ic('import', 22)}</button><button type="button" class="pib" data-x="bsearch" aria-label="Search the books">${ic('search', 22)}</button>` });
+  function library() { const p = pushPage({ reopen: () => library(), title: 'Library', big: true, actions: `<button type="button" class="pib" data-x="import" aria-label="Import">${ic('import', 22)}</button><button type="button" class="pib" data-x="bsearch" aria-label="Search the books">${ic('search', 22)}</button>` });
     const box = document.createElement('div'); p.body.appendChild(box); libraryInto(box); wireLibBar(p.bar); return p; }
   function wireLibBar(bar) { bar.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (!x) return; if (x.dataset.x === 'import') TimotheosModules.importModules(); if (x.dataset.x === 'bsearch') search({ mode: 'books' }); }); }
   /** a module: its topics (with the filter), then a topic */
   async function openModule(id, tid) {
     const info = (state.modules.books || []).find(b => b.id === id) || {};
     const title = info.title || info.name || 'Module';
-    const p = pushPage({ title, actions: `<button type="button" class="pib" data-x="speak" aria-label="Read aloud">${ic('speaker', 22)}</button><button type="button" class="pib" data-x="menu" aria-label="More">${ic('more', 22)}</button>`, cls: 'modpage' });
+    const p = pushPage({ reopen: () => openModule(id, tid), title, actions: `<button type="button" class="pib" data-x="speak" aria-label="Read aloud">${ic('speaker', 22)}</button><button type="button" class="pib" data-x="menu" aria-label="More">${ic('more', 22)}</button>`, cls: 'modpage' });
     p.body.innerHTML = '<div class="mtop"></div><div class="mentry hidden"><div class="mehead"><button type="button" class="pchip" data-x="list">' + ic('chevL', 14) + ' All topics</button><span class="grow"></span><button type="button" class="pib" data-x="prev">' + ic('chevL', 20) + '</button><button type="button" class="pib" data-x="next">' + ic('chevR', 20) + '</button></div><div class="mebody"></div><div class="pills mefoot"><button type="button" class="pill" data-x="find">' + ic('search', 15) + ' Find in Bible</button><button type="button" class="pill" data-x="copy">' + ic('copy', 15) + ' Copy</button><button type="button" class="pill nophone" data-x="print">' + ic('print', 15) + ' Print</button></div></div>';
     const top = p.body.querySelector('.mtop'), entry = p.body.querySelector('.mentry'), ebody = p.body.querySelector('.mebody');
     const backs = [borrow($('#libFilter'), top), borrow($('#libCount'), top), borrow($('#libTopics'), top), borrow($('#libBody'), ebody)];
@@ -546,7 +594,7 @@
   }
   /** the lookup feed (dictionaries for a word, cross-references…) as a page */
   function feedPage(title) {
-    const p = pushPage({ title: title || 'Lookup' }); const back = borrow($('#libFeed'), p.body);
+    const p = pushPage({ reopen: () => feedPage(title), title: title || 'Lookup' }); const back = borrow($('#libFeed'), p.body);
     stack[stack.length - 1].o.onClose = back; return p;
   }
 
@@ -628,12 +676,12 @@
   /** one of the old full panels (search with all its options, book search), as a page */
   function fullPanel(id) {
     const el = { search: '#tab-search', bsearch: '#tab-bsearch', cmt: '#tab-cmt', study: '#tab-study', tree: '#pane-tree', par: '#tab-par' }[id];
-    const p = pushPage({ title: { search: 'Bible search', bsearch: 'Book search', cmt: 'Commentary', study: 'My Study', tree: 'Books & chapters', par: 'Parallel Bibles' }[id] || '' , cls: 'fullpanel' });
+    const p = pushPage({ reopen: () => fullPanel(id), title: { search: 'Bible search', bsearch: 'Book search', cmt: 'Commentary', study: 'My Study', tree: 'Books & chapters', par: 'Parallel Bibles' }[id] || '' , cls: 'fullpanel' });
     const back = borrow($(el), p.body); stack[stack.length - 1].o.onClose = back;
     try { if (id === 'search') window.TimotheosSearch.onOpen(true); if (id === 'bsearch') window.TimotheosBookSearch.onOpen(true); if (id === 'study') TimotheosStudy.onOpen(); if (id === 'cmt') TimotheosModules.updateCommentary(); if (id === 'par' && window.TimotheosParallel) setTimeout(() => TimotheosParallel.wake(), 60); } catch (e) { /* */ }
     return p;
   }
-  function search(o = {}) { const p = pushPage({ title: 'Search', big: true }); const box = document.createElement('div'); p.body.appendChild(box); const s = searchInto(box, Object.assign({ onGo: () => clearPages() }, o)); if (!o.q) setTimeout(s.focus, 250); return p; }
+  function search(o = {}) { const p = pushPage({ reopen: () => search(o), title: 'Search', big: true }); const box = document.createElement('div'); p.body.appendChild(box); const s = searchInto(box, Object.assign({ onGo: () => clearPages() }, o)); if (!o.q) setTimeout(s.focus, 250); return p; }
 
   /* ================================================================ Study */
   function counts() {
@@ -661,13 +709,13 @@
     };
   }
   function studySection(seg) {
-    const p = pushPage({ title: { notes: 'My notes', marks: 'Bookmarks', lists: 'Verse lists', plans: 'Reading plans' }[seg] || 'My Study', cls: 'fullpanel' });
+    const p = pushPage({ reopen: () => studySection(seg), title: { notes: 'My notes', marks: 'Bookmarks', lists: 'Verse lists', plans: 'Reading plans' }[seg] || 'My Study', cls: 'fullpanel' });
     const back = borrow($('#studyBody'), p.body); stack[stack.length - 1].o.onClose = back;
     TimotheosStudy.study.seg = seg; TimotheosStudy.onOpen();
     return p;
   }
   async function highlightsPage() {
-    const p = pushPage({ title: 'Highlights' }); const u = ud(); const rows = [];
+    const p = pushPage({ reopen: () => highlightsPage(), title: 'Highlights' }); const u = ud(); const rows = [];
     for (const id in (u.highlights || {})) for (const k in u.highlights[id]) rows.push({ id, k, r: parseKey(k), style: (u.highlights[id][k][0] || {}).style });
     const ord = r => { const i = (state.nav || []).findIndex(x => x.id === r.b); return (i < 0 ? 999 : i) * 1e6 + r.c * 1e3 + r.v; };
     rows.sort((a, z) => ord(a.r) - ord(z.r));
@@ -680,7 +728,7 @@
     const s = sheet(dev.length ? `<div class="rows">${dev.map(x => `<button type="button" class="prr" data-id="${esc(x.id)}" data-tid="${esc(String(x.topics[0].id))}">${ic('book', 18)}<span>${esc(x.title)}</span><small>${esc(x.topics[0].subject)}</small></button>`).join('')}</div>` : '<p class="phint">No devotional module has a reading for today. Import one (theWord .dev.twm) from More → Modules.</p>', { title: 'Devotionals today' });
     s.onclick = e => { const r = e.target.closest('[data-id]'); if (r) { closeSheet(); openModule(r.dataset.id, isNaN(+r.dataset.tid) ? r.dataset.tid : +r.dataset.tid); } };
   }
-  function studyPage() { const p = pushPage({ title: 'Study', big: true }); const box = document.createElement('div'); p.body.appendChild(box); studyInto(box); return p; }
+  function studyPage() { const p = pushPage({ reopen: () => studyPage(), title: 'Study', big: true }); const box = document.createElement('div'); p.body.appendChild(box); studyInto(box); return p; }
 
   /* ================================================================ Read aloud settings (the page of Clear Tabs, also used by the others) */
   async function readAloudInto(box) {
@@ -712,7 +760,7 @@
     const s = sheet(`<div class="rows"><button type="button" class="prr${!(c.voices || {})[l] ? ' hl' : ''}" data-v=""><span>Automatic</span><small>${same.length ? 'the best voice for ' + esc(S.NAMES[l] || l) : 'no voice for this language'}</small></button>${same.map(row).join('')}</div>${rest.length ? `<h4 class="sec">Other languages</h4><div class="rows">${rest.slice(0, 60).map(row).join('')}</div>` : ''}`, { title: `Voice · ${esc(S.NAMES[l] || l)}`, cls: 'tall' });
     s.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const n = S.cfg(); n.voices = Object.assign({}, n.voices); if (b.dataset.v) n.voices[l] = b.dataset.v; else delete n.voices[l]; S.setCfg('voices', n.voices); closeSheet(); S.sample(l); if (done) done(); };
   }
-  function readAloudPage() { const p = pushPage({ title: 'Read aloud' }); const box = document.createElement('div'); p.body.appendChild(box); readAloudInto(box); return p; }
+  function readAloudPage() { const p = pushPage({ reopen: () => readAloudPage(), title: 'Read aloud' }); const box = document.createElement('div'); p.body.appendChild(box); readAloudInto(box); return p; }
 
   /* ================================================================ help, modules, options */
   function helpSheet() {
