@@ -785,3 +785,28 @@ html.pardrag, html.pardrag * { cursor: grabbing !important; user-select: none !i
 .parbar .parsteps .navic:hover { background: var(--hover, rgba(128,128,128,.2)); }
 .parbar { flex-wrap: wrap; overflow: visible; row-gap: 4px; }
 .parbar .pargrow { flex: 1 1 0; min-width: 0; }
+
+/* Parallel Bibles on the phone (design B): the chapter arrows around the verse, the set, history and More under it, the verse
+   arrows floating at the foot of the screen; touch targets 44 px and more */
+html.mobile .parbar { display: block; padding: 8px 12px 10px; }
+html.mobile .parbar .pphrow { display: flex; align-items: stretch; height: 56px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; }
+html.mobile .parbar .pphrow button { border: 0; border-radius: 0; background: none; padding: 0; margin: 0; }
+html.mobile .parbar .pphnav { width: 56px; flex: 0 0 56px; justify-content: center; color: var(--text); }
+html.mobile .parbar .pphnav:first-child { border-right: 1px solid var(--line); }
+html.mobile .parbar .pphnav:last-child { border-left: 1px solid var(--line); }
+html.mobile .parbar .pphnav:disabled { opacity: .35; }
+html.mobile .parbar .pphmid { flex: 1 1 auto; min-width: 0; justify-content: center; }
+html.mobile .parbar .pphref { font: 600 17px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html.mobile .parbar .pphrow2 { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-height: 44px; }
+html.mobile .parbar .pphset { border: 0; background: none; min-height: 44px; padding: 0 6px; font-size: 14px; gap: 4px; min-width: 0; }
+html.mobile .parbar .pphset b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12em; }
+html.mobile .parbar .pphset .small { color: var(--muted); white-space: nowrap; }
+html.mobile .parbar .pphic { width: 44px; height: 44px; padding: 0; justify-content: center; border: 0; background: none; border-radius: 12px; color: var(--text); }
+html.mobile .parbar .pphic.on { background: var(--accent-soft); }
+html.mobile .parbar .pphic.parsave { color: var(--accent); }
+html.mobile .parbar .pphvs { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 26px; background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,.4); overflow: hidden; }
+html.mobile .parbar .pphvs button { width: 52px; height: 52px; padding: 0; justify-content: center; border: 0; border-radius: 0; background: none; color: var(--text); }
+html.mobile .parbar .pphvs button + button { border-top: 1px solid var(--line); }
+html.mobile .parxmenu .parmtop { flex-wrap: wrap; gap: 8px; }
+html.mobile .parxmenu .parmtop button, html.mobile .parxmenu label { min-height: 40px; }
+/* the phone page: Parallel Bibles fills the page, so only the verses scroll and the bar stays at the top */

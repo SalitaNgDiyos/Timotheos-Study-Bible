@@ -480,6 +480,7 @@ function parseUsfmTexts(texts) {
   const sharedIdTitle = commonUsfmTitle(texts);
   const standaloneBooks = new Set();
   const entries = []; // [{b, c, v, suf, raw, head, lead, trail}]
+  const bookMeta = {}, bookOrder = [];   // each book's own code and names (\toc2, \toc3, \h, \toc1, \mt1), in the order of the file
 
   for (const text of texts) {
     const lines = String(text || '').split(/\r?\n|\r/);
@@ -521,8 +522,9 @@ function parseUsfmTexts(texts) {
       const mId = /^\\id\s+([A-Za-z0-9]{2,5})(?:\s+(.*))?$/.exec(line);
       if (mId) {
         flushVerse();
-        curBook = canon.bookFromUbsCode(mId[1]);
+        curBook = canon.bookIdForCode(mId[1]);
         if (curBook && curBook >= 67) standaloneBooks.add(curBook);
+        if (curBook && !bookMeta[curBook]) { bookMeta[curBook] = { code: mId[1].toUpperCase() }; bookOrder.push(curBook); }
         curChap = -1;
         curVerse = 0;
         curVSuf = '';
@@ -534,6 +536,8 @@ function parseUsfmTexts(texts) {
       }
 
       if (!curBook) continue;
+      const mName = /^\\(h|toc[1-3]|mt1?)\s+(.+)$/.exec(line);
+      if (mName && curChap < 0) { const k = mName[1] === 'mt' ? 'mt1' : mName[1], bm = bookMeta[curBook]; const t = plainName(mName[2]); if (bm && t && !bm[k]) bm[k] = t; }
       if (/^\\(ide|sts|rem|h|toc[1-3]?|mt[1-4]?|mte[1-2]?|cl|cp|i[pm]|iot|io[1-4]?|is[1-2]?|ili[1-4]?)\b/.test(line)) continue;
 
       const mChap = /^\\c\s+(\d+)/.exec(line);
@@ -608,7 +612,22 @@ function parseUsfmTexts(texts) {
   }
 
   if (!meta.title && sharedIdTitle) meta.title = sharedIdTitle;
-  return finalizeParsedBible(entries, standaloneBooks, meta);
+  return withBookNames(finalizeParsedBible(entries, standaloneBooks, meta), bookMeta, bookOrder);
+}
+
+/** a book name from \toc2 etc.: no markers, no extra spaces */
+function plainName(s) { return String(s || '').replace(/\\[a-z0-9]+\*?/gi, '').replace(/\s+/g, ' ').trim().slice(0, 80); }
+/** the Bible's own book names and book order go with the parsed Bible: name (toc2, else h, toc1, mt1), short name (toc3) */
+function withBookNames(parsed, bookMeta, bookOrder) {
+  const names = {};
+  for (const [b, m] of Object.entries(bookMeta)) {
+    const name = m.toc2 || m.h || m.toc1 || m.mt1 || '', abbr = m.toc3 || '';
+    names[b] = { code: m.code, name, abbr, long: m.toc1 || '' };
+    canon.nameExtraBook(+b, name, abbr);
+  }
+  parsed.bookNames = names;
+  parsed.bookOrder = bookOrder.filter(b => (parsed.books[b] && parsed.books[b].length) || (parsed.chapter0 && parsed.chapter0[b]));
+  return parsed;
 }
 
 /* ============================================================================
@@ -620,6 +639,7 @@ function parseUsfxXml(xmlStr) {
   const meta = { title: '', abbr: '', about: '', lang: '', hasStrongs: false };
   const standaloneBooks = new Set();
   const entries = [];
+  const usfxMeta = {}, usfxOrder = [];
 
   const s = String(xmlStr || '').replace(/^\uFEFF/, '');
   const mLang = /<languageCode>\s*([^<]+?)\s*<\/languageCode>/i.exec(s);
@@ -636,9 +656,16 @@ function parseUsfxXml(xmlStr) {
       const mIdTag = /<id\b[^>]*\bid\s*=\s*["']([^"']+)["']/i.exec(body) || /<id\b[^>]*>\s*([A-Za-z0-9]{2,5})\b/i.exec(body);
       if (mIdTag) code = mIdTag[1];
     }
-    const b = canon.bookFromUbsCode(code);
+    const b = canon.bookIdForCode(code);
     if (!b) continue;
     if (b >= 67) standaloneBooks.add(b);
+    if (!usfxMeta[b]) {
+      const m = { code: String(code).toUpperCase() };
+      const g = re => { const x = re.exec(body); return x ? plainName(decodeXmlEnt(x[1].replace(/<[^>]+>/g, ''))) : ''; };
+      m.h = g(/<h\b[^>]*>([\s\S]*?)<\/h>/i);
+      for (const lv of [1, 2, 3]) m['toc' + lv] = g(new RegExp('<toc\\b[^>]*level\\s*=\\s*["\']' + lv + '["\'][^>]*>([\\s\\S]*?)<\\/toc>', 'i'));
+      usfxMeta[b] = m; usfxOrder.push(b);
+    }
 
     let curChap = -1;
     let curVerse = 0;
@@ -875,7 +902,7 @@ function parseUsfxXml(xmlStr) {
     flushVerse();
   }
 
-  return finalizeParsedBible(entries, standaloneBooks, meta);
+  return withBookNames(finalizeParsedBible(entries, standaloneBooks, meta), usfxMeta, usfxOrder);
 }
 
 /**
@@ -1012,6 +1039,8 @@ function makeBibleMod(idPrefix, formatLabel, kindLabel, file, parsed) {
     rules: [],
     books: parsed.books,
     chapter0: parsed.chapter0 || {},
+    bookNames: parsed.bookNames || null,   // the Bible's own book names ({ b: { code, name, abbr } })
+    bookOrder: parsed.bookOrder || null,   // and its own order of books
     warnings: parsed.warnings,
     about: parsed.meta.about || '',
     rtl: /^(heb|ara|arc|fas|urd|syr|he|ar|fa|ur)$/i.test(parsed.meta.lang || ''),
