@@ -73,13 +73,43 @@
   new MutationObserver(() => navDraw()).observe(root, { attributes: true, attributeFilter: ['class'] });   // the pill shows with the phone skin
   window.addEventListener('timotheos-jump', ev => { const f = ev.detail && ev.detail.from; if (f) navPush({ t: 'ref', ref: { b: f.b, c: f.c, v: f.v } }); });
   let navPill = null, navFade = 0;
+  /* hold the pill for a moment, then drag it anywhere on the screen; the place is remembered (as a share of the screen, so it
+     stays put when the phone turns) */
+  function placePill() {
+    if (!navPill) return; const p = state.settings.navPillPos;
+    if (!p || !isFinite(p.x) || !isFinite(p.y)) { navPill.style.left = navPill.style.top = ''; navPill.classList.remove('placed'); return; }
+    const w = navPill.offsetWidth || 106, h = navPill.offsetHeight || 50;
+    navPill.classList.add('placed');
+    navPill.style.left = Math.max(6, Math.min(innerWidth - w - 6, p.x * innerWidth)) + 'px';
+    navPill.style.top = Math.max(6, Math.min(innerHeight - h - 6, p.y * innerHeight)) + 'px';
+  }
+  function pillDrag(el) {
+    let hold = 0, on = false, dx = 0, dy = 0, x0 = 0, y0 = 0;
+    el.addEventListener('pointerdown', e => {
+      x0 = e.clientX; y0 = e.clientY; clearTimeout(hold);
+      hold = setTimeout(() => { on = true; const r = el.getBoundingClientRect(); dx = x0 - r.left; dy = y0 - r.top; el.classList.add('placed', 'dragging'); try { el.setPointerCapture(e.pointerId); } catch (er) { /* */ } if (navigator.vibrate) navigator.vibrate(15); }, 380);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!on) { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(hold); return; }
+      e.preventDefault();
+      el.style.left = Math.max(6, Math.min(innerWidth - el.offsetWidth - 6, e.clientX - dx)) + 'px';
+      el.style.top = Math.max(6, Math.min(innerHeight - el.offsetHeight - 6, e.clientY - dy)) + 'px';
+    });
+    const end = () => {
+      clearTimeout(hold); if (!on) return; on = false; el.classList.remove('dragging'); el._dragged = true; setTimeout(() => { el._dragged = false; }, 400);
+      const r = el.getBoundingClientRect(); save({ navPillPos: { x: r.left / innerWidth, y: r.top / innerHeight } });
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
   function navDraw() {
     if (!isSk()) { if (navPill) navPill.classList.add('hidden'); return; }
     if (!navPill) {
       navPill = document.createElement('div'); navPill.id = 'pNavPill'; navPill.setAttribute('role', 'group'); navPill.setAttribute('aria-label', 'Back and forward');
       navPill.innerHTML = `<button type="button" data-nav="-1" aria-label="Back">${ic('back', 22)}</button><button type="button" data-nav="1" aria-label="Forward">${ic('forward', 22)}</button>`;
-      navPill.addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b && !b.disabled) navGo(+b.dataset.nav); });
+      navPill.addEventListener('click', e => { if (navPill._dragged) { navPill._dragged = false; e.stopPropagation(); return; } const b = e.target.closest('[data-nav]'); if (b && !b.disabled) navGo(+b.dataset.nav); });
       document.body.appendChild(navPill);
+      pillDrag(navPill); placePill(); window.addEventListener('resize', placePill);
       document.addEventListener('scroll', () => { navPill.classList.add('fade'); clearTimeout(navFade); navFade = setTimeout(() => navPill.classList.remove('fade'), 700); }, true);
     }
     navPill.classList.remove('hidden');

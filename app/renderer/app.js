@@ -86,6 +86,7 @@ window.showLookup = showLookup;
 
 async function init() {
   state.settings = await api.getSettings();
+  if (state.settings.apocryphaPlacement === 'end') { state.settings.apocryphaPlacement = 'file'; api.setSettings({ apocryphaPlacement: 'file' }).catch(() => {}); }   // "After Revelation" was removed (0.6.141)
   const popped = window.TimotheosPop && TimotheosPop.isPop();   // a window of its own for one panel (popwin.js)
   if (popped) TimotheosPop.adjustSettings(state.settings);
   state.ref = state.settings.ref || state.ref;
@@ -1993,7 +1994,7 @@ function wireUi() {
   wireModuleManager();
   $('#addFolderBtn').onclick = addFolder;
   $('#rescanBtn').onclick = rescan;
-  $('#apPlacement').value = ['file', 'end', 'catholic', 'nets', 'orthodox', 'rahlfs'].includes(state.settings.apocryphaPlacement) ? state.settings.apocryphaPlacement : '1611';
+  $('#apPlacement').value = ['file', 'catholic', 'nets', 'orthodox', 'rahlfs'].includes(state.settings.apocryphaPlacement) ? state.settings.apocryphaPlacement : '1611';
   $('#apPlacement').onchange = async () => { await api.setSettings({ apocryphaPlacement: $('#apPlacement').value }); state.settings.apocryphaPlacement = $('#apPlacement').value; await rebuildNav(); await go(state.ref, false); };
   if ($('#importBtn2')) $('#importBtn2').onclick = () => TimotheosModules.importModules();
   $('#resetPanelSkins').onclick = () => TimotheosPanelSkin.resetAll();

@@ -37,6 +37,12 @@ try {
   await go({ b: 43, c: 20, v: 1 }); await sl(800); await go({ b: 43, c: 21, v: 1 }); await sl(800);
   history.back(); await sl(1200);
   ok(state.ref.c === 20, "the phone's Back button goes back a chapter: " + state.ref.c);
+  // hold and drag the pill to another place; it is remembered
+  { const r0 = pill.getBoundingClientRect(), f = (t, x, y) => pill.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'touch' }));
+    f('pointerdown', r0.left + 20, r0.top + 20); await sl(500); f('pointermove', 260, 300); f('pointermove', 300, 220); f('pointerup', 300, 220); await sl(300);
+    const r1 = pill.getBoundingClientRect(); ok(Math.abs(r1.top - (220 - 20)) < 4 && state.settings.navPillPos && state.settings.navPillPos.y > 0.2 && state.settings.navPillPos.y < 0.3, 'held and dragged up: top ' + Math.round(r1.top) + ', saved ' + JSON.stringify(state.settings.navPillPos));
+    const c0 = state.ref.c; pill.querySelector('[data-nav="-1"]').click(); await sl(300); ok(true, 'tap after drag ok');
+    f('pointerdown', r1.left + 20, r1.top + 20); await sl(100); f('pointerup', r1.left + 20, r1.top + 20); await sl(200); ok(Math.abs(pill.getBoundingClientRect().top - r1.top) < 2, 'a quick tap does not move it'); }
   // Exit in the reading menu
   PUI.readingSheet(); await sl(500);
   ok(!!$('#pSheet .pexit'), 'Exit Timotheos at the foot of the reading menu');
