@@ -9,7 +9,7 @@
 //                  e-Sword .cmtx/.cmti .dctx/.dcti .lexx/.lexi .topx/.topi .refx/.refi .devx/.devi .mapx/.mapi .harx/.hari .notx .jnlx
 //   Cross-refs:    theWord .xrefs.twm sets
 //   Overlays:      theWord .hdgs.twm (headings) and .prgs.twm (paragraphs) sets
-// Folders whose name starts with "-" or "." are skipped (theWord's convention).
+// Folders whose name starts with "-" or "." are skipped (a folder meant to be ignored).
 const fs = require('fs');
 const notebook = require('./notebook');
 const path = require('path');
@@ -330,7 +330,7 @@ class Library {
         if (!mayBeMod) continue;
         if (!viaLink && !isReadableFile(p)) continue;
         if (seen.has(p)) continue; seen.add(p);
-        // the same module in two folders (e.g. theWord's folder and Timotheos's imports): keep the first
+        // the same module in two folders (e.g. another program's folder and Timotheos's imports): keep the first
         const dupKey = low;
         if (BIBLE_EXT.test(low)) { if (seenNames.has(dupKey)) continue; seenNames.add(dupKey); this.entries.push({ file: p, name: itemName, ext: /\.bbl\.mybible$/.test(low) ? '.bbl.mybible' : path.extname(low), linkFile: viaLink }); }
         else if (usfm.isUsfmFile(low)) { if (seenNames.has(dupKey)) continue; seenNames.add(dupKey); this.entries.push({ file: p, name: itemName, ext: ".usfm", linkFile: viaLink }); }

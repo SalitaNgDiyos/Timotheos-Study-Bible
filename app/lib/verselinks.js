@@ -3,7 +3,7 @@
 'use strict';
 // "Create verse links" (0.6.75): finds Bible references in the text of a theWord book, dictionary or commentary
 // module ("John 3:16", "Exo 4:14; 5:1", "1 Cor 13:4-7", Tagalog names too) and turns them into real theWord links
-// (tw://bible.*?id=43.3.16), the way theWord's own link tools do, so the module stays usable in theWord.
+// (tw://bible.*?id=43.3.16), so the module stays usable in theWord.
 // It also repairs links whose visible text is the placeholder "[vref]" (some exporters write that literally).
 // Links that already exist are left alone. Nothing is written by scan(); apply() keeps a backup first.
 const fs = require('fs');

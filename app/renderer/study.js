@@ -3,7 +3,7 @@
 'use strict';
 /* global api, state, $, esc, go, openTab, save, setShow, renderChapter, selectVerse, step, stepBook, historyGo, font,
    TWRender, EMPTY_MOD, refName, TimotheosModules, TimotheosOptions, effShow, activeText, ownSwitchKeys, toggleOwnSwitch, refreshModules */
-// Study tools modelled on theWord's manual: View options & quick keys, history keys, bookmarks 0–9,
+// Study tools: View options & quick keys, history keys, bookmarks 0–9,
 // verse lists (with .vsls.twm export), user highlighting, personal verse notes (with .cmt.twm export),
 // Copy Verses dialog, compare differences, paragraph mode, Bible tree, reading plans (with .rdp.twm export).
 

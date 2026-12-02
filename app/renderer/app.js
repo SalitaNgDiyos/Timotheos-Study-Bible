@@ -1045,7 +1045,7 @@ function showLemmas(root) {
   root.querySelectorAll('[data-lemma]:not(sup)').forEach(w => w.insertAdjacentHTML('afterend', `<sup class="lemma" data-lemma="${esc(w.dataset.lemma)}">${esc(w.dataset.lemma)}</sup>`));
 }
 /* Interlinear glosses: in a Bible whose text is Greek or Hebrew, the English that follows each word (or phrase) is a gloss.
-   It is shown small, raised and in its own colour, as in theWord's interlinears. Glosses already written as <sup><font> are
+   It is shown small, raised and in its own colour. Glosses already written as <sup><font> are
    recognised too. Needs no marking in the module: Latin letters inside a verse that is mostly Greek/Hebrew are the gloss. */
 const ORIG_RE = /[\u0370-\u03FF\u1F00-\u1FFF\u0590-\u05FF\uFB1D-\uFB4F]/;
 const ORIG_RE_G = /[\u0370-\u03FF\u1F00-\u1FFF\u0590-\u05FF\uFB1D-\uFB4F]/g;
@@ -1066,7 +1066,7 @@ function markGlosses(root) {
       orig += o; latin += l; nodes.push(n);
     }
     if (orig < 3 || !latin || orig < latin * 0.5 && !el.querySelector('.word')) continue;       // an ordinary Bible: leave it alone
-    // theWord style glosses: <sup><font color=…>
+    // glosses written as <sup><font color=…>
     el.querySelectorAll('sup:not([class]) > font[color]').forEach(f => { if (f.parentElement.childNodes.length === 1) f.parentElement.classList.add('gloss'); });
     for (const n of nodes) {
       const t = n.nodeValue; GLOSS_RUN.lastIndex = 0;

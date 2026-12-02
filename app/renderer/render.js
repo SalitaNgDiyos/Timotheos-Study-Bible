@@ -628,7 +628,7 @@
         if (tg && !toggleOn(tg, show)) { let depth = 0; k++; while (k < toks.length && !(toks[k] === close && depth === 0)) { if (toks[k].startsWith(t.slice(0, 3))) depth++; else if (toks[k] === close) depth--; k++; } }
         continue;
       }
-      // <PI>/<PF> (theWord spec, case-sensitive): left indent / first-line indent at verse start or right after <CL>/<CM>/<CI>.
+      // <PI>/<PF> (case-sensitive): left indent / first-line indent at verse start or right after <CL>/<CM>/<CI>.
       const lineStart = () => !cur.html.replace(/<[^>]*>/g, '').trim() || /<br>(<span class="pind"[^>]*><\/span>)?$/.test(cur.html);
       const indentLine = () => {
         if (!cur.html.replace(/<[^>]*>/g, '').trim()) return;
