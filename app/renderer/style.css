@@ -822,3 +822,15 @@ html.mobile .parxmenu .parmtop button, html.mobile .parxmenu label { min-height:
 .nform .ncite .row { display: flex; gap: 6px; }
 .nform .ncite #nCiteRef { flex: 1 1 auto; min-width: 0; }
 .nform .ncite textarea { width: 100%; box-sizing: border-box; font: inherit; resize: vertical; min-height: 3.2em; }
+
+/* note window: suggestions under the Topic and Subtopic boxes (only when the typed text matches a saved one) */
+.nform { position: relative; }
+.nform .nsug { position: absolute; z-index: 20; display: flex; flex-direction: column; max-height: 40vh; overflow: auto; background: var(--panel, var(--bg)); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.nform .nsug.hidden { display: none; }
+.nform .nsug button { text-align: left; border: 0; border-radius: 0; background: none; padding: 10px 14px; min-height: 44px; }
+.nform .nsug button + button { border-top: 1px solid var(--line); }
+.nform .nsug button:hover { background: var(--hover, rgba(128,128,128,.15)); }
+.nform .ncite select { min-width: 7em; max-width: 40%; }
+/* My Learnings: each note's citation */
+.nbpage .nbcite { white-space: pre-wrap; margin: 2px 0 8px; opacity: .92; }
+.entry:has(.nbpage) .src { display: none; }
