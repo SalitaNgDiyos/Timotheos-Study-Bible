@@ -84,22 +84,27 @@
     navPill.style.top = Math.max(6, Math.min(innerHeight - h - 6, p.y * innerHeight)) + 'px';
   }
   function pillDrag(el) {
+    // touch first (the phone's own events: pointer events can be cancelled by the web view during a long press), the mouse as well
     let hold = 0, on = false, dx = 0, dy = 0, x0 = 0, y0 = 0;
-    el.addEventListener('pointerdown', e => {
-      x0 = e.clientX; y0 = e.clientY; clearTimeout(hold);
-      hold = setTimeout(() => { on = true; const r = el.getBoundingClientRect(); dx = x0 - r.left; dy = y0 - r.top; el.classList.add('placed', 'dragging'); try { el.setPointerCapture(e.pointerId); } catch (er) { /* */ } if (navigator.vibrate) navigator.vibrate(15); }, 380);
-    });
-    el.addEventListener('pointermove', e => {
-      if (!on) { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(hold); return; }
-      e.preventDefault();
-      el.style.left = Math.max(6, Math.min(innerWidth - el.offsetWidth - 6, e.clientX - dx)) + 'px';
-      el.style.top = Math.max(6, Math.min(innerHeight - el.offsetHeight - 6, e.clientY - dy)) + 'px';
-    });
+    const lift = () => { on = true; const r = el.getBoundingClientRect(); dx = x0 - r.left; dy = y0 - r.top; el.classList.add('placed', 'dragging'); el.style.left = r.left + 'px'; el.style.top = r.top + 'px'; try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* */ } };
+    const start = (x, y) => { x0 = x; y0 = y; clearTimeout(hold); hold = setTimeout(lift, 350); };
+    const move = (x, y) => {
+      if (!on) { if (Math.hypot(x - x0, y - y0) > 12) clearTimeout(hold); return false; }
+      el.style.left = Math.max(6, Math.min(innerWidth - el.offsetWidth - 6, x - dx)) + 'px';
+      el.style.top = Math.max(6, Math.min(innerHeight - el.offsetHeight - 6, y - dy)) + 'px';
+      return true;
+    };
     const end = () => {
       clearTimeout(hold); if (!on) return; on = false; el.classList.remove('dragging'); el._dragged = true; setTimeout(() => { el._dragged = false; }, 400);
       const r = el.getBoundingClientRect(); save({ navPillPos: { x: r.left / innerWidth, y: r.top / innerHeight } });
     };
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    el.addEventListener('touchmove', e => { const t = e.touches[0]; if (t && move(t.clientX, t.clientY)) e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchend', e => { if (on) e.preventDefault(); end(); }, { passive: false });
+    el.addEventListener('touchcancel', end);
+    el.addEventListener('mousedown', e => { if (e.button !== 0) return; start(e.clientX, e.clientY);
+      const mm = ev => move(ev.clientX, ev.clientY), mu = () => { document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); end(); };
+      document.addEventListener('mousemove', mm); document.addEventListener('mouseup', mu); });
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
   function navDraw() {
@@ -534,15 +539,13 @@
       <div class="prow pr3"><span>Line height</span><div class="pseg" data-rd="l">${RD.l.map((x, i) => `<button type="button" data-i="${i}" class="${rdGet().l === i ? 'on' : ''}">${x[0]}</button>`).join('')}</div></div>
       <div class="prow pr3"><span>Align</span><div class="pseg palign">${['left', 'center', 'justify', 'right'].map(k => `<button type="button" data-al="${k}" class="${(v.align || 'left') === k ? 'on' : ''}" aria-label="${window.TimotheosAlign ? TimotheosAlign.names[k][0] : k}">${window.TimotheosAlign ? TimotheosAlign.icon(k, 18) : k}</button>`).join('')}</div></div>
       <h4 class="sec">Show in the text</h4><div class="tgls">${tog('strongs', "Strong's", 'lexicon')}${tog('morph', 'Morphology', 'hash')}${tog('columns', 'Interlinear', 'compare')}${tog('footnotes', 'Footnotes', 'note')}${tog('headings', 'Headings', 'outline')}${tog('woj', 'Words of Jesus', 'fontColor')}${tog('added', 'Added words', 'type')}${tog('xrefs', 'Cross-refs', 'xref')}${tog('highlights', 'My highlights', 'highlight')}${tog('notes', 'My notes', 'note')}${tog('tags', 'Module tags (developer)', 'cmd')}</div>
-      <h4 class="sec">This view</h4><div class="pills"><button type="button" class="pill" data-x="font">${ic('type', 16)} Font</button><button type="button" class="pill" data-x="hfont">${ic('outline', 16)} Heading font</button><button type="button" class="pill" data-x="fcolor">${ic('fontColor', 16)} Text colour</button><button type="button" class="pill" data-x="selbg">${ic('verseBg', 16)} Active verse colour</button><button type="button" class="pill" data-x="pen">${ic('highlighter', 16)} Highlighter pen</button><button type="button" class="pill" data-x="ul">${ic('underline', 16)} Underline pen</button><button type="button" class="pill${v.linked ? ' on' : ''}" data-x="link">${ic('link', 16)} Move with other views</button><button type="button" class="pill" data-x="vn">${ic('hash', 16)} Verse numbers</button><button type="button" class="pill" data-x="menu">${ic('menu', 16)} All view options</button><button type="button" class="pill" data-x="info">${ic('info', 16)} About this Bible</button></div>
-      <button type="button" class="pexit" data-x="exit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20.5H5.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9M15.5 16.5 20 12l-4.5-4.5M20 12H9"/></svg> Exit Timotheos</button>`, { title: 'Reading view' });
+      <h4 class="sec">This view</h4><div class="pills"><button type="button" class="pill" data-x="font">${ic('type', 16)} Font</button><button type="button" class="pill" data-x="hfont">${ic('outline', 16)} Heading font</button><button type="button" class="pill" data-x="fcolor">${ic('fontColor', 16)} Text colour</button><button type="button" class="pill" data-x="selbg">${ic('verseBg', 16)} Active verse colour</button><button type="button" class="pill" data-x="pen">${ic('highlighter', 16)} Highlighter pen</button><button type="button" class="pill" data-x="ul">${ic('underline', 16)} Underline pen</button><button type="button" class="pill${v.linked ? ' on' : ''}" data-x="link">${ic('link', 16)} Move with other views</button><button type="button" class="pill" data-x="vn">${ic('hash', 16)} Verse numbers</button><button type="button" class="pill" data-x="menu">${ic('menu', 16)} All view options</button><button type="button" class="pill" data-x="info">${ic('info', 16)} About this Bible</button></div>`, { title: 'Reading view' });
     s.addEventListener('click', e => {
       const z = e.target.closest('[data-z]'); if (z) { zoomView(state.active, +z.dataset.z); const vv = views()[state.active] || {}; z.parentNode.querySelector('b').textContent = Math.round((vv.zoom || 1) * 100) + '%'; return; }
       const al = e.target.closest('[data-al]'); if (al) { setTextAlign(state.active, al.dataset.al); al.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === al)); return; }
       const rb = e.target.closest('[data-rd] > button'); if (rb) { rdSet(rb.parentNode.dataset.rd, +rb.dataset.i); rb.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === rb)); return; }
       const t = e.target.closest('[data-show]'); if (t) { const on = !t.classList.contains('on'); setShow(t.dataset.show, on); t.classList.toggle('on', on); return; }
       const x = e.target.closest('[data-x]'); if (!x) return; const a = x.dataset.x;
-      if (a === 'exit') { closeSheet(); if (typeof runCommand === 'function') runCommand('quit'); return; }
       if (a === 'link') { toggleLink(state.active); x.classList.toggle('on'); return; }
       if (a === 'vn') { const ap = TimotheosOptions.appearance(); const vv = views()[state.active] || {}; setVerseNumbers(state.active, (vv.vnPos || ap.vnPos) === 'hidden'); return; }
       if (a === 'font') { closeSheet(); setTimeout(() => fontSheet(iv), 120); return; }
@@ -792,6 +795,9 @@
   }
   function readAloudPage() { const p = pushPage({ reopen: () => readAloudPage(), title: 'Read aloud' }); const box = document.createElement('div'); p.body.appendChild(box); readAloudInto(box); return p; }
 
+  /** Exit Timotheos, at the foot of the main menu of every phone screen */
+  const exitButton = () => `<button type="button" class="pexit" data-exit><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20.5H5.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9M15.5 16.5 20 12l-4.5-4.5M20 12H9"/></svg> Exit Timotheos</button>`;
+  document.addEventListener('click', e => { if (!e.target.closest('[data-exit]')) return; closeSheet(); if (typeof runCommand === 'function') runCommand('quit'); });
   /* ================================================================ help, modules, options */
   function helpSheet() {
     const s = sheet(`<div class="rows"><button type="button" class="prr" data-c="guide">${ic('book', 20)}<span>User guide</span></button><button type="button" class="prr" data-c="about">${ic('info', 20)}<span>About Timotheos</span></button><button type="button" class="prr" data-c="checkUpdates">${ic('refresh', 20)}<span>Check for updates</span><small>asks GitHub, only now</small></button><button type="button" class="prr" data-c="report">${ic('copy', 20)}<span>Copy problem report</span><small>to paste when you report a problem</small></button></div>`, { title: 'Help' });
@@ -1021,5 +1027,5 @@
   window.PUI = { fitLabels, par, pushBack, dropBack, $, $$, ic, esc, flash, rn, bookOf, chapterTitle, bibleAbbr, activeBible, sheet, closeSheet, pushPage, popPage, clearPages, pageCount, borrow, decorate, decorateAll, verseOf, markVerse,
     act, HL, lastColor, setLastColor, verseSheet, formatFor, commentaryCards, commentarySheet, dictCards, wordSheet, wordPop, wordPopClose, xrefList, xrefSheet, compareSheet, bookmarkSheet,
     goSheetGrid, goSheetList, chooseBible, viewAction, readingSheet, libraryInto, library, openModule, feedPage, searchInto, search, fullPanel, studyInto, studySection,
-    highlightsPage, devotionals, studyPage, readAloudInto, readAloudPage, helpSheet, modulesSheet, ttsInfo, ttsProgress, H, wordOf, recents, counts, debounce, text, swipeAway };
+    highlightsPage, devotionals, studyPage, readAloudInto, readAloudPage, helpSheet, modulesSheet, exitButton, ttsInfo, ttsProgress, H, wordOf, recents, counts, debounce, text, swipeAway };
 })();

@@ -55,7 +55,7 @@
     const p = P();
     const s = p.sheet(`<label class="pfield">${p.ic('search', 19)}<input type="search" class="mq" placeholder="Search verses, books, commands…" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
       <div class="ptiles">${TILES.map(([i, l, d], k) => `<button type="button" class="ptile" data-t="${k}">${p.ic(i, 24)}<div>${l}<small>${d}</small></div></button>`).join('')}</div>
-      <div class="grp">More tools</div><div class="pills">${PILLS.map(([i, l], k) => `<button type="button" class="pill${/^Print/.test(l) ? ' nophone' : ''}" data-p="${k}">${p.ic(i, 16)} ${l}</button>`).join('')}</div>`, { cls: 'more tall', height: '92vh' });
+      <div class="grp">More tools</div><div class="pills">${PILLS.map(([i, l], k) => `<button type="button" class="pill${/^Print/.test(l) ? ' nophone' : ''}" data-p="${k}">${p.ic(i, 16)} ${l}</button>`).join('')}</div>${p.exitButton()}`, { cls: 'more tall', height: '92vh' });
     const q = s.querySelector('.mq');
     q.oninput = () => { const t = q.value.trim().toLowerCase(); s.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('hide', !!t && !b.textContent.toLowerCase().includes(t))); s.querySelectorAll('[data-p]').forEach(b => { b.style.display = !t || b.textContent.toLowerCase().includes(t) ? '' : 'none'; }); };
     q.onkeydown = async e => { if (e.key !== 'Enter') return; e.preventDefault(); const t = q.value.trim(); if (!t) return; const r = await window.api.parseRef(t).catch(() => null); p.closeSheet(); if (r && r.b) go({ b: r.b, c: r.c || 1, v: r.v || 1 }); else p.search({ q: t }); };

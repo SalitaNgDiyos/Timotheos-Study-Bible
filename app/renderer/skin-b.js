@@ -30,7 +30,7 @@
     box.innerHTML = `<div class="glist">${r('ra', 'speaker', 'Read aloud', esc(S.NAMES[c.lang] || 'Automatic'))}${r('look', 'palette', 'Appearance', 'Skin, fonts')}${r('layout', 'layers', 'Layout', 'Two Bibles, screen')}${r('vnum', 'text', 'Verse numbers', 'Margin')}${r('view', 'eye', 'Reading view', 'Show, size, colours')}</div>
       <div class="glist">${r('mods', 'import', 'Modules', 'Import, uninstall')}${r('copy', 'copy', 'Copy verses', '')}${r('daily', 'calendar', 'Daily readings', '')}${r('print', 'print', 'Print the chapter', '').replace('class="prr"', 'class="prr nophone"')}</div>
       <div class="glist">${r('fonts', 'type', 'Fonts', 'Bible, Greek, Hebrew')}${r('all', 'gear', 'All options', '')}</div>
-      <div class="glist">${r('guide', 'guide', 'User guide', '')}${r('about', 'info', 'About Timotheos', (state.settings && state.settings.version) || '')}${r('screen', 'grid', 'Change screen', 'Clear Tabs')}</div>`;
+      <div class="glist">${r('guide', 'guide', 'User guide', '')}${r('about', 'info', 'About Timotheos', (state.settings && state.settings.version) || '')}${r('screen', 'grid', 'Change screen', 'Clear Tabs')}</div>${p.exitButton()}`;
     box.onclick = e => {
       const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
       if (k === 'ra') p.readAloudPage();

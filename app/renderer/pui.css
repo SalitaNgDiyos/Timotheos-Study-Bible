@@ -286,7 +286,7 @@ html.sk .updn .updn-go { background: var(--p-acc, var(--accent)); color: var(--p
 html.sk .updn .updn-v { color: var(--p-acc, var(--accent)); }
 
 /* back and forward through the app: a small pill at the bottom left of every phone screen (fades while the text scrolls) */
-#pNavPill { position: fixed; left: 14px; bottom: calc(var(--pg-bot, 0px) + 18px + env(safe-area-inset-bottom, 0px)); z-index: 90; display: flex; border-radius: 26px; background: var(--p-sheet, #2e2f35); color: var(--p-ink, #ecebe6); border: 1px solid var(--p-line, rgba(128,128,128,.35)); box-shadow: 0 8px 22px rgba(0,0,0,.35); overflow: hidden; transition: opacity .25s ease; }
+#pNavPill { position: fixed; left: 14px; bottom: calc(var(--pg-bot, 0px) + 84px + env(safe-area-inset-bottom, 0px)); z-index: 90; display: flex; border-radius: 26px; background: var(--p-sheet, #2e2f35); color: var(--p-ink, #ecebe6); border: 1px solid var(--p-line, rgba(128,128,128,.35)); box-shadow: 0 8px 22px rgba(0,0,0,.35); overflow: hidden; transition: opacity .25s ease; }
 #pNavPill.hidden { display: none; }
 #pNavPill.fade { opacity: .25; }
 #pNavPill button { width: 52px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; background: none; color: inherit; padding: 0; }
