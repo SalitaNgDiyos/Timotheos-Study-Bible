@@ -297,3 +297,6 @@ html.sk .updn .updn-v { color: var(--p-acc, var(--accent)); }
 #pNavPill { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #pNavPill.placed { bottom: auto; }
 #pNavPill.dragging { opacity: 1 !important; transform: scale(1.08); box-shadow: 0 14px 34px rgba(0,0,0,.5); transition: transform .15s ease; }
+html.sk.tw-edge #pNavPill:not(.placed) { bottom: calc(var(--pg-bot, 0px) + 84px + var(--nav-h, 0px)); }   /* above the see-through navigation bar */
+#pNavPill.aside { display: none !important; }
+html.sk .entry:has(.nbpage) .src, .modpage #libBody .entry:has(.nbpage) .src { display: none; }

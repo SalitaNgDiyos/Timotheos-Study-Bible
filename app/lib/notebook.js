@@ -36,7 +36,7 @@ function group(notes) {
     let g = by.get(id);
     if (!g) by.set(id, g = { id, topic: String(n.topic).replace(/\s+/g, ' ').trim(), items: [], newest: 0, sm: new Map() });
     if ((n.t || 0) > g.newest) { g.newest = n.t || 0; g.topic = String(n.topic).replace(/\s+/g, ' ').trim(); }   // the spelling used last names the topic
-    const it = { k, b, c, v, ref: refName(b, c, v), subs: subsOf(n), html: String(n.html || ''), t: n.t || 0 };
+    const it = { k, b, c, v, ref: refName(b, c, v), subs: subsOf(n), html: String(n.html || ''), t: n.t || 0, cite: n.cite || null, word: n.word || '' };
     g.items.push(it);
     for (const sub of it.subs) {
       const sid = norm(sub); let sg = g.sm.get(sid);
@@ -55,19 +55,21 @@ function group(notes) {
   return out.sort((a, z) => norm(a.topic).localeCompare(norm(z.topic)));
 }
 
-const verseLink = it => `<a class="link" data-href="tw://bible.*?id=${it.b}.${it.c}.${it.v}">${E(it.ref)}</a>`;
-const noteHtml = it => `<p class="nbref">${verseLink(it)}</p>${it.html.trim() ? `<div class="nbbody">${it.html}</div>` : ''}`;
+/* each note shows its full citation (0.6.141): the reference with the Bible in brackets (it opens the verse), then the verse text.
+   A note saved before the Verse section existed gets the verse of the Bible being read (filled in by the page: data-cite). */
+const citeName = it => { const r = it.cite && it.cite.r; if (r && r.b) return `${canon.book(r.b).name} ${r.c}:${r.v}${r.v2 && r.v2 > r.v ? '-' + r.v2 : ''}`; return (it.cite && it.cite.ref) || it.ref; };
+const citeLink = it => { const r = (it.cite && it.cite.r && it.cite.r.b) ? it.cite.r : it; return `<a class="link" data-href="tw://bible.*?id=${r.b}.${r.c}.${r.v}">${E(citeName(it))}${it.cite && it.cite.babbr ? ' (' + E(it.cite.babbr) + ')' : ''}</a>`; };
+const noteHtml = it => `<p class="nbref">${it.word ? `<b>“${E(it.word)}”</b> · ` : ''}${citeLink(it)}</p>${it.cite && it.cite.text ? `<p class="nbcite">${E(it.cite.text)}</p>` : `<p class="nbcite" data-cite="${it.b}.${it.c}.${it.v}"></p>`}${it.html.trim() ? `<div class="nbbody">${it.html}</div>` : ''}`;
 /** the page of a topic: its sub-topics, and under each one the notes with their verses and explanations */
 function topicHtml(g) {
   const parts = g.subs.map(sg => `<h3>${E(sg.sub)}</h3>${sg.items.map(noteHtml).join('<hr>')}`);
   const bare = g.items.filter(it => !it.subs.length);
   if (bare.length) parts.push(`<h3>Notes</h3>${bare.map(noteHtml).join('<hr>')}`);
-  return `<p class="small">${g.items.length} note${g.items.length === 1 ? '' : 's'}${g.subs.length ? ` · ${g.subs.length} subtopic${g.subs.length === 1 ? '' : 's'}: ${g.subs.map(x => E(x.sub)).join(', ')}` : ''}</p>${parts.join('')}`;
+  return `<div class="nbpage">${parts.join('')}</div>`;   // no count line and no module name above the topic (0.6.141)
 }
 /** the page of one sub-topic of a topic */
 function subHtml(g, sg) {
-  const also = g.subs.filter(x => x !== sg).map(x => E(x.sub));
-  return `<p class="small">${sg.items.length} note${sg.items.length === 1 ? '' : 's'} on ${E(sg.sub)} under ${E(g.topic)}${also.length ? ` · also under ${E(g.topic)}: ${also.join(', ')}` : ''}</p>${sg.items.map(noteHtml).join('<hr>')}`;
+  return `<div class="nbpage">${sg.items.map(noteHtml).join('<hr>')}</div>`;
 }
 
 /** a dictionary module made from the notes, read fresh on every call (getNotes gives the current notes) */

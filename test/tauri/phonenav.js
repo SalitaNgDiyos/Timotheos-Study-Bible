@@ -43,6 +43,12 @@ try {
     md('mousedown', r0.left + 20, r0.top + 20); await sl(500); md('mousemove', 260, 300, document); md('mousemove', 300, 220, document); md('mouseup', 300, 220, document); await sl(300);
     const r1 = pill.getBoundingClientRect(); ok(Math.abs(r1.top - (220 - 20)) < 4 && state.settings.navPillPos && state.settings.navPillPos.y > 0.2 && state.settings.navPillPos.y < 0.3, 'held and dragged up: top ' + Math.round(r1.top) + ', saved ' + JSON.stringify(state.settings.navPillPos));
     md('mousedown', r1.left + 20, r1.top + 20); await sl(100); md('mouseup', r1.left + 20, r1.top + 20, document); await sl(200); ok(Math.abs(pill.getBoundingClientRect().top - r1.top) < 2, 'a quick tap does not move it'); }
+  // the Bible view under a see-through navigation bar (Android): the pill never goes over that bar
+  { document.documentElement.style.setProperty('--nav-h', '48px'); document.documentElement.classList.add('tw-edge'); await sl(200);
+    const md = (t, x, y, el) => (el || pill).dispatchEvent(new MouseEvent(t, { bubbles: true, clientX: x, clientY: y, button: 0 }));
+    const r0 = pill.getBoundingClientRect(); md('mousedown', r0.left + 20, r0.top + 20); await sl(500); md('mousemove', 200, innerHeight - 5, document); md('mouseup', 200, innerHeight - 5, document); await sl(200);
+    const r1 = pill.getBoundingClientRect(); ok(r1.bottom <= innerHeight - 48, 'dragged to the very bottom it stops above the navigation bar: bottom ' + Math.round(r1.bottom) + ' of ' + innerHeight);
+    document.documentElement.classList.remove('tw-edge'); }
   // Exit in the reading menu
   PUI.readingSheet(); await sl(500);
   ok(!$('#pSheet .pexit'), 'Exit is no longer in the reading menu');

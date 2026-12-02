@@ -70,18 +70,25 @@
     const [e] = navBack.splice(k, 1); if (e.reopen) { navFwd.push(e); while (navFwd.length > NAV_MAX) navFwd.shift(); }
     navDraw();
   }
-  new MutationObserver(() => navDraw()).observe(root, { attributes: true, attributeFilter: ['class'] });   // the pill shows with the phone skin
+  new MutationObserver(() => { navDraw(); placePill(); }).observe(root, { attributes: true, attributeFilter: ['class'] });   // the skin, and the Bible view's see-through bar (tw-edge)
+  // while a window (a note, a dialog) is open or the keyboard is up, the pill steps aside so that it covers nothing
+  const pillAside = () => { if (!navPill) return; const m = document.getElementById('modal'); const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || (document.activeElement && document.activeElement.isContentEditable); navPill.classList.toggle('aside', !!(m && !m.classList.contains('hidden')) || !!typing); };
+  document.addEventListener('focusin', pillAside); document.addEventListener('focusout', () => setTimeout(pillAside, 50));
+  { const m = document.getElementById('modal'); if (m) new MutationObserver(pillAside).observe(m, { attributes: true, attributeFilter: ['class'] }); }   // the pill shows with the phone skin
   window.addEventListener('timotheos-jump', ev => { const f = ev.detail && ev.detail.from; if (f) navPush({ t: 'ref', ref: { b: f.b, c: f.c, v: f.v } }); });
   let navPill = null, navFade = 0;
   /* hold the pill for a moment, then drag it anywhere on the screen; the place is remembered (as a share of the screen, so it
      stays put when the phone turns) */
+  /** the height of the phone's own navigation bar when the page reaches under it (the Bible view draws under a see-through bar) */
+  const navBarH = () => root.classList.contains('tw-edge') ? (parseFloat(getComputedStyle(root).getPropertyValue('--nav-h')) || 0) : 0;
+  const pillMaxTop = h => innerHeight - navBarH() - h - 8;   // the pill always stays above that bar
   function placePill() {
     if (!navPill) return; const p = state.settings.navPillPos;
     if (!p || !isFinite(p.x) || !isFinite(p.y)) { navPill.style.left = navPill.style.top = ''; navPill.classList.remove('placed'); return; }
     const w = navPill.offsetWidth || 106, h = navPill.offsetHeight || 50;
     navPill.classList.add('placed');
     navPill.style.left = Math.max(6, Math.min(innerWidth - w - 6, p.x * innerWidth)) + 'px';
-    navPill.style.top = Math.max(6, Math.min(innerHeight - h - 6, p.y * innerHeight)) + 'px';
+    navPill.style.top = Math.max(6, Math.min(pillMaxTop(h), p.y * innerHeight)) + 'px';
   }
   function pillDrag(el) {
     // touch first (the phone's own events: pointer events can be cancelled by the web view during a long press), the mouse as well
@@ -91,7 +98,7 @@
     const move = (x, y) => {
       if (!on) { if (Math.hypot(x - x0, y - y0) > 12) clearTimeout(hold); return false; }
       el.style.left = Math.max(6, Math.min(innerWidth - el.offsetWidth - 6, x - dx)) + 'px';
-      el.style.top = Math.max(6, Math.min(innerHeight - el.offsetHeight - 6, y - dy)) + 'px';
+      el.style.top = Math.max(6, Math.min(pillMaxTop(el.offsetHeight), y - dy)) + 'px';
       return true;
     };
     const end = () => {

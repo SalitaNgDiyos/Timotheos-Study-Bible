@@ -355,6 +355,14 @@ function notePopup(k, el) {
   if (document.documentElement.classList.contains('sk') && window.PUI && PUI.sheet) { PUI.sheet(html, { title: 'My note' }); return; }
   if (window.showPopupHtml) window.showPopupHtml(el, html, { fit: true }); else editNote(k);
 }
+/* My Learnings: a note saved before it had a Verse section shows the verse from the Bible being read */
+let citeFillQ = false;
+new MutationObserver(() => { if (citeFillQ) return; citeFillQ = true; requestAnimationFrame(async () => { citeFillQ = false;
+  for (const el of document.querySelectorAll('.nbcite[data-cite]:not([data-done])')) {
+    el.dataset.done = '1'; const r = parseKey(el.dataset.cite), bid = activeBibleId(); if (!bid || !r.b) continue;
+    const tx = await citeText(bid, r); if (!tx) continue; el.textContent = tx;
+    const a = el.previousElementSibling && el.previousElementSibling.querySelector('a.link'); if (a && !/\)$/.test(a.textContent)) a.textContent = `${a.textContent} (${bibleLabel(bid)})`;
+  } }); }).observe(document.body, { childList: true, subtree: true });
 document.addEventListener('click', e => { const b = e.target.closest('[data-noteedit]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.noteedit; if (window.PUI && PUI.closeSheet) try { PUI.closeSheet(); } catch (x) { /* */ } const pp = document.getElementById('popup'); if (pp) pp.classList.add('hidden'); editNote(k); }, true);
 /* A note has three levels: Topic (a short name, level 1), up to four Subtopics (level 2) and the Explanation (what was learned
    from the verse, level 3). Notes with a topic make up "My Learnings" (lib/notebook.js); the topics and subtopics used in any
@@ -392,7 +400,7 @@ const cleanTopic = t => cleanName(t, noteTopics().map(x => x.topic));
 const TOPIC_WORDS = 4, TOPIC_LEN = 40, SUB_WORDS = 5, SUB_LEN = 60, MAX_SUBS = 4;
 /* the verse a note is about: "Wis 1:13 (AMB)" and its text, kept with the note; it can be changed, and Refresh reads it again */
 const activeBibleId = () => ((views()[state.active] || {}).bible) || (state.settings.openBibles || [])[0] || '';
-const shortRef = r => { const bk = state.nav.find(x => x.id === r.b) || {}; const a = bk.abbr || bk.name || (window.BOOK_ABBR || {})[r.b] || r.b; return `${a} ${chapLabel(r.b, r.c)}:${r.v}${r.v2 && r.v2 > r.v ? '-' + r.v2 : ''}`; };
+const shortRef = r => { const bk = state.nav.find(x => x.id === r.b) || {}; const a = bk.name || bk.abbr || (window.BOOK_ABBR || {})[r.b] || r.b; /* the full book name (0.6.141) */ return `${a} ${chapLabel(r.b, r.c)}:${r.v}${r.v2 && r.v2 > r.v ? '-' + r.v2 : ''}`; };
 /** the text of a citation (one verse, or a range in one chapter: each verse then starts with its number) */
 async function citeText(bid, r) {
   const vs = await verseText(bid, r.b, r.c, r.v, r.v2 && r.v2 > r.v ? r.v2 : r.v).catch(() => []);
@@ -415,11 +423,11 @@ async function editNote(k, draft) {
   if (!cur.subs.length) cur.subs = [''];
   const legacy = !!(was && !was.topic);   // a note from before topics: it may be saved without one
   const tops = noteTopics();
-  const subBox = (v, i) => `<div class="nsub"><input class="nSub" autocomplete="off" list="nSubList" value="${esc(v)}" placeholder="Subtopic${i ? ' ' + (i + 1) : ''}">${i ? '<button type="button" class="nsubx" title="Remove this subtopic" aria-label="Remove this subtopic">×</button>' : ''}</div>`;
+  const subBox = (v, i) => `<div class="nsub"><input class="nSub" autocomplete="off" value="${esc(v)}" placeholder="Subtopic${i ? ' ' + (i + 1) : ''}">${i ? '<button type="button" class="nsubx" title="Remove this subtopic" aria-label="Remove this subtopic">×</button>' : ''}</div>`;
   const html = `<div class="nform">
     ${draft && draft.err ? `<p class="nerr" role="alert">${esc(draft.err)}</p>` : ''}
     <label class="field nlev"><span><b>Topic</b> <span class="small">the main subject, a short name: Love, Faith, Holy Spirit</span></span>
-      <input id="nTopic" list="nTopicList" autocomplete="off" value="${esc(cur.topic)}" placeholder="Topic"></label>
+      <input id="nTopic" autocomplete="off" value="${esc(cur.topic)}" placeholder="Topic"></label>
     <datalist id="nTopicList">${tops.map(x => `<option value="${esc(x.topic)}">${x.n} note${x.n === 1 ? '' : 's'}</option>`).join('')}</datalist>
     <datalist id="nSubList"></datalist>
     <div class="nlev"><b>Subtopic</b> <span class="small">what this verse says about the topic, e.g. Faith under Love</span></div>
@@ -454,6 +462,25 @@ async function editNote(k, draft) {
     t.oninput = () => { refresh(); };
     t.onchange = refresh;
     refresh();
+    // suggestions only while the typed text matches a topic (or a subtopic of this topic) already used; a new word gets none
+    const sug = document.createElement('div'); sug.className = 'nsug hidden'; sug.setAttribute('role', 'listbox'); $('.nform').appendChild(sug);
+    let sugFor = null;
+    const hideSug = () => { sug.classList.add('hidden'); sugFor = null; };
+    const showSug = (el, all) => {
+      const q = topicNorm(el.value); if (!q) return hideSug();
+      const L = all.filter(x => topicNorm(x).includes(q) && topicNorm(x) !== q).sort((a, z) => (topicNorm(z).startsWith(q) - topicNorm(a).startsWith(q)) || a.localeCompare(z)).slice(0, 8);
+      if (!L.length) return hideSug();
+      sugFor = el; sug.innerHTML = L.map(x => `<button type="button" data-v="${esc(x)}">${esc(x)}</button>`).join('');
+      const fr = $('.nform').getBoundingClientRect(), r2 = el.getBoundingClientRect();
+      sug.style.left = (r2.left - fr.left) + 'px'; sug.style.top = (r2.bottom - fr.top + 2) + 'px'; sug.style.width = r2.width + 'px'; sug.classList.remove('hidden');
+    };
+    sug.addEventListener('mousedown', e => e.preventDefault());
+    sug.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || !sugFor) return; const el = sugFor; el.value = b.dataset.v; hideSug(); el.dispatchEvent(new Event('input')); refresh(); });
+    const sugTopic = () => showSug(t, tops.map(x => x.topic));
+    const sugSub = el => showSug(el, topicSubs(t.value, k).map(x => x.sub));
+    t.addEventListener('input', sugTopic); t.addEventListener('blur', () => setTimeout(hideSug, 150));
+    box.addEventListener('input', e => { if (e.target.classList.contains('nSub')) sugSub(e.target); });
+    box.addEventListener('focusout', () => setTimeout(hideSug, 150));
     // the Verse section: a new reference or Bible brings in its text; Refresh reads it again
     const cRef = $('#nCiteRef'), cBib = $('#nCiteBible'), cTxt = $('#nCiteText'), cHead = $('#nCiteHead');
     const loadCite = async () => {
@@ -473,7 +500,8 @@ async function editNote(k, draft) {
     const known = topicSubs(topic, k).map(x => x.sub), seen = new Set(), subs = [];
     for (const el of document.querySelectorAll('#nSubs .nSub')) { const v = cleanName(el.value, known.concat(subs)); if (v && !seen.has(topicNorm(v))) { seen.add(topicNorm(v)); subs.push(v); } }
     const body = !!clean.replace(/<[^>]*>|&nbsp;|\s/g, '');
-    const cite = { ref: (($('#nCiteRef') || {}).value || '').trim(), bid: ($('#nCiteBible') || {}).value || '', text: (($('#nCiteText') || {}).value || '').trim() };
+    const cbid = ($('#nCiteBible') || {}).value || '', cref = (($('#nCiteRef') || {}).value || '').trim();
+    const cite = { ref: cref, bid: cbid, babbr: bibleLabel(cbid), text: (($('#nCiteText') || {}).value || '').trim(), r: (await parseCite(cref)) || undefined };
     const wordBits = was && was.word ? { word: was.word, wbid: was.wbid } : draft && draft.word ? { word: draft.word, wbid: draft.wbid } : {};
     const again = (err, focus) => editNote(k, { topic: ($('#nTopic') || {}).value || '', subs: [...document.querySelectorAll('#nSubs .nSub')].map(x => x.value), html: clean, cite, ...wordBits, err, focus });
     if (!topic && !subs.length && !body) delete study.ud.notes[k];                       // all empty: no note
