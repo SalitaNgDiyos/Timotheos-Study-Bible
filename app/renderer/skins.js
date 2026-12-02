@@ -158,7 +158,9 @@
     const s = colorSkin(), vars = s ? themeVars(s) : null;
     for (const k of PV) { if (vars) root.style.setProperty(k, vars[k]); else root.style.removeProperty(k); }
     root.classList.toggle('sk-themed', !!s);
-    root.dataset.theme = effDark() ? 'dark' : 'light';
+    const dk = effDark();
+    root.dataset.theme = dk ? 'dark' : 'light';
+    lsSet('tw.splashDark', dk ? '1' : '0');
     bars();
   }
   // Android: on the Bible view (nothing laid over it) the navigation bar is see-through and the text runs under it
@@ -173,22 +175,35 @@
   function start() {
     const last = lsGet('tw.ui');
     if (!SK[last]) { root.classList.add('sk-boot-done'); const boot = $('#skPick.skp-boot'); if (boot) boot.remove(); return picker(false); }
+    const savedDark = lsGet('tw.splashDark');
+    const isDark = savedDark === '0' ? false : (savedDark === '1' ? true : last !== 'b');
     let d = $('#skPick');
     if (!d) { d = document.createElement('div'); d.id = 'skPick'; d.className = 'skp-wait'; d.innerHTML = '<div class="skp-in"><h1>Timotheos</h1></div>'; document.body.appendChild(d); }
     else { d.className = 'skp-wait'; }
+    d.classList.toggle('skp-light', !isDark);
+    if (window.TwBars) { try { window.TwBars.set(isDark ? '#0d0f13' : '#faf7f0', !isDark); } catch (e) { /* none */ } }
     const t0 = Date.now();
-    let timer = null, done = false;
+    let timer = null, done = false, animDone = !window.TimotheosSplash, splashCtl = null;
     const finish = () => {
       if (done) return;
       done = true; pendingBoot = null; clearTimeout(timer);
+      if (splashCtl) { try { splashCtl.stop(); } catch (e) { /* none */ } splashCtl = null; }
       try { sessionStorage.removeItem('tw.bootReload'); } catch (e) { /* none */ }
       root.classList.add('sk-boot-done');
-      try { apply(last); d.classList.add('out'); setTimeout(() => d.remove(), 220); } catch (e) { d.remove(); picker(false); }
+      try { apply(last); d.classList.add('out'); setTimeout(() => d.remove(), 340); } catch (e) { d.remove(); picker(false); }
     };
     const isReady = () => !!(window.PUI && window.TimotheosPhone && typeof state !== 'undefined' && state.settings && (document.querySelector('.bv') || ($('#empty') && !$('#empty').classList.contains('hidden'))));
+    const tryFinish = () => { if (!done && animDone && isReady()) finish(); };
+    if (window.TimotheosSplash) {
+      splashCtl = window.TimotheosSplash.mount(d, { dark: isDark, onDone: () => { animDone = true; tryFinish(); } });
+      d.addEventListener('click', e => {
+        if (e.target && e.target.closest && e.target.closest('.skp-retry')) return;
+        if (isReady()) { animDone = true; finish(); }
+      });
+    }
     const go = () => {
       if (done) return;
-      if (isReady()) return finish();
+      if (isReady()) { if (animDone) return finish(); timer = setTimeout(go, 120); return; }
       const elapsed = Date.now() - t0;
       // After an Android APK update, a stale WebView/Worker can stall on first launch: reload once automatically, then offer a tap-to-reload button on the dark splash.
       if (elapsed >= 15000) {
@@ -209,7 +224,7 @@
       }
       timer = setTimeout(go, 150);
     };
-    pendingBoot = () => { if (isReady()) finish(); };
+    pendingBoot = () => { tryFinish(); };
     go();
   }
   function onAppReady() {
