@@ -198,7 +198,10 @@
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
 <h3>New in 0.6.142</h3>
-<ul><li><b>Animated startup splash screen on the phone (0.6.142).</b> Opening Timotheos on Android now plays a 3.6-second startup animation matched to your active light or dark skin: an eagle swoops along a C-curve and transforms into a dove, hovers beneath <i>Timotheos</i> for three wingbeats, morphs into a sideways-open Bible silhouette, and finishes with curling smoke and rising dawn sunrays (Calligraphic Ink on Parchment with Solar Gold rays for light skins; Luminous Veil on Obsidian with Dawn Amber rays for dark skins). Tap anywhere to skip once the app is ready.</li></ul>
+<ul><li><b>Topic lists are an outline (0.6.142).</b> In the Library, a dictionary or book whose topics have topics under them now shows them like theWord: a ▶ arrow before a topic that has more inside it (▼ when it is open), each level set further in, and the number of entries right under it in brackets, for example <i>Salvation [2]</i>. Click or tap the arrow to open or close that branch only; click or tap the name to open its page and its branch together. The topic you are reading is highlighted, and the branches above it open by themselves so you can see where it is. Timotheos remembers which branches you opened, separately for each module. Long titles are no longer cut off: the list scrolls sideways. A list with no topics inside topics (Strong's numbers, for example) stays a plain list with no arrows. On the computer, the Right and Left arrow keys open and close the branch of the highlighted topic.</li>
+<li><b>Subtopics inside subtopics (0.6.142).</b> In the note window each Subtopic box has a list in front of it. Leave it on <i>Under the topic</i>, or choose <i>Inside: Grace</i> (any subtopic you used before under this topic, or typed in another box) to put the new subtopic inside it, as deep as you like: Topic, then Subtopic, then a Subtopic inside it, and so on, with your notes at each place. My Learnings shows them as an outline in the Library, each page shows the subtopics inside it with smaller headings, and <i>Export as a dictionary</i> keeps the nesting. <i>My notes → By topic</i> is now an outline too: tap a topic or subtopic to open or close it (it remembers what you opened); the filter opens everything that matches.</li>
+<li><b>Compress works for book modules (0.6.142).</b> <i>Properties → File → Compress</i> on a book or dictionary (.gbk.twm, .dct.twm) now packs every topic, including topics stored in theWord's RichView format, which used to stop it with an error. The file gets smaller, a backup of the original is kept, and the book reads exactly as before, in Timotheos and in theWord.</li>
+<li><b>Animated startup splash screen on the phone (0.6.142).</b> Opening Timotheos on Android now plays a 3.6-second startup animation matched to your active light or dark skin: an eagle swoops along a C-curve and transforms into a dove, hovers beneath <i>Timotheos</i> for three wingbeats, morphs into a sideways-open Bible silhouette, and finishes with curling smoke and rising dawn sunrays (Calligraphic Ink on Parchment with Solar Gold rays for light skins; Luminous Veil on Obsidian with Dawn Amber rays for dark skins). Tap anywhere to skip once the app is ready.</li></ul>
 
 <h3>New in 0.6.141</h3>
 <ul><li><b>USFM and USFX Bibles bring their own book list (0.6.141).</b> The book picker and browser now follow the Bible itself: each book is found by its <code>\id</code> code, named with its own short name (<code>\toc2</code>, else <code>\h</code>), abbreviated with <code>\toc3</code>, and shown in the order the books have in the file. A book with a code Timotheos does not know (some LXX or Orthodox books) is kept under its own name instead of being dropped. <i>Options → Apocrypha placement → As in the Bible</i> is the new choice for this; any other placement still sorts the books its own way, and the Bible's own names stay. theWord and e-Sword Bibles have no such names inside and are unchanged. Search, cross-references and Parallel Bibles still match books by their code.</li>
@@ -497,6 +500,7 @@
       <li><b>⋯</b> at the right of the bar holds Read aloud, Print, Export topics, Properties, Make the file smaller, Drag to scroll and <b>Manage groups…</b> (and, for your own modules, the topic buttons). In <i>Manage groups…</i> rename, reorder and delete groups, make new ones, and choose the group of each module.</li>
       <li>Drag the line between the topic list and the text to make the list wider or narrower (double-click the line to reset it). The first button on the bar hides or shows the list.</li>
       <li>Type in <i>Find a topic…</i> to filter the list.</li>
+      <li>When topics have topics inside them, the list is an outline: click the ▶ arrow to open or close a branch, or the name to open its page and its branch. The number in brackets is how many entries are right under it. Long titles are not cut; scroll the list sideways. Timotheos remembers the branches you opened in each module.</li>
       <li>Arrow buttons on the bar:
         <ul>
           <li>Left/right arrows (or <kbd>Alt+←</kbd> / <kbd>Alt+→</kbd>): previous or next topic.</li>
@@ -533,7 +537,7 @@
     <ol>
       <li>Right-click the verse and choose <i>Note</i>.</li>
       <li><b>Topic</b>: type the main subject, up to 4 words (for example <i>Love</i> or <i>Holy Spirit</i>). Topics you used before are offered as you type, and as small chips under the box: click one to use it. Spelling, capitals and accents do not matter: <i>love</i> and <i>Love</i> are the same topic.</li>
-      <li><b>Subtopic</b>: type a short heading, up to 5 words, for the idea of this note (for example <i>Faith</i> or <i>Grace</i>). Subtopics you already used under this topic are offered, so the same subtopic is spelled the same way every time.</li>
+      <li><b>Subtopic</b>: type a short heading, up to 5 words, for the idea of this note (for example <i>Faith</i> or <i>Grace</i>). Subtopics you already used under this topic are offered, so the same subtopic is spelled the same way every time. The list in front of the box says where the subtopic goes: <i>Under the topic</i>, or <i>Inside:</i> another subtopic (for example <i>Free gift</i> inside <i>Grace</i>), as deep as you like.</li>
       <li>Want more than one? Click <b>Add a subtopic</b> at the lower right of the subtopic boxes. You can have up to 4 subtopics in one note. The little <b>×</b> beside a box removes it.</li>
       <li><b>Explanation</b>: write what you learned from the verse. References you type here (e.g. <code>Rom 5:8</code>) become links.</li>
       <li>Click <b>Save</b>. The Topic and at least one Subtopic are required.</li>
@@ -542,7 +546,7 @@
   <li><b>My Learnings</b> (the notebook made from your notes):
     <ol>
       <li>Open <i>Panels → Library</i> (or <i>My Study → Notes → Open My Learnings</i>). My Learnings is listed among your dictionaries, marked <i>from your notes</i>.</li>
-      <li>The topic list is alphabetical. Each topic has its subtopics under it.</li>
+      <li>The topic list is alphabetical and is an outline: each topic has its subtopics under it, and subtopics can hold subtopics of their own. Click the ▶ arrow to open a branch, or the name to read its page.</li>
       <li>Type in the <b>Filter</b> box to narrow the list. It matches topic names first and subtopics next, and a subtopic is shown as <i>Topic › Subtopic</i>.</li>
       <li>Click a topic: you see every subtopic with, under each, the verses you wrote about (click a verse to go there) and your explanations. Click a subtopic to see only its notes.</li>
       <li>It is always up to date. There is no file to delete or reimport; remove or change a note and the entry changes with it. If you have no notes with a topic yet, it is empty.</li>
@@ -950,6 +954,7 @@
 <section id="p-study"><h2>Library, search and study</h2>
 <ul>
   <li><b>Library</b>: your commentaries, dictionaries, books, devotionals and maps, in groups along the top (the same groups as on the computer). Tap <b>Groups…</b> under the list to make your own groups and choose the group of each module. Devotionals open at today's reading.</li>
+  <li><b>Topic outline</b>: in a dictionary or book whose topics have topics inside them, a ▶ arrow sits before each such topic with the number of entries under it in brackets. Tap the arrow to open or close that branch (you stay on the list); tap the name to read its page, which also opens its branch. The topic you are reading is highlighted with the branches above it open, and Timotheos remembers what you opened in each module. Long titles are not cut: swipe the list sideways. Lists without topics inside topics (Strong's numbers) stay plain lists.</li>
   <li><b>Search</b>: the Bibles, or every library book. Some examples:
     <ul>
       <li><code>faith hope</code>: both words.</li>
@@ -1050,10 +1055,10 @@
 <ol>
   <li>Hold a verse (or tap it, in Clear Tabs) and tap <b>Note</b>.</li>
   <li><b>Topic</b>: the main subject, up to 4 words. Topics you used before show as chips under the box and as suggestions: tap one to use it.</li>
-  <li><b>Subtopic</b>: a short heading, up to 5 words. Tap <b>Add a subtopic</b> (lower right) for up to 4 in one note; the <b>×</b> removes one. Subtopics you used under this topic before are suggested.</li>
+  <li><b>Subtopic</b>: a short heading, up to 5 words. Tap <b>Add a subtopic</b> (lower right) for up to 4 in one note; the <b>×</b> removes one. Subtopics you used under this topic before are suggested. The list in front of the box puts the subtopic <i>Under the topic</i> or <i>Inside:</i> another subtopic, as deep as you like.</li>
   <li><b>Explanation</b>: what you learned from the verse. Then <b>Save</b>. The Topic and at least one Subtopic are required.</li>
 </ol>
-<p>Notes with the same topic are gathered across the whole Bible. Open <b>My Learnings</b> from <i>Study → Notes → Open My Learnings</i> or from the Library, among your dictionaries. In <i>Study → Notes</i> switch between <b>By topic</b> and <b>By verse</b> and use the filter box. <i>Export as a dictionary</i> and <i>Export as a commentary</i> save your notes as theWord files where you choose.</p>
+<p>Notes with the same topic are gathered across the whole Bible. Open <b>My Learnings</b> from <i>Study → Notes → Open My Learnings</i> or from the Library, among your dictionaries. In <i>Study → Notes</i> switch between <b>By topic</b> and <b>By verse</b> and use the filter box. By topic is an outline: tap a topic or subtopic to open or close it. <i>Export as a dictionary</i> and <i>Export as a commentary</i> save your notes as theWord files where you choose.</p>
 </section>
 
 <section id="p-about"><h2>About</h2>

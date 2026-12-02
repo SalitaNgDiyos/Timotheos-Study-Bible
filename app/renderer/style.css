@@ -223,7 +223,13 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .row.tight select, .row.tight input { flex: 1; min-width: 0; }
 .libsplit { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(90px, 32%) 1fr; gap: 8px; }
 .topics { list-style: none; margin: 0; padding: 4px 0; overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
-.topics li { padding: 2px 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(var(--ui-size, 13px) - 0.5px); }
+.topics li { padding: 2px 8px; cursor: pointer; white-space: nowrap; font-size: calc(var(--ui-size, 13px) - 0.5px); position: relative; box-sizing: border-box; width: max-content; min-width: 100%; }
+.topics li[hidden] { display: none; }
+/* the outline: an arrow before a parent (closed or open) and the number of lines under it; long titles are not cut, the list scrolls sideways */
+.topics.outline li.parent::before { content: '\25B6'; position: absolute; left: var(--ind, 4px); width: 14px; text-align: center; font-size: .72em; line-height: inherit; opacity: .75; top: 50%; transform: translateY(-50%); }
+.topics.outline li.parent.open::before { content: '\25BC'; }
+.topics.outline li.parent::after { content: ' [' attr(data-n) ']'; font-weight: 400; opacity: .7; }
+.topics.outline li.parent { font-weight: 400; }
 .topics li:hover { background: var(--accent-soft); }
 .topics li.cur { background: var(--accent-soft); font-weight: 600; }
 .topics li.parent { font-weight: 600; }
@@ -309,6 +315,15 @@ tr.noterow td { border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, tra
 .nform label.nlev { margin-bottom: 10px; }
 .nform .nsub { display: flex; gap: 6px; margin-bottom: 6px; }
 .nform .nsub input { flex: 1; min-width: 0; }
+.nform .nsub { flex-wrap: wrap; }
+.nform .nsub select.nSubUnder { flex: 0 1 auto; max-width: 48%; min-width: 0; }
+/* My Study, By topic: an outline (a topic, the subtopics inside it, as deep as they go) */
+details.nout > summary { cursor: pointer; list-style: none; white-space: nowrap; }
+details.nout > summary::-webkit-details-marker { display: none; }
+details.nout > summary::before { content: '\25B6'; display: inline-block; width: 1.2em; font-size: .72em; opacity: .75; vertical-align: middle; }
+details.nout[open] > summary::before { content: '\25BC'; }
+details.nout > summary > h4 { display: inline; }
+details.nout .noutin { padding-left: 14px; }
 .nform .nsubx { border: 1px solid var(--line); background: transparent; border-radius: 6px; width: 32px; font-size: 18px; line-height: 1; cursor: pointer; }
 .nform .nsubadd { text-align: right; margin: 2px 0 10px; }
 .nform .nsubadd button { padding: 5px 12px; }

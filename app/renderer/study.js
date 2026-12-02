@@ -369,7 +369,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-note
    note are offered again in every other note, so the notebook grows over time. */
 const topicNorm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** the subtopics of a note; the "statement" of 0.6.51 / 0.6.52 notes counts as the first one */
-const noteSubs = n => { const raw = Array.isArray(n && n.subs) && n.subs.length ? n.subs : (n && n.stmt ? [n.stmt] : []); const seen = new Set(), o = []; for (const x of raw) { const t = String(x || '').replace(/\s+/g, ' ').trim(); if (t && !seen.has(topicNorm(t))) { seen.add(topicNorm(t)); o.push(t); } } return o.slice(0, 4); };
+/* a subtopic can sit inside another one, as deep as you like: it is kept as a path, "Grace › Free gift" (Free gift inside Grace) */
+const SUBSEP = ' › ';
+const pathParts = p => String(p || '').split('›').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+const tidyPath = p => pathParts(p).join(SUBSEP);
+const noteSubs = n => { const raw = Array.isArray(n && n.subs) && n.subs.length ? n.subs : (n && n.stmt ? [n.stmt] : []); const seen = new Set(), o = []; for (const x of raw) { const t = tidyPath(x); if (t && !seen.has(topicNorm(t))) { seen.add(topicNorm(t)); o.push(t); } } return o.slice(0, 4); };
 /** every topic used so far, with how many notes it has, alphabetical */
 function noteTopics() {
   const by = new Map();
@@ -389,6 +393,14 @@ function topicSubs(topic, exceptKey) {
   }
   return [...by.values()].sort((a, z) => z.n - a.n || topicNorm(a.sub).localeCompare(topicNorm(z.sub)));
 }
+/** every subtopic path under a topic, with the ones that only hold other subtopics, in outline order */
+function topicPaths(topic, exceptKey) {
+  const by = new Map();
+  for (const x of topicSubs(topic, exceptKey)) { const P = pathParts(x.sub); for (let i = 1; i <= P.length; i++) { const p = P.slice(0, i).join(SUBSEP); if (!by.has(topicNorm(p))) by.set(topicNorm(p), p); } }
+  return [...by.entries()].sort((a, z) => a[0].localeCompare(z[0])).map(x => x[1]);
+}
+/** the whole path of a subtopic box: the subtopic it goes inside, then the typed name */
+const rowPath = el => { const sel = el.parentNode && el.parentNode.querySelector('.nSubUnder'); return pathParts(el.value).length ? [...pathParts(sel ? sel.value : ''), ...pathParts(el.value)].join(SUBSEP) : ''; };
 const cap = t => t ? t.charAt(0).toLocaleUpperCase() + t.slice(1) : t;
 /** the text as it will be kept: any characters (0.6.141: no limits), extra spaces taken out; an existing spelling is kept, a new one starts with a capital */
 function cleanName(t, known) {
@@ -423,14 +435,16 @@ async function editNote(k, draft) {
   if (!cur.subs.length) cur.subs = [''];
   const legacy = !!(was && !was.topic);   // a note from before topics: it may be saved without one
   const tops = noteTopics();
-  const subBox = (v, i) => `<div class="nsub"><input class="nSub" autocomplete="off" value="${esc(v)}" placeholder="Subtopic${i ? ' ' + (i + 1) : ''}">${i ? '<button type="button" class="nsubx" title="Remove this subtopic" aria-label="Remove this subtopic">×</button>' : ''}</div>`;
+  // each subtopic box has a list in front of it: the subtopic it goes inside (or directly under the topic)
+  const subBox = (v, i) => { const P = pathParts(v), leaf = P.pop() || '', up = P.join(SUBSEP);
+    return `<div class="nsub"><select class="nSubUnder" aria-label="Put this subtopic inside" title="Where this subtopic goes: directly under the topic, or inside another subtopic" data-was="${esc(up)}"><option value="">Under the topic</option>${up ? `<option value="${esc(up)}" selected>Inside: ${esc(up)}</option>` : ''}</select><input class="nSub" autocomplete="off" value="${esc(leaf)}" placeholder="Subtopic${i ? ' ' + (i + 1) : ''}">${i ? '<button type="button" class="nsubx" title="Remove this subtopic" aria-label="Remove this subtopic">×</button>' : ''}</div>`; };
   const html = `<div class="nform">
     ${draft && draft.err ? `<p class="nerr" role="alert">${esc(draft.err)}</p>` : ''}
     <label class="field nlev"><span><b>Topic</b> <span class="small">the main subject, a short name: Love, Faith, Holy Spirit</span></span>
       <input id="nTopic" autocomplete="off" value="${esc(cur.topic)}" placeholder="Topic"></label>
     <datalist id="nTopicList">${tops.map(x => `<option value="${esc(x.topic)}">${x.n} note${x.n === 1 ? '' : 's'}</option>`).join('')}</datalist>
     <datalist id="nSubList"></datalist>
-    <div class="nlev"><b>Subtopic</b> <span class="small">what this verse says about the topic, e.g. Faith under Love</span></div>
+    <div class="nlev"><b>Subtopic</b> <span class="small">what this verse says about the topic, e.g. Faith under Love. The list in front puts it inside another subtopic</span></div>
     <div id="nPrev" class="nprev"></div>
     <div id="nSubs">${cur.subs.map(subBox).join('')}</div>
     <div class="nsubadd"><button type="button" id="nAddSub">+ Add a subtopic</button></div>
@@ -447,18 +461,32 @@ async function editNote(k, draft) {
     document.querySelectorAll('.noted button').forEach(bt => { bt.onmousedown = e => { e.preventDefault(); document.execCommand(bt.dataset.cmd); }; });
     const t = $('#nTopic'), box = $('#nSubs'), add = $('#nAddSub'), prev = $('#nPrev'), dl = $('#nSubList');
     const subs = () => [...box.querySelectorAll('.nSub')];
+    const underOf = el => el.parentNode.querySelector('.nSubUnder');
+    const fillUnder = () => {   // the places a subtopic can go: under the topic, or inside any subtopic used before or typed in another box
+      const known = topicPaths(t.value, k);
+      for (const el of subs()) {
+        const sel = underOf(el), keep = sel.value || sel.dataset.was || '', mine = topicNorm(rowPath(el));
+        const others = subs().filter(x => x !== el).map(rowPath).filter(Boolean);
+        const L = [], seen = new Set();
+        for (const p of known.concat(others, keep ? [keep] : [])) { const n = topicNorm(p); if (!p || seen.has(n) || (mine && (n === mine || n.startsWith(mine + ' › ')))) continue; seen.add(n); L.push(p); }
+        L.sort((a, z) => topicNorm(a).localeCompare(topicNorm(z)));
+        sel.innerHTML = `<option value="">Under the topic</option>${L.map(p => `<option value="${esc(p)}"${topicNorm(p) === topicNorm(keep) ? ' selected' : ''}>Inside: ${esc(p)}</option>`).join('')}`;
+        sel.dataset.was = sel.value;
+      }
+    };
     const refresh = () => {   // the subtopics used before under this topic, to pick again
-      const used = new Set(subs().map(x => topicNorm(x.value))), all = topicSubs(t.value, k);
+      fillUnder();
+      const used = new Set(subs().map(x => topicNorm(rowPath(x)))), all = topicSubs(t.value, k);
       dl.innerHTML = all.map(x => `<option value="${esc(x.sub)}"></option>`).join('');
       const L = all.filter(x => !used.has(topicNorm(x.sub)));
       prev.innerHTML = all.length ? `<span class="small">Earlier under <b>${esc(cleanTopic(t.value))}</b>:</span> ${L.map(x => `<button type="button" class="nchip" data-sub="${esc(x.sub)}" title="${x.n} note${x.n === 1 ? '' : 's'}">${esc(x.sub)} <small>${x.n}</small></button>`).join('') || '<span class="small">all added</span>'}` : '';
       add.hidden = subs().length >= MAX_SUBS;
     };
-    const bind = el => { el.oninput = () => { refresh(); }; const x = el.parentNode.querySelector('.nsubx'); if (x) x.onclick = () => { el.parentNode.remove(); refresh(); }; };
+    const bind = el => { el.oninput = () => { refresh(); }; underOf(el).onchange = () => { underOf(el).dataset.was = underOf(el).value; refresh(); }; const x = el.parentNode.querySelector('.nsubx'); if (x) x.onclick = () => { el.parentNode.remove(); refresh(); }; };
     const addBox = v => { if (subs().length >= MAX_SUBS) return null; const d = document.createElement('div'); d.innerHTML = subBox(v || '', subs().length); box.appendChild(d.firstChild); const el = subs().pop(); bind(el); refresh(); return el; };
     subs().forEach(bind);
     add.onclick = () => { const el = addBox(''); if (el) el.focus(); };
-    prev.onclick = e => { const c = e.target.closest('.nchip'); if (!c) return; let el = subs().find(x => !x.value.trim()) || addBox(''); if (!el) return; el.value = c.dataset.sub; refresh(); const n = subs().find(x => !x.value.trim()); (n || $('#noteEd')).focus(); };
+    prev.onclick = e => { const c = e.target.closest('.nchip'); if (!c) return; let el = subs().find(x => !x.value.trim()) || addBox(''); if (!el) return; { const P = pathParts(c.dataset.sub); el.value = P.pop() || ''; underOf(el).dataset.was = P.join(SUBSEP); underOf(el).value = ''; } refresh(); const n = subs().find(x => !x.value.trim()); (n || $('#noteEd')).focus(); };
     t.oninput = () => { refresh(); };
     t.onchange = refresh;
     refresh();
@@ -477,7 +505,7 @@ async function editNote(k, draft) {
     sug.addEventListener('mousedown', e => e.preventDefault());
     sug.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || !sugFor) return; const el = sugFor; el.value = b.dataset.v; hideSug(); el.dispatchEvent(new Event('input')); refresh(); });
     const sugTopic = () => showSug(t, tops.map(x => x.topic));
-    const sugSub = el => showSug(el, topicSubs(t.value, k).map(x => x.sub));
+    const sugSub = el => { const up = topicNorm(underOf(el).value); showSug(el, [...new Set(topicPaths(t.value, k).map(pathParts).filter(P => topicNorm(P.slice(0, -1).join(SUBSEP)) === up).map(P => P[P.length - 1]))]); };   // names already used in the same place
     t.addEventListener('input', sugTopic); t.addEventListener('blur', () => setTimeout(hideSug, 150));
     box.addEventListener('input', e => { if (e.target.classList.contains('nSub')) sugSub(e.target); });
     box.addEventListener('focusout', () => setTimeout(hideSug, 150));
@@ -497,13 +525,18 @@ async function editNote(k, draft) {
   else if (res === 'save') {
     const ed = $('#noteEd'); const clean = sanitizeNote(ed ? ed.innerHTML : '');
     const topic = cleanTopic(($('#nTopic') || {}).value);
-    const known = topicSubs(topic, k).map(x => x.sub), seen = new Set(), subs = [];
-    for (const el of document.querySelectorAll('#nSubs .nSub')) { const v = cleanName(el.value, known.concat(subs)); if (v && !seen.has(topicNorm(v))) { seen.add(topicNorm(v)); subs.push(v); } }
+    const known = topicPaths(topic, k), seen = new Set(), subs = [];
+    for (const el of document.querySelectorAll('#nSubs .nSub')) {
+      const up = tidyPath(el.parentNode.querySelector('.nSubUnder').value), P = pathParts(el.value);   // a name typed with "›" goes deeper by itself
+      if (!P.length) continue;
+      const full = [...pathParts(up), ...P].map((x, i, A) => { const pre = A.slice(0, i).join(SUBSEP); const same = known.concat(subs).flatMap(q => { const Q = pathParts(q); return topicNorm(Q.slice(0, i).join(SUBSEP)) === topicNorm(pre) && Q[i] ? [Q[i]] : []; }); return cleanName(x, same); }).join(SUBSEP);
+      if (!seen.has(topicNorm(full))) { seen.add(topicNorm(full)); subs.push(full); }
+    }
     const body = !!clean.replace(/<[^>]*>|&nbsp;|\s/g, '');
     const cbid = ($('#nCiteBible') || {}).value || '', cref = (($('#nCiteRef') || {}).value || '').trim();
     const cite = { ref: cref, bid: cbid, babbr: bibleLabel(cbid), text: (($('#nCiteText') || {}).value || '').trim(), r: (await parseCite(cref)) || undefined };
     const wordBits = was && was.word ? { word: was.word, wbid: was.wbid } : draft && draft.word ? { word: draft.word, wbid: draft.wbid } : {};
-    const again = (err, focus) => editNote(k, { topic: ($('#nTopic') || {}).value || '', subs: [...document.querySelectorAll('#nSubs .nSub')].map(x => x.value), html: clean, cite, ...wordBits, err, focus });
+    const again = (err, focus) => editNote(k, { topic: ($('#nTopic') || {}).value || '', subs: [...document.querySelectorAll('#nSubs .nSub')].map(rowPath), html: clean, cite, ...wordBits, err, focus });
     if (!topic && !subs.length && !body) delete study.ud.notes[k];                       // all empty: no note
     else if (!topic && !legacy) return again('Give the note a topic: the main subject, such as Love or Faith.', '#nTopic');
     else if (topic && !subs.length) return again('Add a subtopic: what this verse says about the topic.', '#nSubs .nSub');
@@ -1021,24 +1054,43 @@ function renderNotesList(body) {
       if (!groups.has(key)) groups.set(key, { topic: x.n.topic || '', L: [] });
       const g = groups.get(key); g.L.push(x); if (x.n.topic && (x.n.t || 0) >= (g.t || 0)) { g.t = x.n.t || 0; g.topic = x.n.topic; }
     }
+    const openNotes = new Set(state.settings.notesOpen || []);   // the branches you opened (kept for next time)
     const G = [...groups.entries()].sort((a, z) => a[0].localeCompare(z[0])).map(([key, g]) => {
       const named = key !== '￿', topicHit = named && has(g.topic);
-      const bySub = new Map(), bare = [];   // the subtopics of the topic, each with its notes (a note with 2 subtopics is under both)
+      // an outline like the Library's: the topic, the subtopics inside it (as deep as they go), and the notes filed at each place
+      const root = { kids: new Map(), L: [] }, bare = [];
       for (const x of g.L) {
         const subs = noteSubs(x.n); if (!subs.length) { bare.push(x); continue; }
-        for (const sub of subs) { const sk = topicNorm(sub); if (!bySub.has(sk)) bySub.set(sk, { sub, L: [] }); bySub.get(sk).L.push(x); }
+        for (const sub of subs) {
+          let node = root; const P = pathParts(sub);
+          P.forEach((name, i) => { const nk = topicNorm(name); if (!node.kids.has(nk)) node.kids.set(nk, { name, path: P.slice(0, i + 1).join(SUBSEP), kids: new Map(), L: [] }); node = node.kids.get(nk); });
+          if (!node.L.includes(x)) node.L.push(x);
+        }
       }
-      const S = [...bySub.entries()].sort((a, z) => a[0].localeCompare(z[0])).map(([sk, sg]) => {
-        const L = !q || topicHit || has(sg.sub) ? sg.L : sg.L.filter(x => has(textOf(x.n.html)) || has(refName(x.r)));
-        return L.length ? `<h5 class="nsubh">${esc(sg.sub)} <span class="small">${L.length}</span></h5><ul class="nlist">${L.map(x => row(x, false)).join('')}</ul>` : '';
+      const count = nd => { const seen = new Set(nd.L); for (const c of nd.kids.values()) for (const y of count(c)) seen.add(y); return seen; };
+      const branch = (nd, depth) => [...nd.kids.entries()].sort((a, z) => a[0].localeCompare(z[0])).map(([, c]) => {
+        const hit = !q || topicHit || has(c.path);
+        const L = hit ? c.L : c.L.filter(x => has(textOf(x.n.html)) || has(refName(x.r)));
+        const inner = branch(c, depth + 1);
+        if (!L.length && !inner) return '';
+        const okey = (named ? key : '') + '|' + topicNorm(c.path);
+        return `<details class="nout" data-okey="${esc(okey)}"${q || openNotes.has(okey) ? ' open' : ''}><summary class="nsubh">${esc(c.name)} <span class="small">[${count(c).size}]</span></summary><div class="noutin">${L.length ? `<ul class="nlist">${L.map(x => row(x, false)).join('')}</ul>` : ''}${inner}</div></details>`;
       }).join('');
+      const S = branch(root, 0);
       const B = (!q || topicHit ? bare : bare.filter(x => has(textOf(x.n.html)) || has(refName(x.r)))).map(x => row(x, false)).join('');
       if (!S && !B) return '';
-      return `<section class="ntopicgrp"><h4>${named ? esc(g.topic) : 'Without a topic'} <span class="small">${g.L.length}</span></h4>${S}${B ? `${S ? '<h5 class="nsubh">Notes</h5>' : ''}<ul class="nlist">${B}</ul>` : ''}</section>`;
+      const tkey = named ? key : '';
+      return `<details class="ntopicgrp nout" data-okey="${esc(tkey)}"${q || openNotes.has(tkey) ? ' open' : ''}><summary><h4>${named ? esc(g.topic) : 'Without a topic'} <span class="small">[${g.L.length}]</span></h4></summary><div class="noutin">${S}${B ? `${S ? '<h5 class="nsubh">Notes</h5>' : ''}<ul class="nlist">${B}</ul>` : ''}</div></details>`;
     }).join('');
     items.innerHTML = G || `<p class="hint">${all.length ? 'No topic or subtopic matches.' : 'No notes yet.'}</p>`;
   };
   draw();
+  // remember which branches are open (not while a filter opens them all)
+  items.addEventListener('toggle', e => {
+    const d = e.target; if (!d.matches || !d.matches('details.nout') || (study.notesQ || '').trim()) return;
+    const set = new Set(state.settings.notesOpen || []); if (d.open) set.add(d.dataset.okey); else set.delete(d.dataset.okey);
+    window.save({ notesOpen: [...set].slice(-1500) });
+  }, true);
   const f = body.querySelector('#nFilter'); f.oninput = () => { study.notesQ = f.value; draw(); };
   body.querySelectorAll('[data-view]').forEach(bt => { bt.onclick = () => { study.notesView = bt.dataset.view; renderNotesList(body); }; });
   const oe = $('#openEncBtn'); if (oe) oe.onclick = () => TimotheosModules.openBookModule('nb:My Learnings');

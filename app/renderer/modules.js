@@ -436,6 +436,35 @@ async function openBookModule(id, topicId, addHistory = true, anchor = null) {
   if (topicId != null) await showTopic(id, topicId, addHistory, anchor);
 }
 
+// the branches you opened, per module (kept in the settings so they are open again next time)
+function openSet(mod) { const all = state.settings.libOpen || {}; return new Set((all[mod] || []).map(String)); }
+function keepOpen(mod, set) {
+  const all = Object.assign({}, state.settings.libOpen || {}); all[mod] = [...set].slice(-2000);
+  const keys = Object.keys(all); if (keys.length > 60) delete all[keys[0]];   // the oldest module goes when there are many
+  window.save({ libOpen: all });
+}
+// show or hide the lines below a parent line (everything after it that is indented deeper)
+function foldBranch(li, open) {
+  li.classList.toggle('open', open); li.setAttribute('aria-expanded', open ? 'true' : 'false');
+  const d = +li.dataset.depth; const shut = [];   // depths of closed parents on the way down
+  for (let n = li.nextElementSibling; n && n.dataset.depth != null && +n.dataset.depth > d; n = n.nextElementSibling) {
+    const nd = +n.dataset.depth; while (shut.length && shut[shut.length - 1] >= nd) shut.pop();
+    n.hidden = !open || shut.length > 0;
+    if (n.classList.contains('parent') && !n.classList.contains('open')) shut.push(nd);
+  }
+}
+function setBranch(li, open, remember = true) {
+  if (!li || !li.classList.contains('parent') || li.classList.contains('open') === open) return;
+  foldBranch(li, open);
+  if (remember && lib.cur && !li.closest('ul').classList.contains('found')) { const s = openSet(lib.cur); if (open) s.add(li.dataset.tid); else s.delete(li.dataset.tid); keepOpen(lib.cur, s); }
+}
+// open every branch above a line, so that the line can be seen
+function revealTopic(li) {
+  const chain = []; let d = +li.dataset.depth;
+  for (let p = li.previousElementSibling; p && d > 0; p = p.previousElementSibling) if (p.dataset.depth != null && +p.dataset.depth < d) { chain.unshift(p); d = +p.dataset.depth; }
+  for (const p of chain) setBranch(p, true);
+}
+
 function renderTopicList(list, maxRender = 500) {
   const ul = $('#libTopics'); ul.innerHTML = '';
   // the page is counted in top entries (a topic with no parent, or whose parent is not in the list): each one is shown with everything below it
@@ -444,15 +473,32 @@ function renderTopicList(list, maxRender = 500) {
   const kids = new Map(); for (const t of list) if (t.pid && ids.has(t.pid)) (kids.get(t.pid) || kids.set(t.pid, []).get(t.pid)).push(t);
   const roots = list.filter(t => !t.pid || !ids.has(t.pid));
   const slice = roots.length > maxRender ? roots.slice(0, maxRender) : roots;
+  // an outline like theWord's: a parent has an arrow (closed or open) and the number of lines under it; a list with no parents at all stays a plain list
+  const flat = kids.size === 0;
+  const found = !!(($('#libFilter') && $('#libFilter').value) || '').trim();   // search results: every branch open, nothing remembered
+  ul.classList.toggle('outline', !flat); ul.classList.toggle('found', found);
+  ul.setAttribute('role', flat ? 'listbox' : 'tree');
+  const opened = found ? null : openSet(lib.cur);
+  const lines = [];
   const add = (t, depth) => {
-    const li = document.createElement('li'); li.dataset.tid = t.id; li.textContent = t.subject || '(untitled)';
-    li.style.paddingLeft = (6 + Math.min(depth, 6) * 12) + 'px';
-    if (kids.has(t.id)) li.classList.add('parent');
-    li.onclick = () => showTopic(lib.cur, t.id);
-    ul.appendChild(li);
-    if (depth < 6) for (const k of kids.get(t.id) || []) add(k, depth + 1);
+    const li = document.createElement('li'); li.dataset.tid = t.id; li.dataset.depth = depth; li.textContent = t.subject || '(untitled)';
+    li.style.paddingLeft = (6 + Math.min(depth, 12) * 14 + (flat ? 0 : 16)) + 'px';
+    li.style.setProperty('--ind', (4 + Math.min(depth, 12) * 14) + 'px');
+    const k = kids.get(t.id);
+    if (k) { li.classList.add('parent'); li.dataset.n = k.length; if (found || opened.has(String(t.id))) li.classList.add('open'); li.setAttribute('aria-expanded', li.classList.contains('open') ? 'true' : 'false'); }
+    li.onclick = e => {
+      // the arrow opens or closes the branch; the name opens the page and its branch
+      const arrow = li.classList.contains('parent') && e.clientX - li.getBoundingClientRect().left < parseInt(li.style.paddingLeft);
+      if (arrow) { setBranch(li, !li.classList.contains('open')); return; }
+      setBranch(li, true); showTopic(lib.cur, t.id);
+    };
+    lines.push(li);
+    if (depth < 40) for (const c of k || []) add(c, depth + 1);
   };
   for (const t of slice) add(t, 0);
+  ul.append(...lines);
+  // hide what sits under a closed branch
+  if (!flat) { const shut = []; for (const li of lines) { const d = +li.dataset.depth; while (shut.length && shut[shut.length - 1] >= d) shut.pop(); li.hidden = shut.length > 0; if (li.classList.contains('parent') && !li.classList.contains('open')) shut.push(d); } }
   if (roots.length > maxRender) {
     const more = document.createElement('li');
     more.className = 'hint';
@@ -465,7 +511,8 @@ function renderTopicList(list, maxRender = 500) {
   if (!q && curInfo.totalTopics && curInfo.totalTopics > list.length) {
     $('#libCount').textContent = `Showing ${slice.length.toLocaleString()} of ~${curInfo.totalTopics.toLocaleString()} topics (use Filter to search)`;
   } else {
-    $('#libCount').textContent = list.length ? `${list.length.toLocaleString()} topic${list.length === 1 ? '' : 's'}` : 'No topics';
+    $('#libCount').textContent = !list.length ? 'No topics' : flat ? `${list.length.toLocaleString()} topic${list.length === 1 ? '' : 's'}`
+      : `${roots.length.toLocaleString()} topic${roots.length === 1 ? '' : 's'}, ${list.length.toLocaleString()} entries in all`;   // an outline counts its top lines
   }
 }
 
@@ -492,7 +539,7 @@ async function showTopic(id, tid, addHistory = true, anchor = null) {
   $('#libBody').scrollTop = 0;
   document.querySelectorAll('#libTopics li.cur').forEach(x => x.classList.remove('cur'));
   const li = document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(tid))}"]`) || document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
-  if (li) { li.classList.add('cur'); li.scrollIntoView({ block: 'nearest' }); }
+  if (li) { revealTopic(li); li.classList.add('cur'); li.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   if (effectiveAnchor) scrollToBookmark($('#libBody'), effectiveAnchor);
   updateStepButtons();
 }
@@ -549,6 +596,10 @@ function wireLibrary() {
   if ($('#newUserModBtn')) $('#newUserModBtn').onclick = () => newUserModuleDialog();
 
   $('#libTopics').addEventListener('keydown', e => {
+    if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey) {   // open or close the branch of the line you are on
+      const li = $('#libTopics li.cur'); if (li && li.classList.contains('parent')) { e.preventDefault(); e.stopPropagation(); setBranch(li, e.key === 'ArrowRight'); }
+      return;
+    }
     const k = { ArrowUp: -1, ArrowDown: 1, PageUp: -15, PageDown: 15, Home: -1e6, End: 1e6 }[e.key];
     if (k == null && e.key !== 'Enter') return;
     e.preventDefault(); e.stopPropagation();
@@ -584,7 +635,7 @@ function wireLibrary() {
 }
 
 function stepTopic(d) {
-  const items = [...document.querySelectorAll('#libTopics li[data-tid]')]; if (!items.length || !lib.cur) return;
+  const items = [...document.querySelectorAll('#libTopics li[data-tid]')].filter(li => !li.hidden || li.classList.contains('cur'));   /* the lines you can see (a closed branch is stepped over) */ if (!items.length || !lib.cur) return;
   const cur = items.findIndex(li => li.classList.contains('cur'));
   const i = Math.max(0, Math.min(items.length - 1, cur < 0 ? (d > 0 ? 0 : items.length - 1) : cur + d));
   if (i === cur) return;
@@ -592,7 +643,7 @@ function stepTopic(d) {
   showTopic(lib.cur, t ? t.id : isNaN(+tid) ? tid : +tid);
 }
 function updateStepButtons() {
-  const items = [...document.querySelectorAll('#libTopics li[data-tid]')]; const cur = items.findIndex(li => li.classList.contains('cur'));
+  const items = [...document.querySelectorAll('#libTopics li[data-tid]')].filter(li => !li.hidden || li.classList.contains('cur'));   /* the lines you can see (a closed branch is stepped over) */ const cur = items.findIndex(li => li.classList.contains('cur'));
   $('#libPrev').disabled = cur <= 0; $('#libNext').disabled = cur < 0 ? !items.length : cur >= items.length - 1;
   $('#libBack').disabled = lib.history.length < 2;
 }

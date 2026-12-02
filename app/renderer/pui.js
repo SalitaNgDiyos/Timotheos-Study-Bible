@@ -605,7 +605,9 @@
     $('#libFilter').placeholder = 'Find a topic…';
     const pageRef = stack[stack.length - 1]; pageRef.o.onClose = () => { backs.reverse().forEach(f => f()); };
     const showEntry = on => { entry.classList.toggle('hidden', !on); top.classList.toggle('hidden', on); p.body.scrollTop = 0; };
-    $('#libTopics').addEventListener('click', e => { if (e.target.closest('li[data-tid]')) setTimeout(() => showEntry(true), 0); });
+    $('#libTopics').addEventListener('click', e => { const li = e.target.closest('li[data-tid]'); if (!li) return;
+      if (li.classList.contains('parent') && e.clientX - li.getBoundingClientRect().left < parseInt(li.style.paddingLeft)) return;   // the arrow only opens or closes the branch
+      setTimeout(() => showEntry(true), 0); });
     p.body.addEventListener('click', e => {
       const x = e.target.closest('[data-x]'); if (!x) return; const a = x.dataset.x;
       if (a === 'list') showEntry(false);

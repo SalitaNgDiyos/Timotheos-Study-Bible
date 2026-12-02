@@ -151,9 +151,10 @@ label.pfield, .pfield { display: flex; align-items: center; gap: 10px; backgroun
 /* a module page: the old topic list and topic, restyled */
 .modpage #libFilter { width: 100%; box-sizing: border-box; border: 0; border-radius: 14px; background: var(--p-surf); color: var(--p-ink); font: 16px var(--p-ui); padding: 13px 14px; margin: 0 0 10px; box-shadow: 0 0 0 1px var(--p-line) inset; }
 .modpage #libCount { color: var(--p-muted); font-size: 12.5px; margin: 0 2px 8px; }
-.modpage #libTopics { list-style: none; padding: 0; margin: 0; max-height: none; overflow: visible; border: 0; background: transparent; }
-.modpage #libTopics li { padding: 12px 6px !important; border-bottom: 1px solid var(--p-line); font: 500 15px var(--p-ui); color: var(--p-ink); background: transparent; }
+.modpage #libTopics { list-style: none; padding: 0; margin: 0; max-height: none; overflow-x: auto; overflow-y: visible; border: 0; background: transparent; }
+.modpage #libTopics li { padding-top: 12px !important; padding-bottom: 12px !important; padding-right: 10px !important; border-bottom: 1px solid var(--p-line); font: 500 15px var(--p-ui); color: var(--p-ink); background: transparent; }
 .modpage #libTopics li.cur { color: var(--p-acc); }
+.modpage #libTopics { scrollbar-width: thin; scrollbar-color: var(--p-line) transparent; }
 .modpage .mehead { display: flex; align-items: center; gap: 4px; margin: 0 0 8px; }
 .modpage #libBody { overflow: visible; height: auto; padding: 0; background: transparent; color: var(--p-ink); font: 400 16px/1.65 var(--p-serif); }
 .modpage #libBody .entry h4 { font: 500 28px/1.15 Literata, serif; margin: 6px 0 4px; color: var(--p-ink); }

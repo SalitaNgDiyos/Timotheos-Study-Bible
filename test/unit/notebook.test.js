@@ -59,5 +59,26 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   // the commentary export now starts each note with its topic and statement
   const cf = path.join(dir, 'N.cmt.twm'); await usermod.exportNotesToCommentary(cur, cf, {});
   const cm = await bookmod.open(cf); const hit = cm.forVerse(43, 3, 16); ok(/Love/.test(cm.topic(hit.id).html) && /Faith, Giving/.test(cm.topic(hit.id).html), 'commentary export keeps topic and subtopics'); cm.close();
+  // subtopics inside subtopics: "Grace › Free gift" is Free gift inside Grace, as deep as wanted
+  const nest = {
+    '45.3.24': { topic: 'Salvation', subs: ['Grace › Free gift'], html: '<p>Freely.</p>', t: 1 },
+    '49.2.8': { topic: 'Salvation', subs: ['Grace', 'Faith › Not of works › Boasting'], html: '<p>By grace.</p>', t: 2 },
+    '56.3.5': { topic: 'Salvation', subs: [' grace  ›  free GIFT '], html: '<p>Mercy.</p>', t: 3 },
+  };
+  const ng = notebook.group(nest)[0];
+  ok(ng.subs.map(x => x.depth + ':' + x.sub).join('|') === '0:Faith|1:Not of works|2:Boasting|0:grace|1:free GIFT', 'outline order with depths, newest spelling: ' + ng.subs.map(x => x.depth + ':' + x.sub));
+  const gr = ng.subs.find(x => x.sub === 'grace'), fg = ng.subs.find(x => x.depth === 1 && x.pid === gr.id);
+  ok(gr.items.length === 1 && gr.all.length === 3 && fg && fg.items.length === 2, 'a subtopic has its own notes and all the notes inside it');
+  ok(ng.subs.find(x => x.sub === 'Boasting').path === 'Faith › Not of works › Boasting', 'the whole path is kept');
+  const nm = notebook.makeModule(() => nest), ne = nm.topics();
+  const boast = ne.find(x => x.subject === 'Boasting'), now = ne.find(x => x.subject === 'Not of works');
+  ok(boast.pid === now.id && now.pid === ne.find(x => x.subject === 'Faith').id && ne.find(x => x.subject === 'Faith').pid === ng.id, 'entries nest: Boasting inside Not of works inside Faith inside the topic');
+  const tp = nm.topic(ng.id).html; ok(/<h3>grace<\/h3>.*<h4>free GIFT<\/h4>/.test(tp) && /<h5>Boasting<\/h5>/.test(tp), 'the topic page heads deeper subtopics with smaller headings');
+  ok(/Not of works › Boasting/.test(nm.topic(boast.id).subject) && /By grace/.test(nm.topic(boast.id).html), 'a deep subtopic page');
+  ok(/<h3>free GIFT<\/h3>/.test(nm.topic(gr.id).html) && /By grace/.test(nm.topic(gr.id).html), 'a subtopic page shows the ones inside it');
+  ok(notebook.subsOf({ subs: ['A ›  B', 'a › b', '›C›'] }).join('|') === 'A › B|C', 'paths are tidied and not repeated');
+  const nf = path.join(dir, 'Nest.dct.twm'); await usermod.exportNotebookToDictionary(nest, nf, {});
+  const nb = await bookmod.open(nf); const nt = nb.topics(); const bo = nt.find(x => x.subject === 'Boasting');
+  ok(nt.find(x => x.id === bo.pid).subject === 'Not of works', 'the exported dictionary keeps the nesting'); nb.close();
   console.log(`notebook: ${n} checks passed`);
 })().catch(e => { console.error(e); process.exit(1); });

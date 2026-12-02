@@ -325,15 +325,17 @@ async function compress(file, opts = {}) {
     if (opts.zlib && k.type === 'twm' && !info.compressed) {
       const T = tables(db);
       if (!T.content) throw new Error('this module has no content table');
+      // theWord's own form of a compressed module (0.6.142): the zlib-packed topic goes into data2 and data is emptied; this holds
+      // for text (HTML/RTF) and for RichView topics alike, which books often use. Rows already in data2 are left as they are.
       const rows = db.exec('select topic_id, data, data2 from content')[0];
-      const stmt = db.prepare('update content set data = ?, data2 = null where topic_id = ?');
+      const stmt = db.prepare('update content set data = null, data2 = ? where topic_id = ?');
       for (const [id, data, data2] of rows ? rows.values : []) {
-        if (data == null && data2 == null) continue;
-        if (data2 != null || typeof data !== 'string') { skipped++; continue; } // binary (e.g. RichView) content is not compressed
-        stmt.run([zlib.deflateSync(Buffer.from(data, 'utf8'), { level: 9 }), id]); zipped++;
+        if (data == null) continue;                       // nothing, or already packed in data2
+        if (data2 != null) { skipped++; continue; }       // both filled: an unknown layout, kept as it is
+        const raw = typeof data === 'string' ? Buffer.from(data, 'utf8') : Buffer.from(data);
+        stmt.run([zlib.deflateSync(raw, { level: 9 }), id]); zipped++;
       }
       stmt.free();
-      if (skipped) throw new Error(`${skipped} topics are stored in a form Timotheos does not compress (e.g. RichView); nothing was changed`);
       if (db.exec("select count(*) from config where name = 'compressed'")[0].values[0][0]) db.run("update config set value = '1' where name = 'compressed'");
       else db.run("insert into config(name, value) values('compressed', '1')");
     }
@@ -347,7 +349,7 @@ async function compress(file, opts = {}) {
   }
   db.close();
   const after = fs.statSync(file).size;
-  return { before, after, zipped, backup };
+  return { before, after, zipped, skipped, backup };
 }
 
 /** put the original file back */
