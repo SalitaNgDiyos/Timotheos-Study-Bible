@@ -776,7 +776,7 @@ html.mobile .parbar { flex-wrap: wrap; }
 .ptable .pth .pthr b { margin-right: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ptable .pth .pthgrow { flex: 1 1 auto; }
 .ptable .pth .pthb { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 4px; color: var(--muted); flex: 0 0 auto; }
-.ptable .pth .pthb:hover:not(:disabled) { background: var(--hover, rgba(128,128,128,.2)); color: var(--fg); }
+.ptable .pth .pthb:hover:not(:disabled) { background: var(--hover, rgba(128,128,128,.2)); color: var(--text); }
 .ptable .pth .pthb:disabled { opacity: .3; cursor: default; }
 .parbar .parsave { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; color: var(--accent); border: 1px solid var(--accent); flex: 0 0 auto; }
 .parbar .parsave:hover { background: var(--hover, rgba(128,128,128,.2)); }
@@ -849,3 +849,35 @@ html.mobile .parxmenu .parmtop button, html.mobile .parxmenu label { min-height:
 /* My Learnings: each note's citation */
 .nbpage .nbcite { white-space: pre-wrap; margin: 2px 0 8px; opacity: .92; }
 .entry:has(.nbpage) .src { display: none; }
+
+/* two-tone icons (the shapes marked class="d" are filled softly with the line colour) */
+svg.ic .d { fill: currentColor; fill-opacity: .16; stroke: none; }
+/* My Study: icon buttons (the name is the tooltip; a long press shows it on a phone) */
+button.ib { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 32px; padding: 0; border-radius: 9px; line-height: 1; }
+button.ib svg.ic { width: 18px; height: 18px; pointer-events: none; }
+button.ib.primary { color: #fff; }
+button.ib.danger { color: #c0392b; }
+button.ib.danger:hover { background: rgba(192,57,43,.12); }
+.vlh button.ib { width: 28px; height: 26px; font-size: inherit; padding: 0; }
+.vlh button.ib svg.ic { width: 15px; height: 15px; }
+html.sk button.ib { width: 40px; height: 40px; border-radius: 12px; }
+html.sk .vlh button.ib { width: 36px; height: 34px; }
+/* Add to My Learnings (Bible view right-click menu): a topic opens its own list */
+.menu .msw { position: relative; }
+.menu .msw > button.msub { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; text-align: left; border: 0; border-radius: 0; background: transparent; padding: 4px 12px; }
+.menu .msw > button.msub:hover, .menu .msw.on > button.msub { background: var(--accent-soft); }
+.menu .msw .car { opacity: .6; }
+.menu .mflyout { display: none; position: fixed; z-index: 70; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.22); padding: 6px 0; min-width: 190px; max-width: 320px; max-height: 70vh; overflow-y: auto; }
+.menu .msw.on > .mflyout { display: block; }
+.menu .mflyout > button { display: flex; width: 100%; text-align: left; border: 0; border-radius: 0; background: transparent; padding: 4px 12px; white-space: normal; }
+.menu .mflyout > button:hover { background: var(--accent-soft); }
+.menu .mflyout > button[data-a="mlpick"], .menu .mflyout > button[data-a="mlsub"], .menu .mflyout > button[data-a="mlnew"] { font-weight: 600; }
+/* My Learnings page: Edit / Delete on each note, Rename on each heading */
+.nbpage .nbtools { float: right; display: inline-flex; gap: 4px; margin-left: 8px; }
+.nbpage .nbbtn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; vertical-align: middle; }
+.nbpage .nbbtn:hover { background: var(--accent-soft); color: var(--text); }
+.nbpage .nbbtn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.nbpage .nbbtn[data-nb="del"]:hover { color: #c0392b; background: rgba(192,57,43,.12); }
+.nbpage h3 .nbbtn, .nbpage h4 .nbbtn, .nbpage h5 .nbbtn, .nbpage h6 .nbbtn { margin-left: 6px; width: 24px; height: 22px; }
+.nbpage .nbbar { margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+html.sk .nbpage .nbbtn { width: 38px; height: 36px; }

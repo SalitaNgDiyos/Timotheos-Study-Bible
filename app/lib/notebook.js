@@ -79,25 +79,30 @@ function group(notes) {
    A note saved before the Verse section existed gets the verse of the Bible being read (filled in by the page: data-cite). */
 const citeName = it => { const r = it.cite && it.cite.r; if (r && r.b) return `${canon.book(r.b).name} ${r.c}:${r.v}${r.v2 && r.v2 > r.v ? '-' + r.v2 : ''}`; return (it.cite && it.cite.ref) || it.ref; };
 const citeLink = it => { const r = (it.cite && it.cite.r && it.cite.r.b) ? it.cite.r : it; return `<a class="link" data-href="tw://bible.*?id=${r.b}.${r.c}.${r.v}">${E(citeName(it))}${it.cite && it.cite.babbr ? ' (' + E(it.cite.babbr) + ')' : ''}</a>`; };
-const noteHtml = it => `<p class="nbref">${it.word ? `<b>“${E(it.word)}”</b> · ` : ''}${citeLink(it)}</p>${it.cite && it.cite.text ? `<p class="nbcite">${E(it.cite.text)}</p>` : `<p class="nbcite" data-cite="${it.b}.${it.c}.${it.v}"></p>`}${it.html.trim() ? `<div class="nbbody">${it.html}</div>` : ''}`;
+/* On the Library page (not in an exported dictionary) each note has Edit and Delete buttons and each heading a Rename button; the page
+   script (study.js learningAction) answers them. EDIT is true only while the Library page is being made. */
+let EDIT = false;
+const tools = it => !EDIT ? '' : `<span class="nbtools"><button type="button" class="nbbtn" data-nb="edit" data-nk="${E(it.k)}" title="Edit this note: text, verse, topic or subtopic (move it)" aria-label="Edit this note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button type="button" class="nbbtn" data-nb="del" data-nk="${E(it.k)}" title="Delete this note" aria-label="Delete this note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg></button></span>`;
+const renameBtn = (topic, path, what) => !EDIT ? '' : ` <button type="button" class="nbbtn nbren" data-nb="rename" data-t="${E(topic)}" data-p="${E(path)}" title="Rename this ${what}" aria-label="Rename this ${what}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>`;
+const noteHtml = it => `<p class="nbref">${tools(it)}${it.word ? `<b>“${E(it.word)}”</b> · ` : ''}${citeLink(it)}</p>${it.cite && it.cite.text ? `<p class="nbcite">${E(it.cite.text)}</p>` : `<p class="nbcite" data-cite="${it.b}.${it.c}.${it.v}"></p>`}${it.html.trim() ? `<div class="nbbody">${it.html}</div>` : ''}`;
 /** the notes of a subtopic and, under their own headings, of the subtopics inside it */
 function nodeHtml(g, sg, top) {
   const h = Math.min(6, 3 + sg.depth - top);
   const inside = g.subs.filter(x => x.pid === sg.id);
   const own = sg.items.map(noteHtml).join('<hr>');
-  return `<h${h}>${E(sg.sub)}</h${h}>${own}${inside.map(x => nodeHtml(g, x, top)).join('')}`;
+  return `<h${h}>${E(sg.sub)}${renameBtn(g.topic, sg.path, 'subtopic')}</h${h}>${own}${inside.map(x => nodeHtml(g, x, top)).join('')}`;
 }
 /** the page of a topic: its sub-topics (with the ones inside them), and under each one the notes with their verses and explanations */
 function topicHtml(g) {
   const parts = g.subs.filter(sg => sg.pid === g.id).map(sg => nodeHtml(g, sg, 0));
   const bare = g.items.filter(it => !it.subs.length);
   if (bare.length) parts.push(`<h3>Notes</h3>${bare.map(noteHtml).join('<hr>')}`);
-  return `<div class="nbpage">${parts.join('')}</div>`;   // no count line and no module name above the topic (0.6.141)
+  return `<div class="nbpage">${EDIT ? `<p class="nbbar">${renameBtn(g.topic, '', 'topic').trim()} <span class="small">Rename this topic; the buttons on each note edit, move or delete it</span></p>` : ''}${parts.join('')}</div>`;   // no count line and no module name above the topic (0.6.141)
 }
 /** the page of one sub-topic of a topic: its notes, then the subtopics inside it */
 function subHtml(g, sg) {
   const inside = g.subs.filter(x => x.pid === sg.id);
-  return `<div class="nbpage">${sg.items.map(noteHtml).join('<hr>')}${inside.map(x => nodeHtml(g, x, sg.depth + 1)).join('')}</div>`;
+  return `<div class="nbpage">${EDIT ? `<p class="nbbar">${renameBtn(g.topic, sg.path, 'subtopic').trim()} <span class="small">Rename this subtopic</span></p>` : ''}${sg.items.map(noteHtml).join('<hr>')}${inside.map(x => nodeHtml(g, x, sg.depth + 1)).join('')}</div>`;
 }
 
 /** a dictionary module made from the notes, read fresh on every call (getNotes gives the current notes) */
@@ -111,7 +116,11 @@ function makeModule(getNotes) {
     author: '', about: '<p><b>My Learnings</b> is made from your own verse notes. Each topic lists its subtopics, and under each subtopic the verses you wrote about and your explanations.</p><p>Add to it by writing a note on a verse (Topic, Subtopics, Explanation). To share it, use <b>Export as a dictionary (.dct.twm)</b> in My notes.</p>',
     get totalTopics() { return groups().length; },
     topics: entries,
-    topic(id) { const f = find(id); if (!f) return null; return f.sg ? { id, subject: `${f.g.topic} › ${f.sg.path}`, html: subHtml(f.g, f.sg) } : { id, subject: f.g.topic, html: topicHtml(f.g) }; },
+    topic(id) {
+      const f = find(id); if (!f) return null;
+      EDIT = true;   // this page is shown in the Library, where it can be edited
+      try { return f.sg ? { id, subject: `${f.g.topic} › ${f.sg.path}`, html: subHtml(f.g, f.sg) } : { id, subject: f.g.topic, html: topicHtml(f.g) }; } finally { EDIT = false; }
+    },
     /** topics and subtopics with the typed text; a subtopic hit is shown as "Topic › Subtopic" */
     searchTopics(q, limit = 300) {
       const l = norm(q); if (!l) return groups().map(g => ({ id: g.id, pid: 0, subject: g.topic })).slice(0, limit);

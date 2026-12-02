@@ -436,7 +436,7 @@ async function editNote(k, draft) {
   const legacy = !!(was && !was.topic);   // a note from before topics: it may be saved without one
   const tops = noteTopics();
   // each subtopic box has a list in front of it: the subtopic it goes inside (or directly under the topic)
-  const subBox = (v, i) => { const P = pathParts(v), leaf = P.pop() || '', up = P.join(SUBSEP);
+  const subBox = (v, i, upOver) => { const P = pathParts(v), leaf = P.pop() || '', up = upOver != null ? upOver : P.join(SUBSEP);
     return `<div class="nsub"><select class="nSubUnder" aria-label="Put this subtopic inside" title="Where this subtopic goes: directly under the topic, or inside another subtopic" data-was="${esc(up)}"><option value="">Under the topic</option>${up ? `<option value="${esc(up)}" selected>Inside: ${esc(up)}</option>` : ''}</select><input class="nSub" autocomplete="off" value="${esc(leaf)}" placeholder="Subtopic${i ? ' ' + (i + 1) : ''}">${i ? '<button type="button" class="nsubx" title="Remove this subtopic" aria-label="Remove this subtopic">×</button>' : ''}</div>`; };
   const html = `<div class="nform">
     ${draft && draft.err ? `<p class="nerr" role="alert">${esc(draft.err)}</p>` : ''}
@@ -446,7 +446,7 @@ async function editNote(k, draft) {
     <datalist id="nSubList"></datalist>
     <div class="nlev"><b>Subtopic</b> <span class="small">what this verse says about the topic, e.g. Faith under Love. The list in front puts it inside another subtopic</span></div>
     <div id="nPrev" class="nprev"></div>
-    <div id="nSubs">${cur.subs.map(subBox).join('')}</div>
+    <div id="nSubs">${cur.subs.map((v, i) => subBox(v, i, i === 0 && draft && draft.under != null ? tidyPath(draft.under) : null)).join('')}</div>
     <div class="nsubadd"><button type="button" id="nAddSub">+ Add a subtopic</button></div>
     <div class="nlev"><b>Verse</b> <span class="small">the verse this note is about; change the reference or the Bible to bring in another, or edit the text</span></div>
     <div class="ncite"><div class="row tight"><input id="nCiteRef" value="${esc(cur.cite.ref)}" autocomplete="off" spellcheck="false" aria-label="Reference, e.g. Wis 1:13 or Wis 1:13-15"><select id="nCiteBible" aria-label="Bible">${(state.modules.bibles || []).map(b => `<option value="${esc(b.id)}"${b.id === cur.cite.bid ? ' selected' : ''}>${esc(b.abbr || b.title || b.id)}</option>`).join('')}</select><button type="button" id="nCiteRefresh" title="Put in the verse again, as it reads now in this Bible">Refresh</button></div>
@@ -543,6 +543,7 @@ async function editNote(k, draft) {
     else study.ud.notes[k] = Object.assign({ html: clean, t: Date.now(), cite }, wordBits, topic ? { topic, subs, stmt: subs[0] } : subs.length ? { subs, stmt: subs[0] } : {});
   } else return;
   saveUD('notes', true); renderChapter(); if (study.seg === 'notes') renderStudy();
+  if (window.TimotheosModules && TimotheosModules.refreshNotebook) TimotheosModules.refreshNotebook();
 }
 function sanitizeNote(h) {
   const t = document.createElement('template'); t.innerHTML = h;
@@ -563,6 +564,118 @@ function bookIdOf(name) {
   for (const id in (window.BOOK_ABBR || {})) if (window.BOOK_ABBR[id].toLowerCase() === n) return +id;
   return null;
 }
+
+/* ======================================================================= My Learnings: add from the Bible view, edit on its own page */
+/** the topics with the subtopics inside them, as they are used in the notes: Map(topicKey -> { name, path: '', kids: Map(subKey -> { name, path, kids }) }) */
+function learnTree() {
+  const tops = new Map();
+  for (const n of Object.values(study.ud.notes || {})) {
+    const t = String((n && n.topic) || '').replace(/\s+/g, ' ').trim(); if (!t) continue;
+    const k = topicNorm(t); let g = tops.get(k); if (!g) tops.set(k, g = { name: t, path: '', kids: new Map(), t: 0 });
+    if ((n.t || 0) >= g.t) { g.t = n.t || 0; g.name = t; }
+    for (const sub of noteSubs(n)) {
+      let node = g; const P = pathParts(sub);
+      P.forEach((nm, i) => { const nk = topicNorm(nm); if (!node.kids.has(nk)) node.kids.set(nk, { name: nm, path: P.slice(0, i + 1).join(SUBSEP), kids: new Map() }); node = node.kids.get(nk); });
+    }
+  }
+  return tops;
+}
+const byName = m => [...m.values()].sort((a, z) => topicNorm(a.name).localeCompare(topicNorm(z.name)));
+/** the sub-menu of "Add to My Learnings": every topic opens a list with "Add here", its subtopics (each the same again) and "Add subtopic…" */
+function learnMenu(scope) {
+  const att = (t, p) => `data-w="${scope}" data-t="${esc(t)}" data-p="${esc(p)}"`;
+  const node = (nd, topic) => `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>${esc(nd.name)}</span><span class="car">›</span></button><div class="mflyout">`
+    + `<button type="button" data-a="mlpick" ${att(topic, nd.path)}>Add here</button>`
+    + byName(nd.kids).map(c => node(c, topic)).join('')
+    + `<button type="button" data-a="mlsub" ${att(topic, nd.path)}>Add subtopic…</button></div></div>`;
+  return byName(learnTree()).map(g => node(g, g.name)).join('') + `<button type="button" data-a="mlnew" ${att('', '')}>New topic…</button>`;
+}
+/** the note window for a pick in that menu (kind: mlpick / mlsub / mlnew); scope '' = the verse, 'w' = the word under the pointer */
+async function learnAdd(kind, topic, path, k, word) {
+  const was = study.ud.notes[k] || null;
+  const same = was && topicNorm(was.topic) === topicNorm(topic);
+  const draft = { topic: kind === 'mlnew' ? '' : topic, subs: [''], html: was ? was.html : '', cite: was && was.cite ? { ...was.cite } : null };
+  if (word) { draft.word = word.word; draft.wbid = word.bid; }
+  if (kind === 'mlpick' && path) { draft.subs = [...new Set([...(same ? noteSubs(was) : []), path])].slice(0, 4); draft.focus = '#noteEd'; }
+  else if (kind === 'mlpick') { draft.subs = same ? noteSubs(was) : ['']; if (!draft.subs.length) draft.subs = ['']; draft.focus = '#nSubs .nSub'; }
+  else if (kind === 'mlsub') { draft.under = path; draft.subs = ['']; draft.focus = '#nSubs .nSub'; }
+  else draft.focus = '#nTopic';
+  await editNote(k, draft);
+}
+/** every note under a topic (path '') or under a subtopic path */
+function notesUnder(topic, path) {
+  const tk = topicNorm(topic), pk = topicNorm(path), out = [];
+  for (const [k, n] of Object.entries(study.ud.notes || {})) {
+    if (!n || topicNorm(n.topic) !== tk) continue;
+    if (!pk || noteSubs(n).some(x => { const xn = topicNorm(x); return xn === pk || xn.startsWith(pk + ' › '); })) out.push(k);
+  }
+  return out;
+}
+async function askName(title, label, value) {
+  const res = await TimotheosModules.modal(title, `<label class="field"><span>${esc(label)}</span><input id="rnInput" value="${esc(value)}" autocomplete="off" maxlength="60"></label>`, [{ label: 'Cancel', value: null }, { label: 'Rename', value: 'ok', primary: true }]);
+  if (res !== 'ok') return null;
+  return (($('#rnInput') || {}).value || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();   // read after the window closed: the box is still in the page
+}
+/** rename a topic (path '') or a subtopic; a name already used in that place merges the two. Returns { n, merged } or null */
+function renameLearning(topic, path, name) {
+  const keys = notesUnder(topic, path); if (!keys.length || !name) return null;
+  let merged = false;
+  if (!path) {
+    const other = noteTopics().find(x => topicNorm(x.topic) === topicNorm(name) && topicNorm(x.topic) !== topicNorm(topic));
+    const nm = other ? other.topic : (topicNorm(name) === topicNorm(topic) ? name : cap(name)); merged = !!other;
+    for (const k of keys) study.ud.notes[k].topic = nm;
+    return { n: keys.length, merged, topic: nm, path: '' };
+  }
+  const P = pathParts(path), parent = P.slice(0, -1).join(SUBSEP);
+  const sib = topicPaths(topic).map(pathParts).find(Q => Q.length === P.length && topicNorm(Q.slice(0, -1).join(SUBSEP)) === topicNorm(parent) && topicNorm(Q[Q.length - 1]) === topicNorm(name) && topicNorm(Q[Q.length - 1]) !== topicNorm(P[P.length - 1]));
+  const leaf = sib ? sib[sib.length - 1] : (topicNorm(name) === topicNorm(P[P.length - 1]) ? name : cap(name)); merged = !!sib;
+  const full = [...P.slice(0, -1), leaf].join(SUBSEP), pk = topicNorm(path);
+  for (const k of keys) {
+    const n = study.ud.notes[k], seen = new Set(), out = [];
+    for (const x of noteSubs(n)) {
+      const xn = topicNorm(x); let y = x;
+      if (xn === pk) y = full; else if (xn.startsWith(pk + ' › ')) y = full + SUBSEP + pathParts(x).slice(P.length).join(SUBSEP);
+      const yn = topicNorm(y); if (!seen.has(yn)) { seen.add(yn); out.push(y); }
+    }
+    n.subs = out; n.stmt = out[0];
+  }
+  return { n: keys.length, merged, topic, path: full };
+}
+async function deleteLearning(k) {
+  const n = study.ud.notes[k]; if (!n) return false;
+  const ok = await TimotheosModules.modal('Delete this note?', `<p>The note on <b>${esc(refName(parseKey(k)))}</b>${n.word ? ` (“${esc(n.word)}”)` : ''} will be removed from My Learnings and from the Bible view. This cannot be undone.</p>`, [{ label: 'Cancel', value: null }, { label: 'Delete', value: 'del', primary: true }]);
+  if (ok !== 'del') return false;
+  delete study.ud.notes[k]; saveUD('notes', true); renderChapter(); if (study.seg === 'notes') renderStudy();
+  return true;
+}
+/** the buttons on a My Learnings page (Library): edit, delete, rename */
+async function learningAction(el) {
+  const a = el.dataset.nb;
+  if (a === 'edit') { await editNote(el.dataset.nk); return; }
+  if (a === 'del') { if (await deleteLearning(el.dataset.nk)) TimotheosModules.refreshNotebook(); return; }
+  if (a === 'rename') {
+    const topic = el.dataset.t, path = el.dataset.p || '', cur = path ? pathParts(path).pop() : topic;
+    const name = await askName(path ? 'Rename subtopic' : 'Rename topic', path ? `New name for the subtopic “${cur}” (in ${topic}). A name already used in the same place merges them.` : `New name for the topic “${cur}”. A name already used merges the two topics.`, cur);
+    if (!name || name === cur) return;
+    const r = renameLearning(topic, path, name); if (!r) return;
+    saveUD('notes', true); renderChapter(); if (study.seg === 'notes') renderStudy();
+    flash(`${r.n} note${r.n === 1 ? '' : 's'} renamed${r.merged ? ' and merged with the existing name' : ''}`);
+    TimotheosModules.refreshNotebook({ topic: r.topic, path: r.path });
+  }
+}
+
+/** an icon button: the name is the tooltip (and what a screen reader says); a long press shows it on a touch screen */
+const ib = (name, label, attrs = '', cls = '', size = 18) => `<button type="button" class="ib${cls ? ' ' + cls : ''}" title="${esc(label)}" aria-label="${esc(label)}" ${attrs}>${TimotheosIcons.icon(name, size)}</button>`;
+(function wireLongPressNames() {
+  let timer = 0, shown = false;
+  document.addEventListener('pointerdown', e => {
+    const b = e.pointerType === 'touch' && e.target.closest && e.target.closest('button.ib'); if (!b) return;
+    shown = false; clearTimeout(timer); timer = setTimeout(() => { shown = true; flash(b.getAttribute('aria-label') || b.title); }, 450);
+  }, true);
+  for (const t of ['pointerup', 'pointercancel', 'pointermove']) document.addEventListener(t, () => clearTimeout(timer), true);
+  document.addEventListener('click', e => { if (shown) { shown = false; e.preventDefault(); e.stopPropagation(); } }, true);   // the long press only shows the name
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('button.ib')) e.preventDefault(); }, true);
+})();
 
 /* ======================================================================= bookmarks */
 const slot = d => (d === 0 ? 9 : d - 1);
@@ -896,6 +1009,8 @@ function wireContextMenu() {
       `<div class="mrow"><span>${tgt && tgt.partial ? 'Highlight selection' : 'Highlight verse'}</span>${HL_STYLES.map(([s, n]) => `<button data-a="hl" data-s="${s}" class="sw hl-${s}" title="${n}">${s === 'ul' ? 'U' : s === 'bold' ? 'B' : ''}</button>`).join('')}<button data-a="hl" data-s="" title="Remove highlighting">✕</button></div>`,
       `<button data-a="note">${study.ud.notes[nk] ? 'Edit my note…' : 'Add a note…'}</button>`,
       word && !par ? `<button data-a="wnote">Note on “${esc(shortQ(word))}”…</button>` : '',
+      `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>Add to My Learnings</span><span class="car">›</span></button><div class="mflyout">${learnMenu('')}</div></div>`,
+      word && !par ? `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>Add “${esc(shortQ(word))}” to My Learnings</span><span class="car">›</span></button><div class="mflyout">${learnMenu('w')}</div></div>` : '',
       `<button data-a="xr">Cross-references</button>`,
       `<button data-a="addxr">Add a cross-reference…</button>`,
       `<button data-a="cmt">Commentaries on this verse</button>`,
@@ -908,13 +1023,32 @@ function wireContextMenu() {
     const m = $('#ctxMenu'); m.innerHTML = items.join(''); m.classList.remove('hidden'); if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, null, hideCtx);
     const W = window.innerWidth, H = window.innerHeight; const mw = m.offsetWidth, mh = m.offsetHeight;
     m.style.left = Math.min(e.clientX, W - mw - 8) + 'px'; m.style.top = Math.min(e.clientY, H - mh - 8) + 'px';
+    // a topic opens its own list to the right (or the left when there is no room); the list scrolls when it is long
+    const openFly = sw => {
+      const f = sw.querySelector(':scope > .mflyout'); if (!f) return; sw.classList.add('on');
+      if (document.documentElement.classList.contains('sk')) return;   // on the phone the lists open inside the menu, one under the other
+      const r = sw.getBoundingClientRect(), w = f.offsetWidth, h = f.offsetHeight, W2 = window.innerWidth, H2 = window.innerHeight;
+      f.style.left = (r.right + w + 4 <= W2 ? r.right - 2 : Math.max(4, r.left - w + 2)) + 'px';
+      f.style.top = Math.max(4, Math.min(r.top - 6, H2 - h - 8)) + 'px';
+    };
+    m.onmouseover = ev => {
+      const c = ev.target.closest('.mflyout') || m; let sw = ev.target; while (sw && sw.parentNode !== c) sw = sw.parentNode;
+      for (const o of c.children) if (o.classList.contains('msw') && o !== sw) o.classList.remove('on');
+      if (sw && sw.classList && sw.classList.contains('msw')) openFly(sw);
+    };
     m.onclick = async ev => {
       const bt = ev.target.closest('button'); if (!bt) return;
+      if (bt.classList.contains('msub')) {   // on a touch screen a tap opens the list; on the phone a second tap closes it again
+        const sw = bt.parentNode;
+        if (document.documentElement.classList.contains('sk') && sw.classList.contains('on')) sw.classList.remove('on');
+        else { for (const o of sw.parentNode.children) if (o !== sw && o.classList && o.classList.contains('msw')) o.classList.remove('on'); openFly(sw); }
+        return;
+      }
       hideCtx();
       const a = bt.dataset.a;
       if (a === 'copyword') { await api.copyText(bt.dataset.q, null); flash(`Copied “${shortQ(bt.dataset.q)}”`); return; }
       if (par) {   // the main Bible view goes to this verse when the panel follows it; the panel marks it
-        const quiet = ['hl', 'copy', 'copydlg', 'list', 'bm', 'note'].includes(a);   // these work on the verse itself
+        const quiet = ['hl', 'copy', 'copydlg', 'list', 'bm', 'note', 'mlpick', 'mlsub', 'mlnew'].includes(a);   // these work on the verse itself
         if (!quiet && (ref.b !== state.ref.b || ref.c !== state.ref.c)) await go({ ...ref });
         else if (!quiet) selectVerse(v, false);
       } else if (a !== 'hl') selectVerse(v, false);
@@ -925,6 +1059,10 @@ function wireContextMenu() {
       else if (a === 'hl') { if (tgt) highlight(tgt, bt.dataset.s || null); }
       else if (a === 'note') editNote(nk);
       else if (a === 'wnote') noteOnWordAt(e.clientX, e.clientY);
+      else if (a === 'mlpick' || a === 'mlsub' || a === 'mlnew') {
+        if (bt.dataset.w) { const w = wordAtPoint(e.clientX, e.clientY); if (!w) { flash('No word there to put a note on.'); return; } learnAdd(a, bt.dataset.t, bt.dataset.p, wordKey(w.b, w.c, w.v, w.s, w.e, w.bid), w); }
+        else learnAdd(a, bt.dataset.t, bt.dataset.p, nk, null);
+      }
       else if (a === 'xr') TimotheosModules.showAllXrefs(v);
       else if (a === 'addxr') TimotheosModules.addXref(v);
       else if (a === 'cmt') openTab('cmt');
@@ -1000,9 +1138,9 @@ async function renderStudy() {
 
 async function renderLists(body) {
   const ud = study.ud; const list = curList(); const first = state.settings.openBibles[0];
-  body.innerHTML = `<div class="row tight"><select id="vlSel">${Object.keys(ud.lists).map(n => `<option${n === ud.currentList ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select><button id="vlNew" title="New list">New</button><button id="vlRen" title="Rename">Rename</button><button id="vlDel" title="Delete this list">Delete</button></div>
-    <div class="row tight"><button id="vlAdd" class="primary">+ Current verse</button><button id="vlSort" title="Sort in Bible order">Sort</button><button id="vlCopyRefs">Copy references</button><button id="vlCopy">Copy with text</button><button id="vlExportTwm" title="Export as a theWord verse list (.vsls.twm)">Export .vsls.twm</button></div>
-    <ol class="vlist">${list.map((r, i) => `<li data-i="${i}"><div class="vlh"><a class="vlref">${esc(refName(r))}${r.v2 ? '–' + r.v2 : ''}</a><span class="grow"></span><button data-m="-1" title="Move up">↑</button><button data-m="1" title="Move down">↓</button><button data-x title="Remove">×</button></div><div class="vlt small" data-t="${i}"></div></li>`).join('') || '<li class="hint">This list is empty. Add verses with <b>Ctrl+L</b>, the right-click menu, or from search results.</li>'}</ol>`;
+  body.innerHTML = `<div class="row tight"><select id="vlSel">${Object.keys(ud.lists).map(n => `<option${n === ud.currentList ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>${ib('listNew', 'New list', 'id="vlNew"')}${ib('rename', 'Rename this list', 'id="vlRen"')}${ib('trash', 'Delete this list', 'id="vlDel"', 'danger')}</div>
+    <div class="row tight">${ib('addVerse', 'Add the current verse', 'id="vlAdd"', 'primary')}${ib('sort', 'Sort in Bible order', 'id="vlSort"')}${ib('copyRefs', 'Copy references', 'id="vlCopyRefs"')}${ib('copyText', 'Copy with text', 'id="vlCopy"')}${ib('exportList', 'Export as a verse list (.vsls.twm)', 'id="vlExportTwm"')}</div>
+    <ol class="vlist">${list.map((r, i) => `<li data-i="${i}"><div class="vlh"><a class="vlref">${esc(refName(r))}${r.v2 ? '–' + r.v2 : ''}</a><span class="grow"></span>${ib('up', 'Move up', 'data-m="-1"', '', 15)}${ib('down', 'Move down', 'data-m="1"', '', 15)}${ib('close', 'Remove from the list', 'data-x', '', 15)}</div><div class="vlt small" data-t="${i}"></div></li>`).join('') || '<li class="hint">This list is empty. Add verses with <b>Ctrl+L</b>, the right-click menu, or from search results.</li>'}</ol>`;
   $('#vlSel').onchange = () => { ud.currentList = $('#vlSel').value; saveUD('currentList', true); renderStudy(); };
   $('#vlNew').onclick = async () => { const n = await ask('New verse list', 'Name'); if (n && !ud.lists[n]) { ud.lists[n] = []; ud.currentList = n; saveUD('lists', true); saveUD('currentList', true); renderStudy(); } };
   $('#vlRen').onclick = async () => { const n = await ask('Rename list', 'New name', ud.currentList); if (n && !ud.lists[n]) { ud.lists[n] = ud.lists[ud.currentList]; delete ud.lists[ud.currentList]; ud.currentList = n; saveUD('lists', true); saveUD('currentList', true); renderStudy(); } };
@@ -1035,12 +1173,12 @@ function renderNotesList(body) {
   body.innerHTML = `<p class="small">Your notes on verses, each with a <b>Topic</b>, <b>Subtopics</b> and an <b>Explanation</b>. Add one from the menu of a verse. Notes with a topic make up <b>My Learnings</b>, a dictionary in your Library.</p>
     <div class="row tight nbar"><span class="seg2"><button type="button" data-view="topic" class="${view === 'topic' ? 'on' : ''}">By topic</button><button type="button" data-view="verse" class="${view === 'verse' ? 'on' : ''}">By verse</button></span>
       <input id="nFilter" type="search" placeholder="Filter: a topic or a subtopic" value="${esc(study.notesQ || '')}" autocomplete="off"></div>
-    ${all.length ? `<div class="row tight nbtns"><button type="button" id="openEncBtn" title="Open My Learnings, the dictionary made from your notes">Open My Learnings</button><button type="button" id="exportEncBtn" title="Save your notes, by topic, as a theWord dictionary (.dct.twm)">Export as a dictionary (.dct.twm)…</button><button type="button" id="exportNotesCmtBtn" title="Save all your personal verse notes as a standard theWord commentary module (.cmt.twm)">Export as a commentary (.cmt.twm)…</button></div>` : ''}
+    ${all.length ? `<div class="row tight nbtns">${ib('book', 'Open My Learnings, the dictionary made from your notes', 'id="openEncBtn"')}${ib('exportDict', 'Export your notes, by topic, as a dictionary (.dct.twm)…', 'id="exportEncBtn"')}${ib('exportNote', 'Export all your verse notes as a commentary (.cmt.twm)…', 'id="exportNotesCmtBtn"')}</div>` : ''}
     <div id="nItems"></div>`;
   const items = body.querySelector('#nItems');
   const textOf = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const tag = x => x.n.topic ? ` <span class="ntag">${esc(x.n.topic)}</span>` : '';
-  const row = (x, withTags) => { const sb = noteSubs(x.n); return `<li><div class="vlh"><a data-go="${x.k}">${x.n.word ? '“' + esc(x.n.word) + '” · ' : ''}${esc(refName(x.r))}</a>${withTags ? tag(x) : ''}<span class="grow"></span><button data-ed="${x.k}">Edit</button></div>${withTags && sb.length ? `<div class="nstmt">${esc(sb.join(' · '))}</div>` : ''}${textOf(x.n.html) ? `<div class="lookup">${x.n.html}</div>` : ''}</li>`; };
+  const row = (x, withTags) => { const sb = noteSubs(x.n); return `<li><div class="vlh"><a data-go="${x.k}">${x.n.word ? '“' + esc(x.n.word) + '” · ' : ''}${esc(refName(x.r))}</a>${withTags ? tag(x) : ''}<span class="grow"></span>${ib('edit', 'Edit this note', `data-ed="${x.k}"`, '', 15)}</div>${withTags && sb.length ? `<div class="nstmt">${esc(sb.join(' · '))}</div>` : ''}${textOf(x.n.html) ? `<div class="lookup">${x.n.html}</div>` : ''}</li>`; };
   const draw = () => {
     const q = topicNorm(study.notesQ || ''), has = (t) => !q || topicNorm(t).includes(q);
     if (view === 'verse') {
@@ -1125,7 +1263,7 @@ async function renderMarks(body) {
   const rows = [];
   for (let d of [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]) {
     const r = study.ud.bookmarks[slot(d)];
-    rows.push(`<li><span class="bmn">${d}</span>${r ? `<a data-go="${d}">${esc(refName(r))}</a> <span class="small" data-bt="${d}"></span>` : '<span class="small">empty</span>'}<span class="grow"></span><button data-set="${d}" title="Set to the current verse">Set</button>${r ? `<button data-clr="${d}" title="Clear">×</button>` : ''}</li>`);
+    rows.push(`<li><span class="bmn">${d}</span>${r ? `<a data-go="${d}">${esc(refName(r))}</a> <span class="small" data-bt="${d}"></span>` : '<span class="small">empty</span>'}<span class="grow"></span>${ib('setHere', 'Set to the current verse', `data-set="${d}"`, '', 15)}${r ? ib('close', 'Clear this bookmark', `data-clr="${d}"`, '', 15) : ''}</li>`);
   }
   body.innerHTML = `<p class="small nophone"><kbd>Ctrl+Shift+1…0</kbd> sets a bookmark on the current verse; <kbd>Ctrl+1…0</kbd> jumps to it.</p><ul class="bmlist">${rows.join('')}</ul>`;
   body.onclick = e => {
@@ -1159,9 +1297,9 @@ async function renderPlans(body) {
     const last = p.sessions[p.sessions.length - 1];
     return `<div class="plan" data-p="${p.id}"><div class="vlh"><b>${esc(p.name)}</b><span class="grow"></span><span class="small">${done}/${p.sessions.length} · ${pct}%</span></div><div class="bar"><span style="width:${pct}%"></span></div>
       <div class="small">${last && last.date ? 'Ends ' + esc(last.date) : 'Not tied to dates'}</div>
-      <div class="row tight"><button data-act="list">Schedule</button>${p.sessions[0] && p.sessions[0].date ? '<button data-act="catch" title="Move unread readings forward so the next one is today">Catch up</button>' : ''}<button data-act="restart">Restart</button><button data-act="export" title="Export as a theWord reading plan (.rdp.twm)">Export .rdp.twm</button><button data-act="del">Delete</button></div><div class="sched hidden"></div></div>`;
+      <div class="row tight">${ib('calendar', 'Show the schedule', 'data-act="list"')}${p.sessions[0] && p.sessions[0].date ? ib('fastFwd', 'Catch up: move unread readings forward so the next one is today', 'data-act="catch"') : ''}${ib('restart', 'Restart this plan', 'data-act="restart"')}${ib('exportList', 'Export as a reading plan (.rdp.twm)', 'data-act="export"')}${ib('trash', 'Delete this plan', 'data-act="del"', 'danger')}</div><div class="sched hidden"></div></div>`;
   }).join('') || '<p class="small">No plans yet.</p>';
-  html += '<div class="row"><button id="newPlan" class="primary">New reading plan…</button></div>';
+  html += `<div class="row">${ib('calendarPlus', 'New reading plan…', 'id="newPlan"', 'primary')}</div>`;
   body.innerHTML = html;
   body.onclick = async e => {
     const rd = e.target.closest('[data-read]'); if (rd) { const [b, c] = rd.dataset.read.split('.').map(Number); return go({ b, c, v: 1 }); }
@@ -1230,4 +1368,4 @@ function showKeys() {
   setTimeout(() => { const b = $('#editKeysFromHelp'); if (b) b.onclick = () => { $('#modal').classList.add('hidden'); TimotheosOptions.open('keys'); }; }, 30);
 }
 
-window.TimotheosStudy = { noteOnWordAt, notePopup, backupStudy, restoreStudy, highlight, selectionTarget, paintHighlights, cellTarget, init, afterRender, markDifferences, renderTree, copyDialog, quickCopy, addToList, openStudy, onOpen, showKeys, editNote, noteSubs, flash, verseText, study };
+window.TimotheosStudy = { noteOnWordAt, notePopup, backupStudy, restoreStudy, highlight, selectionTarget, paintHighlights, cellTarget, init, afterRender, markDifferences, renderTree, copyDialog, quickCopy, addToList, openStudy, onOpen, showKeys, editNote, learningAction, noteSubs, flash, verseText, study };
