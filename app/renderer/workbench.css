@@ -237,7 +237,7 @@ button.link0 { border: 0; background: none; padding: 0; color: var(--strong); fo
   .ref input { width: 140px; }
 }
 
-/* ---- Copy verses (theWord-style Verse Copy Management) ---- */
+/* ---- Copy verses ---- */
 #modal .box.cvmbox { width: min(1040px, 96vw); height: min(620px, 88vh); max-height: 96vh; max-width: 98vw; min-width: 620px; min-height: 380px; resize: both; overflow: hidden; display: flex; flex-direction: column; position: relative; }
 .cvmbox #modalBody { flex: 1; min-height: 0; }
 .cvm { position: relative; height: 100%; display: grid; grid-template-columns: minmax(330px, 42%) 1fr; gap: 14px; }

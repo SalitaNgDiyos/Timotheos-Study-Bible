@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Edmund P. Valdez
-/* Library groups (like theWord's book groups): every commentary, dictionary, book… belongs to one group. The ready groups
+/* Library groups: every commentary, dictionary, book… belongs to one group. The ready groups
  * (Commentaries, Dictionaries, Books, Devotionals, Maps, Reading plans) take the modules of their kind; you can rename,
  * reorder and delete groups, make your own and move any module into any group in "Manage groups…".
  * Kept in the settings: libGroups [{ id, name }] (the order of the tiles) and libGroupOf { moduleId: groupId }. */

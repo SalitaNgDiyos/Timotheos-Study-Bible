@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Edmund P. Valdez */
 'use strict';
 // Bible reading plans: split chosen books into reading sessions and spread them over calendar days.
-// Modelled on the options theWord's manual describes (read every n days of the week, finish by a date /
+// Options: read every n days of the week, finish by a date /
 // in a period / so many chapters each time, several book-groups read in parallel, catch up, restart).
 const canon = require('./canon');
 

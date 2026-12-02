@@ -1,15 +1,14 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
  * Copyright (C) 2026 Edmund P. Valdez */
 'use strict';
-// Bible search engine. The query language follows the behaviour described in theWord's user manual
-// (Boolean searches, Regex searches, Detailed/Options tabs); the code is Timotheos's own.
+// Bible search engine (Boolean searches, Regex searches, Detailed/Options tabs); the code is Timotheos's own.
 //
 //   words, w*rd, ?use        word terms; * = any letters, ? = zero or one letter
 //   "a phrase"   {a b c}     exact phrase / consecutive words
 //   G25  H430                Strong's numbers
 //   m/ N-NSF  m/ λόγος@*     morphology code and/or lemma (lemma@tag; % for Aramaic); * ? [ab] wildcards
 //   AND &   OR |   NOT ~   XOR ^   NXT +   NEARv[n] #n   NEARw[n] @n   NEARwGrp[n]   TR >
-//   ( )                      grouping. Operators are evaluated left to right, as in theWord.
+//   ( )                      grouping. Operators are evaluated left to right.
 //   \AND                     the literal word "and"
 const canon = require('./canon');
 

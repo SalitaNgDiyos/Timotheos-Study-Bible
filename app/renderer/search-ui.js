@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Edmund P. Valdez */
 'use strict';
 /* global api, state, $, esc, go, openTab, save, TimotheosModules, TimotheosStudy */
-// Search panel: theWord-style Boolean / regex search across Bibles (engine: src/lib/search.js).
+// Search panel: Boolean / regex search across Bibles (engine: src/lib/search.js).
 
 const srch = { last: null, filterBook: null, timer: null, ranges: [] };
 

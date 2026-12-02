@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Edmund P. Valdez */
 'use strict';
 /* Book search panel: words in commentaries, dictionaries, books, devotionals and maps – apart from the
- * Bible search, as in theWord. Supports Boolean (AND, OR, NOT, XOR), NEARw (@n), wildcards, and regex. */
+ * Bible search. Supports Boolean (AND, OR, NOT, XOR), NEARw (@n), wildcards, and regex. */
 /* global api, state, save, esc, TimotheosModules, TimotheosStudy */
 (function () {
   const $ = s => document.querySelector(s);

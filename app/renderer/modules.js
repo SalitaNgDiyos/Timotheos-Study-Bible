@@ -473,7 +473,7 @@ function renderTopicList(list, maxRender = 500) {
   const kids = new Map(); for (const t of list) if (t.pid && ids.has(t.pid)) (kids.get(t.pid) || kids.set(t.pid, []).get(t.pid)).push(t);
   const roots = list.filter(t => !t.pid || !ids.has(t.pid));
   const slice = roots.length > maxRender ? roots.slice(0, maxRender) : roots;
-  // an outline like theWord's: a parent has an arrow (closed or open) and the number of lines under it; a list with no parents at all stays a plain list
+  // an outline: a parent has an arrow (closed or open) and the number of lines under it; a list with no parents at all stays a plain list
   const flat = kids.size === 0;
   const found = !!(($('#libFilter') && $('#libFilter').value) || '').trim();   // search results: every branch open, nothing remembered
   ul.classList.toggle('outline', !flat); ul.classList.toggle('found', found);
