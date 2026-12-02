@@ -71,7 +71,23 @@ const ICONS = {
   detach: '<rect x="2.5" y="4" width="6.5" height="16" rx="1.2"/><rect x="15" y="4" width="6.5" height="16" rx="1.2"/><path d="M12 4v3M12 10.5v3M12 17v3"/>',
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
   parallel: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="4" width="5" height="16" rx="1"/><rect x="16" y="4" width="5" height="16" rx="1"/>',
-  layout: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'
+  layout: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  /* My Study buttons (two-tone: the shapes marked class="d" are filled softly with the line colour) */
+  listNew: '<rect class="d" x="3" y="3.5" width="13" height="17" rx="2"/><rect x="3" y="3.5" width="13" height="17" rx="2"/><path d="M6.5 8.5h6M6.5 12h6M6.5 15.5h3.5M19.5 5.5v6M16.5 8.5h6"/>',
+  rename: '<path class="d" d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.4 6.4a1.5 1.5 0 0 1-2.1 0z"/><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.4 6.4a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.4"/>',
+  trash: '<path class="d" d="M6.5 7h11l-.9 12.2a1.6 1.6 0 0 1-1.6 1.5H9a1.6 1.6 0 0 1-1.6-1.5z"/><path d="M4.5 7h15M6.5 7l.9 12.2a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5L17.5 7M9.5 7V4.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7M10 11v5.5M14 11v5.5"/>',
+  addVerse: '<path class="d" d="M5 4.5A1.5 1.5 0 0 1 6.5 3H14a1.5 1.5 0 0 1 1.5 1.5V21l-5.25-3.5L5 21z"/><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H14a1.5 1.5 0 0 1 1.5 1.5V21l-5.25-3.5L5 21zM19.5 4.5v6M16.5 7.5h6"/>',
+  sort: '<path d="M4 6h9M4 12h6M4 18h3"/><path d="M17 5v14M13.5 15.5 17 19l3.5-3.5"/>',
+  copyRefs: '<rect class="d" x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5v-3a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M12.2 13h6.6M12.2 16.2h6.6M14.4 11l-.8 7.6M17.4 11l-.8 7.6"/>',
+  copyText: '<rect class="d" x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5v-3a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M12 12.5h6M12 15h6M12 17.5h3.5"/>',
+  exportList: '<path class="d" d="M4 14.5v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4z"/><path d="M4 14.5v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 15V4M7.5 8.5 12 4l4.5 4.5"/>',
+  exportDict: '<path class="d" d="M3 8c2.5-1.2 5-1.2 7.5.3V20c-2.5-1.5-5-1.5-7.5-.3z"/><path d="M3 8c2.5-1.2 5-1.2 7.5.3V20c-2.5-1.5-5-1.5-7.5-.3zM10.5 8.3V20M17 15V4.5M13.5 8 17 4.5 20.5 8"/>',
+  exportNote: '<path class="d" d="M3.5 6A1.5 1.5 0 0 1 5 4.5h6A1.5 1.5 0 0 1 12.5 6v7.5A1.5 1.5 0 0 1 11 15H8l-4.5 4z"/><path d="M3.5 6A1.5 1.5 0 0 1 5 4.5h6A1.5 1.5 0 0 1 12.5 6v7.5A1.5 1.5 0 0 1 11 15H8l-4.5 4zM17 15V4.5M13.5 8 17 4.5 20.5 8"/>',
+  calendar: '<rect class="d" x="3.5" y="5" width="17" height="15.5" rx="2.2"/><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M12 14h2M8 17h2"/>',
+  calendarPlus: '<rect class="d" x="3.5" y="5" width="17" height="15.5" rx="2.2"/><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5.5M9.2 15.75h5.6"/>',
+  fastFwd: '<path class="d" d="M4 6.5 12 12l-8 5.5z"/><path d="M4 6.5 12 12l-8 5.5zM12.5 6.5 20.5 12l-8 5.5z"/>',
+  restart: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5"/>',
+  setHere: '<path class="d" d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><path d="M12 8.5v5M9.5 11h5"/>',
 };
 /** an inline SVG for an icon name */
 function icon(name, size = 18, cls = '') {
