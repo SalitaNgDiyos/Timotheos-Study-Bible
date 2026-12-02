@@ -7,12 +7,12 @@
 //   read(text)            -> { data, made, counts } or throws a plain-worded Error
 //   merge(mine, theirs)   -> what is here, plus what the backup has and this device lacks (nothing here is lost)
 const KIND = 'timotheos-study-backup';
-const KEYS = ['bookmarks', 'lists', 'currentList', 'highlights', 'notes', 'plans', 'ranges', 'bookMarks'];
+const KEYS = ['bookmarks', 'lists', 'currentList', 'highlights', 'notes', 'topical', 'plans', 'ranges', 'bookMarks'];
 
 function counts(d) {
   const n = o => (o && typeof o === 'object' ? Object.keys(o).length : 0);
   return {
-    notes: n(d.notes),
+    notes: n(d.notes), topical: n(d.topical),
     highlights: Object.values(d.highlights || {}).reduce((s, b) => s + n(b), 0),
     bookmarks: (d.bookmarks || []).filter(Boolean).length,
     lists: n(d.lists), listVerses: Object.values(d.lists || {}).reduce((s, l) => s + (Array.isArray(l) ? l.length : 0), 0),
@@ -38,6 +38,8 @@ function merge(mine, theirs) {
   // notes: one per verse; where both have one, the one changed last stays
   out.notes = out.notes || {};
   for (const [k, n] of Object.entries(theirs.notes || {})) { const m = out.notes[k]; if (!m || ((n && n.t) || 0) > ((m && m.t) || 0)) out.notes[k] = n; }
+  out.topical = out.topical || {};   // My Topical Verses: the same rule
+  for (const [k, n] of Object.entries(theirs.topical || {})) { const m = out.topical[k]; if (!m || ((n && n.t) || 0) > ((m && m.t) || 0)) out.topical[k] = n; }
   // highlights: per Bible and verse; a verse marked here keeps its marks
   out.highlights = out.highlights || {};
   for (const [bible, vs] of Object.entries(theirs.highlights || {})) { const o = out.highlights[bible] = out.highlights[bible] || {}; for (const [k, v] of Object.entries(vs || {})) if (!o[k]) o[k] = v; }

@@ -846,7 +846,7 @@ html.mobile .parxmenu .parmtop button, html.mobile .parxmenu label { min-height:
 .nform .nsug button + button { border-top: 1px solid var(--line); }
 .nform .nsug button:hover { background: var(--hover, rgba(128,128,128,.15)); }
 .nform .ncite select { min-width: 7em; max-width: 40%; }
-/* My Learnings: each note's citation */
+/* My Topical Verses: each note's citation */
 .nbpage .nbcite { white-space: pre-wrap; margin: 2px 0 8px; opacity: .92; }
 .entry:has(.nbpage) .src { display: none; }
 
@@ -862,7 +862,7 @@ button.ib.danger:hover { background: rgba(192,57,43,.12); }
 .vlh button.ib svg.ic { width: 15px; height: 15px; }
 html.sk button.ib { width: 40px; height: 40px; border-radius: 12px; }
 html.sk .vlh button.ib { width: 36px; height: 34px; }
-/* Add to My Learnings (Bible view right-click menu): a topic opens its own list */
+/* Add to My Topical Verses (Bible view right-click menu): a topic opens its own list */
 .menu .msw { position: relative; }
 .menu .msw > button.msub { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; text-align: left; border: 0; border-radius: 0; background: transparent; padding: 4px 12px; }
 .menu .msw > button.msub:hover, .menu .msw.on > button.msub { background: var(--accent-soft); }
@@ -872,7 +872,7 @@ html.sk .vlh button.ib { width: 36px; height: 34px; }
 .menu .mflyout > button { display: flex; width: 100%; text-align: left; border: 0; border-radius: 0; background: transparent; padding: 4px 12px; white-space: normal; }
 .menu .mflyout > button:hover { background: var(--accent-soft); }
 .menu .mflyout > button[data-a="mlpick"], .menu .mflyout > button[data-a="mlsub"], .menu .mflyout > button[data-a="mlnew"] { font-weight: 600; }
-/* My Learnings page: Edit / Delete on each note, Rename on each heading */
+/* My Topical Verses page: Edit / Delete on each note, Rename on each heading */
 .nbpage .nbtools { float: right; display: inline-flex; gap: 4px; margin-left: 8px; }
 .nbpage .nbbtn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; vertical-align: middle; }
 .nbpage .nbbtn:hover { background: var(--accent-soft); color: var(--text); }

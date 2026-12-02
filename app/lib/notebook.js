@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
  * Copyright (C) 2026 Edmund P. Valdez */
 'use strict';
-// "My Learnings": the user's verse notes gathered by their topic, shown as a dictionary that is always up to date.
-// A note is kept per verse in the study data:  notes{"b.c.v": {topic, stmt, html, t}}
+// "My Topical Verses": the verses the user gathered by topic, shown as a dictionary that is always up to date.
+// (0.6.143: they have their own store in the study data, topical{"b.c.v": {...}}; plain notes stay in notes{}.) An entry per verse:  {topic, stmt, html, t}
 //   topic  level 1, a short name ("Faith", "Holy Spirit")
 //   subs   level 2, up to 4 subtopics ("Faith", "Grace › Free gift" = Free gift inside Grace); `stmt` keeps the first one for older versions
 //   html   level 3, the explanation (what was learned from the verse)
-// Notes made before 0.6.51 have no topic; they are left out of My Learnings until they get one.
+// An entry without a topic is left out of My Topical Verses until it gets one.
 const canon = require('./canon');
 
 const E = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -111,9 +111,9 @@ function makeModule(getNotes) {
   const find = id => { for (const g of groups()) { if (g.id === id) return { g }; const sg = g.subs.find(x => x.id === id); if (sg) return { g, sg }; } return null; };
   const entries = () => { const o = []; for (const g of groups()) { o.push({ id: g.id, pid: 0, subject: g.topic }); for (const sg of g.subs) o.push({ id: sg.id, pid: sg.pid, subject: sg.sub }); } return o; };
   const mod = {
-    locked: false, kind: 'dictionary', format: 'Timotheos', title: 'My Learnings', abbr: 'MyLearn', user: false, notebook: true,
-    description: 'Your verse notes, gathered by topic and subtopic. It grows as you add notes.',
-    author: '', about: '<p><b>My Learnings</b> is made from your own verse notes. Each topic lists its subtopics, and under each subtopic the verses you wrote about and your explanations.</p><p>Add to it by writing a note on a verse (Topic, Subtopics, Explanation). To share it, use <b>Export as a dictionary (.dct.twm)</b> in My notes.</p>',
+    locked: false, kind: 'dictionary', format: 'Timotheos', title: 'My Topical Verses', abbr: 'MyTopical', user: false, notebook: true,
+    description: 'Your topical verses, gathered by topic and subtopic. It grows as you add verses.',
+    author: '', about: '<p><b>My Topical Verses</b> holds the verses you gathered by topic. Each topic lists its subtopics, and under each subtopic the verses and your explanations.</p><p>Add to it with <b>Add to My Topical Verses</b> in the verse right-click menu. Your plain notes stay in My Study. To share it, use <b>Export as a dictionary (.dct.twm)</b> in My Study, Notes.</p>',
     get totalTopics() { return groups().length; },
     topics: entries,
     topic(id) {
@@ -142,4 +142,4 @@ function makeModule(getNotes) {
   return mod;
 }
 
-module.exports = { group, topicHtml, subHtml, subsOf, subId, tidyPath, SEP, makeModule, norm, plain, NOTEBOOK_ID: 'nb:My Learnings' };
+module.exports = { group, topicHtml, subHtml, subsOf, subId, tidyPath, SEP, makeModule, norm, plain, NOTEBOOK_ID: 'nb:My Topical Verses' };

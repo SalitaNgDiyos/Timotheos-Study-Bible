@@ -436,20 +436,20 @@ async function openBookModule(id, topicId, addHistory = true, anchor = null) {
   if (topicId != null) await showTopic(id, topicId, addHistory, anchor);
 }
 
-/* My Learnings is made from the notes: after a note is saved, deleted, moved or a topic renamed, the list and the page are made again.
+/* My Topical Verses is made from your topical verses (their own store): after one is saved, deleted, moved or a topic renamed, the list and the page are made again.
    `to` = { topic, path } names the topic or subtopic to show (after a rename its id has changed). */
 const nbNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 async function refreshNotebook(to) {
-  const id = 'nb:My Learnings'; if (lib.cur !== id) return;
+  const id = 'nb:My Topical Verses'; if (lib.cur !== id) return;
   lib.topics = await api.bookTopics(id);
   const f = $('#libFilter'); if (f && f.value) f.dispatchEvent(new Event('input')); else renderTopicList(lib.topics);
   const want = to ? (to.path ? 't:' + nbNorm(to.topic) + '|' + nbNorm(to.path) : 't:' + nbNorm(to.topic)) : lib.curTid;
   let hit = lib.topics.find(x => x.id === want);
   if (!hit && lib.curTid != null) { const gone = String(lib.curTid); const top = gone.includes('|') ? gone.slice(0, gone.indexOf('|')) : gone; hit = lib.topics.find(x => x.id === top); }   // the page is gone: its topic
   if (hit) await showTopic(id, hit.id, false);
-  else { $('#libBody').innerHTML = '<div class="entry"><p class="hint">My Learnings is empty. Write a note with a topic on a verse (right-click a verse, Add to My Learnings) and it appears here.</p></div>'; lib.curTid = null; }
+  else { $('#libBody').innerHTML = '<div class="entry"><p class="hint">My Topical Verses is empty. Right-click a verse and choose Add to My Topical Verses, and it appears here.</p></div>'; lib.curTid = null; }
 }
-// the Edit, Delete and Rename buttons of a My Learnings page
+// the Edit, Delete and Rename buttons of a My Topical Verses page
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('button[data-nb]'); if (!b || !window.TimotheosStudy) return;
   e.preventDefault(); e.stopPropagation(); TimotheosStudy.learningAction(b);

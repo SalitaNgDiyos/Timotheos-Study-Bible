@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Edmund P. Valdez
-// My Learnings shows each note's full citation, without the count line: node test/unit/notebook_cite.test.js
+// My Topical Verses shows each note's full citation, without the count line: node test/unit/notebook_cite.test.js
 const nb = require('../../app/lib/notebook');
 let ok = 0, bad = 0; const T = (c, m) => { if (c) ok++; else { bad++; console.log('✗', m); } };
 const notes = {
@@ -16,5 +16,5 @@ T(/Tobit 1:13 \(KJVA\)/.test(h), 'full citation with the Bible: ' + h.slice(0, 2
 T(/<p class="nbcite">For God made not death<\/p>/.test(h), 'the verse text under it');
 T(/data-cite="67.1.12"/.test(h), 'an older note asks the page for the verse');
 const w = g.find(x => x.topic === 'Words');
-T(w && w.items.length === 1 && /“For”/.test(nb.topicHtml(w)), 'a word note is in My Learnings with its word');
+T(w && w.items.length === 1 && /“For”/.test(nb.topicHtml(w)), 'a word note is in My Topical Verses with its word');
 console.log(bad ? `notebook_cite: ${ok} ok, ${bad} failed` : `notebook_cite: ${ok} ok`); process.exit(bad ? 1 : 0);

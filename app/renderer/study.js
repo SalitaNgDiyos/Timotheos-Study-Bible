@@ -355,7 +355,7 @@ function notePopup(k, el) {
   if (document.documentElement.classList.contains('sk') && window.PUI && PUI.sheet) { PUI.sheet(html, { title: 'My note' }); return; }
   if (window.showPopupHtml) window.showPopupHtml(el, html, { fit: true }); else editNote(k);
 }
-/* My Learnings: a note saved before it had a Verse section shows the verse from the Bible being read */
+/* My Topical Verses page: an entry saved before it had a Verse section shows the verse from the Bible being read */
 let citeFillQ = false;
 new MutationObserver(() => { if (citeFillQ) return; citeFillQ = true; requestAnimationFrame(async () => { citeFillQ = false;
   for (const el of document.querySelectorAll('.nbcite[data-cite]:not([data-done])')) {
@@ -365,8 +365,9 @@ new MutationObserver(() => { if (citeFillQ) return; citeFillQ = true; requestAni
   } }); }).observe(document.body, { childList: true, subtree: true });
 document.addEventListener('click', e => { const b = e.target.closest('[data-noteedit]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.noteedit; if (window.PUI && PUI.closeSheet) try { PUI.closeSheet(); } catch (x) { /* */ } const pp = document.getElementById('popup'); if (pp) pp.classList.add('hidden'); editNote(k); }, true);
 /* A note has three levels: Topic (a short name, level 1), up to four Subtopics (level 2) and the Explanation (what was learned
-   from the verse, level 3). Notes with a topic make up "My Learnings" (lib/notebook.js); the topics and subtopics used in any
+   from the verse, level 3). Verses added with "Add to My Topical Verses" (their own store, lib/notebook.js) make up that dictionary; the topics and subtopics used in any
    note are offered again in every other note, so the notebook grows over time. */
+let NS = 'notes';   // the store the note window works on: 'notes' (My Study) or 'topical' (My Topical Verses)
 const topicNorm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** the subtopics of a note; the "statement" of 0.6.51 / 0.6.52 notes counts as the first one */
 /* a subtopic can sit inside another one, as deep as you like: it is kept as a path, "Grace › Free gift" (Free gift inside Grace) */
@@ -375,9 +376,9 @@ const pathParts = p => String(p || '').split('›').map(x => x.replace(/\s+/g, '
 const tidyPath = p => pathParts(p).join(SUBSEP);
 const noteSubs = n => { const raw = Array.isArray(n && n.subs) && n.subs.length ? n.subs : (n && n.stmt ? [n.stmt] : []); const seen = new Set(), o = []; for (const x of raw) { const t = tidyPath(x); if (t && !seen.has(topicNorm(t))) { seen.add(topicNorm(t)); o.push(t); } } return o.slice(0, 4); };
 /** every topic used so far, with how many notes it has, alphabetical */
-function noteTopics() {
+function noteTopics(st = NS) {
   const by = new Map();
-  for (const n of Object.values(study.ud.notes || {})) {
+  for (const n of Object.values(study.ud[st] || {})) {
     const t = String((n && n.topic) || '').replace(/\s+/g, ' ').trim(); if (!t) continue;
     const k = topicNorm(t), x = by.get(k);
     if (!x) by.set(k, { topic: t, n: 1, t: n.t || 0 }); else { x.n++; if ((n.t || 0) > x.t) { x.t = n.t || 0; x.topic = t; } }
@@ -385,18 +386,18 @@ function noteTopics() {
   return [...by.values()].sort((a, z) => topicNorm(a.topic).localeCompare(topicNorm(z.topic)));
 }
 /** the subtopics already used under a topic, most used first: [{ sub, n }] (but not the note being edited) */
-function topicSubs(topic, exceptKey) {
+function topicSubs(topic, exceptKey, st = NS) {
   const tk = topicNorm(topic), by = new Map(); if (!tk) return [];
-  for (const [k, n] of Object.entries(study.ud.notes || {})) {
+  for (const [k, n] of Object.entries(study.ud[st] || {})) {
     if (k === exceptKey || !n || topicNorm(n.topic) !== tk) continue;
     for (const sub of noteSubs(n)) { const sk = topicNorm(sub), x = by.get(sk); if (x) { x.n++; if ((n.t || 0) >= x.t) { x.t = n.t || 0; x.sub = sub; } } else by.set(sk, { sub, n: 1, t: n.t || 0 }); }
   }
   return [...by.values()].sort((a, z) => z.n - a.n || topicNorm(a.sub).localeCompare(topicNorm(z.sub)));
 }
 /** every subtopic path under a topic, with the ones that only hold other subtopics, in outline order */
-function topicPaths(topic, exceptKey) {
+function topicPaths(topic, exceptKey, st = NS) {
   const by = new Map();
-  for (const x of topicSubs(topic, exceptKey)) { const P = pathParts(x.sub); for (let i = 1; i <= P.length; i++) { const p = P.slice(0, i).join(SUBSEP); if (!by.has(topicNorm(p))) by.set(topicNorm(p), p); } }
+  for (const x of topicSubs(topic, exceptKey, st)) { const P = pathParts(x.sub); for (let i = 1; i <= P.length; i++) { const p = P.slice(0, i).join(SUBSEP); if (!by.has(topicNorm(p))) by.set(topicNorm(p), p); } }
   return [...by.entries()].sort((a, z) => a[0].localeCompare(z[0])).map(x => x[1]);
 }
 /** the whole path of a subtopic box: the subtopic it goes inside, then the typed name */
@@ -408,7 +409,7 @@ function cleanName(t, known) {
   const old = (known || []).find(x => topicNorm(x) === topicNorm(t));
   return old || cap(t);
 }
-const cleanTopic = t => cleanName(t, noteTopics().map(x => x.topic));
+const cleanTopic = (t, st = NS) => cleanName(t, noteTopics(st).map(x => x.topic));
 const TOPIC_WORDS = 4, TOPIC_LEN = 40, SUB_WORDS = 5, SUB_LEN = 60, MAX_SUBS = 4;
 /* the verse a note is about: "Wis 1:13 (AMB)" and its text, kept with the note; it can be changed, and Refresh reads it again */
 const activeBibleId = () => ((views()[state.active] || {}).bible) || (state.settings.openBibles || [])[0] || '';
@@ -427,13 +428,19 @@ async function parseCite(t) {
   return { b: r.b, c: r.c || 1, v: r.v || 1, ...(m && +m[2] > (r.v || 1) ? { v2: +m[2] } : {}) };
 }
 const bibleLabel = id => { const i = state.infos.get(id) || (state.modules.bibles || []).find(x => x.id === id) || {}; return i.abbr || i.title || id; };
-async function editNote(k, draft) {
-  const r = parseKey(k); const was = study.ud.notes[k] || null;
+/** the note window; store 'notes' = a note in My Study, 'topical' = a verse in My Topical Verses (its own list, with topic and subtopics required) */
+async function editNote(k, draft, store = 'notes') {
+  NS = store;
+  try { return await editNoteIn(k, draft, store); } finally { NS = 'notes'; }
+}
+async function editNoteIn(k, draft, store) {
+  const topical = store === 'topical';
+  const r = parseKey(k); const was = (study.ud[store] || {})[k] || null;
   const cur = draft || { topic: (was && was.topic) || '', subs: noteSubs(was), html: (was && was.html) || '', cite: was && was.cite ? { ...was.cite } : null };
   if (!cur.cite) { const bid = (was && was.wbid) || activeBibleId(); const cr = { b: r.b, c: r.c, v: r.v }; cur.cite = { ref: shortRef(cr), bid, text: await citeText(bid, cr) }; }
   const wordOf = was ? was.word : (draft && draft.word);
   if (!cur.subs.length) cur.subs = [''];
-  const legacy = !!(was && !was.topic);   // a note from before topics: it may be saved without one
+  const legacy = !topical || !!(was && !was.topic);   // a note in My Study may be saved with or without a topic; a topical verse needs one
   const tops = noteTopics();
   // each subtopic box has a list in front of it: the subtopic it goes inside (or directly under the topic)
   const subBox = (v, i, upOver) => { const P = pathParts(v), leaf = P.pop() || '', up = upOver != null ? upOver : P.join(SUBSEP);
@@ -455,8 +462,8 @@ async function editNote(k, draft) {
     <div class="nlev"><b>Explanation</b> <span class="small">what you learned from this ${wordOf ? 'word' : 'verse'}</span></div>
     <div class="row tight noted"><button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><button type="button" data-cmd="insertUnorderedList">• List</button></div>
     <div id="noteEd" class="noteed" contenteditable="true">${cur.html}</div>
-    <p class="small">Notes with the same topic are gathered in <b>My Learnings</b> (Library → Dictionaries), with their subtopics. Bible references you type (e.g. Rom 5:8) become links.</p></div>`;
-  const p = TimotheosModules.modal(wordOf ? `My note on “${esc(wordOf)}” (${refName(r)})` : `My note on ${refName(r)}`, html, [was ? { label: 'Delete note', value: 'del' } : null, { label: 'Cancel', value: null }, { label: 'Save', value: 'save', primary: true }].filter(Boolean));
+    <p class="small">${topical ? 'Verses with the same topic are gathered in <b>My Topical Verses</b> (Library → Dictionaries), with their subtopics.' : 'This note stays in <b>My Study</b>. The Topic and Subtopic are optional here; to gather verses by topic in the Library, use <b>Add to My Topical Verses</b> in the verse menu.'} Bible references you type (e.g. Rom 5:8) become links.</p></div>`;
+  const p = TimotheosModules.modal(topical ? `My topical verse: ${refName(r)}` : wordOf ? `My note on “${esc(wordOf)}” (${refName(r)})` : `My note on ${refName(r)}`, html, [was ? { label: topical ? 'Delete verse' : 'Delete note', value: 'del' } : null, { label: 'Cancel', value: null }, { label: 'Save', value: 'save', primary: true }].filter(Boolean));
   setTimeout(() => {
     document.querySelectorAll('.noted button').forEach(bt => { bt.onmousedown = e => { e.preventDefault(); document.execCommand(bt.dataset.cmd); }; });
     const t = $('#nTopic'), box = $('#nSubs'), add = $('#nAddSub'), prev = $('#nPrev'), dl = $('#nSubList');
@@ -521,7 +528,7 @@ async function editNote(k, draft) {
     if (first) { first.focus(); if (first.id === 'noteEd') { const s = window.getSelection(); s.selectAllChildren(first); s.collapseToEnd(); } }
   }, 40);
   const res = await p;
-  if (res === 'del') delete study.ud.notes[k];
+  if (res === 'del') delete study.ud[store][k];
   else if (res === 'save') {
     const ed = $('#noteEd'); const clean = sanitizeNote(ed ? ed.innerHTML : '');
     const topic = cleanTopic(($('#nTopic') || {}).value);
@@ -536,14 +543,14 @@ async function editNote(k, draft) {
     const cbid = ($('#nCiteBible') || {}).value || '', cref = (($('#nCiteRef') || {}).value || '').trim();
     const cite = { ref: cref, bid: cbid, babbr: bibleLabel(cbid), text: (($('#nCiteText') || {}).value || '').trim(), r: (await parseCite(cref)) || undefined };
     const wordBits = was && was.word ? { word: was.word, wbid: was.wbid } : draft && draft.word ? { word: draft.word, wbid: draft.wbid } : {};
-    const again = (err, focus) => editNote(k, { topic: ($('#nTopic') || {}).value || '', subs: [...document.querySelectorAll('#nSubs .nSub')].map(rowPath), html: clean, cite, ...wordBits, err, focus });
-    if (!topic && !subs.length && !body) delete study.ud.notes[k];                       // all empty: no note
+    const again = (err, focus) => editNote(k, { topic: ($('#nTopic') || {}).value || '', subs: [...document.querySelectorAll('#nSubs .nSub')].map(rowPath), html: clean, cite, ...wordBits, err, focus }, store);
+    if (!topic && !subs.length && !body) delete study.ud[store][k];                       // all empty: nothing kept
     else if (!topic && !legacy) return again('Give the note a topic: the main subject, such as Love or Faith.', '#nTopic');
-    else if (topic && !subs.length) return again('Add a subtopic: what this verse says about the topic.', '#nSubs .nSub');
-    else study.ud.notes[k] = Object.assign({ html: clean, t: Date.now(), cite }, wordBits, topic ? { topic, subs, stmt: subs[0] } : subs.length ? { subs, stmt: subs[0] } : {});
+    else if (topical && topic && !subs.length) return again('Add a subtopic: what this verse says about the topic.', '#nSubs .nSub');
+    else study.ud[store] = Object.assign(study.ud[store] || {}, { [k]: Object.assign({ html: clean, t: Date.now(), cite }, wordBits, topic ? { topic, subs, stmt: subs[0] } : subs.length ? { subs, stmt: subs[0] } : {}) });
   } else return;
-  saveUD('notes', true); renderChapter(); if (study.seg === 'notes') renderStudy();
-  if (window.TimotheosModules && TimotheosModules.refreshNotebook) TimotheosModules.refreshNotebook();
+  saveUD(store, true); renderChapter(); if (!topical && study.seg === 'notes') renderStudy();
+  if (topical && window.TimotheosModules && TimotheosModules.refreshNotebook) TimotheosModules.refreshNotebook();
 }
 function sanitizeNote(h) {
   const t = document.createElement('template'); t.innerHTML = h;
@@ -565,11 +572,11 @@ function bookIdOf(name) {
   return null;
 }
 
-/* ======================================================================= My Learnings: add from the Bible view, edit on its own page */
+/* ======================================================================= My Topical Verses: add from the Bible view, edit on its own page */
 /** the topics with the subtopics inside them, as they are used in the notes: Map(topicKey -> { name, path: '', kids: Map(subKey -> { name, path, kids }) }) */
 function learnTree() {
   const tops = new Map();
-  for (const n of Object.values(study.ud.notes || {})) {
+  for (const n of Object.values(study.ud.topical || {})) {
     const t = String((n && n.topic) || '').replace(/\s+/g, ' ').trim(); if (!t) continue;
     const k = topicNorm(t); let g = tops.get(k); if (!g) tops.set(k, g = { name: t, path: '', kids: new Map(), t: 0 });
     if ((n.t || 0) >= g.t) { g.t = n.t || 0; g.name = t; }
@@ -581,7 +588,7 @@ function learnTree() {
   return tops;
 }
 const byName = m => [...m.values()].sort((a, z) => topicNorm(a.name).localeCompare(topicNorm(z.name)));
-/** the sub-menu of "Add to My Learnings": every topic opens a list with "Add here", its subtopics (each the same again) and "Add subtopic…" */
+/** the sub-menu of "Add to My Topical Verses": every topic opens a list with "Add here", its subtopics (each the same again) and "Add subtopic…" */
 function learnMenu(scope) {
   const att = (t, p) => `data-w="${scope}" data-t="${esc(t)}" data-p="${esc(p)}"`;
   const node = (nd, topic) => `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>${esc(nd.name)}</span><span class="car">›</span></button><div class="mflyout">`
@@ -591,21 +598,20 @@ function learnMenu(scope) {
   return byName(learnTree()).map(g => node(g, g.name)).join('') + `<button type="button" data-a="mlnew" ${att('', '')}>New topic…</button>`;
 }
 /** the note window for a pick in that menu (kind: mlpick / mlsub / mlnew); scope '' = the verse, 'w' = the word under the pointer */
-async function learnAdd(kind, topic, path, k, word) {
-  const was = study.ud.notes[k] || null;
+async function learnAdd(kind, topic, path, k) {
+  const was = (study.ud.topical || {})[k] || null;
   const same = was && topicNorm(was.topic) === topicNorm(topic);
   const draft = { topic: kind === 'mlnew' ? '' : topic, subs: [''], html: was ? was.html : '', cite: was && was.cite ? { ...was.cite } : null };
-  if (word) { draft.word = word.word; draft.wbid = word.bid; }
   if (kind === 'mlpick' && path) { draft.subs = [...new Set([...(same ? noteSubs(was) : []), path])].slice(0, 4); draft.focus = '#noteEd'; }
   else if (kind === 'mlpick') { draft.subs = same ? noteSubs(was) : ['']; if (!draft.subs.length) draft.subs = ['']; draft.focus = '#nSubs .nSub'; }
   else if (kind === 'mlsub') { draft.under = path; draft.subs = ['']; draft.focus = '#nSubs .nSub'; }
   else draft.focus = '#nTopic';
-  await editNote(k, draft);
+  await editNote(k, draft, 'topical');
 }
 /** every note under a topic (path '') or under a subtopic path */
 function notesUnder(topic, path) {
   const tk = topicNorm(topic), pk = topicNorm(path), out = [];
-  for (const [k, n] of Object.entries(study.ud.notes || {})) {
+  for (const [k, n] of Object.entries(study.ud.topical || {})) {
     if (!n || topicNorm(n.topic) !== tk) continue;
     if (!pk || noteSubs(n).some(x => { const xn = topicNorm(x); return xn === pk || xn.startsWith(pk + ' › '); })) out.push(k);
   }
@@ -621,17 +627,17 @@ function renameLearning(topic, path, name) {
   const keys = notesUnder(topic, path); if (!keys.length || !name) return null;
   let merged = false;
   if (!path) {
-    const other = noteTopics().find(x => topicNorm(x.topic) === topicNorm(name) && topicNorm(x.topic) !== topicNorm(topic));
+    const other = noteTopics('topical').find(x => topicNorm(x.topic) === topicNorm(name) && topicNorm(x.topic) !== topicNorm(topic));
     const nm = other ? other.topic : (topicNorm(name) === topicNorm(topic) ? name : cap(name)); merged = !!other;
-    for (const k of keys) study.ud.notes[k].topic = nm;
+    for (const k of keys) study.ud.topical[k].topic = nm;
     return { n: keys.length, merged, topic: nm, path: '' };
   }
   const P = pathParts(path), parent = P.slice(0, -1).join(SUBSEP);
-  const sib = topicPaths(topic).map(pathParts).find(Q => Q.length === P.length && topicNorm(Q.slice(0, -1).join(SUBSEP)) === topicNorm(parent) && topicNorm(Q[Q.length - 1]) === topicNorm(name) && topicNorm(Q[Q.length - 1]) !== topicNorm(P[P.length - 1]));
+  const sib = topicPaths(topic, undefined, 'topical').map(pathParts).find(Q => Q.length === P.length && topicNorm(Q.slice(0, -1).join(SUBSEP)) === topicNorm(parent) && topicNorm(Q[Q.length - 1]) === topicNorm(name) && topicNorm(Q[Q.length - 1]) !== topicNorm(P[P.length - 1]));
   const leaf = sib ? sib[sib.length - 1] : (topicNorm(name) === topicNorm(P[P.length - 1]) ? name : cap(name)); merged = !!sib;
   const full = [...P.slice(0, -1), leaf].join(SUBSEP), pk = topicNorm(path);
   for (const k of keys) {
-    const n = study.ud.notes[k], seen = new Set(), out = [];
+    const n = study.ud.topical[k], seen = new Set(), out = [];
     for (const x of noteSubs(n)) {
       const xn = topicNorm(x); let y = x;
       if (xn === pk) y = full; else if (xn.startsWith(pk + ' › ')) y = full + SUBSEP + pathParts(x).slice(P.length).join(SUBSEP);
@@ -642,24 +648,24 @@ function renameLearning(topic, path, name) {
   return { n: keys.length, merged, topic, path: full };
 }
 async function deleteLearning(k) {
-  const n = study.ud.notes[k]; if (!n) return false;
-  const ok = await TimotheosModules.modal('Delete this note?', `<p>The note on <b>${esc(refName(parseKey(k)))}</b>${n.word ? ` (“${esc(n.word)}”)` : ''} will be removed from My Learnings and from the Bible view. This cannot be undone.</p>`, [{ label: 'Cancel', value: null }, { label: 'Delete', value: 'del', primary: true }]);
+  const n = study.ud.topical[k]; if (!n) return false;
+  const ok = await TimotheosModules.modal('Delete this verse?', `<p>The verse <b>${esc(refName(parseKey(k)))}</b>${n.word ? ` (“${esc(n.word)}”)` : ''} will be removed from My Topical Verses. This cannot be undone.</p>`, [{ label: 'Cancel', value: null }, { label: 'Delete', value: 'del', primary: true }]);
   if (ok !== 'del') return false;
-  delete study.ud.notes[k]; saveUD('notes', true); renderChapter(); if (study.seg === 'notes') renderStudy();
+  delete study.ud.topical[k]; saveUD('topical', true);
   return true;
 }
-/** the buttons on a My Learnings page (Library): edit, delete, rename */
+/** the buttons on a My Topical Verses page (Library): edit, delete, rename */
 async function learningAction(el) {
   const a = el.dataset.nb;
-  if (a === 'edit') { await editNote(el.dataset.nk); return; }
+  if (a === 'edit') { await editNote(el.dataset.nk, undefined, 'topical'); return; }
   if (a === 'del') { if (await deleteLearning(el.dataset.nk)) TimotheosModules.refreshNotebook(); return; }
   if (a === 'rename') {
     const topic = el.dataset.t, path = el.dataset.p || '', cur = path ? pathParts(path).pop() : topic;
     const name = await askName(path ? 'Rename subtopic' : 'Rename topic', path ? `New name for the subtopic “${cur}” (in ${topic}). A name already used in the same place merges them.` : `New name for the topic “${cur}”. A name already used merges the two topics.`, cur);
     if (!name || name === cur) return;
     const r = renameLearning(topic, path, name); if (!r) return;
-    saveUD('notes', true); renderChapter(); if (study.seg === 'notes') renderStudy();
-    flash(`${r.n} note${r.n === 1 ? '' : 's'} renamed${r.merged ? ' and merged with the existing name' : ''}`);
+    saveUD('topical', true);
+    flash(`${r.n} verse${r.n === 1 ? '' : 's'} renamed${r.merged ? ' and merged with the existing name' : ''}`);
     TimotheosModules.refreshNotebook({ topic: r.topic, path: r.path });
   }
 }
@@ -1009,8 +1015,7 @@ function wireContextMenu() {
       `<div class="mrow"><span>${tgt && tgt.partial ? 'Highlight selection' : 'Highlight verse'}</span>${HL_STYLES.map(([s, n]) => `<button data-a="hl" data-s="${s}" class="sw hl-${s}" title="${n}">${s === 'ul' ? 'U' : s === 'bold' ? 'B' : ''}</button>`).join('')}<button data-a="hl" data-s="" title="Remove highlighting">✕</button></div>`,
       `<button data-a="note">${study.ud.notes[nk] ? 'Edit my note…' : 'Add a note…'}</button>`,
       word && !par ? `<button data-a="wnote">Note on “${esc(shortQ(word))}”…</button>` : '',
-      `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>Add to My Learnings</span><span class="car">›</span></button><div class="mflyout">${learnMenu('')}</div></div>`,
-      word && !par ? `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>Add “${esc(shortQ(word))}” to My Learnings</span><span class="car">›</span></button><div class="mflyout">${learnMenu('w')}</div></div>` : '',
+      `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>Add to My Topical Verses</span><span class="car">›</span></button><div class="mflyout">${learnMenu('')}</div></div>`,
       `<button data-a="xr">Cross-references</button>`,
       `<button data-a="addxr">Add a cross-reference…</button>`,
       `<button data-a="cmt">Commentaries on this verse</button>`,
@@ -1060,8 +1065,7 @@ function wireContextMenu() {
       else if (a === 'note') editNote(nk);
       else if (a === 'wnote') noteOnWordAt(e.clientX, e.clientY);
       else if (a === 'mlpick' || a === 'mlsub' || a === 'mlnew') {
-        if (bt.dataset.w) { const w = wordAtPoint(e.clientX, e.clientY); if (!w) { flash('No word there to put a note on.'); return; } learnAdd(a, bt.dataset.t, bt.dataset.p, wordKey(w.b, w.c, w.v, w.s, w.e, w.bid), w); }
-        else learnAdd(a, bt.dataset.t, bt.dataset.p, nk, null);
+        learnAdd(a, bt.dataset.t, bt.dataset.p, nk);
       }
       else if (a === 'xr') TimotheosModules.showAllXrefs(v);
       else if (a === 'addxr') TimotheosModules.addXref(v);
@@ -1170,10 +1174,10 @@ function ask(title, label, value = '') {
 function renderNotesList(body) {
   const all = Object.entries(study.ud.notes || {}).map(([k, n]) => ({ k, r: parseKey(k), n })).sort((a, b) => orderOf(a.r.b) - orderOf(b.r.b) || a.r.c - b.r.c || a.r.v - b.r.v);
   const view = study.notesView === 'verse' ? 'verse' : 'topic';
-  body.innerHTML = `<p class="small">Your notes on verses, each with a <b>Topic</b>, <b>Subtopics</b> and an <b>Explanation</b>. Add one from the menu of a verse. Notes with a topic make up <b>My Learnings</b>, a dictionary in your Library.</p>
+  body.innerHTML = `<p class="small">Your notes on verses, each with an optional <b>Topic</b> and <b>Subtopics</b>, and your <b>Explanation</b>. Add one from the menu of a verse. Verses you add with <b>Add to My Topical Verses</b> in the verse menu are kept apart, in <b>My Topical Verses</b>, a dictionary in your Library.</p>
     <div class="row tight nbar"><span class="seg2"><button type="button" data-view="topic" class="${view === 'topic' ? 'on' : ''}">By topic</button><button type="button" data-view="verse" class="${view === 'verse' ? 'on' : ''}">By verse</button></span>
       <input id="nFilter" type="search" placeholder="Filter: a topic or a subtopic" value="${esc(study.notesQ || '')}" autocomplete="off"></div>
-    ${all.length ? `<div class="row tight nbtns">${ib('book', 'Open My Learnings, the dictionary made from your notes', 'id="openEncBtn"')}${ib('exportDict', 'Export your notes, by topic, as a dictionary (.dct.twm)…', 'id="exportEncBtn"')}${ib('exportNote', 'Export all your verse notes as a commentary (.cmt.twm)…', 'id="exportNotesCmtBtn"')}</div>` : ''}
+    <div class="row tight nbtns">${ib('book', 'Open My Topical Verses, the dictionary of verses by topic', 'id="openEncBtn"')}${ib('exportDict', 'Export My Topical Verses as a dictionary (.dct.twm)…', 'id="exportEncBtn"')}${all.length ? ib('exportNote', 'Export all your verse notes as a commentary (.cmt.twm)…', 'id="exportNotesCmtBtn"') : ''}</div>
     <div id="nItems"></div>`;
   const items = body.querySelector('#nItems');
   const textOf = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1231,12 +1235,12 @@ function renderNotesList(body) {
   }, true);
   const f = body.querySelector('#nFilter'); f.oninput = () => { study.notesQ = f.value; draw(); };
   body.querySelectorAll('[data-view]').forEach(bt => { bt.onclick = () => { study.notesView = bt.dataset.view; renderNotesList(body); }; });
-  const oe = $('#openEncBtn'); if (oe) oe.onclick = () => TimotheosModules.openBookModule('nb:My Learnings');
+  const oe = $('#openEncBtn'); if (oe) oe.onclick = () => TimotheosModules.openBookModule('nb:My Topical Verses');
   const ee = $('#exportEncBtn');
   if (ee) ee.onclick = async () => {
-    const n = noteTopics().length;
-    if (!n) return TimotheosModules.messageBox('Export as a dictionary', '<p>None of your notes has a topic yet. Give a note a topic (Edit) and it becomes an entry of the dictionary.</p>');
-    const res = await TimotheosModules.modal('Export My Learnings as a theWord dictionary (.dct.twm)', `<div class="grid2"><label>Title <input id="edTitle" value="My Learnings"></label><label>Abbreviation <input id="edAbbr" value="MyLearn"></label></div><p class="small">${n} topic${n === 1 ? '' : 's'}. Each topic becomes one entry, with its subtopics as entries under it, and their verses and explanations. Notes without a topic are left out.</p>`, [{ label: 'Cancel', value: null }, { label: 'Choose where…', value: 'file' }, { label: 'Save in my modules', value: 'lib', primary: true }]);
+    const n = noteTopics('topical').length;
+    if (!n) return TimotheosModules.messageBox('Export as a dictionary', '<p>My Topical Verses is empty. Right-click a verse and choose Add to My Topical Verses first.</p>');
+    const res = await TimotheosModules.modal('Export My Topical Verses as a theWord dictionary (.dct.twm)', `<div class="grid2"><label>Title <input id="edTitle" value="My Topical Verses"></label><label>Abbreviation <input id="edAbbr" value="MyTopical"></label></div><p class="small">${n} topic${n === 1 ? '' : 's'}. Each topic becomes one entry, with its subtopics as entries under it, and their verses and explanations. Notes without a topic are left out.</p>`, [{ label: 'Cancel', value: null }, { label: 'Choose where…', value: 'file' }, { label: 'Save in my modules', value: 'lib', primary: true }]);
     if (!res) return;
     try {
       const out = await api.userModExportNotebook({ title: $('#edTitle').value.trim(), abbr: $('#edAbbr').value.trim(), saveDialog: res === 'file' });
