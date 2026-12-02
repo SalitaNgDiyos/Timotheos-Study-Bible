@@ -1,2 +1,7 @@
 Timotheos 0.6.143
 
+My Learnings is now called My Topical Verses: the Library dictionary, the verse right-click menu (Add to My Topical Verses), My Study and the exported dictionary file.
+My Topical Verses is now a list of its own: only the verses you add with Add to My Topical Verses go into it. Notes in My Study are plain notes again and no longer feed the dictionary (Topic and Subtopic are optional in a note).
+The first time you start this version, notes that already had a topic are moved, once, into My Topical Verses; a copy of your study file as it was is kept next to it (my-study-data.before-topical.json).
+The verse right-click menu no longer has Add "word" to My Learnings.
+The study backup and restore now carry My Topical Verses too.

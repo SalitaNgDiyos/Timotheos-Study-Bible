@@ -302,7 +302,7 @@ html.sk.tw-edge #pNavPill:not(.placed) { bottom: calc(var(--pg-bot, 0px) + 84px 
 #pNavPill.aside { display: none !important; }
 html.sk .entry:has(.nbpage) .src, .modpage #libBody .entry:has(.nbpage) .src { display: none; }
 
-/* Add to My Learnings in the verse menu: on the phone the topic lists open inside the menu (not as lists beside it) */
+/* Add to My Topical Verses in the verse menu: on the phone the topic lists open inside the menu (not as lists beside it) */
 html.sk #ctxMenu { max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; }
 html.sk #ctxMenu .mflyout { position: static; display: none; min-width: 0; max-width: none; max-height: none; overflow: visible; box-shadow: none; border: 0; border-left: 2px solid var(--p-line, rgba(255,255,255,.14)); border-radius: 0; background: transparent; margin: 0 0 4px 16px; padding: 0; }
 html.sk #ctxMenu .msw.on > .mflyout { display: block; }

@@ -68,6 +68,7 @@ function loadSettings() {
   let s = {};
   try { s = JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')); } catch (e) { /* first run */ }
   s = Object.assign({}, DEFAULTS, s, { show: Object.assign({}, DEFAULTS.show, s.show || {}) });
+  { const j = JSON.stringify(s); if (j.includes('nb:My Topical Verses')) s = JSON.parse(j.split('nb:My Topical Verses').join('nb:My Topical Verses')); }   // 0.6.143: My Topical Verses is now My Topical Verses
   // [F1] Sync canon.js book order with saved apocryphaPlacement on startup
   canon.setOrder(s.apocryphaPlacement);
   if (!s.moduleFolders.length) {
@@ -315,7 +316,8 @@ app.whenReady().then(async () => {
   lib.setHidden(settings.hiddenModules || []);
   xrefs = new Xrefs(USER_XREFS());
   userData = new UserData(path.join(app.getPath('userData'), 'my-study-data.json'));
-  lib.setNotebook(() => userData.get().notes);   // My Learnings (lib/notebook.js)
+  userData.moveTopicalOnce();   // notes with a topic go into My Topical Verses, once
+  lib.setNotebook(() => userData.get().topical);   // My Topical Verses (lib/notebook.js)
   await rescanAll();
 
   handle('settings:get', () => Object.assign({}, settings, { portable: process.env.TIMOTHEOS_IS_PORTABLE === '1', userDataDir: app.getPath('userData'), appDir: app.isPackaged ? path.dirname(process.execPath) : app.getAppPath(), version: app.getVersion() }));
@@ -590,11 +592,11 @@ app.whenReady().then(async () => {
   handle('usermod:exportNotebook', async (opts = {}) => {
     const dir = path.join(MODULES_DIR(), 'theWord');
     fs.mkdirSync(dir, { recursive: true });
-    const safe = ((opts.title || 'My Learnings').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'My Learnings') + '.dct.twm';
+    const safe = ((opts.title || 'My Topical Verses').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'My Topical Verses') + '.dct.twm';
     const dest = opts.saveDialog ? (await dialog.showSaveDialog(win, { defaultPath: safe, filters: [{ name: 'theWord Dictionary (.dct.twm)', extensions: ['dct.twm', 'twm'] }] })).filePath : path.join(dir, safe);
     if (!dest) return null;
     lib.release(dest);
-    const res = await usermod.exportNotebookToDictionary(userData.get().notes, dest, opts);
+    const res = await usermod.exportNotebookToDictionary(userData.get().topical, dest, opts);
     const list = await rescanAll();
     return { ...res, id: 'bm:' + path.basename(dest), list };
   });
