@@ -9,3 +9,7 @@ Timotheos 0.6.141
 - Phone: hold the back and forward pill for a moment and drag it anywhere on the screen; the place is remembered.
 - Updates: the quiet check when Timotheos starts looks only for a new official version. Today's builds are offered only when you open Check for Updates yourself.
 - Phone: the back and forward pill now sits higher, clear of the phone's gesture bar, and holding and dragging it works with the finger (it did not respond before).
+- My notes: the Topic and Subtopic boxes accept any words and characters, with no length limit (the Topic used to stop after four words).
+- My notes: a new Verse section in the note window, filled with the verse as "Wis 1:13 (AMB)" and its text (the Bible you are reading). Change the reference (one verse or a range) or the Bible to bring in another, or edit the text; it is saved with the note, and Refresh brings back the Bible's own words.
+- My notes: in the Bible text a note is only a mark; clicking or tapping it shows the whole note in a popup with an Edit button. The option to write notes out between the verses is gone; "My notes" in Show now shows or hides the marks.
+- My notes: notes on a single word. Right-click a word (on the phone, hold it) and choose Note on the word; the word gets a dotted line and a small mark, in the Bible where the note was made.

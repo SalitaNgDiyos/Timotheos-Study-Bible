@@ -810,3 +810,15 @@ html.mobile .parbar .pphvs button + button { border-top: 1px solid var(--line); 
 html.mobile .parxmenu .parmtop { flex-wrap: wrap; gap: 8px; }
 html.mobile .parxmenu .parmtop button, html.mobile .parxmenu label { min-height: 40px; }
 /* the phone page: Parallel Bibles fills the page, so only the verses scroll and the bar stays at the top */
+
+/* My notes (0.6.141): a word with a note has a dotted line under it; the whole note opens in a popup */
+.bvtext .wnoted { text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.noteicon.wnoteicon { font-size: .75em; vertical-align: super; margin-left: 1px; }
+.notepop { display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.notepop .nph { font-weight: 600; }
+.notepop .npcite { border-left: 3px solid var(--accent); padding: 4px 10px; background: var(--hover, rgba(128,128,128,.08)); border-radius: 0 6px 6px 0; white-space: pre-wrap; }
+.notepop .npb { display: flex; justify-content: flex-end; }
+.nform .ncite { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.nform .ncite .row { display: flex; gap: 6px; }
+.nform .ncite #nCiteRef { flex: 1 1 auto; min-width: 0; }
+.nform .ncite textarea { width: 100%; box-sizing: border-box; font: inherit; resize: vertical; min-height: 3.2em; }

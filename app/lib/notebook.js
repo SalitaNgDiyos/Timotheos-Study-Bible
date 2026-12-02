@@ -31,7 +31,7 @@ function group(notes) {
   const by = new Map();
   for (const [k, n] of Object.entries(notes || {})) {
     if (!n || !String(n.topic || '').trim()) continue;
-    const [b, c, v] = k.split('.').map(Number); if (!b || !c || !v) continue;
+    const [b, c, v] = k.split('.').map(x => parseInt(x, 10)); if (!b || !c || !v) continue;   // a word note's key goes on after the verse (b.c.v~…)
     const id = idOf(n.topic);
     let g = by.get(id);
     if (!g) by.set(id, g = { id, topic: String(n.topic).replace(/\s+/g, ' ').trim(), items: [], newest: 0, sm: new Map() });
