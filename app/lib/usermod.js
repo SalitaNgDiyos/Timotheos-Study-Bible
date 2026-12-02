@@ -281,7 +281,8 @@ async function exportNotebookToDictionary(notesObj, destFile, opts = {}) {
     for (const g of groups) {   // a topic, then its subtopics as its children
       const top = ++tid; stT.run([top, 0, g.topic, (ord += 10), 'rtf']);
       stD.run([top, htmlToRtf(notebook.topicHtml(g))]);
-      for (const sg of g.subs) { const id = ++tid; stT.run([id, top, sg.sub, (ord += 10), 'rtf']); stD.run([id, htmlToRtf(notebook.subHtml(g, sg))]); }
+      const num = new Map([[g.id, top]]);   // subtopics inside subtopics keep their place
+      for (const sg of g.subs) { const id = ++tid; num.set(sg.id, id); stT.run([id, num.get(sg.pid) || top, sg.sub, (ord += 10), 'rtf']); stD.run([id, htmlToRtf(notebook.subHtml(g, sg))]); }
     }
     stT.free(); stD.free();
   });
