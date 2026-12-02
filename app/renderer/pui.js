@@ -17,7 +17,7 @@
   const ud = () => (TimotheosStudy.study && TimotheosStudy.study.ud) || {};
   const bookOf = b => (state.nav || []).find(x => x.id === b) || null;
   const vkey = (b, c, v) => `${b}.${c}.${v}`;
-  const parseKey = k => { const [b, c, v] = String(k).split('.').map(Number); return { b, c, v }; };
+  const parseKey = k => { const [b, c, v] = String(k).split('.').map(x => parseInt(x, 10)); return { b, c, v }; };
   const rn = r => { try { return refName(r); } catch (e) { return ''; } };
   const activeBible = () => ((views()[state.active] || {}).bible) || (state.settings.openBibles || [])[0] || '';
   const bibleInfo = id => state.infos.get(id || activeBible()) || {};
@@ -266,6 +266,7 @@
     xref: x => xrefSheet(x.ref),
     commentary: x => commentarySheet(x.ref),
     note: x => TimotheosStudy.editNote(vkey(x.ref.b, x.ref.c, x.v)),
+    wnote: (x, w) => { if (w && w.pt) TimotheosStudy.noteOnWordAt(w.pt.x, w.pt.y); },
     bookmark: x => bookmarkSheet(x.ref),
     list: x => TimotheosStudy.addToList([{ ...x.ref }]),
     copydlg: x => TimotheosStudy.copyDialog({ v1: x.v, v2: x.v }),
@@ -288,7 +289,7 @@
     const hasNote = !!(ud().notes || {})[vkey(x.ref.b, x.ref.c, x.v)];
     const s = sheet(`<div class="acts">${ACTS.map(([a, i, l]) => `<button type="button" class="act" data-a="${a}"><i>${ic(i, 24)}</i>${a === 'note' && hasNote ? 'Edit note' : l}</button>`).join('')}</div>
       <div class="pdots"><span>Highlight colour</span>${HL.slice(0, 5).map(([c, h]) => `<button type="button" class="pdot${c === lastColor() ? ' on' : ''}" data-c="${c}" style="background:${h}" aria-label="${c}"></button>`).join('')}</div>
-      <div class="pills">${MORE_ACTS.map(([a, i, l]) => `<button type="button" class="pill" data-a="${a}">${ic(i, 16)} ${l}</button>`).join('')}${word && (word.word || (word.strongs || []).length) ? `<button type="button" class="pill" data-a="lookup">${ic('lexicon', 16)} Look up “${esc(word.word || word.strongs[0])}”</button><button type="button" class="pill" data-a="find">${ic('search', 16)} Find “${esc(word.word || word.strongs[0])}”</button>` : ''}${copyWordNow ? `<button type="button" class="pill" data-a="copyword">${ic('copy', 16)} Copy “${esc(shortW(copyWordNow))}”</button>` : ''}</div>`,
+      <div class="pills">${MORE_ACTS.map(([a, i, l]) => `<button type="button" class="pill" data-a="${a}">${ic(i, 16)} ${l}</button>`).join('')}${word && word.word && word.pt ? `<button type="button" class="pill" data-a="wnote">${ic('note', 16)} Note on “${esc(word.word.length > 18 ? word.word.slice(0, 17) + '…' : word.word)}”</button>` : ''}${word && (word.word || (word.strongs || []).length) ? `<button type="button" class="pill" data-a="lookup">${ic('lexicon', 16)} Look up “${esc(word.word || word.strongs[0])}”</button><button type="button" class="pill" data-a="find">${ic('search', 16)} Find “${esc(word.word || word.strongs[0])}”</button>` : ''}${copyWordNow ? `<button type="button" class="pill" data-a="copyword">${ic('copy', 16)} Copy “${esc(shortW(copyWordNow))}”</button>` : ''}</div>`,
     { title: `${esc(rn(x.ref))} <em>${esc(bibleAbbr((views()[x.i] || {}).bible))}</em>`, cls: 'verse', onClose: () => markVerse(null) });
     s.addEventListener('click', e => {
       const d = e.target.closest('[data-c]'); if (d) { setLastColor(d.dataset.c); $$('.pdot', s).forEach(z => z.classList.toggle('on', z === d)); act.highlight(x, d.dataset.c); return; }
@@ -816,8 +817,9 @@
   const H = { tap: null, hold: null, word: null };
   function wordOf(e) {
     const w = e.target.closest && e.target.closest('.word[data-strong], [data-strong], [data-morph]');
-    if (w) { const sp = k => (w.dataset[k] || '').split(/\s+/).filter(Boolean); return { word: (w.textContent || '').trim(), strongs: sp('strong'), morphs: sp('morph'), lemma: w.dataset.lemma, el: w }; }
-    try { const t = TimotheosModules.wordAt(e); return t ? { word: t, strongs: [], morphs: [] } : null; } catch (x) { return null; }
+    const pt = { x: e.clientX, y: e.clientY };   // where the finger was: a note on this word is placed there
+    if (w) { const sp = k => (w.dataset[k] || '').split(/\s+/).filter(Boolean); return { word: (w.textContent || '').trim(), strongs: sp('strong'), morphs: sp('morph'), lemma: w.dataset.lemma, el: w, pt }; }
+    try { const t = TimotheosModules.wordAt(e); return t ? { word: t, strongs: [], morphs: [], pt } : null; } catch (x) { return null; }
   }
   function wire() {
     const wb = $('#workbench'); if (!wb) return;
