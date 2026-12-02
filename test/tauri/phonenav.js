@@ -38,15 +38,18 @@ try {
   history.back(); await sl(1200);
   ok(state.ref.c === 20, "the phone's Back button goes back a chapter: " + state.ref.c);
   // hold and drag the pill to another place; it is remembered
-  { const r0 = pill.getBoundingClientRect(), f = (t, x, y) => pill.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'touch' }));
-    f('pointerdown', r0.left + 20, r0.top + 20); await sl(500); f('pointermove', 260, 300); f('pointermove', 300, 220); f('pointerup', 300, 220); await sl(300);
+  { const r0 = pill.getBoundingClientRect(), md = (t, x, y, el) => (el || pill).dispatchEvent(new MouseEvent(t, { bubbles: true, clientX: x, clientY: y, button: 0 }));
+    ok(innerHeight - r0.bottom >= 80, 'the pill sits higher, clear of the gesture bar: ' + Math.round(innerHeight - r0.bottom) + ' px from the foot');
+    md('mousedown', r0.left + 20, r0.top + 20); await sl(500); md('mousemove', 260, 300, document); md('mousemove', 300, 220, document); md('mouseup', 300, 220, document); await sl(300);
     const r1 = pill.getBoundingClientRect(); ok(Math.abs(r1.top - (220 - 20)) < 4 && state.settings.navPillPos && state.settings.navPillPos.y > 0.2 && state.settings.navPillPos.y < 0.3, 'held and dragged up: top ' + Math.round(r1.top) + ', saved ' + JSON.stringify(state.settings.navPillPos));
-    const c0 = state.ref.c; pill.querySelector('[data-nav="-1"]').click(); await sl(300); ok(true, 'tap after drag ok');
-    f('pointerdown', r1.left + 20, r1.top + 20); await sl(100); f('pointerup', r1.left + 20, r1.top + 20); await sl(200); ok(Math.abs(pill.getBoundingClientRect().top - r1.top) < 2, 'a quick tap does not move it'); }
+    md('mousedown', r1.left + 20, r1.top + 20); await sl(100); md('mouseup', r1.left + 20, r1.top + 20, document); await sl(200); ok(Math.abs(pill.getBoundingClientRect().top - r1.top) < 2, 'a quick tap does not move it'); }
   // Exit in the reading menu
   PUI.readingSheet(); await sl(500);
-  ok(!!$('#pSheet .pexit'), 'Exit Timotheos at the foot of the reading menu');
-  $('#pSheet .pscrim').click(); await sl(600);
+  ok(!$('#pSheet .pexit'), 'Exit is no longer in the reading menu');
+  $('#pSheet .pscrim').click(); await sl(500);
+  const mb = $('.a-chrome [data-a="more"]'); ok(!!mb, 'the main menu button'); if (mb) { mb.click(); await sl(700); }
+  ok(!!$('#pSheet .pexit'), 'Exit Timotheos is in the main menu');
+  if ($('#pSheet .pscrim')) $('#pSheet .pscrim').click(); await sl(600);
 } catch (e) { ok(false, 'error ' + e.message); }
 console.log('RESULT ' + out.join(' | '));
 })();

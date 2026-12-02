@@ -132,7 +132,7 @@ const TimotheosUpdates = (() => {
   async function startup() {
     const s = state.settings || {};
     if (s.updAuto === false || !net() || quiet()) return;
-    let r; try { r = await ask(daily()); } catch (e) { return; }   // no connection, no release, ...: nothing to say
+    let r; try { r = await ask(false); } catch (e) { return; }   // only the official release here: today's builds come only through Check for Updates (0.6.141)
     if (compare(keyOf(r), here()) <= 0) return;
     if (!fileFor(r)) return;   // skip platform-only releases that have no installer/APK for this device
     if (s.updIgnore && compare(s.updIgnore, keyOf(r)) >= 0) return;   // "Ignore": this version is not offered again (a newer one is)
