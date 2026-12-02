@@ -121,9 +121,9 @@ const NAMES_RAHLFS = {
 const LXX = { catholic: ORDER_CATHOLIC, nets: ORDER_NETS, orthodox: ORDER_ORTHODOX, rahlfs: ORDER_RAHLFS };
 // the order used when a caller does not name one (set from the user's choice)
 let current = '1611';
-function setOrder(mode) { current = ['1611', 'end', 'catholic', 'nets', 'orthodox', 'rahlfs'].includes(mode) ? mode : '1611'; }
+function setOrder(mode) { current = ['1611', 'catholic', 'nets', 'orthodox', 'rahlfs'].includes(mode) ? mode : '1611'; }   // 'end' (After Revelation) was removed in 0.6.141: it is read as 1611
 function getOrder() { return current; }
-function apMode(mode) { const m = mode || current; return m === 'end' ? 'end' : LXX[m] ? m : '1611'; }
+function apMode(mode) { const m = mode || current; return LXX[m] ? m : '1611'; }
 
 /** sort key for a book id under the chosen order */
 function orderKey(id, mode) {

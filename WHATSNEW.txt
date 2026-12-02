@@ -5,3 +5,5 @@ Timotheos 0.6.141
 - Phone: "All chapters" at the end of a chapter now opens the chapters of the book being read, not the list of books.
 - Bibles that do not follow the KJV versification (an LXX/Rahlfs arrangement from The Bible Maker, or a SWORD module with another versification) list the Apocrypha inside the Old Testament. An Old Testament search covers those books.
 - Phone: back and forward through the app. A small pill with left and right arrows at the bottom left of every screen steps back and forward through the last ten screens and chapter jumps; the phone's own Back button steps back the same way. "Exit Timotheos" is at the foot of the reading menu.
+- The Apocrypha placement "After Revelation" is removed; anyone who had it now gets "As in the Bible". An Old Testament search always includes the Apocrypha.
+- Phone: hold the back and forward pill for a moment and drag it anywhere on the screen; the place is remembered.
