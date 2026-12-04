@@ -29,20 +29,21 @@
   }
 
   async function run(q) {
-    if (q != null) $('#bsInput').value = q;
-    const text = $('#bsInput').value.trim(); if (!text) return;
+    const inp = $('#bsInput') || $('#searchInput');
+    if (q != null && inp) inp.value = q;
+    const text = (q != null ? String(q) : (inp ? inp.value : '')).trim(); if (!text) return;
     const ids = chosenIds();
     if ($('#bsScope').value.startsWith('set:') && !ids.length) { $('#bsStatus').textContent = 'None of the modules of this set are here.'; return; }
     const regexEl = $('#bsRegex');
     const o = { ids, whole: $('#bsWhole').checked, accents: $('#bsAccents').checked, regex: !!(regexEl && regexEl.checked) };
     save({ bsScope: $('#bsScope').value, bsOpts: { whole: o.whole, accents: o.accents, regex: o.regex } });
-    $('#bsStatus').textContent = 'Searching…'; $('#bsResults').innerHTML = ''; $('#bsFind').disabled = true;
+    $('#bsStatus').textContent = 'Searching books & modules…'; $('#bsResults').innerHTML = ''; if ($('#bsFind')) $('#bsFind').disabled = true;
     try {
       const r = await api.bookSearchAll(text, o);
       if (!r) return; // a newer search took over
       last = r; show(r);
     } catch (e) { $('#bsStatus').textContent = e.message; }
-    finally { $('#bsFind').disabled = false; }
+    finally { if ($('#bsFind')) $('#bsFind').disabled = false; }
   }
   function show(r) {
     $('#bsStatus').textContent = r.total ? `${r.total} topic${r.total === 1 ? '' : 's'} in ${r.results.length} of ${r.modules} modules${r.shown < r.total ? ` (the first ${r.shown} shown)` : ''} · ${(r.ms / 1000).toFixed(1)} s` : `Not found in ${r.modules} modules · ${(r.ms / 1000).toFixed(1)} s`;
@@ -108,12 +109,12 @@
     const o = state.settings.bsOpts || {};
     $('#bsWhole').checked = !!o.whole; $('#bsAccents').checked = !!o.accents;
     if ($('#bsRegex')) $('#bsRegex').checked = !!o.regex;
-    $('#bsForm').addEventListener('submit', e => { e.preventDefault(); run(); });
+    if ($('#bsForm')) $('#bsForm').addEventListener('submit', e => { e.preventDefault(); run(); });
     $('#bsSets').onclick = editSets;
     $('#bsResults').addEventListener('click', e => { const li = e.target.closest('.bshit'); if (li) openHit(li); });
-    api.onBookSearchProgress(t => { if ($('#bsFind').disabled) $('#bsStatus').textContent = t; });
+    api.onBookSearchProgress(t => { const st = $('#bsStatus'); if (st && st.textContent.startsWith('Searching')) st.textContent = t; });
     fillScope();
   }
-  function onOpen(focus) { fillScope(); if (focus) $('#bsInput').focus(); }
+  function onOpen(focus) { fillScope(); if (window.TimotheosSearch) window.TimotheosSearch.onOpen(focus, { mode: 'word', target: 'books' }); }
   window.TimotheosBookSearch = { init, run, onOpen, fillScope, markIn };
 })();

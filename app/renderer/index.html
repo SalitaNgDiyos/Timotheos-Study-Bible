@@ -23,7 +23,7 @@
 <header class="toolbar" id="toolbar">
   <form id="refForm" class="ref">
     <span data-icon="search" data-icon-size="15" class="refic"></span>
-    <input id="refInput" type="text" list="refBooks" placeholder="Go to… (e.g. Exodus 1:13, Jn 3:16, Tob 1)" spellcheck="false" autocomplete="off" aria-label="Reference: book, chapter and verse" title="The place you are reading. Click, type another (Exodus 1:13, Jn 3:16, Tob 1) and press Enter (Ctrl+G)">
+    <input id="refInput" type="text" placeholder="Go to… (e.g. Exodus 1:13, Jn 3:16, Tob 1)" spellcheck="false" autocomplete="off" aria-label="Reference: book, chapter and verse" title="The place you are reading. Click, type another (Exodus 1:13, Jn 3:16, Tob 1) and press Enter (Ctrl+G)">
     <datalist id="refBooks"></datalist>
   </form>
   <button id="prevBtn" class="tb" data-icon="prev" title="Previous chapter (←)" aria-label="Previous chapter"></button>
@@ -193,44 +193,87 @@
     </div>
   </div>
   <div class="tab searchtab" id="tab-search">
-    <div class="searchcols">
-    <form id="searchForm" class="search">
-      <div class="row tight"><input id="searchInput" type="search" placeholder="e.g. faith hope · &quot;a phrase&quot; · G26 · love* · m/ V-AAI*" spellcheck="false" autocomplete="off"><button type="submit" class="primary">Find</button><button type="button" id="searchHistBtn" class="icon" title="Earlier searches">⟲</button></div>
-      <div id="searchExplain" class="explain"></div>
-      <div class="row tight"><select id="searchBibles" title="Which Bibles to search"><option value="open">Bibles open in the view</option><option value="first">First Bible only</option><option value="all">All Bibles</option><option value="chosen">The Bibles I tick below</option></select></div>
-      <details class="opts bpick" id="searchPick"><summary>Choose the Bibles to search <span id="searchPickCount" class="small"></span></summary>
-        <div class="row tight"><input id="searchPickFind" type="search" placeholder="Find a Bible…" spellcheck="false"><button type="button" id="spAll" class="icon" title="Tick every Bible">All</button><button type="button" id="spNone" class="icon" title="Untick every Bible">None</button><button type="button" id="spOpen" class="icon" title="Tick the Bibles open in the views">Open</button></div>
-        <div id="searchBibleList" class="bpicklist"></div>
-      </details>
-      <div class="row tight"><select id="searchScope" title="Search range"></select><button type="button" id="rangeBtn" class="icon" title="Define a custom range">…</button></div>
-      <details class="opts"><summary>Options</summary>
-        <label title="Words separated by a space must all occur (AND) or any may occur (OR)">Space between words means <select id="optDefault"><option value="and">AND</option><option value="or">OR</option></select></label>
-        <label><input type="checkbox" id="optWhole"> Whole words only</label>
-        <label><input type="checkbox" id="optCase"> Match case</label>
-        <label><input type="checkbox" id="optDiac"> Match accents and diacritics</label>
-        <label><input type="checkbox" id="optRegex"> Regular expression</label>
-        <label>NEAR means within <input id="optNearW" type="number" min="1" max="200" value="30" class="num"> words / <input id="optNearV" type="number" min="1" max="50" value="3" class="num"> verses</label>
-        <label><input type="checkbox" id="optNearAcross"> Allow NEARv across chapter boundaries</label>
-        <p class="small">Operators: AND (&amp;) · OR (|) · NOT (~) · XOR (^) · NXT (+) · NEARw (@n) · NEARv (#n) · TR (&gt;) · m/ · ( ) · "phrase" · {words in a row} · * and ? wildcards · G/H Strong's numbers.</p>
-      </details>
-    </form>
-    <div class="searchout">
-      <div id="searchStatus" class="status"></div>
-      <div id="searchTabs" class="seg hidden"><button data-st="res" class="active">Verses</button><button data-st="books">By book</button><button data-st="stats">Statistics</button><span class="grow"></span><button id="searchToList" title="Add all found verses to the current verse list">+ List</button><button id="searchCopy" title="Copy all found verses">Copy</button></div>
-      <ol id="searchResults" class="results"></ol>
-      <div id="searchBooks" class="hidden"></div>
-      <div id="searchStats" class="hidden"></div>
+    <div class="seg srchmode" id="srchModeSeg">
+      <button type="button" data-sm="word" class="active">Word Search</button>
+      <button type="button" data-sm="verse">Bible Verse Search</button>
     </div>
+
+    <!-- Option 1: Word Search (Bibles / Books & Modules / All) -->
+    <div id="srchModeWord" class="searchcols">
+      <form id="searchForm" class="search">
+        <div class="seg srchtgt" id="srchTargetSeg" title="Choose where to search">
+          <button type="button" data-stgt="bibles" class="active">Bibles</button>
+          <button type="button" data-stgt="books">Books &amp; Modules</button>
+          <button type="button" data-stgt="all">All</button>
+        </div>
+        <div class="row tight"><input id="searchInput" type="search" placeholder='e.g. faith hope · "a phrase" · G26 · love* · m/ V-AAI*' spellcheck="false" autocomplete="off"><button type="submit" class="primary">Find</button><button type="button" id="searchHistBtn" class="icon" title="Earlier searches">⟲</button></div>
+        <div class="qb-bar" id="srchBuilder" title="Click to insert search syntax">
+          <button type="button" data-qb="phrase">"Exact phrase"</button>
+          <button type="button" data-qb="and">All (AND)</button>
+          <button type="button" data-qb="or">Any (OR)</button>
+          <button type="button" data-qb="near">Within 5 (@5)</button>
+          <button type="button" data-qb="strong">Strong's</button>
+          <button type="button" data-qb="morph">Lemma/Morph</button>
+        </div>
+        <div id="searchExplain" class="explain"></div>
+
+        <div id="srchBibleOpts">
+          <div class="row tight"><select id="searchBibles" title="Which Bibles to search"><option value="open">Bibles open in the view</option><option value="first">First Bible only</option><option value="all">All Bibles</option><option value="chosen">The Bibles I tick below</option></select></div>
+          <details class="opts bpick" id="searchPick"><summary>Choose the Bibles to search <span id="searchPickCount" class="small"></span></summary>
+            <div class="row tight"><input id="searchPickFind" type="search" placeholder="Find a Bible…" spellcheck="false"><button type="button" id="spAll" class="icon" title="Tick every Bible">All</button><button type="button" id="spNone" class="icon" title="Untick every Bible">None</button><button type="button" id="spOpen" class="icon" title="Tick the Bibles open in the views">Open</button></div>
+            <div id="searchBibleList" class="bpicklist"></div>
+          </details>
+          <div class="row tight"><select id="searchScope" title="Search range"></select><button type="button" id="rangeBtn" class="icon" title="Define a custom range">…</button></div>
+          <details class="opts"><summary>Bible search options</summary>
+            <label title="Words separated by a space must all occur (AND) or any may occur (OR)">Space between words means <select id="optDefault"><option value="and">AND</option><option value="or">OR</option></select></label>
+            <label><input type="checkbox" id="optWhole"> Whole words only</label>
+            <label><input type="checkbox" id="optCase"> Match case</label>
+            <label><input type="checkbox" id="optDiac"> Match accents and diacritics</label>
+            <label><input type="checkbox" id="optRegex"> Regular expression</label>
+            <label>NEAR means within <input id="optNearW" type="number" min="1" max="200" value="30" class="num"> words / <input id="optNearV" type="number" min="1" max="50" value="3" class="num"> verses</label>
+            <label><input type="checkbox" id="optNearAcross"> Allow NEARv across chapter boundaries</label>
+            <p class="small">Operators: AND (&amp;) · OR (|) · NOT (~) · XOR (^) · NXT (+) · NEARw (@n) · NEARv (#n) · TR (&gt;) · m/ · ( ) · "phrase" · {words in a row} · * and ? wildcards · G/H Strong's numbers.</p>
+          </details>
+        </div>
+
+        <div id="srchBookOpts" class="hidden">
+          <div class="row tight"><select id="bsScope" title="Which non-Bible modules to search"></select><button type="button" id="bsSets" class="icon" title="Module sets: choose modules and save them under a name">Sets…</button></div>
+          <div class="row tight bsopts"><label><input type="checkbox" id="bsWhole"> Whole words</label><label><input type="checkbox" id="bsAccents"> Match accents</label><label><input type="checkbox" id="bsRegex"> Regex</label></div>
+        </div>
+      </form>
+
+      <div class="searchout">
+        <div id="srchBibleOut">
+          <div id="searchStatus" class="status"></div>
+          <div id="searchDist" class="srchdist"></div>
+          <div id="searchTabs" class="seg hidden"><button data-st="res" class="active">Verses</button><button data-st="books">By book</button><button data-st="stats">Statistics</button><span class="grow"></span><button id="searchToList" title="Add all found verses to the current verse list">+ List</button><button id="searchCopy" title="Copy all found verses">Copy</button></div>
+          <div id="searchFilterRow" class="row tight hidden"><input id="searchResultFilter" type="search" placeholder="Filter within results…" spellcheck="false" autocomplete="off"></div>
+          <ol id="searchResults" class="results"></ol>
+          <div id="searchBooks" class="hidden"></div>
+          <div id="searchStats" class="hidden"></div>
+        </div>
+        <div id="srchBookOut" class="hidden">
+          <div id="bsStatus" class="status"></div>
+          <ol id="bsResults" class="bsresults"></ol>
+        </div>
+      </div>
     </div>
-  </div>
-  <div class="tab searchtab" id="tab-bsearch">
-    <form id="bsForm" class="search bsform">
-      <div class="row tight"><input id="bsInput" type="search" placeholder='Words, "phrases", OR |, NOT ~, @5, creat*…' spellcheck="false" autocomplete="off"><button type="submit" id="bsFind" class="primary">Find</button></div>
-      <div class="row tight"><select id="bsScope" title="Which modules to search"></select><button type="button" id="bsSets" class="icon" title="Module sets: choose modules and save them under a name">Sets…</button></div>
-      <div class="row tight bsopts"><label><input type="checkbox" id="bsWhole"> Whole words</label><label><input type="checkbox" id="bsAccents"> Match accents</label><label><input type="checkbox" id="bsRegex"> Regex</label></div>
-    </form>
-    <div id="bsStatus" class="status"></div>
-    <ol id="bsResults" class="bsresults"></ol>
+
+    <!-- Option 2: Bible Verse Search (Spotlight + Multi-verse paste up to 100 refs, parallel stacked) -->
+    <div id="srchModeVerse" class="vs-wrap hidden">
+      <form id="vsForm" class="search vs-form">
+        <textarea id="vsInput" rows="2" placeholder="Type a verse (e.g. joh 3:16, gen 9.14, psa 23) or paste up to 100 references separated by ; or ," spellcheck="false" autocomplete="off"></textarea>
+        <div class="row tight">
+          <button type="submit" class="primary">Show Verses</button>
+          <select id="vsBibles" title="Which Bibles to display stacked"><option value="open">Open Bibles (parallel stacked)</option><option value="active">Active Bible only</option></select>
+          <button type="button" id="vsClear" class="icon" title="Clear">Clear</button>
+          <span class="grow"></span>
+          <span id="vsActions" class="hidden"><button type="button" id="vsToList" title="Save all matched verses to Verse List">+ Verse List</button> <button type="button" id="vsCopy" title="Copy all matched passages">Copy All</button></span>
+        </div>
+      </form>
+      <div id="vsStatus" class="status"></div>
+      <div id="vsResults" class="vs-results"></div>
+    </div>
   </div>
   <div class="tab" id="tab-study">
     <div class="seg" id="studySeg"><button data-s="lists" class="active">Verse lists</button><button data-s="notes">Notes</button><button data-s="marks">Bookmarks</button><button data-s="plans">Reading</button></div>
@@ -454,6 +497,7 @@
 <script src="modules.js"></script>
 <script src="libgroups.js"></script>
 <script src="study.js"></script>
+<script src="ref-parser.js"></script>
 <script src="search-ui.js"></script>
 <script src="bsearch-ui.js"></script>
 <script src="speech-ui.js"></script>

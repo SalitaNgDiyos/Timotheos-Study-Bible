@@ -33,16 +33,16 @@
   const PRESETS = {
     classic: { label: 'Classic (Books left, Bible views in the middle, study tools right, search below)', layout: {
       v: 3,
-      areas: [A(0, 0, 1, 3, ['tree']), A(1, 0, 2, 2, ['bv0']), A(3, 0, 1, 1, ['cmt']), A(3, 1, 1, 1, ['lib']), A(3, 2, 1, 1, ['study']), A(1, 2, 1, 1, ['search']), A(2, 2, 1, 1, ['bsearch'])],
+      areas: [A(0, 0, 1, 3, ['tree']), A(1, 0, 2, 2, ['bv0']), A(3, 0, 1, 1, ['cmt']), A(3, 1, 1, 1, ['lib']), A(3, 2, 1, 1, ['study']), A(1, 2, 2, 1, ['search'])],
       floats: [], hidden: [] } },
     study: { label: 'Word study (commentary and library side by side below)', layout: {
       v: 3,
       areas: [A(0, 0, 1, 3, ['tree']), A(1, 0, 2, 2, ['bv0']), A(3, 0, 1, 1, ['search']), A(3, 1, 1, 1, ['study']), A(1, 2, 1, 1, ['cmt']), A(2, 2, 2, 1, ['lib'])],
-      floats: [], hidden: ['bsearch'] } },
+      floats: [], hidden: [] } },
     reading: { label: 'Reading (Bible views only; panels hidden)', layout: {
       v: 3,
       areas: [A(0, 0, 4, 3, ['bv0'])],
-      floats: [], hidden: ['tree', 'cmt', 'lib', 'study', 'search', 'bsearch'] } }
+      floats: [], hidden: ['tree', 'cmt', 'lib', 'study', 'search'] } }
   };
 
   /* ------------------------------------------------------------ registry & state */

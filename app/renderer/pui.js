@@ -718,8 +718,8 @@
   }
   /** one of the old full panels (search with all its options, book search), as a page */
   function fullPanel(id) {
-    const el = { search: '#tab-search', bsearch: '#tab-bsearch', cmt: '#tab-cmt', study: '#tab-study', tree: '#pane-tree', par: '#tab-par' }[id];
-    const p = pushPage({ reopen: () => fullPanel(id), title: { search: 'Bible search', bsearch: 'Book search', cmt: 'Commentary', study: 'My Study', tree: 'Books & chapters', par: 'Parallel Bibles' }[id] || '' , cls: 'fullpanel' });
+    const el = { search: '#tab-search', bsearch: '#tab-search', cmt: '#tab-cmt', study: '#tab-study', tree: '#pane-tree', par: '#tab-par' }[id];
+    const p = pushPage({ reopen: () => fullPanel(id), title: { search: 'Search', bsearch: 'Search', cmt: 'Commentary', study: 'My Study', tree: 'Books & chapters', par: 'Parallel Bibles' }[id] || '' , cls: 'fullpanel' });
     const back = borrow($(el), p.body); stack[stack.length - 1].o.onClose = back;
     try { if (id === 'search') window.TimotheosSearch.onOpen(true); if (id === 'bsearch') window.TimotheosBookSearch.onOpen(true); if (id === 'study') TimotheosStudy.onOpen(); if (id === 'cmt') TimotheosModules.updateCommentary(); if (id === 'par' && window.TimotheosParallel) setTimeout(() => TimotheosParallel.wake(), 60); } catch (e) { /* */ }
     return p;
