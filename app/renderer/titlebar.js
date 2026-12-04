@@ -39,8 +39,7 @@
         ['Exit', 'Alt+F4', 'quit'],
       ]],
       ['View', 'v', [
-        ['Bible Search', sc('search'), 'search', 'search'],
-        ['Book Search', sc('bookSearch'), 'bookSearch', 'book'],
+        ['Search (Word & Verse)', sc('search'), 'search', 'search'],
         ['Go to Reference', sc('goto'), 'goto'],
         ['Copy Verses…', sc('copyVerses'), 'copyVerses', 'copy'],
         ['Daily Readings', '', 'daily', 'study'],

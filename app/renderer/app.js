@@ -162,7 +162,7 @@ function runCommand(cmd) {
   const local = {
     newUserMod: () => TimotheosModules.newUserModuleDialog(),
     import: () => TimotheosModules.importModules(), addFolder, rescan,
-    search: () => openTab('search', true), bookSearch: () => openTab('bsearch', true),
+    search: () => openTab('search', true), bookSearch: () => { openTab('search', true); if (window.TimotheosSearch) TimotheosSearch.onOpen(true, { mode: 'word', target: 'books' }); },
     exportTopics: () => TimotheosTools.exportTopics(),
     printTopic: () => TimotheosTools.printTopic(), clipmon: () => TimotheosTools.setClipmon(!TimotheosTools.clipOn()),
     voices: () => TimotheosSpeech.voicesDialog(), goto: () => { const p = document.querySelector('.dgroup.isbv .navpill') || document.querySelector('.navpill'); if (p && window.TimotheosNav) TimotheosNav.openNavPopover('book', p); }, about,
@@ -182,7 +182,7 @@ window.runCommand = runCommand;
 function initDock() {
   const P = [['tree', 'Books & chapters', 'tree', 'bible', '#pane-tree'],
     ['cmt', 'Commentary', 'commentary', 'cmt', '#tab-cmt'], ['lib', 'Library', 'book', 'lib', '#tab-lib'],
-    ['search', 'Bible search', 'search', 'search', '#tab-search'], ['bsearch', 'Book search', 'search', 'search', '#tab-bsearch'], ['study', 'My Study', 'study', 'study', '#tab-study']];
+    ['search', 'Search', 'search', 'search', '#tab-search'], ['study', 'My Study', 'study', 'study', '#tab-study']];
   for (const [id, title, icon, cap, sel] of P) TimotheosDock.register({ id, title, icon, cap, el: $(sel) });
   // Parallel Bibles (0.6.120): waits in Layout & Panels until it is dragged in
   if (window.TimotheosParallel && $('#tab-par')) { TimotheosParallel.init(); TimotheosDock.register({ id: 'par', title: 'Parallel Bibles', icon: 'parallel', cap: 'bible', el: $('#tab-par'), startHidden: true }); }
@@ -201,7 +201,7 @@ function initDock() {
     onRender: () => { if (window.TimotheosPanelSkin) TimotheosPanelSkin.applyAll(); if (window.TimotheosNav) TimotheosNav.syncAll(); },
     onClose: id => { if (/^bv\d+$/.test(id)) { closeView(+id.slice(2)); return true; } return false; },
     onSkin: (id, btn) => TimotheosPanelSkin.menu(id, btn),
-    onActivate: id => { if (/^bv\d+$/.test(id)) { const k = +id.slice(2); if (views()[k] && k !== state.active) setActive(k); return; } if (id === 'bsearch') TimotheosBookSearch.onOpen(false); if (id === 'search') TimotheosSearch.onOpen(false); if (id === 'study') TimotheosStudy.onOpen(); }
+    onActivate: id => { if (/^bv\d+$/.test(id)) { const k = +id.slice(2); if (views()[k] && k !== state.active) setActive(k); return; } if (id === 'search') TimotheosSearch.onOpen(false); if (id === 'study') TimotheosStudy.onOpen(); }
   });
   TimotheosPanelSkin.applyAll();
 }
@@ -210,13 +210,13 @@ function initDock() {
 const ZOOM_TARGETS = {
   tree: ['#bibleTree'], study: ['#studyBody'],
   cmt: ['#cmtBody'], lib: ['.libsplit', '#libFeed'],
-  search: ['#searchResults', '#searchBooks', '#searchStats'], bsearch: ['#bsResults'],
+  search: ['#searchResults', '#searchBooks', '#searchStats', '#bsResults', '#vsResults'],
   mod: []   // the three screens: book, dictionary and commentary text (and verse text in search results), see --mod-zoom
 };
 const ZOOM_NAMES = {
   tree: 'Bible tree', study: 'My Study',
   cmt: 'Commentary', lib: 'Library',
-  search: 'Bible search results', bsearch: 'Book search results', mod: 'Module'
+  search: 'Search results', mod: 'Module'
 };
 function zoomPanel(id, d) {
   if (id === 'bible') return zoomView(state.active, d);
@@ -1924,7 +1924,7 @@ async function openTab(name, focus) {
   const ok = await TimotheosDock.show(name, { near: 'bv' + (state.active || 0) });
   if (ok === false) return false;
   if (name === 'search') TimotheosSearch.onOpen(focus);
-  if (name === 'bsearch') TimotheosBookSearch.onOpen(focus);
+  if (name === 'bsearch') { name = 'search'; if (window.TimotheosSearch) TimotheosSearch.onOpen(focus, { mode: 'word', target: 'books' }); return; }
   if (name === 'study') TimotheosStudy.onOpen();
   return true;
 }
@@ -1939,7 +1939,7 @@ function about() {
   const verse = l => `<b>${esc(ABOUT_VERSE[l].ref)}</b><br>“${esc(ABOUT_VERSE[l].text)}”`;
   const html = `<div class="about">
     <img class="abouticon" data-logo="384" src="${TimotheosLogo.src(384)}" alt="Timotheos icon" width="96" height="96" draggable="false">
-    <p><b>Timotheos ${esc(s.version || '0.6.144')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
+    <p><b>Timotheos ${esc(s.version || '0.6.145')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
     <table class="imp aboutt"><tr><th>License</th><td>GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later). Free to use, study, change and share, for any purpose; a changed version that you share must stay free software under the same licence.<br>Copyright © 2026 Edmund P. Valdez. There is no warranty.</td></tr>
     <tr><th>Source code</th><td>The complete source code of this version is free for anyone who has this program: <a class="link" data-href="https://github.com/SalitaNgDiyos/Timotheos">https://github.com/SalitaNgDiyos/Timotheos</a> (each release there is named with its build number and commit).</td></tr>
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
@@ -1970,11 +1970,30 @@ function about() {
 
 /* ---------------- wiring ---------------- */
 function wireUi() {
+  if (window.TimotheosSpotlight && $('#refInput')) {
+    TimotheosSpotlight.attach($('#refInput'), {
+      allowMulti: false,
+      onValidSubmit: async r => {
+        await go({ b: r.b, c: r.c, v: r.v || 1 });
+        $('#refInput').blur();
+        syncNavControls();
+        activeText().focus();
+      }
+    });
+  }
   $('#refForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const r = await api.parseRef($('#refInput').value);
-    if (r) { await go(r); $('#refInput').blur(); syncNavControls(); activeText().focus(); }
-    else { flashMsg(`“${$('#refInput').value.trim()}” is not a place in the open Bibles`); $('#refInput').select(); }
+    const ri = $('#refInput');
+    const r = await api.parseRef(ri.value);
+    if (r) {
+      ri.classList.remove('ref-invalid', 'ref-shake'); ri.classList.add('ref-valid');
+      setTimeout(() => ri.classList.remove('ref-valid'), 900);
+      await go(r); ri.blur(); syncNavControls(); activeText().focus();
+    } else {
+      ri.classList.remove('ref-valid'); ri.classList.add('ref-invalid');
+      ri.classList.remove('ref-shake'); void ri.offsetWidth; ri.classList.add('ref-shake');
+      flashMsg(`“${ri.value.trim()}” is not a place in the open Bibles`); ri.select();
+    }
   });
   { // one box for the place: click it, type another reference, Enter
     const ri = $('#refInput');

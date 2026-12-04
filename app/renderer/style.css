@@ -881,3 +881,56 @@ html.sk .vlh button.ib { width: 36px; height: 34px; }
 .nbpage h3 .nbbtn, .nbpage h4 .nbbtn, .nbpage h5 .nbbtn, .nbpage h6 .nbbtn { margin-left: 6px; width: 24px; height: 22px; }
 .nbpage .nbbar { margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
 html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
+
+/* Unified Search Panel & Option 1 Spotlight Dropdown (0.6.145) */
+.srchmode { margin-bottom: 6px; }
+.srchtgt { margin-bottom: 6px; }
+.qb-bar { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
+.qb-bar button { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+.qb-bar button:hover { border-color: var(--accent); color: var(--accent); }
+.srchdist { margin: 4px 0 8px; }
+.dist-hd { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+.dist-clr { font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--card); color: var(--accent); cursor: pointer; }
+.dist-bars { display: flex; flex-direction: column; gap: 3px; }
+.dist-bar { display: grid; grid-template-columns: 92px 1fr 34px; align-items: center; gap: 6px; width: 100%; border: 0; background: transparent; padding: 2px 4px; border-radius: 4px; cursor: pointer; text-align: left; font-size: 11.5px; color: var(--text); }
+.dist-bar:hover, .dist-bar.on { background: var(--accent-soft); }
+.db-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-trk { height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; display: block; }
+.db-fill { height: 100%; display: block; border-radius: 4px; background: var(--accent); }
+.db-n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.sr-top { display: flex; align-items: center; gap: 6px; }
+.ctx-btn { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; }
+.ctx-btn:hover { border-color: var(--accent); color: var(--accent); }
+.ctx-peek { margin-top: 6px; padding: 6px 8px; border-left: 2px solid var(--accent); background: var(--card); border-radius: 0 6px 6px 0; font-size: 12.5px; line-height: 1.45; }
+.ctx-line { margin: 2px 0; opacity: .85; }
+.ctx-line.cur { opacity: 1; font-weight: 600; }
+
+/* Bible Verse Search (parallel stacked) */
+.vs-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 6px; }
+.vs-form textarea { width: 100%; resize: vertical; min-height: 44px; font-family: inherit; font-size: 13.5px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); transition: background .2s, border-color .2s; }
+.vs-results { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+.vs-card { border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; }
+.vs-card-hd { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+.vs-card-hd:hover { background: var(--accent-soft); }
+.vs-stack-row { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); font-size: 13.5px; line-height: 1.5; }
+.vs-stack-row:last-child { border-bottom: 0; }
+.vs-abbr { font-size: 11.5px; font-weight: 700; color: var(--accent); padding-top: 2px; }
+.vs-ok-msg { color: #16a34a; }
+
+/* Spotlight Dropdown & Green/Red Reference Validation Effects */
+.ref-spot { position: fixed; z-index: 95; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 12px 28px rgba(0,0,0,.28); overflow: hidden; max-height: 280px; display: flex; flex-direction: column; }
+.rs-hdr { padding: 6px 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--card); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+.rs-hdr.rs-err, .rs-msg.rs-err { color: #dc2626; }
+.rs-ok { color: #16a34a; text-transform: none; }
+.rs-msg { padding: 10px 12px; font-size: 13px; }
+.rs-list { overflow-y: auto; padding: 4px; display: flex; flex-direction: column; gap: 2px; }
+.rs-row { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; background: transparent; color: var(--text); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; text-align: left; }
+.rs-row:hover, .rs-row.on { background: var(--accent-soft); color: var(--accent); }
+.rs-sub { font-size: 11.5px; color: var(--muted); }
+.rs-grid { overflow-y: auto; padding: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+.rs-chip { min-width: 36px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; font-size: 12.5px; font-weight: 600; }
+.rs-chip:hover, .rs-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ref-valid { background: rgba(34, 197, 94, 0.18) !important; border-color: #22c55e !important; box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.22); }
+.ref-invalid { background: rgba(239, 68, 68, 0.16) !important; border-color: #ef4444 !important; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22); }
+@keyframes refShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-3px); } }
+.ref-shake { animation: refShake .26s ease-in-out; }

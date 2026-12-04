@@ -1,3 +1,6 @@
-Timotheos 0.6.144
+Timotheos 0.6.145
 
-- Fix the slow first-instance Open/Save file picker on Linux (Debian and KDE Plasma) by setting GIO_USE_VFS=local, GIO_USE_VOLUME_MONITOR=unix, NO_AT_BRIDGE=1, and GTK_USE_PORTAL=1 at startup in src-tauri/src/main.rs before GTK3/WebKitGTK initializes, while preserving any explicit environment overrides.
+- Combine Bible Search and Book Search into a single unified Search panel with two modes: Word Search and Bible Verse Search.
+- Under Word Search, search in Bibles, non-Bible Books & Modules, or All together, with visual query-builder chips (Exact phrase, All/AND, Any/OR, Within N words, Strong's, Lemma/Morph), a clickable hit distribution bar chart by book, an instant result filter box, inline surrounding-verse context peek (+/-1 verse), and one-click Save to Verse List and Copy All buttons.
+- Under Bible Verse Search (and in the main Bible view reference bar), add the Spotlight dropdown with real-time book, chapter, and verse prefix filtering from the first letter, support for any special-character divider, green highlight feedback on valid completed references, and red highlight with shake feedback on invalid references.
+- Support pasting up to 100 Bible verse references in Bible Verse Search (using ; or , for separate references, : or . for chapter/verse, - for ranges, and chapter-only lookups when no : or . is present), displaying matched passages in parallel stacked scrollable order inside the Search panel.
