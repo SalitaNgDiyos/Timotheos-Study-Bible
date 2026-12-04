@@ -61,5 +61,13 @@ T(mCap.refs.length === 100 && mCap.truncated === true, 'multi-verse enforces 100
 const mBad = RP.parseMultiVerseRefs('John 3:16; John 3:99', NAV, vCount, 100);
 T(mBad.refs.length === 1 && mBad.errors.length === 1, 'invalid verse inside multi-verse reports error while keeping valid refs');
 
+
+// 6. Space and special-character chapter/verse dividers in Bible Verse Search (e.g. "john 3 16", "john 3 16-18", "psa 23/1")
+const mSpace = RP.parseMultiVerseRefs('john 3 16; john 3 16-18; psa 23/1', NAV, vCount, 100);
+T(mSpace.errors.length === 0 && mSpace.refs.length === 3, `space/slash dividers parsed cleanly (got ${mSpace.refs.length}, errs=${mSpace.errors.join('|')})`);
+T(mSpace.refs[0].b === 43 && mSpace.refs[0].c === 3 && mSpace.refs[0].v === 16 && mSpace.refs[0].v2 === 16, 'john 3 16 parses as John 3:16');
+T(mSpace.refs[1].b === 43 && mSpace.refs[1].c === 3 && mSpace.refs[1].v === 16 && mSpace.refs[1].v2 === 18, 'john 3 16-18 parses as John 3:16-18');
+T(mSpace.refs[2].b === 19 && mSpace.refs[2].c === 23 && mSpace.refs[2].v === 1 && mSpace.refs[2].v2 === 1, 'psa 23/1 parses as Psalms 23:1');
+
 console.log(`ref_parser: ${ok} ok, ${bad} failed`);
 process.exit(bad ? 1 : 0);

@@ -397,7 +397,7 @@
       const maxCh = chList.length ? chList[chList.length - 1] : 0;
 
       // Case 1: Cross-chapter verse range: e.g. "1:28-2:3" or "1.28-2.3"
-      const mCross = /^(\d+)\s*[:.]\s*(\d+)\s*[-–—]\s*(\d+)\s*[:.]\s*(\d+)$/.exec(rest);
+      const mCross = /^(\d+)(?:\s*[:./]\s*|\s+)(\d+)\s*[-–—]\s*(\d+)(?:\s*[:./]\s*|\s+)(\d+)$/.exec(rest);
       if (mCross) {
         const c1 = +mCross[1], v1 = +mCross[2], c2 = +mCross[3], v2 = +mCross[4];
         if (!chList.includes(c1) || !chList.includes(c2) || c2 < c1) {
@@ -420,8 +420,8 @@
         continue;
       }
 
-      // Case 2: Chapter + (':' or '.') + verse or verse-range: e.g. "3:16", "3.16-18"
-      const mCV = /^(\d+)\s*[:.]\s*(\d+)(?:\s*[-–—]\s*(\d+))?$/.exec(rest);
+      // Case 2: Chapter + (':', '.', space, or any other non-range special char) + verse or verse-range: e.g. "3:16", "3.16-18", "3 16", "3/16"
+      const mCV = /^(\d+)(?:\s*[^0-9\s;,\-–—]\s*|\s+)(\d+)(?:\s*[-–—]\s*(\d+))?$/.exec(rest);
       if (mCV) {
         const c = +mCV[1], v1 = +mCV[2], v2 = mCV[3] ? +mCV[3] : v1;
         if (!chList.includes(c)) {
