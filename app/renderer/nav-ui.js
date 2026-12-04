@@ -223,7 +223,6 @@
           </button>
         </div>
         <span class="grow"></span>
-        <input id="npFilter" type="search" value="${esc(popState.filter)}" placeholder="Filter book or type ref (e.g. Rom 8:28)…" spellcheck="false" autocomplete="off">
         <div class="nptoggles">
           <button type="button" id="npBookStyleBtn" class="nptog" title="Switch Book display between compact 3-letter Abbreviation Tiles and Full Names">${tileStyle === 'tiles' ? 'Tiles' : 'Names'}</button>
           <button type="button" id="npLayoutBtn" class="nptog" title="Switch between 3-Step Cascade and 3-Column All-in-One view">${layout === 'cascade' ? '3-Step' : '3-Col'}</button>
@@ -348,32 +347,7 @@
       };
     });
 
-    const fi = $('#npFilter');
-    if (fi) {
-      fi.oninput = () => {
-        popState.filter = fi.value;
-        if (popState.step !== 'book' && layout === 'cascade') popState.step = 'book';
-        const pos = fi.selectionStart;
-        drawNavPopover();
-        const fi2 = $('#npFilter');
-        if (fi2) { fi2.focus(); try { fi2.setSelectionRange(pos, pos); } catch (_) {} }
-      };
-      fi.onkeydown = async e => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          const raw = fi.value.trim();
-          if (raw) {
-            const parsed = await api.parseRef(raw);
-            if (parsed) {
-              closeNavPopover();
-              return go(parsed);
-            }
-            const firstBtn = pop.querySelector('[data-b]');
-            if (firstBtn) firstBtn.click();
-          }
-        }
-      };
-    }
+
 
     pop.querySelectorAll('[data-b]').forEach(bt => {
       bt.onclick = () => {

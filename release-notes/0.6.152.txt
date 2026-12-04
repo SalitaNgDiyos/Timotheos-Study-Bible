@@ -1,0 +1,5 @@
+Timotheos 0.6.152
+
+- Added a subtle middle-ground button micro-emboss across the desktop UI presets for balanced tactile depth across light and dark skins.
+- Remapped Search keyboard shortcuts and View menu items to match the unified Search panel: Ctrl+F for Word Search (Bibles), Ctrl+Shift+F for Bible Verse Search, and Ctrl+Alt+F for Word Search (Books & Modules).
+- Removed the redundant search box from the Bible View verse browser popover.

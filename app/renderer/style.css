@@ -1032,9 +1032,9 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="angled-folder"] select {
   border-radius: 3px;
   border: 1px solid var(--line);
-  background: var(--card);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 94%, var(--text) 6%) 0%, color-mix(in srgb, var(--card) 94%, var(--bg) 6%) 100%);
   color: var(--text);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent), 0 1px 1px rgba(0,0,0,0.22);
 }
 :root:not(.sk)[data-uistyle="angled-slate"] button.primary,
 :root:not(.sk)[data-uistyle="angled-folder"] button.primary {
@@ -1106,9 +1106,9 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="studio"] button.ib {
   border-radius: 3px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 94%, var(--text) 6%) 0%, var(--card) 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, var(--text) 8%) 0%, color-mix(in srgb, var(--card) 92%, var(--bg) 8%) 100%);
   color: var(--text);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 17%, transparent), 0 1px 1.5px rgba(0,0,0,0.30);
 }
 :root:not(.sk)[data-uistyle="studio"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard):hover,
 :root:not(.sk)[data-uistyle="studio"] select:hover {
@@ -1116,11 +1116,11 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   background: color-mix(in srgb, var(--card) 88%, var(--accent) 12%);
 }
 :root:not(.sk)[data-uistyle="studio"] button.primary {
-  background: color-mix(in srgb, var(--card) 74%, var(--accent) 26%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 70%, var(--accent) 30%) 0%, color-mix(in srgb, var(--card) 82%, var(--accent) 18%) 100%);
   border: 1px solid var(--accent);
   color: var(--text);
   font-weight: 700;
-  box-shadow: inset 0 -2px 0 var(--accent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 18%, transparent), inset 0 -2px 0 var(--accent), 0 1px 1.5px rgba(0,0,0,0.30);
 }
 :root:not(.sk)[data-uistyle="studio"] button.primary:hover {
   background: color-mix(in srgb, var(--card) 62%, var(--accent) 38%);
@@ -1214,9 +1214,9 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="frosted"] button.ib {
   border-radius: 5px;
   border: 1px solid var(--line);
-  background: var(--card);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 93%, var(--text) 7%) 0%, color-mix(in srgb, var(--card) 95%, var(--bg) 5%) 100%);
   color: var(--text);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 20%, transparent), 0 1px 1.5px rgba(0,0,0,0.24);
 }
 :root:not(.sk)[data-uistyle="frosted"] .optnav button,
 :root:not(.sk)[data-uistyle="frosted"] .tbmenus button,
