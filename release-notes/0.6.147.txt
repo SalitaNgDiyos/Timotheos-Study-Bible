@@ -1,0 +1,3 @@
+Timotheos 0.6.147
+
+- Rename the Options -> Modules book order section from "Apocrypha and the order of the books" / "Place the Apocrypha" to "Order of Old Testament Books", and rename the 1611 KJV option to "Original KJV 1611".
