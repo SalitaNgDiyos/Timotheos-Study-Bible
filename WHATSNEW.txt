@@ -1,2 +1,5 @@
 Timotheos 0.6.151
 
+- Sharpened edges, corners, and 1 px borders across all five desktop UI presets while reducing heavy 3D embossing and refining color contrast.
+- Fixed light-skin contrast when using Studio Hardware or Frosted Glass styles so buttons, dropdowns, Options navigation, and skin cards adapt cleanly to any light or dark skin.
+- Fixed the Choose the Bibles to show checklist in Bible Verse Search so Bibles display cleanly one per row.
