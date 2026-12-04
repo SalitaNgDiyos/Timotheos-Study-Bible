@@ -392,10 +392,22 @@ function makeCtx(md, o, allV, vi) {
 }
 
 /* ------------------------------------------------------------------ ranges */
+const SCOPE_BOOKS = {
+  law: new Set([1, 2, 3, 4, 5]),
+  history: new Set([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 67, 68, 69, 77, 78, 79, 82, 84]),
+  wisdom: new Set([18, 19, 20, 21, 22, 70, 71, 80, 81, 85, 86]),
+  major: new Set([23, 24, 25, 26, 27, 72, 73, 74, 75, 76]),
+  minor: new Set([28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]),
+  gospels: new Set([40, 41, 42, 43]),
+  gospelsacts: new Set([40, 41, 42, 43, 44]),
+  paul: new Set([45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57]),
+  general: new Set([58, 59, 60, 61, 62, 63, 64, 65]),
+  rev: new Set([66]),
+};
 const PREDEFINED = [
-  ['all', 'Whole Bible', ''], ['OT', 'Old Testament (with Apocrypha)', ''], ['OTonly', 'Old Testament without Apocrypha', ''], ['NT', 'New Testament', ''], ['AP', 'Apocrypha only', ''],
-  ['law', 'Law (Gen–Deut)', 'Gen-Deut'], ['history', 'History (Josh–Esth)', 'Josh-Esth'], ['wisdom', 'Poetry & Wisdom (Job–Song)', 'Job-Song'],
-  ['major', 'Major Prophets (Isa–Dan)', 'Isa-Dan'], ['minor', 'Minor Prophets (Hos–Mal)', 'Hos-Mal'], ['gospels', 'Gospels', 'Matt-John'],
+  ['all', 'Whole Bible', ''], ['OT', 'Old Testament (Full)', ''], ['OTonly', 'Old Testament (39 books)', ''], ['NT', 'New Testament', ''], ['AP', 'Deuterocanonical books only', ''],
+  ['law', 'Law (Gen–Deut)', 'Gen-Deut'], ['history', 'History (Josh–Esth, Macc, Tob, Jdt, 1 Esd)', 'Josh-Esth'], ['wisdom', 'Poetry & Wisdom (Job–Song, Wis, Sir)', 'Job-Song'],
+  ['major', 'Major Prophets (Isa–Dan, Bar)', 'Isa-Dan'], ['minor', 'Minor Prophets (Hos–Mal)', 'Hos-Mal'], ['gospels', 'Gospels', 'Matt-John'],
   ['gospelsacts', 'Gospels and Acts', 'Matt-Acts'], ['paul', "Paul's letters (Rom–Phlm)", 'Rom-Phlm'], ['general', 'General letters (Heb–Jude)', 'Heb-Jude'], ['rev', 'Revelation', 'Rev'],
 ];
 
@@ -429,6 +441,7 @@ function refParts(s) {
 function refKey([b, c, v], mode) { return canon.orderKey(b, mode) * 1e6 + c * 1000 + v; }
 function rangeFilter(scope, opts, mode) {
   if (!scope || ['all', 'OT', 'OTonly', 'NT', 'AP'].includes(scope)) return (b) => canon.inScope(b, scope || 'all', mode);
+  if (SCOPE_BOOKS[scope]) { const set = SCOPE_BOOKS[scope]; return (b) => set.has(b); }
   const def = PREDEFINED.find(p => p[0] === scope);
   let text = def ? def[2] : scope;
   if (scope === 'book' && opts.current) text = canon.book(opts.current.b).abbr;

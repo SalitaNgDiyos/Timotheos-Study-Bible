@@ -324,16 +324,7 @@ async function init() {
     const li = e.target.closest('li[data-i]');
     if (li) { const x = visible()[+li.dataset.i]; if (x) go({ b: x.b, c: x.c, v: x.v }); }
   };
-  $('#searchBooks').onclick = e => { const r = e.target.closest('[data-fb]'); if (r) { srch.filterBook = r.dataset.fb === srch.filterBook ? null : r.dataset.fb; renderResults(); renderDistChart(); showPart('res'); } };
-  if ($('#searchDist')) {
-    $('#searchDist').onclick = e => {
-      const r = e.target.closest('[data-fb]');
-      if (!r) return;
-      srch.filterBook = r.dataset.fb === srch.filterBook ? null : r.dataset.fb;
-      renderResults();
-      renderDistChart();
-    };
-  }
+  $('#searchBooks').onclick = e => { const r = e.target.closest('[data-fb]'); if (r) { srch.filterBook = r.dataset.fb === srch.filterBook ? null : r.dataset.fb; renderResults(); showPart('res'); } };
 
   // Bible Verse Search (Option 2) with Spotlight + Multi-verse paste (up to 100 refs)
   const vsInp = $('#vsInput');
@@ -551,7 +542,6 @@ async function run(q, only) {
       const ids = only ? [only] : bibleIds(o);
       if (!ids.length) { $('#searchStatus').textContent = 'Tick at least one Bible to search in.'; $('#searchPick').open = true; return; }
       $('#searchStatus').textContent = 'Searching Bibles…'; $('#searchResults').innerHTML = ''; $('#searchTabs').classList.add('hidden');
-      if ($('#searchDist')) $('#searchDist').innerHTML = '';
       try {
         const r = await api.search(ids, q, Object.assign(engineOpts(o), { limit: 3000 }));
         srch.last = r; srch.filterBook = null; srch.filterText = '';
@@ -559,7 +549,7 @@ async function run(q, only) {
         $('#searchStatus').innerHTML = `<b>${r.total}</b> ${r.total === 1 ? 'verse' : 'verses'} in ${ids.length} Bible${ids.length === 1 ? '' : 's'}${r.total > r.results.length ? ` (first ${r.results.length} listed)` : ''} · ${(r.ms / 1000).toFixed(2)} s<div class="small">${esc(r.explanation)}</div>`;
         $('#searchTabs').classList.toggle('hidden', !r.total);
         if ($('#searchFilterRow')) $('#searchFilterRow').classList.toggle('hidden', !r.total);
-        renderDistChart(); renderResults(); renderBooks(); renderStats(); showPart('res');
+        renderResults(); renderBooks(); renderStats(); showPart('res');
       } catch (err) { $('#searchStatus').innerHTML = `<span class="bad">${esc(err.message)}</span>`; }
     })());
   }
@@ -581,20 +571,6 @@ function marked(text, marks) {
   return out + esc(text.slice(p));
 }
 
-function renderDistChart() {
-  const box = $('#searchDist');
-  if (!box || !srch.last || !srch.last.books || !srch.last.books.length) { if (box) box.innerHTML = ''; return; }
-  const top = srch.last.books.slice(0, 12);
-  const max = Math.max(1, ...top.map(b => b.n));
-  box.innerHTML = `<div class="dist-hd">Hits by book <span class="small">(click a bar to filter)</span>${srch.filterBook ? ' <button type="button" class="dist-clr" data-fb="">Show all</button>' : ''}</div><div class="dist-bars">`
-    + top.map(b => {
-      const key = `${b.id}|${b.b}`;
-      const on = srch.filterBook === key ? ' on' : '';
-      return `<button type="button" class="dist-bar${on}" data-fb="${esc(key)}" title="${esc(b.name)}: ${b.n} hits"><span class="db-lbl">${esc(b.name)}</span><span class="db-trk"><span class="db-fill" style="width:${Math.max(4, Math.round(100 * b.n / max))}%"></span></span><span class="db-n">${b.n}</span></button>`;
-    }).join('')
-    + '</div>';
-}
-
 function renderResults() {
   if (!srch.last) return;
   const multi = new Set(srch.last.results.map(x => x.id)).size > 1;
@@ -602,7 +578,7 @@ function renderResults() {
   $('#searchResults').innerHTML = (srch.filterBook ? `<li class="filter">Showing filtered book (${list.length} hits) · <a data-fb="${esc(srch.filterBook)}">show all</a></li>` : '')
     + list.map((x, i) => `<li data-i="${i}"><div class="sr-top"><span class="r">${esc(x.ref)}</span>${multi ? `<span class="m">${esc(x.abbr)}</span>` : ''}${x.other ? `<span class="m"> near ${esc(x.other)}</span>` : ''}<span class="grow"></span><button type="button" class="ctx-btn" data-ctx="1" title="Peek at surrounding verses (±1)">±1</button></div><div class="sr-txt">${marked(x.text, x.marks)}</div></li>`).join('');
   const f = $('#searchResults .filter a');
-  if (f) f.onclick = e => { e.stopPropagation(); srch.filterBook = null; renderResults(); renderDistChart(); };
+  if (f) f.onclick = e => { e.stopPropagation(); srch.filterBook = null; renderResults(); };
 }
 function renderBooks() {
   const r = srch.last; const max = Math.max(1, ...r.books.map(b => b.n)); const multi = new Set(r.books.map(b => b.id)).size > 1;
