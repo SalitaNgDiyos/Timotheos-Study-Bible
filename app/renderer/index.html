@@ -264,11 +264,23 @@
         <textarea id="vsInput" rows="2" placeholder="Type a verse (e.g. joh 3:16, gen 9.14, psa 23) or paste up to 100 references separated by ; or ," spellcheck="false" autocomplete="off"></textarea>
         <div class="row tight">
           <button type="submit" class="primary">Show Verses</button>
-          <select id="vsBibles" title="Which Bibles to display stacked"><option value="open">Open Bibles (parallel stacked)</option><option value="active">Active Bible only</option></select>
           <button type="button" id="vsClear" class="icon" title="Clear">Clear</button>
           <span class="grow"></span>
           <span id="vsActions" class="hidden"><button type="button" id="vsToList" title="Save all matched verses to Verse List">+ Verse List</button> <button type="button" id="vsCopy" title="Copy all matched passages">Copy All</button></span>
         </div>
+        <div class="row tight">
+          <select id="vsBibles" title="Which Bibles to display stacked" style="flex:1;min-width:0">
+            <option value="open">Open Bibles (parallel stacked)</option>
+            <option value="active">Active Bible only</option>
+            <option value="all">All installed Bibles</option>
+            <option value="chosen">The Bibles I tick below</option>
+          </select>
+        </div>
+        <details id="vsPick" class="spick hidden">
+          <summary>Choose the Bibles to show <span id="vsPickCount" class="small"></span></summary>
+          <div class="row tight"><input id="vsPickFind" placeholder="Filter Bibles…"><button type="button" id="vspAll">All</button><button type="button" id="vspNone">None</button><button type="button" id="vspOpen">Open</button></div>
+          <div id="vsBibleList" class="sblist"></div>
+        </details>
       </form>
       <div id="vsStatus" class="status"></div>
       <div id="vsResults" class="vs-results"></div>
