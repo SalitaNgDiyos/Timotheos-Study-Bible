@@ -927,10 +927,11 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 
 
 /* ============================================================================
- * UI Redesign Presets (Options 7, 8, 9, 11, 12 — Desktop)
+ * UI Redesign Presets (Options 7, 8, 9, 11, 12 — Desktop, Theme-Adaptive)
+ * Crisp 1px lines, sharp edges, restrained elevation, full light/dark contrast
  * ========================================================================== */
 
-/* --- 1. Shared Angled Trapezoid Folder Tabs (Options 7, 8, 9) --- */
+/* --- 1. Angled Trapezoid Folder Tabs (Options 7, 8, 9) --- */
 :root:not(.sk)[data-uistyle="angled-slate"] #workbench,
 :root:not(.sk)[data-uistyle="angled-folder"] #workbench,
 :root:not(.sk)[data-uistyle="studio"] #workbench {
@@ -941,14 +942,14 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="studio"] .dgroup {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 7px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.34);
+  border-radius: 3px;
+  box-shadow: none;
 }
 :root:not(.sk)[data-uistyle="angled-slate"] .dcap,
 :root:not(.sk)[data-uistyle="angled-folder"] .dcap,
 :root:not(.sk)[data-uistyle="studio"] .dcap {
-  height: 27px;
-  padding: 2px 6px 0 4px;
+  height: 26px;
+  padding: 2px 6px 0 3px;
   align-items: flex-end;
   background: var(--bg);
   color: var(--text);
@@ -961,12 +962,12 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="angled-folder"] .dcap .bvbible,
 :root:not(.sk)[data-uistyle="studio"] .dcap .bvbible {
   border-radius: 0;
-  padding: 4px 22px 4px 11px;
+  padding: 3px 20px 3px 10px;
   margin-bottom: -1px;
-  clip-path: polygon(0 5px, 2px 2px, 5px 0, calc(100% - 15px) 0, calc(100% - 12px) 2px, 100% 100%, 0 100%);
-  background: linear-gradient(180deg, var(--card) 0%, var(--panel) 100%);
+  clip-path: polygon(0 3px, 3px 0, calc(100% - 13px) 0, 100% 100%, 0 100%);
+  background: color-mix(in srgb, var(--panel) 84%, var(--bg) 16%);
   color: var(--muted);
-  opacity: 0.94;
+  opacity: 0.95;
   letter-spacing: 0.03em;
 }
 :root:not(.sk)[data-uistyle="angled-slate"] .dtab.on,
@@ -975,40 +976,33 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="angled-slate"] .dcap .bvbible,
 :root:not(.sk)[data-uistyle="angled-folder"] .dcap .bvbible,
 :root:not(.sk)[data-uistyle="studio"] .dcap .bvbible {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 85%, #ffffff 15%) 0%, var(--panel) 100%);
+  background: var(--card);
   color: var(--text);
   opacity: 1;
   font-weight: 700;
   box-shadow: inset 0 2px 0 var(--accent);
 }
 
-/* --- 2. Angled Slate (Opt 7) & Angled Folder (Opt 8) Buttons & Inputs --- */
+/* --- 2. Angled Slate (Opt 7) & Angled Folder (Opt 8) Sharp Controls --- */
 :root:not(.sk)[data-uistyle="angled-slate"] input:not([type]),
 :root:not(.sk)[data-uistyle="angled-slate"] input[type=text],
 :root:not(.sk)[data-uistyle="angled-slate"] input[type=search],
 :root:not(.sk)[data-uistyle="angled-slate"] textarea,
-:root:not(.sk)[data-uistyle="angled-slate"] #libList,
 :root:not(.sk)[data-uistyle="angled-folder"] input:not([type]),
 :root:not(.sk)[data-uistyle="angled-folder"] input[type=text],
 :root:not(.sk)[data-uistyle="angled-folder"] input[type=search],
 :root:not(.sk)[data-uistyle="angled-folder"] textarea {
-  background: var(--tool);
+  background: var(--textbg);
+  color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 5px;
-  box-shadow: inset 0 2px 4px rgba(0,0,0,0.28);
-}
-:root:not(.sk)[data-uistyle="angled-folder"] input:not([type]),
-:root:not(.sk)[data-uistyle="angled-folder"] input[type=text],
-:root:not(.sk)[data-uistyle="angled-folder"] input[type=search],
-:root:not(.sk)[data-uistyle="angled-folder"] textarea {
-  background: var(--card);
-  box-shadow: inset 0 1px 2px rgba(0,0,0,0.10);
+  border-radius: 3px;
+  box-shadow: none;
 }
 :root:not(.sk)[data-uistyle="angled-slate"] .seg,
 :root:not(.sk)[data-uistyle="angled-folder"] .seg {
-  background: var(--bg);
+  background: color-mix(in srgb, var(--panel) 72%, var(--bg) 28%);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 3px;
   padding: 2px;
   gap: 2px;
   display: inline-flex;
@@ -1016,40 +1010,41 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   max-width: 100%;
   overflow-x: auto;
 }
-:root:not(.sk)[data-uistyle="angled-folder"] .seg {
-  background: #c7ced6;
-}
 :root:not(.sk)[data-uistyle="angled-slate"] .seg button,
 :root:not(.sk)[data-uistyle="angled-folder"] .seg button {
-  border-radius: 4px;
-  border-color: transparent;
+  border-radius: 2px;
+  border: 1px solid transparent;
   background: transparent;
+  color: var(--muted);
   padding: 3px 9px;
+  white-space: nowrap;
 }
 :root:not(.sk)[data-uistyle="angled-slate"] .seg button.active,
 :root:not(.sk)[data-uistyle="angled-folder"] .seg button.active {
   background: var(--card);
   border-color: var(--accent);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.16);
+  color: var(--text);
+  box-shadow: none;
 }
-:root:not(.sk)[data-uistyle="angled-slate"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb),
+:root:not(.sk)[data-uistyle="angled-slate"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard):not(.optnav-btn),
 :root:not(.sk)[data-uistyle="angled-slate"] select,
-:root:not(.sk)[data-uistyle="angled-folder"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb),
+:root:not(.sk)[data-uistyle="angled-folder"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard):not(.optnav-btn),
 :root:not(.sk)[data-uistyle="angled-folder"] select {
-  border-radius: 5px;
+  border-radius: 3px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, #ffffff 8%) 0%, var(--panel) 100%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 2px rgba(0,0,0,0.24);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
 }
 :root:not(.sk)[data-uistyle="angled-slate"] button.primary,
 :root:not(.sk)[data-uistyle="angled-folder"] button.primary {
-  background: linear-gradient(180deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 82%, #000000 18%) 100%);
+  background: var(--accent);
   border-color: var(--accent);
   color: #161410;
   font-weight: 700;
 }
 
-/* --- 3. Studio Hardware (Opt 9): Deep Gunmetal, Machined Keycaps & Amber LED Under-Glow --- */
+/* --- 3. Studio Hardware (Opt 9): Sharp Machined Lines, Subtle Bevel, Theme-Adaptive --- */
 :root:not(.sk)[data-uistyle="studio"] .dtab,
 :root:not(.sk)[data-uistyle="studio"] .dcap .bvbible {
   text-transform: uppercase;
@@ -1058,38 +1053,37 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 }
 :root:not(.sk)[data-uistyle="studio"] .dtab.on,
 :root:not(.sk)[data-uistyle="studio"] .dcap .bvbible {
-  background: linear-gradient(180deg, #625f56 0%, #3b3a35 48%, #21201d 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 86%, var(--text) 14%) 0%, var(--card) 100%);
   color: var(--text);
-  box-shadow: inset 0 1.5px 0 rgba(255,250,238,0.34);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 24%, transparent), inset 0 -1.5px 0 var(--accent);
 }
 :root:not(.sk)[data-uistyle="studio"] input:not([type]),
 :root:not(.sk)[data-uistyle="studio"] input[type=text],
 :root:not(.sk)[data-uistyle="studio"] input[type=search],
 :root:not(.sk)[data-uistyle="studio"] textarea,
-:root:not(.sk)[data-uistyle="studio"] #libList,
 :root:not(.sk)[data-uistyle="studio"] .vs-form textarea {
-  background: #121210;
+  background: var(--textbg);
   color: var(--text);
-  border: 1px solid #44423c;
-  border-radius: 4px;
-  box-shadow: inset 0 2px 6px rgba(0,0,0,0.72);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.22);
 }
 :root:not(.sk)[data-uistyle="studio"] .seg,
 :root:not(.sk)[data-uistyle="studio"] .parseg {
-  background: #121210;
-  border: 1px solid #4b4942;
-  border-radius: 5px;
+  background: color-mix(in srgb, var(--bg) 65%, var(--panel) 35%);
+  border: 1px solid var(--line);
+  border-radius: 3px;
   padding: 2px;
   gap: 2px;
   display: inline-flex;
   flex-wrap: nowrap;
   max-width: 100%;
   overflow-x: auto;
-  box-shadow: inset 0 2px 5px rgba(0,0,0,0.68);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.18);
 }
 :root:not(.sk)[data-uistyle="studio"] .seg button,
 :root:not(.sk)[data-uistyle="studio"] .parseg button {
-  border-radius: 3px;
+  border-radius: 2px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
@@ -1099,163 +1093,170 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 }
 :root:not(.sk)[data-uistyle="studio"] .seg button.active,
 :root:not(.sk)[data-uistyle="studio"] .parseg button.on {
-  background: linear-gradient(180deg, #43413b 0%, #2a2925 100%);
-  border-color: #625f56;
+  background: var(--card);
+  border-color: var(--line);
   color: var(--text);
   font-weight: 700;
-  box-shadow: inset 0 -2px 0 var(--accent), inset 0 -8px 12px -5px rgba(240,161,43,0.45), inset 0 1px 0 rgba(255,250,238,0.26);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
-:root:not(.sk)[data-uistyle="studio"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb),
+:root:not(.sk)[data-uistyle="studio"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard),
 :root:not(.sk)[data-uistyle="studio"] select,
 :root:not(.sk)[data-uistyle="studio"] .parbar button,
 :root:not(.sk)[data-uistyle="studio"] .navpill.parpill,
 :root:not(.sk)[data-uistyle="studio"] button.ib {
-  border-radius: 4px;
-  border: 1px solid #57544c;
-  background: linear-gradient(180deg, #3a3934 0%, #242320 100%);
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 94%, var(--text) 6%) 0%, var(--card) 100%);
   color: var(--text);
-  box-shadow: inset 0 1px 0 rgba(255,250,238,0.22), 0 2px 0 #0d0d0b;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent);
 }
-:root:not(.sk)[data-uistyle="studio"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):hover,
+:root:not(.sk)[data-uistyle="studio"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard):hover,
 :root:not(.sk)[data-uistyle="studio"] select:hover {
   border-color: var(--accent);
-  background: linear-gradient(180deg, #47453e 0%, #2b2a26 100%);
+  background: color-mix(in srgb, var(--card) 88%, var(--accent) 12%);
 }
 :root:not(.sk)[data-uistyle="studio"] button.primary {
-  background: linear-gradient(180deg, #4a4234 0%, #29241c 100%);
-  border: 1px solid #d99128;
-  color: #f7e8cc;
+  background: color-mix(in srgb, var(--card) 74%, var(--accent) 26%);
+  border: 1px solid var(--accent);
+  color: var(--text);
   font-weight: 700;
-  box-shadow: inset 0 -2.5px 0 var(--accent), inset 0 -10px 14px -6px rgba(240,161,43,0.52), inset 0 1px 0 rgba(255,244,218,0.28), 0 2px 0 #0d0d0b;
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 :root:not(.sk)[data-uistyle="studio"] button.primary:hover {
-  background: linear-gradient(180deg, #5a4e3b 0%, #332c21 100%);
+  background: color-mix(in srgb, var(--card) 62%, var(--accent) 38%);
 }
-:root:not(.sk)[data-uistyle="studio"] .tb.on,
-:root:not(.sk)[data-uistyle="studio"] .tb.active,
-:root:not(.sk)[data-uistyle="studio"] .parbar .tog.on {
-  background: linear-gradient(180deg, #3e3a32 0%, #24221d 100%);
+:root:not(.sk)[data-uistyle="studio"] .optnav button,
+:root:not(.sk)[data-uistyle="studio"] .tbmenus button,
+:root:not(.sk)[data-uistyle="studio"] #ctxMenu button {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root:not(.sk)[data-uistyle="studio"] .optnav button.on {
+  background: var(--accent-soft);
   border-color: var(--accent);
-  box-shadow: inset 0 -2px 0 var(--accent), inset 0 1px 3px rgba(0,0,0,0.45);
 }
 
-/* --- 4. Layered Frosted Glass (Opt 11): Luminous Top Rim, Floating Dot, Squircle Controls --- */
+/* --- 4. Layered Frosted Glass (Opt 11): Crisp Specular Top Hairline, Theme-Adaptive --- */
 :root:not(.sk)[data-uistyle="frosted"] .dgroup {
-  border-radius: 10px;
-  border: 1px solid rgba(210,230,252,0.22);
-  box-shadow: inset 0 1px 0 rgba(240,249,255,0.12), 0 6px 20px rgba(0,0,0,0.34);
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  box-shadow: none;
 }
 :root:not(.sk)[data-uistyle="frosted"] .dcap {
-  height: 28px;
-  padding: 3px 6px;
-  background: var(--tool);
+  height: 27px;
+  padding: 2px 6px;
+  background: var(--panel);
   color: var(--text);
-  border-bottom: 1px solid rgba(210,230,252,0.18);
+  border-bottom: 1px solid var(--line);
 }
 :root:not(.sk)[data-uistyle="frosted"] .dtab,
 :root:not(.sk)[data-uistyle="frosted"] .dcap .bvbible {
-  border-radius: 6px;
-  padding: 2px 12px;
+  border-radius: 4px;
+  padding: 2px 11px;
   border: 1px solid transparent;
   position: relative;
 }
 :root:not(.sk)[data-uistyle="frosted"] .dtab.on,
 :root:not(.sk)[data-uistyle="frosted"] .dcap .bvbible {
-  background: radial-gradient(ellipse at 50% 0%, rgba(240,249,255,0.32) 0%, rgba(120,148,180,0.18) 65%, rgba(255,255,255,0.04) 100%);
-  border-color: rgba(240,249,255,0.48);
-  box-shadow: inset 0 1px 0 rgba(240,249,255,0.68), 0 2px 8px rgba(0,0,0,0.28);
+  background: color-mix(in srgb, var(--card) 86%, var(--accent) 14%);
+  border-color: color-mix(in srgb, var(--line) 50%, var(--accent) 50%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 30%, transparent);
 }
 :root:not(.sk)[data-uistyle="frosted"] .dtab.on::after {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -3px;
+  bottom: -2px;
   transform: translateX(-50%);
-  width: 4.5px;
-  height: 4.5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
-  background: #f0f9ff;
-  box-shadow: 0 0 7px #f0f9ff, 0 0 10px var(--accent);
+  background: var(--accent);
 }
 :root:not(.sk)[data-uistyle="frosted"] input:not([type]),
 :root:not(.sk)[data-uistyle="frosted"] input[type=text],
 :root:not(.sk)[data-uistyle="frosted"] input[type=search],
-:root:not(.sk)[data-uistyle="frosted"] textarea,
-:root:not(.sk)[data-uistyle="frosted"] #libList {
-  background: #14191f;
-  border: 1px solid rgba(210,230,252,0.20);
-  border-radius: 7px;
-  box-shadow: inset 0 2px 5px rgba(0,0,0,0.45);
+:root:not(.sk)[data-uistyle="frosted"] textarea {
+  background: var(--textbg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 5px;
 }
 :root:not(.sk)[data-uistyle="frosted"] .seg,
 :root:not(.sk)[data-uistyle="frosted"] .parseg {
-  background: #14191f;
-  border: 1px solid rgba(210,230,252,0.20);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 60%, var(--panel) 40%);
+  border: 1px solid var(--line);
+  border-radius: 6px;
   padding: 2px;
   gap: 2px;
   display: inline-flex;
   flex-wrap: nowrap;
   max-width: 100%;
   overflow-x: auto;
-  box-shadow: inset 0 2px 5px rgba(0,0,0,0.42);
 }
 :root:not(.sk)[data-uistyle="frosted"] .seg button,
 :root:not(.sk)[data-uistyle="frosted"] .parseg button {
-  border-radius: 6px;
+  border-radius: 4px;
   border: 1px solid transparent;
   background: transparent;
   white-space: nowrap;
 }
 :root:not(.sk)[data-uistyle="frosted"] .seg button.active,
 :root:not(.sk)[data-uistyle="frosted"] .parseg button.on {
-  background: radial-gradient(ellipse at 50% 0%, rgba(240,249,255,0.28) 0%, rgba(130,158,190,0.16) 70%, rgba(255,255,255,0.04) 100%);
-  border-color: rgba(240,249,255,0.48);
-  box-shadow: inset 0 1px 0 rgba(240,249,255,0.62);
+  background: color-mix(in srgb, var(--card) 88%, var(--accent) 12%);
+  border-color: color-mix(in srgb, var(--line) 50%, var(--accent) 50%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 25%, transparent);
 }
-:root:not(.sk)[data-uistyle="frosted"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb),
+:root:not(.sk)[data-uistyle="frosted"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard),
 :root:not(.sk)[data-uistyle="frosted"] select,
 :root:not(.sk)[data-uistyle="frosted"] .parbar button,
 :root:not(.sk)[data-uistyle="frosted"] button.ib {
-  border-radius: 6px;
-  border: 1px solid rgba(210,230,252,0.28);
-  background: linear-gradient(180deg, rgba(240,249,255,0.13) 0%, rgba(240,249,255,0.04) 100%);
-  box-shadow: inset 0 1px 0 rgba(240,249,255,0.34), 0 2px 5px rgba(0,0,0,0.26);
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent);
 }
-:root:not(.sk)[data-uistyle="frosted"] button.primary {
-  background: radial-gradient(ellipse at 50% 0%, rgba(200,228,255,0.42) 0%, rgba(92,148,218,0.26) 100%);
-  border-color: rgba(214,235,255,0.65);
-  color: #f4faff;
-  font-weight: 700;
+:root:not(.sk)[data-uistyle="frosted"] .optnav button,
+:root:not(.sk)[data-uistyle="frosted"] .tbmenus button,
+:root:not(.sk)[data-uistyle="frosted"] #ctxMenu button {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root:not(.sk)[data-uistyle="frosted"] .optnav button.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
 }
 
-/* --- 5. 45-degree Chamfered Architectural Grid (Opt 12): Sharp 0px Corners, Corner Dots --- */
+/* --- 5. 45-degree Chamfered Architectural Grid (Opt 12): Sharp 0px Corners, 1px Ink Lines --- */
 :root:not(.sk)[data-uistyle="chamfered"] #workbench {
   background-image:
-    linear-gradient(to right, rgba(128,128,128,0.12) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(128,128,128,0.12) 1px, transparent 1px);
+    linear-gradient(to right, rgba(128,128,128,0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128,128,128,0.11) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 :root:not(.sk)[data-uistyle="chamfered"] .dgroup {
   border-radius: 0;
-  border: 1.5px solid var(--text);
+  border: 1px solid var(--text);
   box-shadow: none;
 }
 :root:not(.sk)[data-uistyle="chamfered"] .dcap {
-  height: 27px;
+  height: 26px;
   padding: 2px 4px 0 4px;
   align-items: flex-end;
   background: var(--bg);
   color: var(--text);
-  border-bottom: 1.5px solid var(--text);
+  border-bottom: 1px solid var(--text);
 }
 :root:not(.sk)[data-uistyle="chamfered"] .dtab,
 :root:not(.sk)[data-uistyle="chamfered"] .dcap .bvbible {
   border-radius: 0;
-  padding: 3px 20px 3px 10px;
-  margin-bottom: -1.5px;
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-  background: var(--tool);
+  padding: 3px 18px 3px 10px;
+  margin-bottom: -1px;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  background: var(--panel);
   color: var(--muted);
   position: relative;
 }
@@ -1269,16 +1270,16 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="chamfered"] .dcap .bvbible::before {
   content: "";
   position: absolute;
-  right: 9px;
+  right: 8px;
   top: 5px;
-  width: 4.5px;
-  height: 4.5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   background: var(--accent);
 }
 :root:not(.sk)[data-uistyle="chamfered"] .seg,
 :root:not(.sk)[data-uistyle="chamfered"] .parseg {
-  border: 1.5px solid var(--text);
+  border: 1px solid var(--text);
   border-radius: 0;
   padding: 2px;
   gap: 2px;
@@ -1291,8 +1292,8 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="chamfered"] .seg button,
 :root:not(.sk)[data-uistyle="chamfered"] .parseg button {
   border-radius: 0;
-  border: 1px solid var(--text);
-  padding: 3px 13px 3px 8px;
+  border: 1px solid var(--line);
+  padding: 3px 12px 3px 8px;
   position: relative;
   white-space: nowrap;
 }
@@ -1312,7 +1313,7 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   border-radius: 50%;
   background: var(--accent);
 }
-:root:not(.sk)[data-uistyle="chamfered"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb),
+:root:not(.sk)[data-uistyle="chamfered"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard),
 :root:not(.sk)[data-uistyle="chamfered"] select,
 :root:not(.sk)[data-uistyle="chamfered"] input,
 :root:not(.sk)[data-uistyle="chamfered"] textarea,
@@ -1320,7 +1321,7 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="chamfered"] .parbar button,
 :root:not(.sk)[data-uistyle="chamfered"] button.ib {
   border-radius: 0;
-  border-color: var(--text);
+  border-color: var(--line);
 }
 :root:not(.sk)[data-uistyle="chamfered"] button.primary {
   background: var(--text);
