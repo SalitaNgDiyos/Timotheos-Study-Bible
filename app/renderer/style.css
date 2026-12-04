@@ -888,16 +888,6 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 .qb-bar { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
 .qb-bar button { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
 .qb-bar button:hover { border-color: var(--accent); color: var(--accent); }
-.srchdist { margin: 4px 0 8px; }
-.dist-hd { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
-.dist-clr { font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--card); color: var(--accent); cursor: pointer; }
-.dist-bars { display: flex; flex-direction: column; gap: 3px; }
-.dist-bar { display: grid; grid-template-columns: 92px 1fr 34px; align-items: center; gap: 6px; width: 100%; border: 0; background: transparent; padding: 2px 4px; border-radius: 4px; cursor: pointer; text-align: left; font-size: 11.5px; color: var(--text); }
-.dist-bar:hover, .dist-bar.on { background: var(--accent-soft); }
-.db-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.db-trk { height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; display: block; }
-.db-fill { height: 100%; display: block; border-radius: 4px; background: var(--accent); }
-.db-n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .sr-top { display: flex; align-items: center; gap: 6px; }
 .ctx-btn { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; }
 .ctx-btn:hover { border-color: var(--accent); color: var(--accent); }

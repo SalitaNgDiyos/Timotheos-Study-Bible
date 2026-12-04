@@ -149,7 +149,7 @@ function inScope(id, scope, mode) {
   if (scope === 'OT') return id <= 39 || (apMode(mode) !== 'end' && id >= 67 && id !== 87);
   if (scope === 'OTonly') return id <= 39;
   if (scope === 'NT') return id >= 40 && id <= 66;
-  if (scope === 'AP') return id >= 67;
+  if (scope === 'AP') return id >= 67 && id !== 87;
   return true;
 }
 

@@ -1,0 +1,5 @@
+Timotheos 0.6.148
+
+- Remove the redundant Hits by book bar chart above Word Search results (the By book tab already provides the full book breakdown and click-to-filter).
+- Switch Word Search predefined book scopes (Law, History, Poetry & Wisdom, Major Prophets, Minor Prophets, Gospels, Gospels and Acts, Paul's letters, General letters, Revelation) to explicit book ID sets so they work accurately across all Old Testament book orders (fixing 0-hit inverted Poetry & Wisdom ranges in LXX Rahlfs and NETS, missing Psalms in Greek Orthodox, and including matching Deuterocanonical/Septuagint books).
+- Exclude Epistle to the Laodiceans (NT) from the Deuterocanonical-only scope and update scope labels to Old Testament (Full), Old Testament (39 books), and Deuterocanonical books only.
