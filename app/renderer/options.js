@@ -69,7 +69,8 @@
     addFolder: 'Ctrl+O',
     rescan: 'Ctrl+Shift+F5',
     search: 'Ctrl+F',
-    bookSearch: 'Ctrl+Shift+F',
+    verseSearch: 'Ctrl+Shift+F',
+    bookSearch: 'Ctrl+Alt+F',
     goto: 'Ctrl+G',
     copyVerses: 'F9',
     undoLayout: 'Ctrl+Alt+Z',
@@ -94,8 +95,9 @@
   };
 
   const SHORTCUT_LABELS = [
-    ['search', 'Bible search'],
-    ['bookSearch', 'Book search'],
+    ['search', 'Word Search (Bibles)'],
+    ['verseSearch', 'Bible Verse Search'],
+    ['bookSearch', 'Word Search (Books & Modules)'],
     ['goto', 'Go to reference'],
     ['copyVerses', 'Copy verses window'],
     ['undoLayout', 'Undo a layout change'],
