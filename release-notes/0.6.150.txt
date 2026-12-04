@@ -1,5 +1,8 @@
-Timotheos 0.6.150
+Timotheos 0.6.130
 
-- Refined all five desktop UI presets (Studio Gunmetal & Amber, Angled Slate & Gold, Navy & Paper Folder, Frosted Slate Glass, and Drafting Silver Grid) with richer dark/light contrast, sculpted machined buttons, recessed input wells, angled solo Bible view tabs, and faithful corner geometry.
-- Added a full Bible selector to Bible Verse Search (Open Bibles, Active Bible only, All installed Bibles, and The Bibles I tick below with a searchable checklist).
-- Prevented PC-only releases from triggering pseudo phone app updates by tagging PC-only commits with [pc-only] and updating Check for updates to ignore releases that contain no installer or APK for the current device.
+- Closing a panel (also a Bible view) never makes another panel grow, whether Edit Layout is on or off: its place stays an empty space.
+- Releases: a new version number is released once a day at 12 am Manila time, only on days with changes. Fixes made during the day are built at once as builds of the same version (for example 0.6.130 · build 812), and Check for updates and the start-up card offer them right away.
+- Check for updates: "Include today's builds" is on by default; About shows the build number.
+- Linux (.deb): a build of the same version installs over the one you have.
+
+
