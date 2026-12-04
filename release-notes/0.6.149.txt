@@ -1,0 +1,5 @@
+Timotheos 0.6.149
+
+- Added five new desktop UI style and color presets under Options -> Appearance: Angled Slate & Gold, Navy & Paper Folder, Studio Gunmetal & Amber, Frosted Slate Glass, and Drafting Silver Grid, plus an independent Tabs & buttons style selector to mix any tab/button shape with any skin.
+- Fixed multi-verse Spotlight autocomplete in Bible Verse Search so typing a comma, semicolon, or new line keeps book, chapter, and verse suggestions active for each subsequent reference without prematurely flashing red while typing.
+- Added a right-click context menu on Search verse hits (in both Word Search and Bible Verse Search) with options to Add to verse lists, Add to My Topical Verses, Copy verse range, and Copy selected verse.

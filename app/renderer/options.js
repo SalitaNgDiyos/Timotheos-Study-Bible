@@ -40,7 +40,27 @@
     dusk: { name: 'Dusk', dark: true, v: {
       bg: '#12161c', panel: '#171c24', card: '#1c222c', line: '#2c3441', text: '#e5e9ef', muted: '#9ea8b6', accent: '#5ed1b5', 'accent-soft': '#173a33',
       woj: '#ff9189', added: '#b3bcc8', strong: '#8bb6f5', morph: '#c7a2ff', sel: '#2a2f22', heading: '#f1f4f8', fn: '#8bb6f5',
-      textbg: '#161b22', tool: '#0f1318', tooltext: '#e5e9ef', 'cap-bible': '#1f6b5c', 'cap-lib': '#4a6130', 'cap-cmt': '#7d4a24', 'cap-dict': '#56408a', 'cap-search': '#2b5d84', 'cap-study': '#7a3552', captext: '#f1f4f8', tex: 'rgba(255,255,255,.025)', 'sb-track': '#131820', 'sb-thumb': '#2d6e62', 'sb-thumb-hover': '#439e8c', 'sb-thumb-active': '#5ed1b5' } }
+      textbg: '#161b22', tool: '#0f1318', tooltext: '#e5e9ef', 'cap-bible': '#1f6b5c', 'cap-lib': '#4a6130', 'cap-cmt': '#7d4a24', 'cap-dict': '#56408a', 'cap-search': '#2b5d84', 'cap-study': '#7a3552', captext: '#f1f4f8', tex: 'rgba(255,255,255,.025)', 'sb-track': '#131820', 'sb-thumb': '#2d6e62', 'sb-thumb-hover': '#439e8c', 'sb-thumb-active': '#5ed1b5' } },
+    angled_slate: { name: 'Angled Slate & Gold', dark: true, uiStyle: 'angled-slate', v: {
+      bg: '#1e2125', panel: '#262a2e', card: '#2b3136', line: '#42484d', text: '#e6e8ea', muted: '#9ba3ab', accent: '#cca767', 'accent-soft': 'rgba(204,167,103,0.20)',
+      woj: '#ff9085', added: '#b0b8c0', strong: '#8eb8e8', morph: '#c6a4eb', sel: '#3a3526', heading: '#f0ece2', fn: '#8eb8e8',
+      textbg: '#24292e', tool: '#1b1e22', tooltext: '#e6e8ea', 'cap-bible': '#373b3e', 'cap-lib': '#373b3e', 'cap-cmt': '#373b3e', 'cap-dict': '#373b3e', 'cap-search': '#373b3e', 'cap-study': '#373b3e', captext: '#e6e8ea', tex: 'rgba(255,255,255,.02)', 'sb-track': '#202428', 'sb-thumb': '#5e656b', 'sb-thumb-hover': '#967c4e', 'sb-thumb-active': '#cca767' } },
+    navy_paper: { name: 'Navy & Paper Folder', dark: false, uiStyle: 'angled-folder', v: {
+      bg: '#232c3b', panel: '#d5dae0', card: '#dce0e4', line: '#adb6c1', text: '#1f2630', muted: '#4c5766', accent: '#9e8655', 'accent-soft': 'rgba(184,159,109,0.24)',
+      woj: '#b3261e', added: '#4c5766', strong: '#2b5d96', morph: '#6e4a96', sel: '#efe3c6', heading: '#1c2430', fn: '#2b5d96',
+      textbg: '#e1e5e9', tool: '#232c3b', tooltext: '#e8ecef', 'cap-bible': '#c5b080', 'cap-lib': '#7a8c89', 'cap-cmt': '#9aa794', 'cap-dict': '#687587', 'cap-search': '#687587', 'cap-study': '#9aa794', captext: '#1f2630', tex: 'transparent', 'sb-track': '#cfd5dc', 'sb-thumb': '#8793a1', 'sb-thumb-hover': '#687587', 'sb-thumb-active': '#232c3b' } },
+    studio_gunmetal: { name: 'Studio Gunmetal & Amber', dark: true, uiStyle: 'studio', v: {
+      bg: '#171717', panel: '#212120', card: '#262625', line: '#3b3b38', text: '#eae6dd', muted: '#9e9b92', accent: '#f0a12b', 'accent-soft': 'rgba(240,161,43,0.18)',
+      woj: '#ff8f7d', added: '#b5b1a7', strong: '#8ebcf0', morph: '#caa7f0', sel: '#3d3220', heading: '#f2eee6', fn: '#8ebcf0',
+      textbg: '#1e1e1c', tool: '#151513', tooltext: '#eae6dd', 'cap-bible': '#4a4944', 'cap-lib': '#4a4944', 'cap-cmt': '#4a4944', 'cap-dict': '#4a4944', 'cap-search': '#4a4944', 'cap-study': '#4a4944', captext: '#eae6dd', tex: 'rgba(255,255,255,.02)', 'sb-track': '#171715', 'sb-thumb': '#625f56', 'sb-thumb-hover': '#a87528', 'sb-thumb-active': '#f0a12b' } },
+    frosted_slate: { name: 'Frosted Slate Glass', dark: true, uiStyle: 'frosted', v: {
+      bg: '#22272d', panel: '#293039', card: '#313943', line: '#47525e', text: '#f0f9ff', muted: '#9aa4ae', accent: '#9cc4f5', 'accent-soft': 'rgba(240,249,255,0.14)',
+      woj: '#ff968f', added: '#b4c0cc', strong: '#8ec0ff', morph: '#cca9ff', sel: '#2f3d4f', heading: '#f4faff', fn: '#8ec0ff',
+      textbg: '#252c34', tool: '#1c2127', tooltext: '#f0f9ff', 'cap-bible': '#373f4a', 'cap-lib': '#373f4a', 'cap-cmt': '#373f4a', 'cap-dict': '#373f4a', 'cap-search': '#373f4a', 'cap-study': '#373f4a', captext: '#f0f9ff', tex: 'rgba(240,249,255,.02)', 'sb-track': '#1c2127', 'sb-thumb': '#505a65', 'sb-thumb-hover': '#728294', 'sb-thumb-active': '#9cc4f5' } },
+    drafting_silver: { name: 'Drafting Silver Grid', dark: false, uiStyle: 'chamfered', v: {
+      bg: '#e5e5e4', panel: '#e1e1e0', card: '#e9e9e9', line: '#9a9a98', text: '#181817', muted: '#525250', accent: '#181817', 'accent-soft': 'rgba(24,24,23,0.12)',
+      woj: '#a8221a', added: '#525250', strong: '#24528a', morph: '#63428a', sel: '#d5d5d2', heading: '#141413', fn: '#24528a',
+      textbg: '#ececeb', tool: '#d7d7d9', tooltext: '#181817', 'cap-bible': '#cfcdce', 'cap-lib': '#cfcdce', 'cap-cmt': '#cfcdce', 'cap-dict': '#cfcdce', 'cap-search': '#cfcdce', 'cap-study': '#cfcdce', captext: '#181817', tex: 'transparent', 'sb-track': '#dddddd', 'sb-thumb': '#a7a7a7', 'sb-thumb-hover': '#6b6b69', 'sb-thumb-active': '#181817' } }
   };
 
   // [E2] Default customizable keyboard shortcuts
@@ -102,7 +122,7 @@
   ];
 
   const DEFAULTS = {
-    skin: 'parchment', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', colors: {}, capColor: true,
+    skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', colors: {}, capColor: true,
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
     tbMode: 'both', density: 'comfy', showStatus: true
@@ -233,6 +253,7 @@
     const root = document.documentElement;
     root.dataset.theme = sk.dark ? 'dark' : 'light';
     root.dataset.skin = a.skin;
+    root.dataset.uistyle = a.uiStyle || 'classic';
     for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
     if (sk.fx) { root.dataset.fx = '1'; for (const [k, v] of Object.entries(sk.fx)) root.style.setProperty('--fx-' + k, v); }
     else delete root.dataset.fx;
@@ -311,7 +332,7 @@
     const fi = m.querySelector('[data-act="fximport"]'); if (fi) fi.onclick = () => { closeMenus(); importMyFx(); };
   }
   function syncFormSafe() { try { syncForm(); } catch (e) { /* the Options form is not built yet */ } }
-  function setSkin(id) { pendingFx = null; A().skin = id; save({ theme: SKINS[id].dark ? 'dark' : 'light' }); store(); apply(); syncForm(); }
+  function setSkin(id) { pendingFx = null; A().skin = id; if (SKINS[id] && SKINS[id].uiStyle) A().uiStyle = SKINS[id].uiStyle; save({ theme: SKINS[id].dark ? 'dark' : 'light' }); store(); apply(); syncForm(); }
 
   /* ------------------------------------------------------------ panels menu */
   function syncDockToggles() {
@@ -624,6 +645,7 @@
     document.querySelectorAll('input[name="tbMode"]').forEach(r => { r.checked = r.value === a.tbMode; });
     $('#density').value = a.density; $('#showStatus').checked = a.showStatus;
     if ($('#uiLang')) $('#uiLang').value = state.settings.lang || 'en';
+    if ($('#uiStyleSel')) $('#uiStyleSel').value = a.uiStyle || 'classic';
     if ($('#skinGrid').children.length) fillSkinGrid();
     renderShortcutsEditor();
   }
@@ -638,6 +660,7 @@
     col('#colWoj', 'woj'); col('#colVnum', 'vnum'); col('#colStrong', 'strong'); col('#colSel', 'sel');
     document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => { delete A().colors[b.dataset.reset]; set({}); });
     $('#optCapColor').onchange = () => set({ capColor: $('#optCapColor').checked });
+    if ($('#uiStyleSel')) $('#uiStyleSel').onchange = () => set({ uiStyle: $('#uiStyleSel').value });
     if ($('#uiLang')) {
       $('#uiLang').onchange = () => {
         save({ lang: $('#uiLang').value });

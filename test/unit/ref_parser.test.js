@@ -8,6 +8,7 @@ const T = (c, m) => { if (c) ok++; else { bad++; console.error('FAIL:', m); } };
 
 const NAV = [
   { id: 1, name: 'Genesis', abbr: 'Gen', abbrs: ['Ge', 'Gn'], chapters: 50, chapterList: Array.from({ length: 50 }, (_, i) => i + 1) },
+  { id: 5, name: 'Deuteronomy', abbr: 'Deut', abbrs: ['Dt', 'Deu'], chapters: 34, chapterList: Array.from({ length: 34 }, (_, i) => i + 1) },
   { id: 19, name: 'Psalms', abbr: 'Ps', abbrs: ['Psa', 'Psalm'], chapters: 150, chapterList: Array.from({ length: 150 }, (_, i) => i + 1) },
   { id: 43, name: 'John', abbr: 'Jn', abbrs: ['Joh', 'Jhn'], chapters: 21, chapterList: Array.from({ length: 21 }, (_, i) => i + 1) },
   { id: 46, name: '1 Corinthians', abbr: '1Cor', abbrs: ['1Co', '1 Cor'], chapters: 16, chapterList: Array.from({ length: 16 }, (_, i) => i + 1) },
@@ -68,6 +69,31 @@ T(mSpace.errors.length === 0 && mSpace.refs.length === 3, `space/slash dividers 
 T(mSpace.refs[0].b === 43 && mSpace.refs[0].c === 3 && mSpace.refs[0].v === 16 && mSpace.refs[0].v2 === 16, 'john 3 16 parses as John 3:16');
 T(mSpace.refs[1].b === 43 && mSpace.refs[1].c === 3 && mSpace.refs[1].v === 16 && mSpace.refs[1].v2 === 18, 'john 3 16-18 parses as John 3:16-18');
 T(mSpace.refs[2].b === 19 && mSpace.refs[2].c === 23 && mSpace.refs[2].v === 1 && mSpace.refs[2].v2 === 1, 'psa 23/1 parses as Psalms 23:1');
+
+
+
+// Multi-verse Spotlight tests (0.6.149)
+{
+  const st = RP.parseMultiSpotlightState('deut 1.4, ps', 12, NAV, vCount);
+  T(st.invalid === false && st.stage === 'book' && st.bookMatches.some(b => b.id === 19) && st.priorRefs.length === 1 && st.priorRefs[0].b === 5 && st.segment.before === 'deut 1.4, ' && st.segment.seg === 'ps',
+    'multi-verse Spotlight suggests Psalms for "deut 1.4, ps" without red error');
+
+  const stIdle = RP.parseMultiSpotlightState('deut 1.4, ', 10, NAV, vCount);
+  T(stIdle.stage === 'idle' && stIdle.valid === true && stIdle.invalid === false,
+    'multi-verse Spotlight stays idle and valid after trailing comma');
+
+  const stCh = RP.parseMultiSpotlightState('deut 1.4, Psalms 23:', 20, NAV, vCount);
+  T(stCh.stage === 'verse' && stCh.book && stCh.book.id === 19 && stCh.chapter === 23 && stCh.invalid === false,
+    'multi-verse Spotlight resolves chapter and verse choices for second reference');
+
+  const stDone = RP.parseMultiSpotlightState('deut 1.4, Psalms 23:1', 21, NAV, vCount);
+  T(stDone.valid === true && stDone.invalid === false && stDone.priorRefs.length === 1,
+    'multi-verse Spotlight marks completed second reference valid');
+
+  const stBad = RP.parseMultiSpotlightState('deut 1.4, xyz', 13, NAV, vCount);
+  T(stBad.invalid === true,
+    'multi-verse Spotlight flags genuinely unknown second book as invalid');
+}
 
 console.log(`ref_parser: ${ok} ok, ${bad} failed`);
 process.exit(bad ? 1 : 0);
