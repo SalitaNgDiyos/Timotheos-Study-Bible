@@ -1,0 +1,5 @@
+Timotheos 0.6.150
+
+- Refined all five desktop UI presets (Studio Gunmetal & Amber, Angled Slate & Gold, Navy & Paper Folder, Frosted Slate Glass, and Drafting Silver Grid) with richer dark/light contrast, sculpted machined buttons, recessed input wells, angled solo Bible view tabs, and faithful corner geometry.
+- Added a full Bible selector to Bible Verse Search (Open Bibles, Active Bible only, All installed Bibles, and The Bibles I tick below with a searchable checklist).
+- Prevented PC-only releases from triggering pseudo phone app updates by tagging PC-only commits with [pc-only] and updating Check for updates to ignore releases that contain no installer or APK for the current device.

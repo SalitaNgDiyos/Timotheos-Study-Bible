@@ -86,8 +86,11 @@ const TimotheosUpdates = (() => {
     const p = TimotheosModules.modal('Check for updates', shell('<p id="upState">Looking for the newest version…</p>'), btns);
     try {
       result = await ask(withTest);
-      if (compare(keyOf(result), me) > 0) {
-        html = `<p id="upState" class="upnew">A newer version is available: <b>${E(shown(keyOf(result)))}</b>${result.test ? " (today's build)" : ''}.</p>${notes(result.notes)}<div id="upProg"></div><div id="upAct">${fileFor(result) && net() ? `<p><button type="button" class="pill gold" id="upDo">Download and install</button> <span class="small">${E(fileFor(result).name)} · ${mb(fileFor(result).size)}</span></p>` : ''}<p><button type="button" class="pill${fileFor(result) ? '' : ' gold'}" id="upGet" data-href="${E(result.url)}">Open the download page</button></p></div>`;
+      const devFile = fileFor(result);
+      if (compare(keyOf(result), me) > 0 && (devFile || !(result.assets && result.assets.length))) {
+        html = `<p id="upState" class="upnew">A newer version is available: <b>${E(shown(keyOf(result)))}</b>${result.test ? " (today's build)" : ''}.</p>${notes(result.notes)}<div id="upProg"></div><div id="upAct">${devFile && net() ? `<p><button type="button" class="pill gold" id="upDo">Download and install</button> <span class="small">${E(devFile.name)} · ${mb(devFile.size)}</span></p>` : ''}<p><button type="button" class="pill${devFile ? '' : ' gold'}" id="upGet" data-href="${E(result.url)}">Open the download page</button></p></div>`;
+      } else if (compare(keyOf(result), me) > 0 && !devFile) {
+        html = `<p id="upState" class="upok">You have the newest version for this device (latest release ${E(shown(keyOf(result)))} is for other platforms only).</p>`;
       } else html = `<p id="upState" class="upok">You have the newest version (the newest is ${E(shown(keyOf(result)))}).</p>`;
     } catch (e) {
       html = e.none ? `<p id="upState">No release has been published yet, so there is nothing newer to offer. Releases are listed at <a class="link" data-href="${PAGE}">${PAGE}</a>.</p>`

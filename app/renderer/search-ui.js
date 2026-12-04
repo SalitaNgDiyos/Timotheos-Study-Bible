@@ -219,7 +219,7 @@ window.TimotheosSpotlight = { attach: attachSpotlight };
  * ========================================================================== */
 function opts() {
   return Object.assign(
-    { defaultOr: false, whole: false, matchCase: false, matchDiac: false, regex: false, nearW: 30, nearV: 3, nearAcross: false, bibles: 'open', scope: 'all', mode: 'word', target: 'bibles' },
+    { defaultOr: false, whole: false, matchCase: false, matchDiac: false, regex: false, nearW: 30, nearV: 3, nearAcross: false, bibles: 'open', vsBibles: 'open', scope: 'all', mode: 'word', target: 'bibles' },
     state.settings.search || {}
   );
 }
@@ -235,6 +235,7 @@ function saveOpts() {
     nearV: +$('#optNearV').value || 3,
     nearAcross: !!(acrossEl && acrossEl.checked),
     bibles: $('#searchBibles').value,
+    vsBibles: ($('#vsBibles') && $('#vsBibles').value) || 'open',
     scope: $('#searchScope').value,
     mode: srch.mode,
     target: srch.target,
@@ -302,6 +303,7 @@ async function init() {
   $('#optNearW').value = o.nearW;
   $('#optNearV').value = o.nearV;
   $('#searchBibles').value = o.bibles;
+  if ($('#vsBibles')) $('#vsBibles').value = o.vsBibles || 'open';
   if ($('#optNearAcross')) $('#optNearAcross').checked = !!o.nearAcross;
 
   // Mode & Target switchers
@@ -311,6 +313,7 @@ async function init() {
 
   $('#searchForm').addEventListener('submit', e => { e.preventDefault(); run(); });
   wireBibleList(); fillBibleList(); if (o.bibles === 'chosen') $('#searchPick').open = true;
+  wireVsBibleList(); fillVsBibleList(); if (o.vsBibles === 'chosen' && $('#vsPick')) $('#vsPick').open = true;
   const syncPick = () => $('#searchPick').classList.toggle('hidden', $('#searchBibles').value !== 'chosen');
   syncPick(); $('#searchBibles').addEventListener('change', syncPick);
   $('#searchInput').addEventListener('input', explainSoon);
@@ -457,9 +460,17 @@ async function runVerseSearch() {
   inp.classList.toggle('ref-invalid', parsed.errors.length > 0);
 
   const scopeMode = ($('#vsBibles') && $('#vsBibles').value) || 'open';
-  let bIds = scopeMode === 'active'
-    ? [(views()[state.active] || {}).bible].filter(Boolean)
-    : [...new Set(views().map(v => v.bible).filter(Boolean))];
+  let bIds = [];
+  if (scopeMode === 'active') bIds = [(views()[state.active] || {}).bible].filter(Boolean);
+  else if (scopeMode === 'all') bIds = state.modules.bibles.map(b => b.id);
+  else if (scopeMode === 'chosen') {
+    bIds = vsPickedIds();
+    if (!bIds.length) {
+      status.textContent = 'Tick at least one Bible below to show verses.';
+      if ($('#vsPick')) $('#vsPick').open = true;
+      return;
+    }
+  } else bIds = [...new Set(views().map(v => v.bible).filter(Boolean))];
   if (!bIds.length && state.modules.bibles.length) bIds = [state.modules.bibles[0].id];
 
   status.textContent = `Loading ${parsed.refs.length} reference${parsed.refs.length === 1 ? '' : 's'}…`;
@@ -551,6 +562,47 @@ function explainSoon() {
   }, 200);
 }
 const pickedIds = () => (state.settings.searchBibleIds || []).filter(id => state.modules.bibles.some(b => b.id === id));
+const vsPickedIds = () => (state.settings.vsBibleIds || []).filter(id => state.modules.bibles.some(b => b.id === id));
+function fillVsBibleList() {
+  const box = $('#vsBibleList'); if (!box) return;
+  const on = new Set(vsPickedIds());
+  const q = ($('#vsPickFind') && $('#vsPickFind').value || '').trim().toLowerCase();
+  box.innerHTML = state.modules.bibles.map(b => {
+    const inf = state.infos.get(b.id);
+    const abbr = inf ? inf.abbr : b.abbr, ttl = inf ? inf.title : b.name;
+    return `<label data-s="${esc((abbr + ' ' + ttl).toLowerCase())}"${q && !(abbr + ' ' + ttl).toLowerCase().includes(q) ? ' class="hidden"' : ''}><input type="checkbox" value="${esc(b.id)}"${on.has(b.id) ? ' checked' : ''}> <b>${esc(abbr)}</b> <span class="small">${esc(ttl)}</span></label>`;
+  }).join('');
+  if ($('#vsPickCount')) $('#vsPickCount').textContent = `(${on.size} of ${state.modules.bibles.length})`;
+}
+function wireVsBibleList() {
+  const sel = $('#vsBibles'), pick = $('#vsPick'), list = $('#vsBibleList');
+  if (!sel || !pick || !list) return;
+  const sync = () => pick.classList.toggle('hidden', sel.value !== 'chosen');
+  const setPicked = ids => {
+    save({ vsBibleIds: ids });
+    sel.value = 'chosen';
+    sync();
+    saveOpts();
+    fillVsBibleList();
+    if (srch.vsRefs.length) runVerseSearch();
+  };
+  list.addEventListener('change', () => setPicked([...list.querySelectorAll('input:checked')].map(i => i.value)));
+  if ($('#vspAll')) $('#vspAll').onclick = () => setPicked(state.modules.bibles.map(b => b.id));
+  if ($('#vspNone')) $('#vspNone').onclick = () => setPicked([]);
+  if ($('#vspOpen')) $('#vspOpen').onclick = () => setPicked(state.settings.openBibles.slice());
+  if ($('#vsPickFind')) $('#vsPickFind').oninput = fillVsBibleList;
+  sel.addEventListener('change', () => {
+    if (sel.value === 'chosen') {
+      if (!vsPickedIds().length) save({ vsBibleIds: state.settings.openBibles.slice() });
+      pick.open = true;
+    }
+    sync();
+    saveOpts();
+    fillVsBibleList();
+    if (srch.vsRefs.length) runVerseSearch();
+  });
+  sync();
+}
 function fillBibleList() {
   const box = $('#searchBibleList'); if (!box) return;
   const on = new Set(pickedIds()); const q = ($('#searchPickFind').value || '').trim().toLowerCase();
@@ -673,4 +725,4 @@ function onOpen(focus, optsIn = {}) {
 /** "Find …" from elsewhere (context menu, popups) */
 function find(q, bibleId) { openTab('search'); setMode('word'); setTarget('bibles'); run(q, bibleId); }
 
-window.TimotheosSearch = { init, run, find, onOpen, fillBibleList, setMode, setTarget, runVerseSearch };
+window.TimotheosSearch = { init, run, find, onOpen, fillBibleList: () => { fillBibleList(); fillVsBibleList(); }, setMode, setTarget, runVerseSearch };

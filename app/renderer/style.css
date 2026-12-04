@@ -929,11 +929,25 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 /* ============================================================================
  * UI Redesign Presets (Options 7, 8, 9, 11, 12 — Desktop)
  * ========================================================================== */
-/* Shared angled trapezoid folder tabs (Options 7, 8, 9) */
+
+/* --- 1. Shared Angled Trapezoid Folder Tabs (Options 7, 8, 9) --- */
+:root:not(.sk)[data-uistyle="angled-slate"] #workbench,
+:root:not(.sk)[data-uistyle="angled-folder"] #workbench,
+:root:not(.sk)[data-uistyle="studio"] #workbench {
+  background: var(--bg);
+}
+:root:not(.sk)[data-uistyle="angled-slate"] .dgroup,
+:root:not(.sk)[data-uistyle="angled-folder"] .dgroup,
+:root:not(.sk)[data-uistyle="studio"] .dgroup {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.34);
+}
 :root:not(.sk)[data-uistyle="angled-slate"] .dcap,
 :root:not(.sk)[data-uistyle="angled-folder"] .dcap,
 :root:not(.sk)[data-uistyle="studio"] .dcap {
-  height: 26px;
+  height: 27px;
   padding: 2px 6px 0 4px;
   align-items: flex-end;
   background: var(--bg);
@@ -942,36 +956,54 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 }
 :root:not(.sk)[data-uistyle="angled-slate"] .dtab,
 :root:not(.sk)[data-uistyle="angled-folder"] .dtab,
-:root:not(.sk)[data-uistyle="studio"] .dtab {
+:root:not(.sk)[data-uistyle="studio"] .dtab,
+:root:not(.sk)[data-uistyle="angled-slate"] .dcap .bvbible,
+:root:not(.sk)[data-uistyle="angled-folder"] .dcap .bvbible,
+:root:not(.sk)[data-uistyle="studio"] .dcap .bvbible {
   border-radius: 0;
-  padding: 3px 20px 3px 10px;
+  padding: 4px 22px 4px 11px;
   margin-bottom: -1px;
-  clip-path: polygon(0 5px, 2px 2px, 5px 0, calc(100% - 14px) 0, calc(100% - 11px) 2px, 100% 100%, 0 100%);
-  background: var(--panel);
+  clip-path: polygon(0 5px, 2px 2px, 5px 0, calc(100% - 15px) 0, calc(100% - 12px) 2px, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, var(--card) 0%, var(--panel) 100%);
   color: var(--muted);
-  opacity: 0.92;
+  opacity: 0.94;
   letter-spacing: 0.03em;
 }
 :root:not(.sk)[data-uistyle="angled-slate"] .dtab.on,
 :root:not(.sk)[data-uistyle="angled-folder"] .dtab.on,
-:root:not(.sk)[data-uistyle="studio"] .dtab.on {
-  background: var(--card);
+:root:not(.sk)[data-uistyle="studio"] .dtab.on,
+:root:not(.sk)[data-uistyle="angled-slate"] .dcap .bvbible,
+:root:not(.sk)[data-uistyle="angled-folder"] .dcap .bvbible,
+:root:not(.sk)[data-uistyle="studio"] .dcap .bvbible {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 85%, #ffffff 15%) 0%, var(--panel) 100%);
   color: var(--text);
   opacity: 1;
   font-weight: 700;
   box-shadow: inset 0 2px 0 var(--accent);
 }
-:root:not(.sk)[data-uistyle="studio"] .dtab {
-  text-transform: uppercase;
-  font-size: calc(var(--ui-size, 13px) - 2px);
-  letter-spacing: 0.06em;
-}
-:root:not(.sk)[data-uistyle="studio"] .dtab.on {
-  background: linear-gradient(180deg, rgba(127,124,117,0.45) 0%, var(--card) 100%);
-  box-shadow: inset 0 1.5px 0 rgba(255,250,238,0.28);
-}
 
-/* Segmented tracks & buttons: Angled Slate (Opt 7) & Angled Folder (Opt 8) */
+/* --- 2. Angled Slate (Opt 7) & Angled Folder (Opt 8) Buttons & Inputs --- */
+:root:not(.sk)[data-uistyle="angled-slate"] input:not([type]),
+:root:not(.sk)[data-uistyle="angled-slate"] input[type=text],
+:root:not(.sk)[data-uistyle="angled-slate"] input[type=search],
+:root:not(.sk)[data-uistyle="angled-slate"] textarea,
+:root:not(.sk)[data-uistyle="angled-slate"] #libList,
+:root:not(.sk)[data-uistyle="angled-folder"] input:not([type]),
+:root:not(.sk)[data-uistyle="angled-folder"] input[type=text],
+:root:not(.sk)[data-uistyle="angled-folder"] input[type=search],
+:root:not(.sk)[data-uistyle="angled-folder"] textarea {
+  background: var(--tool);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.28);
+}
+:root:not(.sk)[data-uistyle="angled-folder"] input:not([type]),
+:root:not(.sk)[data-uistyle="angled-folder"] input[type=text],
+:root:not(.sk)[data-uistyle="angled-folder"] input[type=search],
+:root:not(.sk)[data-uistyle="angled-folder"] textarea {
+  background: var(--card);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.10);
+}
 :root:not(.sk)[data-uistyle="angled-slate"] .seg,
 :root:not(.sk)[data-uistyle="angled-folder"] .seg {
   background: var(--bg);
@@ -980,166 +1012,297 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   padding: 2px;
   gap: 2px;
   display: inline-flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+}
+:root:not(.sk)[data-uistyle="angled-folder"] .seg {
+  background: #c7ced6;
 }
 :root:not(.sk)[data-uistyle="angled-slate"] .seg button,
 :root:not(.sk)[data-uistyle="angled-folder"] .seg button {
   border-radius: 4px;
   border-color: transparent;
   background: transparent;
+  padding: 3px 9px;
 }
 :root:not(.sk)[data-uistyle="angled-slate"] .seg button.active,
 :root:not(.sk)[data-uistyle="angled-folder"] .seg button.active {
   background: var(--card);
   border-color: var(--accent);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.22);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.16);
 }
-:root:not(.sk)[data-uistyle="angled-slate"] .qb-chip,
-:root:not(.sk)[data-uistyle="angled-folder"] .qb-chip,
-:root:not(.sk)[data-uistyle="angled-slate"] .tb,
-:root:not(.sk)[data-uistyle="angled-folder"] .tb {
+:root:not(.sk)[data-uistyle="angled-slate"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb),
+:root:not(.sk)[data-uistyle="angled-slate"] select,
+:root:not(.sk)[data-uistyle="angled-folder"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb),
+:root:not(.sk)[data-uistyle="angled-folder"] select {
   border-radius: 5px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, #ffffff 8%) 0%, var(--panel) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 2px rgba(0,0,0,0.24);
+}
+:root:not(.sk)[data-uistyle="angled-slate"] button.primary,
+:root:not(.sk)[data-uistyle="angled-folder"] button.primary {
+  background: linear-gradient(180deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 82%, #000000 18%) 100%);
+  border-color: var(--accent);
+  color: #161410;
+  font-weight: 700;
 }
 
-/* Studio Hardware (Opt 9): machined joined strips, tungsten-amber under-glow */
-:root:not(.sk)[data-uistyle="studio"] .seg {
-  background: var(--bg);
-  border: 1px solid var(--line);
+/* --- 3. Studio Hardware (Opt 9): Deep Gunmetal, Machined Keycaps & Amber LED Under-Glow --- */
+:root:not(.sk)[data-uistyle="studio"] .dtab,
+:root:not(.sk)[data-uistyle="studio"] .dcap .bvbible {
+  text-transform: uppercase;
+  font-size: calc(var(--ui-size, 13px) - 2px);
+  letter-spacing: 0.06em;
+}
+:root:not(.sk)[data-uistyle="studio"] .dtab.on,
+:root:not(.sk)[data-uistyle="studio"] .dcap .bvbible {
+  background: linear-gradient(180deg, #625f56 0%, #3b3a35 48%, #21201d 100%);
+  color: var(--text);
+  box-shadow: inset 0 1.5px 0 rgba(255,250,238,0.34);
+}
+:root:not(.sk)[data-uistyle="studio"] input:not([type]),
+:root:not(.sk)[data-uistyle="studio"] input[type=text],
+:root:not(.sk)[data-uistyle="studio"] input[type=search],
+:root:not(.sk)[data-uistyle="studio"] textarea,
+:root:not(.sk)[data-uistyle="studio"] #libList,
+:root:not(.sk)[data-uistyle="studio"] .vs-form textarea {
+  background: #121210;
+  color: var(--text);
+  border: 1px solid #44423c;
+  border-radius: 4px;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.72);
+}
+:root:not(.sk)[data-uistyle="studio"] .seg,
+:root:not(.sk)[data-uistyle="studio"] .parseg {
+  background: #121210;
+  border: 1px solid #4b4942;
   border-radius: 5px;
   padding: 2px;
   gap: 2px;
   display: inline-flex;
-  box-shadow: inset 0 2px 4px rgba(0,0,0,0.45);
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,0.68);
 }
-:root:not(.sk)[data-uistyle="studio"] .seg button {
+:root:not(.sk)[data-uistyle="studio"] .seg button,
+:root:not(.sk)[data-uistyle="studio"] .parseg button {
   border-radius: 3px;
   border: 1px solid transparent;
   background: transparent;
+  color: var(--muted);
+  padding: 3px 9px;
+  white-space: nowrap;
+  box-shadow: none;
 }
-:root:not(.sk)[data-uistyle="studio"] .seg button.active {
-  background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, var(--card) 100%);
-  border-color: var(--line);
-  box-shadow: inset 0 -2px 0 var(--accent), inset 0 1px 0 rgba(255,250,238,0.22);
+:root:not(.sk)[data-uistyle="studio"] .seg button.active,
+:root:not(.sk)[data-uistyle="studio"] .parseg button.on {
+  background: linear-gradient(180deg, #43413b 0%, #2a2925 100%);
+  border-color: #625f56;
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--accent), inset 0 -8px 12px -5px rgba(240,161,43,0.45), inset 0 1px 0 rgba(255,250,238,0.26);
 }
-:root:not(.sk)[data-uistyle="studio"] .qb-chip,
-:root:not(.sk)[data-uistyle="studio"] .tb,
-:root:not(.sk)[data-uistyle="studio"] .btn {
+:root:not(.sk)[data-uistyle="studio"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb),
+:root:not(.sk)[data-uistyle="studio"] select,
+:root:not(.sk)[data-uistyle="studio"] .parbar button,
+:root:not(.sk)[data-uistyle="studio"] .navpill.parpill,
+:root:not(.sk)[data-uistyle="studio"] button.ib {
   border-radius: 4px;
-  box-shadow: inset 0 1px 0 rgba(255,250,238,0.16), 0 1px 2px rgba(0,0,0,0.4);
+  border: 1px solid #57544c;
+  background: linear-gradient(180deg, #3a3934 0%, #242320 100%);
+  color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255,250,238,0.22), 0 2px 0 #0d0d0b;
+}
+:root:not(.sk)[data-uistyle="studio"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):hover,
+:root:not(.sk)[data-uistyle="studio"] select:hover {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, #47453e 0%, #2b2a26 100%);
+}
+:root:not(.sk)[data-uistyle="studio"] button.primary {
+  background: linear-gradient(180deg, #4a4234 0%, #29241c 100%);
+  border: 1px solid #d99128;
+  color: #f7e8cc;
+  font-weight: 700;
+  box-shadow: inset 0 -2.5px 0 var(--accent), inset 0 -10px 14px -6px rgba(240,161,43,0.52), inset 0 1px 0 rgba(255,244,218,0.28), 0 2px 0 #0d0d0b;
+}
+:root:not(.sk)[data-uistyle="studio"] button.primary:hover {
+  background: linear-gradient(180deg, #5a4e3b 0%, #332c21 100%);
 }
 :root:not(.sk)[data-uistyle="studio"] .tb.on,
-:root:not(.sk)[data-uistyle="studio"] .tb.active {
+:root:not(.sk)[data-uistyle="studio"] .tb.active,
+:root:not(.sk)[data-uistyle="studio"] .parbar .tog.on {
+  background: linear-gradient(180deg, #3e3a32 0%, #24221d 100%);
+  border-color: var(--accent);
   box-shadow: inset 0 -2px 0 var(--accent), inset 0 1px 3px rgba(0,0,0,0.45);
 }
 
-/* Layered Frosted Glass (Opt 11): specular top rim, floating indicator dot, frosted tracks */
+/* --- 4. Layered Frosted Glass (Opt 11): Luminous Top Rim, Floating Dot, Squircle Controls --- */
+:root:not(.sk)[data-uistyle="frosted"] .dgroup {
+  border-radius: 10px;
+  border: 1px solid rgba(210,230,252,0.22);
+  box-shadow: inset 0 1px 0 rgba(240,249,255,0.12), 0 6px 20px rgba(0,0,0,0.34);
+}
 :root:not(.sk)[data-uistyle="frosted"] .dcap {
-  height: 27px;
-  padding: 2px 6px;
+  height: 28px;
+  padding: 3px 6px;
   background: var(--tool);
   color: var(--text);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid rgba(210,230,252,0.18);
 }
-:root:not(.sk)[data-uistyle="frosted"] .dtab {
+:root:not(.sk)[data-uistyle="frosted"] .dtab,
+:root:not(.sk)[data-uistyle="frosted"] .dcap .bvbible {
   border-radius: 6px;
-  padding: 2px 11px;
+  padding: 2px 12px;
   border: 1px solid transparent;
   position: relative;
 }
-:root:not(.sk)[data-uistyle="frosted"] .dtab.on {
-  background: radial-gradient(ellipse at 50% 0%, rgba(240,249,255,0.28) 0%, rgba(120,145,175,0.16) 65%, rgba(255,255,255,0.04) 100%);
-  border-color: rgba(240,249,255,0.45);
-  box-shadow: inset 0 1px 0 rgba(240,249,255,0.6), 0 2px 6px rgba(0,0,0,0.25);
+:root:not(.sk)[data-uistyle="frosted"] .dtab.on,
+:root:not(.sk)[data-uistyle="frosted"] .dcap .bvbible {
+  background: radial-gradient(ellipse at 50% 0%, rgba(240,249,255,0.32) 0%, rgba(120,148,180,0.18) 65%, rgba(255,255,255,0.04) 100%);
+  border-color: rgba(240,249,255,0.48);
+  box-shadow: inset 0 1px 0 rgba(240,249,255,0.68), 0 2px 8px rgba(0,0,0,0.28);
 }
 :root:not(.sk)[data-uistyle="frosted"] .dtab.on::after {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -2px;
+  bottom: -3px;
   transform: translateX(-50%);
-  width: 4px;
-  height: 4px;
+  width: 4.5px;
+  height: 4.5px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 6px var(--accent);
+  background: #f0f9ff;
+  box-shadow: 0 0 7px #f0f9ff, 0 0 10px var(--accent);
 }
-:root:not(.sk)[data-uistyle="frosted"] .seg {
-  background: var(--tool);
-  border: 1px solid var(--line);
+:root:not(.sk)[data-uistyle="frosted"] input:not([type]),
+:root:not(.sk)[data-uistyle="frosted"] input[type=text],
+:root:not(.sk)[data-uistyle="frosted"] input[type=search],
+:root:not(.sk)[data-uistyle="frosted"] textarea,
+:root:not(.sk)[data-uistyle="frosted"] #libList {
+  background: #14191f;
+  border: 1px solid rgba(210,230,252,0.20);
+  border-radius: 7px;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,0.45);
+}
+:root:not(.sk)[data-uistyle="frosted"] .seg,
+:root:not(.sk)[data-uistyle="frosted"] .parseg {
+  background: #14191f;
+  border: 1px solid rgba(210,230,252,0.20);
   border-radius: 8px;
   padding: 2px;
   gap: 2px;
   display: inline-flex;
-  box-shadow: inset 0 2px 5px rgba(0,0,0,0.35);
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,0.42);
 }
-:root:not(.sk)[data-uistyle="frosted"] .seg button {
+:root:not(.sk)[data-uistyle="frosted"] .seg button,
+:root:not(.sk)[data-uistyle="frosted"] .parseg button {
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
+  white-space: nowrap;
 }
-:root:not(.sk)[data-uistyle="frosted"] .seg button.active {
-  background: radial-gradient(ellipse at 50% 0%, rgba(240,249,255,0.26) 0%, rgba(130,155,185,0.14) 70%, rgba(255,255,255,0.04) 100%);
-  border-color: rgba(240,249,255,0.45);
-  box-shadow: inset 0 1px 0 rgba(240,249,255,0.55);
+:root:not(.sk)[data-uistyle="frosted"] .seg button.active,
+:root:not(.sk)[data-uistyle="frosted"] .parseg button.on {
+  background: radial-gradient(ellipse at 50% 0%, rgba(240,249,255,0.28) 0%, rgba(130,158,190,0.16) 70%, rgba(255,255,255,0.04) 100%);
+  border-color: rgba(240,249,255,0.48);
+  box-shadow: inset 0 1px 0 rgba(240,249,255,0.62);
 }
-:root:not(.sk)[data-uistyle="frosted"] .qb-chip,
-:root:not(.sk)[data-uistyle="frosted"] .tb,
-:root:not(.sk)[data-uistyle="frosted"] .btn {
-  border-radius: 7px;
-  box-shadow: inset 0 1px 0 rgba(240,249,255,0.28);
+:root:not(.sk)[data-uistyle="frosted"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb),
+:root:not(.sk)[data-uistyle="frosted"] select,
+:root:not(.sk)[data-uistyle="frosted"] .parbar button,
+:root:not(.sk)[data-uistyle="frosted"] button.ib {
+  border-radius: 6px;
+  border: 1px solid rgba(210,230,252,0.28);
+  background: linear-gradient(180deg, rgba(240,249,255,0.13) 0%, rgba(240,249,255,0.04) 100%);
+  box-shadow: inset 0 1px 0 rgba(240,249,255,0.34), 0 2px 5px rgba(0,0,0,0.26);
+}
+:root:not(.sk)[data-uistyle="frosted"] button.primary {
+  background: radial-gradient(ellipse at 50% 0%, rgba(200,228,255,0.42) 0%, rgba(92,148,218,0.26) 100%);
+  border-color: rgba(214,235,255,0.65);
+  color: #f4faff;
+  font-weight: 700;
 }
 
-/* 45-degree Chamfered Architectural Grid (Opt 12): 0px sharp corners, chamfered tabs + corner dot */
+/* --- 5. 45-degree Chamfered Architectural Grid (Opt 12): Sharp 0px Corners, Corner Dots --- */
+:root:not(.sk)[data-uistyle="chamfered"] #workbench {
+  background-image:
+    linear-gradient(to right, rgba(128,128,128,0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128,128,128,0.12) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+:root:not(.sk)[data-uistyle="chamfered"] .dgroup {
+  border-radius: 0;
+  border: 1.5px solid var(--text);
+  box-shadow: none;
+}
 :root:not(.sk)[data-uistyle="chamfered"] .dcap {
-  height: 26px;
+  height: 27px;
   padding: 2px 4px 0 4px;
   align-items: flex-end;
   background: var(--bg);
   color: var(--text);
   border-bottom: 1.5px solid var(--text);
 }
-:root:not(.sk)[data-uistyle="chamfered"] .dtab {
+:root:not(.sk)[data-uistyle="chamfered"] .dtab,
+:root:not(.sk)[data-uistyle="chamfered"] .dcap .bvbible {
   border-radius: 0;
-  padding: 3px 18px 3px 10px;
+  padding: 3px 20px 3px 10px;
   margin-bottom: -1.5px;
-  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
   background: var(--tool);
   color: var(--muted);
   position: relative;
 }
-:root:not(.sk)[data-uistyle="chamfered"] .dtab.on {
+:root:not(.sk)[data-uistyle="chamfered"] .dtab.on,
+:root:not(.sk)[data-uistyle="chamfered"] .dcap .bvbible {
   background: var(--card);
   color: var(--text);
   font-weight: 700;
 }
-:root:not(.sk)[data-uistyle="chamfered"] .dtab.on::after {
+:root:not(.sk)[data-uistyle="chamfered"] .dtab.on::after,
+:root:not(.sk)[data-uistyle="chamfered"] .dcap .bvbible::before {
   content: "";
   position: absolute;
-  right: 8px;
+  right: 9px;
   top: 5px;
-  width: 4px;
-  height: 4px;
+  width: 4.5px;
+  height: 4.5px;
   border-radius: 50%;
   background: var(--accent);
 }
-:root:not(.sk)[data-uistyle="chamfered"] .seg {
+:root:not(.sk)[data-uistyle="chamfered"] .seg,
+:root:not(.sk)[data-uistyle="chamfered"] .parseg {
   border: 1.5px solid var(--text);
   border-radius: 0;
   padding: 2px;
   gap: 2px;
   display: inline-flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
   background: var(--card);
 }
-:root:not(.sk)[data-uistyle="chamfered"] .seg button {
+:root:not(.sk)[data-uistyle="chamfered"] .seg button,
+:root:not(.sk)[data-uistyle="chamfered"] .parseg button {
   border-radius: 0;
-  border: 1px solid var(--line);
-  padding: 3px 12px 3px 8px;
+  border: 1px solid var(--text);
+  padding: 3px 13px 3px 8px;
   position: relative;
+  white-space: nowrap;
 }
-:root:not(.sk)[data-uistyle="chamfered"] .seg button.active {
+:root:not(.sk)[data-uistyle="chamfered"] .seg button.active,
+:root:not(.sk)[data-uistyle="chamfered"] .parseg button.on {
   background: var(--accent-soft);
   border-color: var(--text);
 }
-:root:not(.sk)[data-uistyle="chamfered"] .seg button.active::after {
+:root:not(.sk)[data-uistyle="chamfered"] .seg button.active::after,
+:root:not(.sk)[data-uistyle="chamfered"] .parseg button.on::after {
   content: "";
   position: absolute;
   top: 3px;
@@ -1149,9 +1312,19 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   border-radius: 50%;
   background: var(--accent);
 }
-:root:not(.sk)[data-uistyle="chamfered"] .qb-chip,
-:root:not(.sk)[data-uistyle="chamfered"] .tb,
-:root:not(.sk)[data-uistyle="chamfered"] .btn,
-:root:not(.sk)[data-uistyle="chamfered"] .vs-card {
+:root:not(.sk)[data-uistyle="chamfered"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb),
+:root:not(.sk)[data-uistyle="chamfered"] select,
+:root:not(.sk)[data-uistyle="chamfered"] input,
+:root:not(.sk)[data-uistyle="chamfered"] textarea,
+:root:not(.sk)[data-uistyle="chamfered"] .vs-card,
+:root:not(.sk)[data-uistyle="chamfered"] .parbar button,
+:root:not(.sk)[data-uistyle="chamfered"] button.ib {
   border-radius: 0;
+  border-color: var(--text);
+}
+:root:not(.sk)[data-uistyle="chamfered"] button.primary {
+  background: var(--text);
+  color: var(--card);
+  border-color: var(--text);
+  font-weight: 700;
 }
