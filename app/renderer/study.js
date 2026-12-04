@@ -690,10 +690,18 @@ function gotoBookmark(d) { const r = study.ud.bookmarks[slot(d)]; if (r) go(r); 
 
 /* ======================================================================= verse lists */
 function curList() { const ud = study.ud; if (!ud.lists[ud.currentList]) { ud.currentList = Object.keys(ud.lists)[0] || 'My verses'; ud.lists[ud.currentList] = ud.lists[ud.currentList] || []; } return ud.lists[ud.currentList]; }
-function addToList(refs) {
-  const list = curList(); let n = 0;
+function addToList(refs, targetName) {
+  const ud = study.ud;
+  let name = targetName;
+  if (name && ud.lists) {
+    if (!ud.lists[name]) ud.lists[name] = [];
+  } else {
+    curList();
+    name = ud.currentList;
+  }
+  const list = ud.lists[name]; let n = 0;
   for (const r of refs) if (!list.some(x => x.b === r.b && x.c === r.c && x.v === r.v && (x.v2 || x.v) === (r.v2 || r.v))) { list.push({ b: r.b, c: r.c, v: r.v, v2: r.v2 && r.v2 > r.v ? r.v2 : undefined }); n++; }
-  saveUD('lists', true); flash(`${n} verse${n === 1 ? '' : 's'} added to “${study.ud.currentList}”`);
+  saveUD('lists', true); flash(`${n} verse${n === 1 ? '' : 's'} added to “${name}”`);
   if (study.seg === 'lists' && !$('#tab-study').classList.contains('hidden')) renderStudy();
 }
 
@@ -1372,4 +1380,74 @@ function showKeys() {
   setTimeout(() => { const b = $('#editKeysFromHelp'); if (b) b.onclick = () => { $('#modal').classList.add('hidden'); TimotheosOptions.open('keys'); }; }, 30);
 }
 
-window.TimotheosStudy = { noteOnWordAt, notePopup, backupStudy, restoreStudy, highlight, selectionTarget, paintHighlights, cellTarget, init, afterRender, markDifferences, renderTree, copyDialog, quickCopy, addToList, openStudy, onOpen, showKeys, editNote, learningAction, noteSubs, flash, verseText, study };
+function openSearchVerseMenu(e, item) {
+  if (!item || !item.b || !item.c || !item.v) return;
+  const ref = { b: item.b, c: item.c, v: item.v };
+  const rangeRef = item.v2 && item.v2 > item.v ? { b: item.b, c: item.c, v: item.v, v2: item.v2 } : ref;
+  const nk = vkey(ref.b, ref.c, ref.v);
+  const label = item.label || refName(rangeRef);
+  const abbr = item.abbr || ((item.bibleId && state.infos.get(item.bibleId)) ? state.infos.get(item.bibleId).abbr : '');
+  curList();
+  const listNames = Object.keys(study.ud.lists || {});
+  const listMenu = listNames.map(name => `<button type="button" data-a="listpick" data-ln="${esc(name)}">${name === study.ud.currentList ? '★ ' : ''}${esc(name)}</button>`).join('')
+    + '<div class="msep"></div><button type="button" data-a="listnew">New verse list…</button>';
+  const items = [
+    `<div class="mh">${esc(label)}${abbr ? ` <span class="small">${esc(abbr)}</span>` : ''}</div>`,
+    `<div class="msw"><button type="button" class="msub" data-a="list"><span>Add to verse lists</span><span class="car">›</span></button><div class="mflyout">${listMenu}</div></div>`,
+    `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>Add to My Topical Verses</span><span class="car">›</span></button><div class="mflyout">${learnMenu('')}</div></div>`,
+    `<button type="button" data-a="copyrange">Copy verse range…</button>`,
+    `<button type="button" data-a="copyone">Copy selected verse</button>`,
+  ];
+  const m = $('#ctxMenu');
+  m.innerHTML = items.join('');
+  m.classList.remove('hidden');
+  if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, null, hideCtx);
+  const W = window.innerWidth, H = window.innerHeight;
+  const mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(e.clientX, W - mw - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(e.clientY, H - mh - 8)) + 'px';
+  const openFly = sw => {
+    const f = sw.querySelector(':scope > .mflyout'); if (!f) return; sw.classList.add('on');
+    if (document.documentElement.classList.contains('sk')) return;
+    const r = sw.getBoundingClientRect(), w = f.offsetWidth, h = f.offsetHeight, W2 = window.innerWidth, H2 = window.innerHeight;
+    f.style.left = (r.right + w + 4 <= W2 ? r.right - 2 : Math.max(4, r.left - w + 2)) + 'px';
+    f.style.top = Math.max(4, Math.min(r.top - 6, H2 - h - 8)) + 'px';
+  };
+  m.onmouseover = ev => {
+    const c = ev.target.closest('.mflyout') || m; let sw = ev.target; while (sw && sw.parentNode !== c) sw = sw.parentNode;
+    for (const o of c.children) if (o.classList.contains('msw') && o !== sw) o.classList.remove('on');
+    if (sw && sw.classList && sw.classList.contains('msw')) openFly(sw);
+  };
+  m.onclick = async ev => {
+    const bt = ev.target.closest('button'); if (!bt) return;
+    if (bt.classList.contains('msub')) {
+      const sw = bt.parentNode;
+      if (document.documentElement.classList.contains('sk') && sw.classList.contains('on')) sw.classList.remove('on');
+      else { for (const o of sw.parentNode.children) if (o !== sw && o.classList && o.classList.contains('msw')) o.classList.remove('on'); openFly(sw); }
+      return;
+    }
+    hideCtx();
+    const a = bt.dataset.a;
+    if (a === 'listpick') {
+      addToList([rangeRef], bt.dataset.ln);
+    } else if (a === 'listnew') {
+      const n = await ask('New verse list', 'Name');
+      if (n) {
+        if (!study.ud.lists[n]) study.ud.lists[n] = [];
+        study.ud.currentList = n;
+        saveUD('currentList', true);
+        addToList([rangeRef], n);
+      }
+    } else if (a === 'mlpick' || a === 'mlsub' || a === 'mlnew') {
+      learnAdd(a, bt.dataset.t, bt.dataset.p, nk);
+    } else if (a === 'copyrange') {
+      copyDialog(rangeRef);
+    } else if (a === 'copyone') {
+      if (item.bibleId) await quickCopy(rangeRef, item.bibleId);
+      else if (item.plainText) { await api.copyText(`${label} ${item.plainText}`); flash(`Copied ${label}`); }
+      else await quickCopy(rangeRef, null);
+    }
+  };
+}
+
+window.TimotheosStudy = { noteOnWordAt, notePopup, backupStudy, restoreStudy, highlight, selectionTarget, paintHighlights, cellTarget, init, afterRender, markDifferences, renderTree, copyDialog, quickCopy, addToList, openSearchVerseMenu, openStudy, onOpen, showKeys, editNote, learningAction, noteSubs, flash, verseText, study };

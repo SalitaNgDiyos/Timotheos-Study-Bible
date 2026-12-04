@@ -57,23 +57,39 @@ function attachSpotlight(inputEl, opts = {}) {
     return drop;
   };
 
+  const replaceActiveSeg = (replacement, keepOpen) => {
+    const seg = lastState && lastState.segment;
+    if (opts.allowMulti && seg && seg.hasMultiple) {
+      const nextVal = seg.before + replacement + seg.after;
+      const caret = seg.before.length + replacement.length;
+      inputEl.value = nextVal;
+      inputEl.focus();
+      try { inputEl.setSelectionRange(caret, caret); } catch (e) { /* ignore */ }
+      update(keepOpen);
+      return true;
+    }
+    inputEl.value = replacement;
+    inputEl.focus();
+    update(keepOpen);
+    return false;
+  };
+
   const pickItem = (kind, val) => {
     if (!lastState) return;
     if (kind === 'book') {
-      inputEl.value = `${val} `;
-      inputEl.focus();
-      update(true);
+      replaceActiveSeg(`${val} `, true);
     } else if (kind === 'chapter') {
       const bkName = lastState.book ? lastState.book.name : '';
-      inputEl.value = `${bkName} ${val}:`;
-      inputEl.focus();
-      update(true);
+      replaceActiveSeg(`${bkName} ${val}:`, true);
     } else if (kind === 'verse') {
       const bkName = lastState.book ? lastState.book.name : '';
-      inputEl.value = `${bkName} ${lastState.chapter}:${val}`;
-      update(false);
+      const isMultiSeg = replaceActiveSeg(`${bkName} ${lastState.chapter}:${val}`, false);
       close();
-      if (opts.onValidSubmit) opts.onValidSubmit({ b: lastState.book.id, c: lastState.chapter, v: +val, label: inputEl.value });
+      if (isMultiSeg) {
+        if (opts.onMultiSubmit) opts.onMultiSubmit(inputEl.value);
+      } else if (opts.onValidSubmit) {
+        opts.onValidSubmit({ b: lastState.book.id, c: lastState.chapter, v: +val, label: inputEl.value });
+      }
     }
   };
 
@@ -118,12 +134,13 @@ function attachSpotlight(inputEl, opts = {}) {
       return;
     }
     if (opts.allowMulti && isMultiText(val)) {
-      close();
-      const parsed = RP.parseMultiVerseRefs(val, books, verseCountLookup, 100);
-      const ok = parsed.refs.length > 0 && parsed.errors.length === 0;
-      const bad = parsed.errors.length > 0;
-      setFx(ok, bad, bad ? parsed.errors[0] : `${parsed.refs.length} reference(s) ready`);
-      lastState = null;
+      const caret = inputEl.selectionStart != null ? inputEl.selectionStart : val.length;
+      const st = RP.parseMultiSpotlightState(val, caret, books, verseCountLookup);
+      lastState = st;
+      selIdx = 0;
+      setFx(st.valid, st.invalid, st.invalid ? st.reason : st.normalized);
+      if (showDrop && document.activeElement === inputEl && st.stage !== 'idle') renderDrop(st);
+      else close();
       return;
     }
     const st = RP.parseSpotlightState(val, books, verseCountLookup);
@@ -155,6 +172,11 @@ function attachSpotlight(inputEl, opts = {}) {
     }
     if (e.key === 'Enter' && !e.shiftKey) {
       if (opts.allowMulti && isMultiText(inputEl.value)) {
+        if (lastState && lastState.stage === 'book' && lastState.bookMatches && lastState.bookMatches.length === 1 && !lastState.valid) {
+          e.preventDefault();
+          pickItem('book', lastState.bookMatches[0].name);
+          return;
+        }
         e.preventDefault();
         close();
         if (opts.onMultiSubmit) opts.onMultiSubmit(inputEl.value);
@@ -324,6 +346,14 @@ async function init() {
     const li = e.target.closest('li[data-i]');
     if (li) { const x = visible()[+li.dataset.i]; if (x) go({ b: x.b, c: x.c, v: x.v }); }
   };
+  $('#searchResults').addEventListener('contextmenu', e => {
+    const li = e.target.closest('li[data-i]');
+    if (!li) return;
+    const x = visible()[+li.dataset.i];
+    if (!x || !window.TimotheosStudy || !TimotheosStudy.openSearchVerseMenu) return;
+    e.preventDefault();
+    TimotheosStudy.openSearchVerseMenu(e, { b: x.b, c: x.c, v: x.v, v2: x.v2 || x.v, bibleId: x.id, abbr: x.abbr, label: x.ref, plainText: x.text });
+  });
   $('#searchBooks').onclick = e => { const r = e.target.closest('[data-fb]'); if (r) { srch.filterBook = r.dataset.fb === srch.filterBook ? null : r.dataset.fb; renderResults(); showPart('res'); } };
 
   // Bible Verse Search (Option 2) with Spotlight + Multi-verse paste (up to 100 refs)
@@ -358,6 +388,26 @@ async function init() {
       const hd = e.target.closest('[data-jump-b]');
       if (hd) go({ b: +hd.dataset.jumpB, c: +hd.dataset.jumpC, v: +hd.dataset.jumpV });
     };
+    $('#vsResults').addEventListener('contextmenu', e => {
+      const card = e.target.closest('article.vs-card[data-vi]');
+      if (!card || !window.TimotheosStudy || !TimotheosStudy.openSearchVerseMenu) return;
+      const blk = srch.vsBlocks[+card.dataset.vi];
+      if (!blk || !blk.ref) return;
+      e.preventDefault();
+      const rowEl = e.target.closest('.vs-stack-row[data-bid]');
+      const bid = rowEl ? rowEl.dataset.bid : (blk.entries[0] && blk.entries[0].bid);
+      const ent = blk.entries.find(en => en.bid === bid) || blk.entries[0];
+      TimotheosStudy.openSearchVerseMenu(e, {
+        b: blk.ref.b,
+        c: blk.ref.c,
+        v: blk.ref.v,
+        v2: blk.ref.v2 || blk.ref.v,
+        bibleId: bid,
+        abbr: ent ? ent.abbr : '',
+        label: blk.label,
+        plainText: ent ? ent.plain : '',
+      });
+    });
   }
 
   setMode(srch.mode);
@@ -449,12 +499,13 @@ async function runVerseSearch() {
         plainParts.push(`${rows.length > 1 ? r.v + ' ' : ''}${rendered.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()}`);
       }
       if (!parts.length) continue;
-      entries.push({ abbr, plain: plainParts.join(' ') });
-      cardInner += `<div class="vs-stack-row"><span class="vs-abbr">${esc(abbr)}</span><div class="vs-txt">${parts.join(' ')}</div></div>`;
+      entries.push({ bid, abbr, plain: plainParts.join(' ') });
+      cardInner += `<div class="vs-stack-row" data-bid="${esc(bid)}"><span class="vs-abbr">${esc(abbr)}</span><div class="vs-txt">${parts.join(' ')}</div></div>`;
     }
     if (!cardInner) continue;
-    blocks.push({ label: ref.label, entries });
-    html += `<article class="vs-card"><header class="vs-card-hd" data-jump-b="${ref.b}" data-jump-c="${ref.c}" data-jump-v="${ref.v}" title="Click to open in Bible view"><b>${esc(ref.label)}</b><span class="small">${ref.wholeChapter ? 'Whole chapter' : (ref.v2 > ref.v ? `${ref.v2 - ref.v + 1} verses` : '1 verse')} · open ↗</span></header>${cardInner}</article>`;
+    const blockIdx = blocks.length;
+    blocks.push({ label: ref.label, ref, entries });
+    html += `<article class="vs-card" data-vi="${blockIdx}"><header class="vs-card-hd" data-jump-b="${ref.b}" data-jump-c="${ref.c}" data-jump-v="${ref.v}" title="Click to open in Bible view (right-click for actions)"><b>${esc(ref.label)}</b><span class="small">${ref.wholeChapter ? 'Whole chapter' : (ref.v2 > ref.v ? `${ref.v2 - ref.v + 1} verses` : '1 verse')} · open ↗</span></header>${cardInner}</article>`;
   }
 
   srch.vsRefs = parsed.refs;

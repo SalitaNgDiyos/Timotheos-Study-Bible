@@ -475,7 +475,103 @@
     return { refs, errors, truncated };
   }
 
-  const api = { filterBooks, filterNumbers, parseSpotlightState, parseMultiVerseRefs };
+  /**
+   * Extract the active comma/semicolon/newline-delimited segment around cursorPos
+   * so multi-verse inputs can run live Spotlight suggestions on the segment being typed.
+   */
+  function extractActiveSegment(rawText, cursorPos) {
+    const text = String(rawText || '');
+    const pos = Math.max(0, Math.min(text.length, cursorPos == null ? text.length : +cursorPos));
+    let segStart = 0;
+    for (let i = pos - 1; i >= 0; i--) {
+      if (text[i] === ',' || text[i] === ';' || text[i] === '\n' || text[i] === '\r') {
+        segStart = i + 1;
+        break;
+      }
+    }
+    let segEnd = text.length;
+    for (let i = pos; i < text.length; i++) {
+      if (text[i] === ',' || text[i] === ';' || text[i] === '\n' || text[i] === '\r') {
+        segEnd = i;
+        break;
+      }
+    }
+    const rawSeg = text.slice(segStart, segEnd);
+    const leadMatch = /^\s*/.exec(rawSeg);
+    const leadLen = leadMatch ? leadMatch[0].length : 0;
+    const before = text.slice(0, segStart + leadLen);
+    const after = text.slice(segEnd);
+    const seg = rawSeg.slice(leadLen);
+    const priorText = text.slice(0, segStart).replace(/[,;\r\n\s]+$/, '');
+    const hasMultiple = /[;,\r\n]/.test(text);
+    return { before, seg, after, segStart: segStart + leadLen, segEnd, priorText, hasMultiple };
+  }
+
+  /**
+   * Live Spotlight state for multi-verse inputs (e.g. "deut 1.4, ps").
+   * Keeps book/chapter/verse autocomplete active on the current segment while
+   * validating completed prior segments without falsely flagging mid-typing input as invalid.
+   */
+  function parseMultiSpotlightState(rawText, cursorPos, navBooks, verseCountFn) {
+    const info = extractActiveSegment(rawText, cursorPos);
+    const prior = info.priorText
+      ? parseMultiVerseRefs(info.priorText, navBooks, verseCountFn, 100)
+      : { refs: [], errors: [], truncated: false };
+    const lastRef = prior.refs.length ? prior.refs[prior.refs.length - 1] : null;
+    const segTrim = info.seg.trim();
+
+    if (!segTrim) {
+      return {
+        stage: 'idle',
+        book: null,
+        bookMatches: [],
+        chapter: null,
+        chapterMatches: [],
+        verse: null,
+        verseEnd: null,
+        verseMatches: [],
+        valid: prior.refs.length > 0 && prior.errors.length === 0,
+        invalid: prior.errors.length > 0,
+        reason: prior.errors[0] || '',
+        normalized: prior.refs.length ? `${prior.refs.length} reference${prior.refs.length === 1 ? '' : 's'} ready` : '',
+        segment: info,
+        priorRefs: prior.refs,
+        priorErrors: prior.errors,
+        inheritedBook: false,
+      };
+    }
+
+    // If the user started the new segment with a digit (e.g. "deut 1.4, 8" or "deut 1.4, 2:3")
+    // and there is a valid prior book, inherit that book for Spotlight suggestions.
+    let effectiveSeg = segTrim;
+    let inheritedBook = false;
+    if (/^\d/.test(segTrim) && lastRef && lastRef.book) {
+      if (!/[:./\s]/.test(segTrim) && !lastRef.wholeChapter) {
+        effectiveSeg = `${lastRef.book.name} ${lastRef.c}:${segTrim}`;
+      } else {
+        effectiveSeg = `${lastRef.book.name} ${segTrim}`;
+      }
+      inheritedBook = true;
+    }
+
+    const st = parseSpotlightState(effectiveSeg, navBooks, verseCountFn);
+    const totalCount = prior.refs.length + (st.valid ? 1 : 0);
+    const anyPriorErr = prior.errors.length > 0;
+    return Object.assign({}, st, {
+      valid: st.valid && !anyPriorErr,
+      invalid: st.invalid || anyPriorErr,
+      reason: st.invalid ? st.reason : (anyPriorErr ? prior.errors[0] : ''),
+      normalized: st.valid && !anyPriorErr && prior.refs.length
+        ? `${totalCount} references ready (${st.normalized})`
+        : st.normalized,
+      segment: info,
+      priorRefs: prior.refs,
+      priorErrors: prior.errors,
+      inheritedBook,
+    });
+  }
+
+  const api = { filterBooks, filterNumbers, parseSpotlightState, parseMultiVerseRefs, extractActiveSegment, parseMultiSpotlightState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TimotheosRefParser = api;
 })(typeof window !== 'undefined' ? window : globalThis);
