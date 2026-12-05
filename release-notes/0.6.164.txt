@@ -1,0 +1,5 @@
+Timotheos 0.6.164
+
+- Reduced the top-right minimize, maximize, and close window control height from 36 px to 29 px so they fit cleanly inside the 30 px desktop titlebar.
+- Updated the Search panel so only the verse/book hits area scrolls vertically while the search input and buttons remain pinned at the top, and folded overflowing Search button rows into a double-arrow overflow menu instead of showing a horizontal scrollbar.
+- Updated the right-click context menu on Search verse hits to add Copy all verses, Copy all verses to list, Send to Copy Verse Range, and Send all to Copy Verse Range (removing Copy verse range).

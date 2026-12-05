@@ -1558,3 +1558,106 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   width: 100%;
   min-width: 0;
 }
+
+/* Search panel: scroll ONLY the results list, never the top buttons/controls; fold overflowing button rows into » (0.6.163) */
+#tab-search {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden !important;
+}
+#tab-search #srchModeSeg,
+#tab-search #searchForm,
+#tab-search #vsForm {
+  flex: 0 0 auto;
+}
+#tab-search #srchModeWord {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+#tab-search .searchout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 6px;
+}
+#tab-search #srchBibleOut,
+#tab-search #srchBookOut {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#tab-search #searchStatus,
+#tab-search #searchTabs,
+#tab-search #searchFilterRow,
+#tab-search #bsStatus {
+  flex: 0 0 auto;
+}
+#tab-search #searchResults,
+#tab-search #searchBooks,
+#tab-search #searchStats,
+#tab-search #bsResults,
+#tab-search #vsResults {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#tab-search #srchModeSeg,
+#tab-search #searchTabs,
+#tab-search .srch-tgt-row,
+#tab-search #vsForm > .row.tight {
+  flex-wrap: nowrap !important;
+  overflow: hidden !important;
+}
+#tab-search #srchModeSeg button,
+#tab-search #searchTabs button,
+#tab-search #vsForm > .row.tight button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+#tab-search .hovf-hid {
+  display: none !important;
+}
+#tab-search .hovf-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px !important;
+  margin-left: auto;
+  min-width: 24px;
+  cursor: pointer;
+  color: var(--text);
+}
+.hovf-menu {
+  position: fixed;
+  z-index: 95;
+  min-width: 150px;
+  max-width: 260px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hovf-menu button {
+  width: 100%;
+  text-align: left;
+  padding: 5px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.hovf-menu button:hover {
+  background: var(--accent-soft);
+}

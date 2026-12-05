@@ -359,10 +359,21 @@ async function init() {
   $('#searchResults').addEventListener('contextmenu', e => {
     const li = e.target.closest('li[data-i]');
     if (!li) return;
-    const x = visible()[+li.dataset.i];
+    const vis = visible();
+    const x = vis[+li.dataset.i];
     if (!x || !window.TimotheosStudy || !TimotheosStudy.openSearchVerseMenu) return;
     e.preventDefault();
-    TimotheosStudy.openSearchVerseMenu(e, { b: x.b, c: x.c, v: x.v, v2: x.v2 || x.v, bibleId: x.id, abbr: x.abbr, label: x.ref, plainText: x.text });
+    const allRefs = vis.map(h => ({ b: h.b, c: h.c, v: h.v, v2: h.v2 > h.v ? h.v2 : undefined }));
+    TimotheosStudy.openSearchVerseMenu(e, {
+      b: x.b, c: x.c, v: x.v, v2: x.v2 || x.v, bibleId: x.id, abbr: x.abbr, label: x.ref, plainText: x.text,
+      allRefs,
+      copyAll: async () => {
+        if (!vis.length) return;
+        await api.copyText(vis.map(h => `${h.ref} ${h.text}`).join('\n'));
+        TimotheosStudy.flash(`${vis.length} verse${vis.length === 1 ? '' : 's'} copied`);
+      },
+      addAllToList: () => { if (allRefs.length) TimotheosStudy.addToList(allRefs); },
+    });
   });
   $('#searchBooks').onclick = e => { const r = e.target.closest('[data-fb]'); if (r) { srch.filterBook = r.dataset.fb === srch.filterBook ? null : r.dataset.fb; renderResults(); showPart('res'); } };
 
@@ -407,6 +418,7 @@ async function init() {
       const rowEl = e.target.closest('.vs-stack-row[data-bid]');
       const bid = rowEl ? rowEl.dataset.bid : (blk.entries[0] && blk.entries[0].bid);
       const ent = blk.entries.find(en => en.bid === bid) || blk.entries[0];
+      const allRefs = (srch.vsRefs || []).map(r => ({ b: r.b, c: r.c, v: r.v, v2: r.v2 > r.v ? r.v2 : undefined }));
       TimotheosStudy.openSearchVerseMenu(e, {
         b: blk.ref.b,
         c: blk.ref.c,
@@ -416,12 +428,21 @@ async function init() {
         abbr: ent ? ent.abbr : '',
         label: blk.label,
         plainText: ent ? ent.plain : '',
+        allRefs,
+        copyAll: async () => {
+          if (!srch.vsBlocks.length) return;
+          const plain = srch.vsBlocks.map(b0 => `${b0.label}\n` + b0.entries.map(en0 => `[${en0.abbr}] ${en0.plain}`).join('\n')).join('\n\n');
+          await api.copyText(plain);
+          TimotheosStudy.flash(`${srch.vsBlocks.length} passage${srch.vsBlocks.length === 1 ? '' : 's'} copied`);
+        },
+        addAllToList: () => { if (allRefs.length) TimotheosStudy.addToList(allRefs); },
       });
     });
   }
 
   setMode(srch.mode);
   setTarget(srch.target);
+  initSearchRowOverflow();
 }
 
 async function toggleContextPeek(li, x) {
@@ -733,3 +754,85 @@ function onOpen(focus, optsIn = {}) {
 function find(q, bibleId) { openTab('search'); setMode('word'); setTarget('bibles'); run(q, bibleId); }
 
 window.TimotheosSearch = { init, run, find, onOpen, fillBibleList: () => { fillBibleList(); fillVsBibleList(); }, setMode, setTarget, runVerseSearch };
+
+/* Horizontal overflow » menu for Search panel button rows (no horizontal scrollbar under buttons) */
+function initSearchRowOverflow() {
+  const host = document.getElementById('tab-search');
+  if (!host || host._hovfWired) return;
+  host._hovfWired = true;
+  const DBL_ARROW = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l5 5-5 5"/><path d="M13 7l5 5-5 5"/></svg>';
+  const closeMenus = () => document.querySelectorAll('.hovf-menu').forEach(m => m.remove());
+  const getBars = () => [
+    document.getElementById('srchModeSeg'),
+    document.getElementById('searchTabs'),
+    document.querySelector('#vsForm > .row.tight'),
+  ].filter(Boolean);
+
+  function openMenu(bar, arrow, hiddenBtns) {
+    const prev = document.querySelector('.hovf-menu');
+    closeMenus();
+    if (prev && prev.dataset.for === bar.id) return;
+    if (!hiddenBtns.length) return;
+    const m = document.createElement('div');
+    m.className = 'hovf-menu menu';
+    m.setAttribute('role', 'menu');
+    m.dataset.for = bar.id || '';
+    hiddenBtns.forEach(orig => {
+      const it = document.createElement('button');
+      it.type = 'button';
+      it.setAttribute('role', 'menuitem');
+      it.textContent = (orig.textContent || orig.title || '').trim();
+      if (orig.classList.contains('active') || orig.classList.contains('on')) it.style.fontWeight = '700';
+      it.onclick = e => { e.stopPropagation(); closeMenus(); orig.click(); requestAnimationFrame(() => fitBar(bar)); };
+      m.appendChild(it);
+    });
+    document.body.appendChild(m);
+    const r = arrow.getBoundingClientRect();
+    m.style.left = Math.max(6, Math.min(r.right - m.offsetWidth, window.innerWidth - m.offsetWidth - 6)) + 'px';
+    m.style.top = Math.max(6, Math.min(r.bottom + 4, window.innerHeight - m.offsetHeight - 6)) + 'px';
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, arrow, closeMenus);
+  }
+
+  function fitBar(bar) {
+    if (!bar || !bar.isConnected || bar.classList.contains('hidden') || !bar.clientWidth) return;
+    let arrow = bar.querySelector(':scope > .hovf-btn');
+    const btns = [...bar.querySelectorAll('button:not(.hovf-btn)')].filter(b => {
+      const p = b.parentElement;
+      if (p && p !== bar && p.classList.contains('hidden')) return false;
+      return !b.classList.contains('hidden');
+    });
+    btns.forEach(b => b.classList.remove('hovf-hid'));
+    if (arrow) arrow.classList.add('hidden');
+    if (bar.scrollWidth <= bar.clientWidth + 1) return;
+    if (!arrow) {
+      arrow = document.createElement('button');
+      arrow.type = 'button';
+      arrow.className = 'hovf-btn';
+      arrow.title = 'More options';
+      arrow.setAttribute('aria-label', 'More options');
+      arrow.innerHTML = DBL_ARROW;
+      arrow.addEventListener('click', e => {
+        e.stopPropagation();
+        const hid = [...bar.querySelectorAll('button.hovf-hid')];
+        openMenu(bar, arrow, hid);
+      });
+      bar.appendChild(arrow);
+    }
+    arrow.classList.remove('hidden');
+    for (let i = btns.length - 1; i >= 1; i--) {
+      btns[i].classList.add('hovf-hid');
+      if (bar.scrollWidth <= bar.clientWidth + 1) break;
+    }
+  }
+
+  let raf = 0;
+  const fitAll = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => { raf = 0; getBars().forEach(fitBar); });
+  };
+  if (typeof ResizeObserver === 'function') new ResizeObserver(fitAll).observe(host);
+  new MutationObserver(fitAll).observe(host, { attributes: true, subtree: true, attributeFilter: ['class'] });
+  document.addEventListener('click', e => { if (!e.target.closest('.hovf-menu, .hovf-btn')) closeMenus(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
+  fitAll();
+}

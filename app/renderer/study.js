@@ -816,6 +816,30 @@ async function buildCopy(from, to, fmt, limit) {
   text += footer; html += esc(footer).replace(/\n/g, '<br>');
   return { text, html: `<div style="font-family:Georgia,serif">${html}</div>`, count, shown };
 }
+async function buildCopyRefs(refs, fmt, limit = 0) {
+  let id = fmt.forceBible || (fmt.bible && state.settings.openBibles.includes(fmt.bible) ? fmt.bible : state.settings.openBibles[0]);
+  const bname = b => { const bk = state.nav.find(x => x.id === b) || { name: '', abbr: '' }; return fmt.shortNames ? bk.abbr : bk.name; };
+  if (fmt.refsOnly) {
+    const out = refs.map(x => rangeLabel(x, { b: x.b, c: x.c, v: x.v2 || x.v }, fmt.shortNames)).join('; ');
+    return { text: out, html: esc(out), count: refs.length, shown: refs.length };
+  }
+  let text = '', html = '', count = 0, shown = 0, first = true;
+  for (const rf of refs) {
+    const vs = await verseText(id, rf.b, rf.c, rf.v, rf.v2 || rf.v);
+    for (const x of vs) {
+      const refStr = `${bname(rf.b)} ${rf.c}:${x.v}`;
+      const sep = first ? '' : '\n';
+      const sepHtml = first ? '' : '<br>';
+      first = false;
+      text += sep + `${refStr} ${x.text}`;
+      count++;
+      if (limit && shown >= limit) continue;
+      shown++;
+      html += sepHtml + `<span><b>${esc(refStr)}</b> ${x.html}</span>`;
+    }
+  }
+  return { text, html: `<div style="font-family:Georgia,serif">${html}</div>`, count, shown };
+}
 async function quickCopy(target, bibleId) {
   const from = target || { ...state.ref }; const to = target ? { ...target, v: target.v2 || target.v } : { ...state.ref };
   const fmt = copyFormat(); if (bibleId) fmt.forceBible = bibleId;   // from the Parallel Bibles panel: that column's Bible
@@ -830,10 +854,12 @@ function selectedVerses() {
   return { v1: Math.min(...vs), v2: Math.max(...vs) };
 }
 async function copyDialog(range) {
-  const sv = range && range.v ? { v1: range.v, v2: range.v2 || range.v } : (range || selectedVerses());
-  let from = { b: state.ref.b, c: state.ref.c, v: sv ? sv.v1 : state.ref.v };
-  let to = { b: state.ref.b, c: state.ref.c, v: sv ? sv.v2 : state.ref.v };
-  if (range && range.b) { from.b = to.b = range.b; from.c = to.c = range.c; }
+  let customRefs = (range && Array.isArray(range.refs) && range.refs.length) ? range.refs.slice() : null;
+  const firstR = customRefs ? customRefs[0] : range;
+  const lastR = customRefs ? customRefs[customRefs.length - 1] : range;
+  const sv = firstR && firstR.v ? { v1: firstR.v, v2: (lastR && (lastR.v2 || lastR.v)) || firstR.v } : (range || selectedVerses());
+  let from = { b: (firstR && firstR.b) || state.ref.b, c: (firstR && firstR.c) || state.ref.c, v: sv ? sv.v1 : state.ref.v };
+  let to = { b: (lastR && lastR.b) || from.b, c: (lastR && lastR.c) || from.c, v: sv ? sv.v2 : state.ref.v };
   const fmt = copyFormat();
   const bibles = state.settings.openBibles.map(id => { const inf = state.infos.get(id) || {}; return `<option value="${esc(id)}">${esc(inf.abbr || id)}${inf.title ? ' – ' + esc(inf.title) : ''}</option>`; }).join('');
   const ic = (n, sz = 15) => TimotheosIcons.icon(n, sz);
@@ -877,10 +903,10 @@ async function copyDialog(range) {
     for (const [id, k] of [['cpHeader', 'header'], ['cpFooter', 'footer'], ['cpVerse', 'verse'], ['cpSep', 'sep'], ['cpChapter', 'chapter']]) f[k] = $('#' + id).value;
     f.bible = bibleId(); f.shortNames = $('#cpShort').checked; f.textOnly = $('#cpText').checked; f.noRefSingle = $('#cpNoRef').checked;
     $('#cpFromLbl').textContent = label(from); $('#cpToLbl').textContent = label(to);
-    const n = countVerses(from, to, bibleId());
-    $('#cpCount').textContent = `(${n} verse${n === 1 ? '' : 's'})`;
+    const n = customRefs ? customRefs.length : countVerses(from, to, bibleId());
+    $('#cpCount').textContent = customRefs ? `(${n} search hit${n === 1 ? '' : 's'})` : `(${n} verse${n === 1 ? '' : 's'})`;
     const my = ++seq;
-    const out = await buildCopy(from, to, f, 300);
+    const out = customRefs ? await buildCopyRefs(customRefs, f, 300) : await buildCopy(from, to, f, 300);
     if (my !== seq) return;
     $('#cpPreview').innerHTML = f.textOnly ? esc(out.text.length > 60000 ? out.text.slice(0, 60000) + '…' : out.text).replace(/\n/g, '<br>') : out.html;
     $('#cpPrevNote').textContent = out.count > out.shown && !f.textOnly ? `– first ${out.shown} of ${out.count} verses shown; all are copied` : '';
@@ -895,6 +921,7 @@ async function copyDialog(range) {
     return stepRef({ ...r, v: n }, 1, id);
   };
   const nudge = (end, d, chapter) => {
+    customRefs = null;
     const cur = end === 'from' ? from : to;
     const r = chapter ? chapStep(cur, d, end) : stepRef(cur, d, bibleId());
     if (!r) return;
@@ -908,7 +935,7 @@ async function copyDialog(range) {
     $('#cpPreset').onchange = () => { const pr = COPY_PRESETS.find(x => x.id === $('#cpPreset').value); if (pr) { Object.assign(f, pr, { preset: pr.id }); ui(); } else { f.preset = 'custom'; f.refsOnly = false; $('#cpCustom').open = true; } refresh(); };
     for (const id of ['cpHeader', 'cpFooter', 'cpVerse', 'cpSep', 'cpChapter']) $('#' + id).oninput = () => { f.preset = 'custom'; f.refsOnly = false; $('#cpPreset').value = 'custom'; refresh(); };
     for (const id of ['cpBible', 'cpShort', 'cpText', 'cpNoRef']) $('#' + id).onchange = refresh;
-    $('#cpOne').onclick = () => { to = { ...from }; refresh(); };
+    $('#cpOne').onclick = () => { customRefs = null; to = { ...from }; refresh(); };
     for (const btn of [$('#cpFromBtn'), $('#cpToBtn')]) {
       const end = btn.dataset.end;
       btn.onclick = () => { lastEnd = end; openPicker(end, btn); };
@@ -921,7 +948,7 @@ async function copyDialog(range) {
       e.preventDefault(); const rb = e.target.closest && e.target.closest('.rbtn'); if (rb) lastEnd = rb.dataset.end; nudge(lastEnd, e.key === 'PageDown' ? 1 : -1, e.shiftKey);
     });
     new ResizeObserver(() => { if (box.isConnected && box.classList.contains('cvmbox') && !$('#modal').classList.contains('hidden')) study.copySizeNow = { w: box.offsetWidth, h: box.offsetHeight }; }).observe(box);
-    document.querySelectorAll('#modalBtns button').forEach(bt => { if (bt.textContent === 'Copy') bt.onclick = async () => { await refresh(); const out = await buildCopy(from, to, f); await api.copyText(out.text, f.textOnly ? null : out.html); flash(`Copied ${out.count} verse${out.count === 1 ? '' : 's'}`); }; });
+    document.querySelectorAll('#modalBtns button').forEach(bt => { if (bt.textContent === 'Copy') bt.onclick = async () => { await refresh(); const out = customRefs ? await buildCopyRefs(customRefs, f) : await buildCopy(from, to, f); await api.copyText(out.text, f.textOnly ? null : out.html); flash(`Copied ${out.count} verse${out.count === 1 ? '' : 's'}`); }; });
     const cs = $('#cvSplit'), cl = document.querySelector('.cvmleft');
     cs.addEventListener('pointerdown', e => {
       e.preventDefault(); try { cs.setPointerCapture(e.pointerId); } catch (x) { /* synthetic */ }
@@ -954,6 +981,7 @@ async function copyDialog(range) {
       pk.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { selC = +b.dataset.c; draw(); });
       pk.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
         const r = { b: selB, c: selC, v: +b.dataset.v };
+        customRefs = null;
         if (end === 'from') { from = r; if (cmpRef(from, to) > 0) to = { ...from }; } else { to = r; if (cmpRef(to, from) < 0) from = { ...to }; }
         close(); refresh();
       });
@@ -980,7 +1008,7 @@ async function copyDialog(range) {
   study.ud.copy = { preset: f.preset, header: f.header, footer: f.footer, verse: f.verse, sep: f.sep, chapter: f.chapter, shortNames: f.shortNames, textOnly: f.textOnly, noRefSingle: f.noRefSingle, bible: f.bible, refsOnly: !!f.refsOnly };
   saveUD('copy', true);
   if (study.copySizeNow) { study.ud.copySize = study.copySizeNow; saveUD('copySize', true); }
-  if (res === 'copyclose') { const out = await buildCopy(from, to, study.ud.copy); await api.copyText(out.text, f.textOnly ? null : out.html); flash(`Copied ${rangeLabel(from, to, true)}`); }
+  if (res === 'copyclose') { const out = customRefs ? await buildCopyRefs(customRefs, study.ud.copy) : await buildCopy(from, to, study.ud.copy); await api.copyText(out.text, f.textOnly ? null : out.html); flash(customRefs ? `Copied ${out.count} verse${out.count === 1 ? '' : 's'}` : `Copied ${rangeLabel(from, to, true)}`); }
 }
 
 /* ======================================================================= context menu */
@@ -1395,8 +1423,12 @@ function openSearchVerseMenu(e, item) {
     `<div class="mh">${esc(label)}${abbr ? ` <span class="small">${esc(abbr)}</span>` : ''}</div>`,
     `<div class="msw"><button type="button" class="msub" data-a="list"><span>Add to verse lists</span><span class="car">›</span></button><div class="mflyout">${listMenu}</div></div>`,
     `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>Add to My Topical Verses</span><span class="car">›</span></button><div class="mflyout">${learnMenu('')}</div></div>`,
-    `<button type="button" data-a="copyrange">Copy verse range…</button>`,
     `<button type="button" data-a="copyone">Copy selected verse</button>`,
+    `<button type="button" data-a="copyall">Copy all verses</button>`,
+    `<button type="button" data-a="listall">Copy all verses to list</button>`,
+    `<div class="msep"></div>`,
+    `<button type="button" data-a="sendrange">Send to Copy Verse Range…</button>`,
+    `<button type="button" data-a="sendallrange">Send all to Copy Verse Range…</button>`,
   ];
   const m = $('#ctxMenu');
   m.innerHTML = items.join('');
@@ -1440,8 +1472,17 @@ function openSearchVerseMenu(e, item) {
       }
     } else if (a === 'mlpick' || a === 'mlsub' || a === 'mlnew') {
       learnAdd(a, bt.dataset.t, bt.dataset.p, nk);
-    } else if (a === 'copyrange') {
+    } else if (a === 'sendrange') {
       copyDialog(rangeRef);
+    } else if (a === 'sendallrange') {
+      const refs = Array.isArray(item.allRefs) && item.allRefs.length ? item.allRefs : [rangeRef];
+      copyDialog({ refs, bibleId: item.bibleId });
+    } else if (a === 'copyall') {
+      if (typeof item.copyAll === 'function') await item.copyAll();
+      else if (item.bibleId) await quickCopy(rangeRef, item.bibleId);
+    } else if (a === 'listall') {
+      if (typeof item.addAllToList === 'function') item.addAllToList();
+      else addToList(Array.isArray(item.allRefs) && item.allRefs.length ? item.allRefs : [rangeRef]);
     } else if (a === 'copyone') {
       if (item.bibleId) await quickCopy(rangeRef, item.bibleId);
       else if (item.plainText) { await api.copyText(`${label} ${item.plainText}`); flash(`Copied ${label}`); }
