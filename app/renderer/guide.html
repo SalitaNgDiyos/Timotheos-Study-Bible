@@ -197,6 +197,8 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.162</h3>
+<ul><li><b>Theme-adaptive taskbar &amp; window icon (0.6.162).</b> Wired <code>TimotheosLogo</code> to dynamically update the desktop window and taskbar icon to match the closest color of your active UI skin (including all 5 new desktop skins) whenever you switch themes or click the top-left emblem, and installed all real Timotheos hicolor icon sizes (32&times;32 to 512&times;512) with <code>xdg-icon-resource forceupdate</code> in the Debian package.</li></ul>
 <h3>New in 0.6.161</h3>
 <ul><li><b>Fix post-0.6.159 startup freeze and KDE Plasma Wayland taskbar icon (0.6.161).</b> Stopped Electron desktop startup from triggering background GitHub module-update scrapes and automatic module re-imports 7.5 seconds after launch (module update checks remain available on demand inside <i>File &rarr; Modules &rarr; Download&hellip;</i>), restored 0.6.158&rsquo;s smooth Linux GPU defaults, and aligned Electron&rsquo;s Linux <code>WM_CLASS</code> / Wayland <code>app_id</code> (<code>timotheos</code>) and system icon path so KDE Plasma displays the custom Timotheos icon in the Task Manager.</li></ul>
 <h3>New in 0.6.160</h3>

@@ -1,4 +1,4 @@
-Timotheos 0.6.161
+Timotheos 0.6.162
 
-- Fixed the startup freeze introduced in 0.6.159 on Electron desktop by skipping background GitHub module-update scraping and automatic module re-imports during startup (module updates remain available on demand in File -> Modules -> Download) and restoring 0.6.158 Linux GPU defaults.
-- Fixed the custom Timotheos taskbar and Task Manager icon on KDE Plasma Wayland by keeping Electron's Linux WM_CLASS and Wayland app_id lowercase (timotheos) to match timotheos.desktop and loading the installed system PNG icon directly.
+- Dynamically update the desktop window and taskbar icon to match the closest color of your active UI theme (including Angled Slate, Navy & Paper Folder, Studio Gunmetal, Frosted Slate, and Drafting Silver) whenever you switch skins or click the top-left Timotheos icon.
+- Restored the real Timotheos icon sizes (32x32, 128x128, 256x256, 512x512, and pixmaps) in the Debian .deb package along with xdg-icon-resource forceupdate so Linux desktops refresh the launcher and Task Manager icon immediately.
