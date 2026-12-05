@@ -11,16 +11,14 @@ try { dns.setDefaultResultOrder('ipv4first'); } catch (_) {}
 const { spawn } = require('child_process');
 
 // Linux stability: avoid Chromium VSync presentation stalls and /dev/shm exhaustion
-app.setName('Timotheos');
 if (process.platform === 'linux') {
   if (typeof app.setDesktopName === 'function') app.setDesktopName('timotheos.desktop');
+  app.commandLine.appendSwitch('class', 'timotheos');
   app.commandLine.appendSwitch('disable-gpu-vsync');
   app.commandLine.appendSwitch('disable-dev-shm-usage');
   app.commandLine.appendSwitch('font-render-hinting', 'medium');
-  if (process.env.TIMOTHEOS_ENABLE_GPU !== '1') {
-    app.disableHardwareAcceleration();
-  }
-} else if (process.env.TIMOTHEOS_DISABLE_GPU === '1') {
+}
+if (process.env.TIMOTHEOS_DISABLE_GPU === '1') {
   app.disableHardwareAcceleration();
 }
 const { Library } = require('./lib/library');
@@ -295,6 +293,8 @@ function attachWindowBoundsPersistence(targetWin, settingsKey, defW, defH, minW,
 
 function appWindowIcon() {
   for (const cand of [
+    '/usr/share/icons/hicolor/256x256/apps/timotheos.png',
+    '/usr/share/pixmaps/timotheos.png',
     path.join(__dirname, '..', 'app-icon.png'),
     path.join(__dirname, 'renderer', 'logo-emerald-384.png'),
     path.join(__dirname, 'renderer', 'logo-emerald-64.png'),

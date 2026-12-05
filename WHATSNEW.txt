@@ -1,5 +1,4 @@
-Timotheos 0.6.160
+Timotheos 0.6.161
 
-- Fixed the nonstop auto-update loop in Electron desktop builds by stamping the CI build number into app/renderer/buildinfo.js for Linux and Windows packages and preventing unstamped copies from re-offering the same version.
-- Added IPv4-first DNS ordering and a 15-second timeout to desktop update checks so GitHub release checks never stall.
-- Disabled Chromium hardware GPU acceleration by default on Linux (opt in with TIMOTHEOS_ENABLE_GPU=1) to eliminate GetVSyncParametersIfAvailable() freezes and blank window hangs.
+- Fixed the startup freeze introduced in 0.6.159 on Electron desktop by skipping background GitHub module-update scraping and automatic module re-imports during startup (module updates remain available on demand in File -> Modules -> Download) and restoring 0.6.158 Linux GPU defaults.
+- Fixed the custom Timotheos taskbar and Task Manager icon on KDE Plasma Wayland by keeping Electron's Linux WM_CLASS and Wayland app_id lowercase (timotheos) to match timotheos.desktop and loading the installed system PNG icon directly.

@@ -736,6 +736,9 @@ const TimotheosDownload = (() => {
   async function checkModuleUpdatesStartup() {
     if (typeof state !== 'undefined' && state.settings && state.settings.updAuto === false) return;
     if (!net()) return;
+    // On Electron desktop, skip heavy startup GitHub scraping / auto-import so startup never freezes;
+    // users can still run module update checks on demand inside Download Modules.
+    try { if (TimotheosHost.info().isElectron) return; } catch (e) {}
     try {
       const env = (TimotheosHost.info().env || {});
       if (env.TIMOTHEOS_SCRIPT) return;
