@@ -394,6 +394,7 @@ function openGroupMenu(tile) {
   m.style.left = Math.max(6, Math.min(r.left, W - m.offsetWidth - 6)) + 'px';
   const below = H - r.bottom - 8; if (m.offsetHeight > below && r.top > below) { m.style.maxHeight = Math.min(m.offsetHeight, r.top - 8) + 'px'; m.style.top = (r.top - 4 - Math.min(m.offsetHeight, r.top - 8)) + 'px'; } else { m.style.maxHeight = below + 'px'; m.style.top = (r.bottom + 4) + 'px'; }
   const c = m.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'nearest' });
+  if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, tile, closeLibMenus);
   m.onclick = e => { const b = e.target.closest('button[data-id]'); if (!b || b.disabled) return; closeLibMenus(); openBookModule(b.dataset.id); };
 }
 function wireLibGroups() {

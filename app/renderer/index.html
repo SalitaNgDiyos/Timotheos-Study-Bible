@@ -220,7 +220,7 @@
         <div id="srchBibleOpts">
           <div class="row tight"><select id="searchBibles" title="Which Bibles to search"><option value="open">Bibles open in the view</option><option value="first">First Bible only</option><option value="all">All Bibles</option><option value="chosen">The Bibles I tick below</option></select></div>
           <details class="opts bpick" id="searchPick"><summary>Choose the Bibles to search <span id="searchPickCount" class="small"></span></summary>
-            <div class="row tight"><input id="searchPickFind" type="search" placeholder="Find a Bible…" spellcheck="false"><button type="button" id="spAll" class="icon" title="Tick every Bible">All</button><button type="button" id="spNone" class="icon" title="Untick every Bible">None</button><button type="button" id="spOpen" class="icon" title="Tick the Bibles open in the views">Open</button></div>
+            <div class="row tight"><input id="searchPickFind" type="search" placeholder="Find a Bible…" spellcheck="false"><button type="button" id="spAll" title="Tick every Bible">All</button><button type="button" id="spNone" title="Untick every Bible">None</button><button type="button" id="spOpen" title="Tick the Bibles open in the views">Open</button></div>
             <div id="searchBibleList" class="bpicklist"></div>
           </details>
           <div class="row tight"><select id="searchScope" title="Search range"></select><button type="button" id="rangeBtn" class="icon" title="Define a custom range">…</button></div>
@@ -237,7 +237,7 @@
         </div>
 
         <div id="srchBookOpts" class="hidden">
-          <div class="row tight"><select id="bsScope" title="Which non-Bible modules to search"></select><button type="button" id="bsSets" class="icon" title="Module sets: choose modules and save them under a name">Sets…</button></div>
+          <div class="row tight"><select id="bsScope" title="Which non-Bible modules to search"></select><button type="button" id="bsSets" title="Module sets: choose modules and save them under a name">Sets…</button></div>
           <div class="row tight bsopts"><label><input type="checkbox" id="bsWhole"> Whole words</label><label><input type="checkbox" id="bsAccents"> Match accents</label><label><input type="checkbox" id="bsRegex"> Regex</label></div>
         </div>
       </form>
@@ -264,7 +264,7 @@
         <textarea id="vsInput" rows="2" placeholder="Type a verse (e.g. joh 3:16, gen 9.14, psa 23) or paste up to 100 references separated by ; or ," spellcheck="false" autocomplete="off"></textarea>
         <div class="row tight">
           <button type="submit" class="primary">Show Verses</button>
-          <button type="button" id="vsClear" class="icon" title="Clear">Clear</button>
+          <button type="button" id="vsClear" title="Clear">Clear</button>
           <span class="grow"></span>
           <span id="vsActions" class="hidden"><button type="button" id="vsToList" title="Save all matched verses to Verse List">+ Verse List</button> <button type="button" id="vsCopy" title="Copy all matched passages">Copy All</button></span>
         </div>
