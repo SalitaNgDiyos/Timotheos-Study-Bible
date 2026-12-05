@@ -1,6 +1,6 @@
 [package]
 name = "timotheos"
-version = "0.6.159"
+version = "0.6.160"
 description = "Timotheos"
 license = "AGPL-3.0-or-later"
 authors = ["Edmund P. Valdez"]

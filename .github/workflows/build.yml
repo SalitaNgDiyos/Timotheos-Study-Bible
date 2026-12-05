@@ -116,6 +116,7 @@ jobs:
         run: |
           set -euo pipefail
           VER=$(node -p "require('./package.json').version")
+          printf '/* SPDX-License-Identifier: AGPL-3.0-or-later\n * Copyright (C) 2026 Edmund P. Valdez */\nwindow.TIMOTHEOS_BUILD = { n: %s, sha: "%s" };\n' "${GITHUB_RUN_NUMBER:-0}" "${GITHUB_SHA:-}" > app/renderer/buildinfo.js
           npm run build:electron:linux
           mkdir -p out-linux
           tar -czf "out-linux/Timotheos_${VER}_Linux_x64.tar.gz" -C dist "Timotheos-linux-x64"
@@ -164,6 +165,9 @@ jobs:
         run: |
           $env:TIMOTHEOS_PLATFORM = "win32"
           $env:TIMOTHEOS_ARCH = "x64"
+          $runNum = if ($env:GITHUB_RUN_NUMBER) { $env:GITHUB_RUN_NUMBER } else { '0' }
+          $sha = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { '' }
+          Set-Content -Encoding utf8 app/renderer/buildinfo.js "/* SPDX-License-Identifier: AGPL-3.0-or-later`n * Copyright (C) 2026 Edmund P. Valdez */`nwindow.TIMOTHEOS_BUILD = { n: $runNum, sha: '$sha' };"
           node build.js
           $ver = node -p "require('./package.json').version"
           New-Item -ItemType Directory -Force -Path out-win | Out-Null
