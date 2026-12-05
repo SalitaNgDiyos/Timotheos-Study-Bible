@@ -197,6 +197,8 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.156</h3>
+<ul><li><b>Electron desktop builds on Neon and keyboard shortcut fixes (0.6.156).</b> Switched Linux (Debian <code>.deb</code> and portable <code>.tar.gz</code>) and Windows (<code>.zip</code>) desktop builds on <code>Neon</code> to Electron 37 for sharper Chromium font rendering and consistent styling, while keeping Tauri 2 for Android phone builds. Fixed all five keyboard shortcut issues found in the audit: wired <b>Bible Verse Search</b> (<kbd>Ctrl+Shift+F</kbd>) and <b>Undo / Redo layout</b> (<kbd>Ctrl+Alt+Z</kbd> / <kbd>Ctrl+Alt+Y</kbd>) in the shortcut dispatcher, exposed <b>Developer Tools</b> (<kbd>Ctrl+Shift+I</kbd>) in <i>Options &rarr; Shortcuts</i>, allowed Shift-remapping on view toggles, updated the Keyboard Shortcuts help window and User Guide table; and added two selectable desktop update channels (<b>Electron</b> and <b>Tauri</b>) inside <i>Help &rarr; Check for Updates</i>.</li></ul>
 <h3>New in 0.6.155</h3>
 <ul><li><b>Uniform Search panel button font sizes, instant unhover-close on all panel menus, and fixed Bible background textures (0.6.155).</b> Standardized all buttons in the <b>Search</b> panel (Word Search and Bible Verse Search) to one consistent font size; wired every panel dropdown and 3-dots (<code>&ctdot;</code>) menu across docked panels, Parallel Bibles, Library, and vertical toolbars to close instantaneously when the mouse leaves the menu area; and fixed the <i>Options &rarr; Appearance &rarr; Texture</i> options (<i>Paper</i>, <i>Linen</i>, and <i>Soft edges</i>) so they render visibly on docked Bible views across all light and dark skins.</li></ul>
 <h3>New in 0.6.154</h3>
@@ -853,12 +855,12 @@
 <tr><td>a number (<kbd>Shift</kbd>+number)</td><td>Go to that verse (chapter)</td></tr>
 <tr><td><kbd>Alt+←</kbd> <kbd>Alt+→</kbd>, <kbd>Backspace</kbd></td><td>Back / forward</td></tr>
 <tr><td><kbd>Ctrl+G</kbd></td><td>Go to a reference</td></tr>
-<tr><td><kbd>Ctrl+F</kbd></td><td>Search</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Word Search (Bibles)</td></tr><tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Bible Verse Search</td></tr><tr><td><kbd>Ctrl+Alt+F</kbd></td><td>Word Search (Books &amp; Modules)</td></tr>
 <tr><td><kbd>Ctrl+C</kbd> / <kbd>F9</kbd></td><td>Copy the current verse / Copy verses window</td></tr>
 <tr><td><kbd>Ctrl+L</kbd></td><td>Add the current verse to the verse list</td></tr>
 <tr><td><kbd>Ctrl+Shift+1</kbd>…<kbd>0</kbd> / <kbd>Ctrl+1</kbd>…<kbd>0</kbd></td><td>Set / go to a bookmark</td></tr>
 <tr><td><kbd>S M F H J I X C U N</kbd></td><td>Show or hide Strong's, morphology, footnotes, headings, red letters, italics, cross-references, commentary marks, highlighting, notes</td></tr>
-<tr><td><kbd>Ctrl+H</kbd> / <kbd>Ctrl+J</kbd></td><td>Bible views side by side / one under another</td></tr><tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Book search</td></tr><tr><td><kbd>L</kbd> / <kbd>Alt+I</kbd></td><td>lemmas / intralinear view in the active view</td></tr>
+<tr><td><kbd>Ctrl+H</kbd> / <kbd>Ctrl+J</kbd></td><td>Bible views side by side / one under another</td></tr><tr><td><kbd>L</kbd> / <kbd>Alt+I</kbd></td><td>lemmas / intralinear view in the active view</td></tr>
 <tr><td><kbd>Ctrl +</kbd> <kbd>Ctrl −</kbd>, <kbd>Ctrl</kbd>+wheel</td><td>Text size</td></tr>
 <tr><td><kbd>F11</kbd></td><td>Reading focus</td></tr>
 <tr><td><kbd>Ctrl+,</kbd></td><td>Options</td></tr>

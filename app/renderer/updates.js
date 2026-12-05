@@ -8,6 +8,15 @@ const TimotheosUpdates = (() => {
   const E = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const DEFAULT = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/latest';
   const TEST = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/test';   // today's build: every fix since the last release (the public release is made at 12 am Manila time)
+  const ELECTRON_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/electron';
+  const isElectronApp = () => !!(navigator.userAgent && /Electron\//i.test(navigator.userAgent));
+  const isAndroidApp = () => !!(window.TimotheosHost && TimotheosHost.isAndroid) || ((window.TimotheosHost && TimotheosHost.info() || {}).platform === 'android');
+  const channel = () => {
+    if (isAndroidApp()) return 'tauri';
+    const saved = state.settings && state.settings.updChannel;
+    if (saved === 'electron' || saved === 'tauri') return saved;
+    return isElectronApp() ? 'electron' : 'tauri';
+  };
   const PAGE = 'https://github.com/SalitaNgDiyos/Timotheos/releases';
   const net = () => (window.TimotheosHost && TimotheosHost.net) || null;
   const env = () => { try { return JSON.parse((TimotheosHost.info().env || {}).TIMOTHEOS_REPOS || '{}'); } catch (e) { return {}; } };
@@ -31,11 +40,19 @@ const TimotheosUpdates = (() => {
   function keyOf(r) { const f = fileFor(r), m = f && /_b(\d+)_/.exec(f.name); return r.latest + '.' + (m ? +m[1] : f ? 0 : r.build || 0); }
   const shown = k => { const p = parts(k); return p.slice(0, 3).join('.') + (p[3] ? ' · build ' + p[3] : ''); };
   /** the file of a release that suits this system: the Windows setup, the Android APK, the Linux AppImage (when this one runs as an AppImage) or .deb */
-  function fileFor(r) {
-    const os = (window.TimotheosHost && TimotheosHost.info() || {}).platform;
-    const appImage = !!(window.TimotheosHost && TimotheosHost.info() || {}).appImage;   // started from an AppImage: that file is replaced; otherwise the .deb is installed
-    const want = os === 'win32' ? /_x64-setup\.exe$/i : os === 'android' ? /\.apk$/i : os === 'linux' ? (appImage ? /\.AppImage$/i : /\.deb$/i) : null;
-    return want ? (r.assets || []).find(a => want.test(a.name)) || null : null;
+  function fileFor(r, ch) {
+    const useCh = ch || channel();
+    const os = (window.TimotheosHost && TimotheosHost.info() || {}).platform || (/Win/i.test(navigator.platform) ? 'win32' : /Linux/i.test(navigator.platform) ? 'linux' : '');
+    const appImage = !!(window.TimotheosHost && TimotheosHost.info() || {}).appImage;
+    const list = r.assets || [];
+    if (os === 'android') return list.find(a => /\.apk$/i.test(a.name)) || null;
+    if (useCh === 'electron') {
+      if (os === 'win32') return list.find(a => /electron.*\.zip$|_Windows_x64\.zip$/i.test(a.name)) || list.find(a => /\.zip$/i.test(a.name) && !/source/i.test(a.name)) || null;
+      if (os === 'linux') return list.find(a => /electron.*\.deb$|_Linux_amd64\.deb$/i.test(a.name)) || list.find(a => /\.deb$/i.test(a.name)) || list.find(a => /\.tar\.gz$/i.test(a.name)) || null;
+      return null;
+    }
+    const want = os === 'win32' ? /_x64-setup\.exe$/i : os === 'linux' ? (appImage ? /\.AppImage$/i : /\.deb$/i) : null;
+    return want ? list.find(a => want.test(a.name) && !/electron/i.test(a.name)) || list.find(a => want.test(a.name)) || null : null;
   }
   const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
   /** download, check the fingerprint and hand the file to the installer; says what is happening in #upState */
@@ -69,11 +86,32 @@ const TimotheosUpdates = (() => {
   const daily = () => !(state.settings && state.settings.updDaily === false);   // today's builds are offered unless turned off
   async function ask(withTest) {
     const n = net(); if (!n) throw new Error('This build of Timotheos cannot go on the internet.');
-    let stable = null, test = null, err = null;
-    try { stable = read(await n.text(place())); }
-    catch (e) { if (!/error 404/.test(e.message)) err = e; }
-    if (withTest) { try { test = read(await n.text(testPlace())); test.test = true; } catch (e) { if (!/error 404/.test(e.message) && !err && !stable) err = e; } }
-    const best = stable && test ? (compare(keyOf(test), keyOf(stable)) > 0 ? test : stable) : (stable || test);
+    const ch = channel();
+    const candidates = [];
+    let err = null;
+    const tryFetch = async (url, isTest) => {
+      try {
+        const r = read(await n.text(url));
+        if (isTest) r.test = true;
+        candidates.push(r);
+      } catch (e) {
+        if (!/error 404/.test(e.message) && !err) err = e;
+      }
+    };
+    if (ch === 'electron') {
+      await tryFetch(env().electron || ELECTRON_TAG, false);
+      await tryFetch(place(), false);
+      if (withTest) await tryFetch(testPlace(), true);
+    } else {
+      await tryFetch(place(), false);
+      if (withTest) await tryFetch(testPlace(), true);
+    }
+    const matching = candidates.filter(r => fileFor(r, ch));
+    const pool = matching.length ? matching : candidates;
+    let best = null;
+    for (const r of pool) {
+      if (!best || compare(keyOf(r), keyOf(best)) > 0) best = r;
+    }
     if (best) return best;
     if (err) throw err;
     const x = new Error('none'); x.none = true; throw x;
@@ -82,7 +120,9 @@ const TimotheosUpdates = (() => {
   async function check() {
     if (!net()) return TimotheosModules.messageBox('Check for updates', '<p>This build of Timotheos cannot go on the internet. Look for a newer version at <a class="link" data-href="' + PAGE + '">' + PAGE + '</a>.</p>');
     const me = here(); const withTest = daily(); let result, html, btns = [{ label: 'Close', value: null, primary: true }];
-    const shell = h => `<div class="updates"><p>Installed: <b>Timotheos ${E(shown(me))}</b></p>${h}<p><label><input type="checkbox" id="upTest"${withTest ? ' checked' : ''}> Include today's builds <span class="small">(fixes made since the last release; the release is made at 12 am Manila time)</span></label></p><p><label><input type="checkbox" id="upAuto"${(state.settings && state.settings.updAuto === false) ? '' : ' checked'}> Look for a new version when Timotheos starts</label></p><p class="small">Timotheos goes on the internet here only to read the newest release on GitHub: when you ask, and when it starts unless you turn that off. Nothing is installed or sent. (If this device cannot look up GitHub's address, Timotheos asks a public DNS service, Cloudflare 1.1.1.1 or Google 8.8.8.8, for it: only the site's name is sent.)</p></div>`;
+    const curCh = channel();
+    const chRow = isAndroidApp() ? '' : `<p><label>Update channel <select id="upChannel"><option value="electron"${curCh === 'electron' ? ' selected' : ''}>Electron (Desktop)</option><option value="tauri"${curCh === 'tauri' ? ' selected' : ''}>Tauri</option></select></label></p>`;
+    const shell = h => `<div class="updates"><p>Installed: <b>Timotheos ${E(shown(me))}</b> <span class="small">(${curCh === 'electron' ? 'Electron channel' : 'Tauri channel'})</span></p>${h}${chRow}<p><label><input type="checkbox" id="upTest"${withTest ? ' checked' : ''}> Include today's builds <span class="small">(fixes made since the last release; the release is made at 12 am Manila time)</span></label></p><p><label><input type="checkbox" id="upAuto"${(state.settings && state.settings.updAuto === false) ? '' : ' checked'}> Look for a new version when Timotheos starts</label></p><p class="small">Timotheos goes on the internet here only to read the newest release on GitHub: when you ask, and when it starts unless you turn that off. Nothing is installed or sent. (If this device cannot look up GitHub's address, Timotheos asks a public DNS service, Cloudflare 1.1.1.1 or Google 8.8.8.8, for it: only the site's name is sent.)</p></div>`;
     const p = TimotheosModules.modal('Check for updates', shell('<p id="upState">Looking for the newest version…</p>'), btns);
     try {
       result = await ask(withTest);
@@ -99,6 +139,7 @@ const TimotheosUpdates = (() => {
     const box = document.querySelector('#modalBody .updates');
     if (box && !document.querySelector('#modal').classList.contains('hidden')) {
       box.innerHTML = shell(html).replace(/^<div class="updates">|<\/div>$/g, '');
+      const chSel = box.querySelector('#upChannel'); if (chSel) chSel.onchange = async () => { await save({ updChannel: chSel.value }); const c = document.querySelector('#modalBtns button'); if (c) c.click(); setTimeout(check, 150); };
       const tb = box.querySelector('#upTest'); if (tb) tb.onchange = async () => { await save({ updDaily: tb.checked }); const c = document.querySelector('#modalBtns button'); if (c) c.click(); setTimeout(check, 150); };
       const au = box.querySelector('#upAuto'); if (au) au.onchange = () => save({ updAuto: au.checked });
       const dobtn = box.querySelector('#upDo'); if (dobtn) dobtn.onclick = () => { dobtn.disabled = true; getAndInstall(result, fileFor(result)).finally(() => { if (dobtn.isConnected) dobtn.disabled = false; }); };
@@ -141,6 +182,6 @@ const TimotheosUpdates = (() => {
     if (s.updIgnore && compare(s.updIgnore, keyOf(r)) >= 0) return;   // "Ignore": this version is not offered again (a newer one is)
     notice(r);
   }
-  return { check, compare, read, fileFor, keyOf, here, startup, noteLines };
+  return { check, compare, read, fileFor, keyOf, here, startup, noteLines, channel };
 })();
 window.TimotheosUpdates = TimotheosUpdates;
