@@ -1,0 +1,1105 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+     Copyright (C) 2026 Edmund P. Valdez -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; script-src 'self'">
+<title>Timotheos – User Guide</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root { --bg: #f7f5f0; --panel: #efece5; --card: #fffdf8; --line: #ddd7cb; --text: #24221f; --muted: #6f6a60; --accent: #8a5a12; --accent-soft: #f1e3c8; --tool: #ebe6db; --tooltext: #2c2822; --textbg: #fffdf8; --woj: #b3261e; --strong: #2f6fb0; }
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-track { background: var(--sb-track, color-mix(in srgb, var(--panel) 85%, var(--bg))); border-left: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+  ::-webkit-scrollbar-thumb { background-color: var(--sb-thumb, color-mix(in srgb, var(--accent) 55%, var(--line))); border-radius: 999px; border: 2px solid var(--sb-track, var(--panel)); background-clip: padding-box; min-height: 28px; }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--sb-thumb-hover, color-mix(in srgb, var(--accent) 80%, var(--line))); }
+  ::-webkit-scrollbar-thumb:active { background-color: var(--sb-thumb-active, var(--accent)); }
+  ::-webkit-scrollbar-corner { background: var(--sb-track, var(--panel)); }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 14px/1.6 'Inter', 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+  .titlebar { display: flex; align-items: center; gap: 10px; height: 36px; flex: none; padding-left: 12px; padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); background: var(--tool); color: var(--tooltext); -webkit-app-region: drag; font-weight: 600; font-size: 13px; }
+  .titlebar input { -webkit-app-region: no-drag; margin-left: auto; margin-right: 10px; width: 240px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 400; }
+  .logo { width: 20px; height: 20px; border-radius: 5px; background: var(--accent); color: var(--tool); display: grid; place-items: center; font: 700 12px Georgia, serif; }
+  .wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px 1fr; }
+  nav { overflow: auto; padding: 16px 10px; background: var(--panel); border-right: 1px solid var(--line); }
+  nav a { display: block; padding: 4px 10px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: 13px; }
+  nav a:hover, nav a.on { background: var(--accent-soft); }
+  main { overflow: auto; padding: 24px 40px 60px; background: var(--textbg); }
+  .inner { max-width: 820px; }
+  h1 { font: 600 30px 'Literata', Georgia, serif; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  h2 { font: 600 21px 'Literata', Georgia, serif; margin: 34px 0 8px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--accent); }
+  h3 { font-size: 15px; margin: 18px 0 4px; }
+  p, li { margin: 6px 0; }
+  ul, ol { padding-left: 22px; }
+  kbd { font: 12px 'Segoe UI', sans-serif; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--card); white-space: nowrap; }
+  code { font: 12.5px Consolas, monospace; background: var(--panel); border-radius: 4px; padding: 1px 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 13.5px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .tip { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
+  .hidden { display: none !important; }
+  mark { background: #ffe58a; color: inherit; border-radius: 2px; }
+  :root[data-theme="dark"] mark { background: #6a5a16; }
+  .none { color: var(--muted); padding: 20px 0; }
+  /* the contents list: hide it with the button; on a computer drag its edge, on a phone it is a drawer */
+  #tocBtn { -webkit-app-region: no-drag; border: 0; background: transparent; color: inherit; padding: 4px 6px; border-radius: 6px; display: grid; place-items: center; cursor: pointer; }
+  #tocBtn:hover { background: var(--accent-soft); }
+  .wrap { grid-template-columns: var(--tocw, 230px) 6px 1fr; position: relative; }
+  nav { border-right: 0; }
+  #tocGrip { cursor: col-resize; background: var(--panel); border-right: 1px solid var(--line); }
+  #tocGrip:hover, #tocGrip.on { background: var(--accent-soft); }
+  body.notoc .wrap { grid-template-columns: 0 0 1fr; } body.notoc nav { padding: 0; overflow: hidden; }
+  #tocScrim { display: none; }
+  html.phone .titlebar { height: 48px; padding-right: 0; font-size: 15px; touch-action: none; }
+  html.phone .titlebar .logo { display: none; }
+  html.phone .titlebar .ttl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.phone .titlebar input { width: 40vw; font-size: 16px; }
+  html.phone #tocBtn { padding: 10px; }
+  html.phone .wrap { grid-template-columns: 1fr; }
+  html.phone #tocGrip { display: none; }
+  html.phone nav { position: absolute; left: 0; top: 0; bottom: 0; width: min(290px, 84vw); z-index: 5; transform: translateX(-104%); transition: transform .22s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 40px rgba(0,0,0,.35); border-radius: 0 18px 18px 0; padding-top: 12px; }
+  html.phone nav a { padding: 9px 12px; font-size: 15px; }
+  html.phone body.tocon nav { transform: none; }
+  html.phone #tocScrim { display: block; position: absolute; inset: 0; z-index: 4; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  html.phone body.tocon #tocScrim { opacity: 1; pointer-events: auto; }
+  html.phone nav.drag { transition: none; }
+  html.phone main { padding: 16px 18px 60px; }
+  html.phone h1 { font-size: 26px; }
+  html.phone table { font-size: 13px; } html.phone td code { white-space: normal; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="titlebar"><button type="button" id="tocBtn" aria-label="Contents" title="Show or hide the contents"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="logo">T</span><span class="ttl">Timotheos – User Guide</span><input id="find" type="search" placeholder="Find in the guide…" spellcheck="false" aria-label="Find in the guide"></div>
+<div class="wrap">
+<nav id="toc"></nav><div id="tocGrip" title="Drag to make the contents wider or narrower" aria-hidden="true"></div><div id="tocScrim"></div>
+<main id="main"><div class="inner guidetext" id="guide" data-for="desktop">
+
+<h1>Timotheos</h1>
+<p class="lead">An offline Bible study program for Windows and Linux that reads theWord and e-Sword modules. This guide explains the program on a computer; the phone app has a guide of its own. Press <kbd>F1</kbd> in Timotheos to open it again.</p>
+
+<section id="start"><h2>Getting started</h2>
+<ol>
+  <li>Install Timotheos with its installer (Windows) or its package (Linux: a <code>.deb</code>, or the <code>.AppImage</code>) and start it. On Windows, SmartScreen may warn the first time because the program is not code-signed: choose <i>More info → Run anyway</i>.</li>
+  <li>Timotheos comes with one Bible, <i>Ang Malayang Biblia</i> (New Testament), which checks for live translation updates on startup and updates itself silently in-place. Bring in your own modules in either of two ways:
+    <ul>
+      <li><b>Import</b> (toolbar, <i>File → Modules → Import…</i>, <kbd>Ctrl+I</kbd>), or drag module files onto the window. Timotheos checks each file and copies the ones it can use into its own library. A report then says, for every file, what it was recognised as, or why it was not imported. <code>.zip</code> and theWord <code>.twzip</code> files are unpacked.</li>
+      <li><b>Options → Modules → Add folder…</b> (<kbd>Ctrl+O</kbd>) reads modules where they already are, in any folder you choose, without copying them. Sub-folders across nested levels (including OS links, Windows <code>.lnk</code> shortcuts and <code>.timotheos-link</code> folder links) are searched too, and sub-folders or links whose name or target starts with <code>-</code> or <code>.</code> are skipped (a folder meant to be ignored).</li>
+    </ul></li>
+  <li>Each Bible is read in a <b>Bible view</b> of its own. Click the Bible's name at the top of a view to choose another Bible; <b>Panels → Bible View</b> opens one more view.</li>
+</ol>
+</section>
+
+<section id="screen"><h2>The screen</h2>
+<ul>
+  <li><b>Title bar</b>: the <b>File</b>, <b>View</b> and <b>Help</b> menus (<kbd>Alt+F</kbd>, <kbd>Alt+V</kbd>, <kbd>Alt+H</kbd>). It takes the colours of your skin.</li>
+  <li><b>Toolbar</b>, from left to right:
+    <ul>
+      <li><b>Import</b>.</li>
+      <li><b>Layout &amp; Panels</b> (View menu): show or hide panels, and choose a layout.</li>
+      <li><b>Skin</b>.</li>
+      <li><b>Options</b>.</li>
+    </ul>
+    Words beside the icons can be hidden in <i>Options → Layout &amp; toolbar</i>.</li>
+  <li><b>Bible view</b> in the middle, with the book and chapter in its caption and <b>A− / A+</b> for the text size.</li>
+  <li><b>Panels</b> around it: <i>Books &amp; chapters</i>, <i>Commentary</i>, <i>Library</i>, <i>Bible search</i>, <i>Book search</i>, <i>My Study</i>, and <i>Parallel Bibles</i> (from <i>Layout &amp; Panels</i>).</li>
+  <li><b>Status bar</b> at the bottom: the current verse and how many modules are loaded. It can be turned off in Options.</li>
+</ul>
+</section>
+
+<section id="parallel"><h2>Parallel Bibles</h2>
+<p>The <b>Parallel Bibles</b> panel shows up to <b>8 Bibles</b> verse by verse, from a <b>parallel set</b> you make. Open <i>View → Layout &amp; Panels…</i> and drag <i>Parallel Bibles</i> onto an empty space (or onto the side of another panel, which then gives it half of its space).</p>
+<ul>
+  <li><b>The first time</b> it opens, it asks you to set up a set:
+    <ol><li>What kind of Bibles you want to see, or a name for the set (optional). The buttons <i>Modern English</i>, <i>Old English</i>, <i>Tagalog</i>, <i>Original languages</i> and <i>Mixed languages</i> fill it in for you.</li>
+    <li>Which Bibles (required, 2 to 8). Tick them; <b>▲ ▼</b> change the order (left to right).</li></ol></li>
+  <li><b>Two or more saved sets:</b> each time the panel first opens, it asks which set to open. With one set, that set simply opens.</li>
+  <li>The <b>★ set button</b> switches to another set, makes a new one, changes or deletes this one. <b>+ Bible</b> adds or removes Bibles.</li>
+  <li><b>★ Bible:</b> click a column title (or a Bible's name in <i>Stacked</i>) to make it the Bible the others are compared with. To add, remove or order the Bibles, use the <b>★ set button → Change this set…</b> (▲ ▼ and the tick boxes).</li>
+  <li><b>The bar (0.6.128)</b> is one row: the ★ set, the <b>verse picker</b> (📜 book chapter:verse ▾, the same picker as in a Bible view), <i>Columns / Stacked</i>, <i>≠ Differences</i> and <i>Follow</i>. With Follow on, the picker moves the Bible views too; with Follow off, only this panel. In a narrow panel the words of Differences and Follow give way to their signs.</li>
+  <li><b>The icons beside the text (0.6.128)</b>, as in a Bible view: drag to scroll, word pop-ups (Ωא), text larger / smaller, font colour, font, headings, background of the current verse, highlighter, underline, and <b>text alignment</b> (left, centre, justified, right) and <b>line spacing</b>. They set the look of this panel only.</li>
+  <li><b>Columns</b> shows the Bibles side by side, a row per verse (scroll sideways when they do not fit). <b>Stacked</b> shows each verse with every Bible under it (the phone starts with this).</li>
+  <li><b>≠ Differences</b> marks the words that differ from the ★ Bible, and shows how many differ (in %). With two Bibles, both sides are marked. Any two Bibles can be compared; it is most useful between Bibles of the same language. While it is on, the text is shown plain (no formatting).</li>
+  <li><b>Follow</b> moves the panel with the main Bible view; switch it off to read on by itself (choose the place with the verse picker). Click a verse to make it the current verse.</li>
+  <li>Rest the mouse on a tagged word: every word with the <b>same Strong's number</b> lights up in all the Bibles. <b>Ωא</b> turns the word pop-ups on (otherwise hold Shift). <b>A− / A+</b> or Ctrl + mouse wheel change the text size.</li>
+  <li><b>Right-click a verse</b> (0.6.126): the same menu as in a Bible view, for that Bible and verse: copy, Copy verses…, add to a verse list, bookmark, highlight (the verse, or the part you selected), my note, cross-references, commentaries, find and look up a word or Strong's number. Highlights show in the panel too.</li>
+  <li>Verses are lined up <b>by their number</b>. A Bible that numbers verses differently (some LXX or Hebrew-based Bibles) may not line up; a missing verse shows <i>not in this Bible</i>.</li>
+</ul>
+</section>
+
+<section id="panels"><h2>Moving and arranging panels</h2>
+<ul>
+  <li><b>One panel per space (0.6.131):</b> panels are never stacked as tabs. Each open panel has its own space, so none covers another. Panels that were tabbed together before are split into side-by-side spaces when Timotheos starts.</li>
+  <li><b>Opening a closed panel:</b> when something needs a closed panel (a <i>Look up</i>, <i>Bible Search</i> with <kbd>Ctrl+F</kbd>, a book link, <i>Commentaries on this verse</i>…), Timotheos first asks <b>Add the … panel?</b> and shows a small map of your window. It suggests splitting the panel you are using (its right or lower half). Point at another panel to split it on that side, or click an empty space, then <b>Add panel</b>. <b>Cancel</b> (or <kbd>Esc</kbd>) leaves everything as it was.</li>
+  <li><b>Drag</b> a panel by its caption. While you drag, arrow targets appear:
+    <ul>
+      <li>The three at the window edges dock the panel on the <b>left</b>, <b>right</b> or <b>bottom</b>.</li>
+      <li>Over another panel, a small compass lets you put it <b>above/below</b> (or left/right of) that panel, and that panel gives it half of its space (a panel too small to split takes no more panels).</li>
+      <li>A shaded box shows where it will go.</li>
+    </ul></li>
+  <li>Drop a panel anywhere else to <b>float</b> it as a small window. Move a floating window by its caption (Edit Layout does not need to be on) and resize it from its bottom-right corner. It can go partly past the edges of the Timotheos window. Dragging only moves it; it never docks by itself: use its <b>Dock</b> button. When a panel floats, the place it left stays empty and no other panel grows or shrinks; <b>Dock</b> puts it back into that place.</li>
+  <li><b>Pop out</b> (the button with the arrow out of a box on a panel's caption): the panel moves into a window of its own, which you can drag anywhere on your screen or onto another monitor. Its place in the main window stays empty. Close that window with its own close button and it is simply gone. Timotheos remembers the popped-out windows, with their place and size, and opens them again at the next start; closing the main window closes them all. A popped-out window reads from the main window, so notes, highlights and bookmarks you make in either one show in both. Changes to options made in a popped-out window last only in that window.</li>
+  <li>Caption buttons:
+    <ul>
+      <li><b>A− / A+</b>: text size, on panels with Bible, commentary, dictionary or book text.</li>
+      <li><b>Float / dock again</b>.</li>
+      <li><b>Maximize</b>.</li>
+      <li><b>Close</b>.</li>
+    </ul>
+    Double-click a caption to float it or dock it again.</li>
+  <li><b>Adding and moving panels (improved 0.6.95):</b> open <i>View → Layout &amp; Panels…</i>, then <b>click, hold, and drag</b> any panel kind (Bible View, Books &amp; chapters, Commentary, Library, Bible search, Book search, My Study, or Parallel Bibles) onto an available empty space at least 1&Prime; &times; 1&Prime; in size. The menu stays on top while you drag and available empty spaces highlight with a green border. Only the dropped panel sizes itself into that space; other panels stay in place without moving or splitting. If no empty space is available yet, the menu shows a notice reminding you to enable <b>Edit Layout</b> and move or resize panels to open space.</li>
+  <li><b>Edit Layout (0.6.82):</b> switch on <b>Edit Layout</b> in the <i>View → Layout &amp; Panels…</i> window (or <i>Options → Layout &amp; toolbar</i>) while arranging to pull any panel edge inward without stretching its neighbour—opening empty spaces between or around panels—and to keep a panel's old space open when you move or close it. Switch it off when done to return to linked dividers and automatic gap-filling.</li>
+  <li><b>Closing a panel (0.6.122; since 0.6.130 also with Edit Layout off):</b> the panel closes and an <b>empty space</b> stays where it was; no other panel moves or grows. This is so for Bible views too: closing one Bible view leaves its own place empty, and the other views stay where they are. Fill the empty space by dragging a panel in from <i>View → Layout &amp; Panels…</i>, or choose a layout there.</li>
+  <li><b>Add Panel and Split Space (0.6.131):</b> every empty space (the one a closed panel leaves, or a place made with Split Space) shows two links: <b>Add Panel</b> lists every panel (Bible View, Books &amp; chapters, Commentary, Library, Bible search, Book search, My Study, Parallel Bibles); the one you pick fills exactly that space and no other panel moves or grows. <b>Split Space</b> opens the grid picker (rest the mouse to preview, click to choose how many columns × rows, only as many as fit) and divides the space into empty places, each with its own links. When a space is too small to split, only <b>Add Panel</b> shows. Both work with Edit Layout on or off; you can still drag a panel in too.</li>
+  <li><b>Change grid… (0.6.125):</b> each block of empty places has its own <b>Change grid…</b> button at its top. The picker starts at the block's present grid; as the mouse moves over it, the block changes on screen at once, and a click keeps it. <b>Cancel</b> (or Esc) puts it back. Only that block changes; the open panels and other blocks stay. The small <b>×</b> beside it removes that block's empty places.</li>
+  <li><b>Design your layout</b> (on an empty window, after <i>Close all panels</i>) now goes up to <b>6 × 3</b> panels when the window is wide enough; a narrower window offers fewer columns.</li>
+  <li><b>Undo / redo (0.6.122, 0.6.125):</b> the two arrows at the top of the <i>Layout &amp; Panels</i> window (and in that window when it is popped out) undo and redo layout changes: closing, opening, moving and resizing panels, splitting, layouts chosen, and Bible views closed (they come back with their Bible). <kbd>Ctrl+Alt+Z</kbd> / <kbd>Ctrl+Alt+Y</kbd> work too, but only while the Layout &amp; Panels window is open. Up to <b>10</b> steps back; changes made quickly one after another are one step. The history lasts until Timotheos is closed.</li>
+  <li>Drag the narrow gaps between the areas to make columns wider and rows taller. <i>Size of everything in this panel</i> in a panel's palette menu makes its fonts and controls smaller or larger.</li>
+  <li><b>Panels</b> on the toolbar:
+    <ul>
+      <li><b>Bible View</b> adds another Bible view, already showing a Bible. Closed panels are reopened here too.</li>
+      <li>Offers ready layouts (<i>Classic</i>, <i>Word study</i>, <i>Reading</i>; each panel in its own space) and your saved layouts, each shown with a live miniature thumbnail of its actual panel arrangement.</li>
+      <li><i>Save current layout as…</i> keeps your own arrangement under a name.</li>
+    </ul></li>
+  <li><b>Reading focus</b> (<kbd>F11</kbd>, or <i>View → Reading Focus</i>) hides the docked panels; press it again to bring them back.</li>
+  <li>Your layout is remembered when you close Timotheos. <b>Reset Layout</b> in <i>View → Layout &amp; Panels…</i> goes back to the classic layout.</li>
+</ul>
+</section>
+
+<section id="reading"><h2>Reading the Bible</h2>
+<h3>Going to a passage</h3>
+<ul>
+  <li>Press <kbd>Ctrl+G</kbd>, or click the verse reference at the top of a Bible view, and choose the book, chapter and verse. You can also type a reference in the box at the top of the <i>Books &amp; chapters</i> panel, for example <code>Jn 3:16</code>, <code>Juan 3:16</code>, <code>Tob 5</code>, <code>Ecclus 24:3</code>, and press Enter.</li>
+  <li>Or use the book and chapter lists, or click a chapter in the <b>Books &amp; chapters</b> panel.</li>
+  <li>Keys in the Bible text:
+    <ul>
+      <li><kbd>←</kbd> <kbd>→</kbd>: chapter.</li>
+      <li><kbd>Ctrl+←</kbd> <kbd>Ctrl+→</kbd>: book.</li>
+      <li><kbd>↑</kbd> <kbd>↓</kbd>: verse.</li>
+      <li>Type a number to jump to that verse (<kbd>Shift</kbd>+number: chapter).</li>
+      <li><kbd>Alt+←</kbd> <kbd>Alt+→</kbd> or <kbd>Backspace</kbd>: back and forward through the places you visited.</li>
+    </ul></li>
+  <li>Click a verse number to select the verse. The Commentary panel follows the selected verse.</li>
+</ul>
+<h3>Bible views (several Bibles)</h3>
+<p>Each Bible is read in a <b>Bible view</b> of its own; the views stand side by side in the middle of the window.</p>
+<ul>
+  <li><b>Panels → Bible View</b> opens another view; click <b>×</b> in its caption to close it. theWord and e-Sword Bibles can be mixed.</li>
+  <li>The <b>active view</b> (with the coloured border) is the one you last clicked: the toolbar, the arrow keys and the Commentary panel follow it.</li>
+  <li>Click the Bible's name in a view's caption to choose another Bible for that view.</li>
+  <li>The <b>link</b> button: views normally move together. Switch it off and that view reads on by itself (its caption then shows its own book and chapter); switch it on again and it rejoins the others.</li>
+  <li><b>A− / A+</b> in a view's caption make only that view's text smaller or larger (also <kbd>Ctrl</kbd> + mouse wheel over the view).</li>
+  <li>The <b>side bar</b> of a view switches things for that view only: <b>S</b> Strong's numbers, <b>M</b> morphology, <b>F</b> footnotes, <b>H</b> headings, <b>J</b> words of Jesus in red, <b>I</b> added words in italics, <b>X</b> cross-references, <b>L</b> lemmas, <b>⫼</b> intralinear view, <b>#</b> verse numbers (in the text or hidden), <b>Aa</b> the font of the view, 🔊 read aloud and <b>⚙</b> more options.</li>
+  <li><b>⚙</b> in the side bar: footnote marks as 1 2 3, a b c or *, the footnotes listed under the chapter, which lines the intralinear view shows, and the Bible's <b>own switches</b> (some theWord Bibles define switches of their own, e.g. <b>V</b> for variant readings; a one-letter switch also works as a key).</li>
+  <li><b>Intralinear View</b> (<kbd>Alt+I</kbd>) puts each tagged word over its original Greek or Hebrew word, a transliteration, the Strong's number, the morphology and the lemma. Where the Bible gives no lemma, the original word comes from your Strong's dictionary. In an interlinear Bible the <b>English gloss</b> (the English word or phrase after each Greek or Hebrew word) is one of the lines, so it lines up with the codes. It is also shown raised, small and coloured when Intralinear View is off.</li>
+  <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
+  <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
+</ul>
+<h3>New in 0.6.155</h3>
+<ul><li><b>Uniform Search panel button font sizes, instant unhover-close on all panel menus, and fixed Bible background textures (0.6.155).</b> Standardized all buttons in the <b>Search</b> panel (Word Search and Bible Verse Search) to one consistent font size; wired every panel dropdown and 3-dots (<code>&ctdot;</code>) menu across docked panels, Parallel Bibles, Library, and vertical toolbars to close instantaneously when the mouse leaves the menu area; and fixed the <i>Options &rarr; Appearance &rarr; Texture</i> options (<i>Paper</i>, <i>Linen</i>, and <i>Soft edges</i>) so they render visibly on docked Bible views across all light and dark skins.</li></ul>
+<h3>New in 0.6.154</h3>
+<ul><li><b>Fixed titlebar buttons, flat dropdown menus, and sharp native font rendering (0.6.154).</b> Fixed CSS specificity so the titlebar menu buttons (<i>File</i>, <i>View</i>, <i>Help</i>) and window controls stay genuinely flat and borderless across all skins and UI styles; removed the emboss effect from all dropdown menus, context menus, and select lists; and restored crisp native subpixel font rendering without grayscale blur or button text shadows.</li></ul>
+<h3>New in 0.6.153</h3>
+<ul><li><b>Clean titlebar buttons, embossed navigation arrows, richer button sheen, and sharper fonts (0.6.153).</b> Made the titlebar menu buttons (<i>File</i>, <i>View</i>, <i>Help</i>) and window controls stay flat and borderless across all skins and UI styles like the Classic look; applied matching embossed button styling to the verse, chapter, book, and history navigation arrows in both Bible View and Parallel Bibles; enhanced the satin shine highlight on buttons across the desktop UI presets; and sharpened UI font rendering and label contrast.</li></ul>
+<h3>New in 0.6.152</h3>
+<ul><li><b>Balanced button micro-embossing, updated Search shortcuts, and cleaner Bible View verse browser (0.6.152).</b> Added a subtle middle-ground button micro-emboss across the desktop UI presets for cleaner tactile depth on both light and dark skins. Remapped the Search keyboard shortcuts and View menu to match the unified Search panel: <kbd>Ctrl+F</kbd> for <b>Word Search (Bibles)</b>, <kbd>Ctrl+Shift+F</kbd> for <b>Bible Verse Search</b>, and <kbd>Ctrl+Alt+F</kbd> for <b>Word Search (Books &amp; Modules)</b> (all customizable under <i>Options &rarr; Shortcuts</i>). Removed the redundant search box from the Bible View verse browser popover.</li></ul>
+<h3>New in 0.6.151</h3>
+<ul><li><b>Sharper UI edges, reduced embossing, light-skin contrast fix, and clean Bible Verse Search checklist (0.6.151).</b> Refined all five desktop UI presets with sharper corners, crisp 1 px lines, richer color balance, and flatter, less embossed button styling; made every UI style adapt cleanly to both light and dark skins (fixing dark buttons on light skins in Options, menus, and toolbars); and aligned the <b>Choose the Bibles to show</b> checklist in Bible Verse Search into a clean vertical list.</li></ul>
+<h3>New in 0.6.150</h3>
+<ul><li><b>Richer desktop UI themes, Bible picker in Bible Verse Search, and no pseudo phone updates on PC-only releases (0.6.150).</b> Deepened the contrast and surface styling of all five new desktop UI presets (<b>Studio Gunmetal &amp; Amber</b>, <b>Angled Slate &amp; Gold</b>, <b>Navy &amp; Paper Folder</b>, <b>Frosted Slate Glass</b>, and <b>Drafting Silver Grid</b>) with sculpted keycap buttons, recessed input wells, styled solo Bible view tabs, and crisp corners. Added a full Bible selector to <b>Bible Verse Search</b> (<i>Open Bibles</i>, <i>Active Bible only</i>, <i>All installed Bibles</i>, and <i>The Bibles I tick below</i> with a searchable checklist). Updated <i>Check for updates</i> and release tagging so PC-only updates no longer build a pseudo Android release or prompt the phone app to update.</li></ul>
+<h3>New in 0.6.149</h3>
+<ul><li><b>Five new desktop UI presets, live multi-verse Spotlight, and Search verse right-click menu (0.6.149).</b> Added five new desktop UI style and color presets under <i>Options &rarr; Appearance</i> (<b>Angled Slate &amp; Gold</b>, <b>Navy &amp; Paper Folder</b>, <b>Studio Gunmetal &amp; Amber</b>, <b>Frosted Slate Glass</b>, and <b>Drafting Silver Grid</b>) with an independent <b>Tabs &amp; buttons style</b> selector so you can combine any tab and button shape with any skin. Fixed <b>Bible Verse Search</b> so the live Spotlight book, chapter, and verse dropdown stays active after commas, semicolons, and new lines without flagging half-typed references in red. Right-clicking any verse hit in <b>Search</b> (both Word Search and Bible Verse Search) now opens a menu with <b>Add to verse lists</b>, <b>Add to My Topical Verses</b>, <b>Copy verse range&hellip;</b>, and <b>Copy selected verse</b>.</li></ul>
+<h3>New in 0.6.148</h3>
+<ul><li><b>Fixed Word Search book scopes &amp; cleaner Search panel (0.6.148).</b> Word Search category scopes (<i>History</i>, <i>Poetry &amp; Wisdom</i>, <i>Major Prophets</i>, etc.) now use explicit book sets (including matching Deuterocanonical/Septuagint books) instead of order-dependent ranges, fixing 0-hit inverted ranges under Septuagint (LXX Rahlfs / NETS) and missing Psalms under Greek Orthodox; excluded Laodiceans from the Deuterocanonical scope; renamed scope labels to <i>Old Testament (Full)</i>, <i>Old Testament (39 books)</i>, and <i>Deuterocanonical books only</i>; and removed the redundant <i>Hits by book</i> bar chart above the results since the <i>By book</i> tab already shows the full breakdown.</li></ul>
+<h3>New in 0.6.147</h3>
+<ul><li><b>Renamed Old Testament book order option (0.6.147).</b> In <i>Options → Modules</i>, replaced "Apocrypha and the order of the books" / "Place the Apocrypha" with <b>Order of Old Testament Books</b>, and renamed the KJV option to <b>Original KJV 1611</b>.</li></ul>
+<h3>New in 0.6.146</h3>
+<ul><li><b>Fixed space and special-character dividers in Bible Verse Search (0.6.146).</b> Typing references with a space or special-character divider (such as <code>john 3 16</code>, <code>john 3 16-18</code>, or <code>psa 23/1</code>) in Bible Verse Search now resolves and displays the verses cleanly, matching the live Spotlight validation.</li></ul>
+<h3>New in 0.6.145</h3>
+<ul><li><b>Unified Search panel with Word Search and Bible Verse Search (0.6.145).</b> Combined Bible Search and Book Search into one <b>Search</b> panel with two modes: <b>Word Search</b> (search in Bibles, Books &amp; Modules, or All at once, with visual query-builder chips, a clickable hit distribution bar chart by book, instant result filtering, inline surrounding-verse context peek, and one-click Save to Verse List / Copy All) and <b>Bible Verse Search</b> (real-time Spotlight dropdown filtering books from the first letter, chapters, and verses, accepting any special-character divider, pasting up to 100 verse references separated by <code>;</code> or <code>,</code> with <code>:</code>/<code>.</code> dividers, <code>-</code> ranges, and whole-chapter lookups, displayed in parallel stacked order scrollable inside the Search panel with green valid and red invalid visual feedback). The same Spotlight dropdown is also active in the main Bible view reference bar.</li></ul>
+<h3>New in 0.6.144</h3>
+<ul><li><b>Instant first file picker on Linux (0.6.144).</b> Set Linux startup defaults (<code>GIO_USE_VFS=local</code>, <code>GIO_USE_VOLUME_MONITOR=unix</code>, <code>NO_AT_BRIDGE=1</code>, and <code>GTK_USE_PORTAL=1</code>) before GTK3/WebKitGTK initializes when not already overridden in your environment, eliminating the slow first-instance Open/Save file dialog stall on Debian and KDE Plasma.</li></ul>
+<h3>New in 0.6.143</h3>
+<ul><li><b>My Learnings is now My Topical Verses (0.6.143).</b> The name changed everywhere: the Library dictionary, the verse right-click menu (<b>Add to My Topical Verses</b>), My Study and the exported file. It is now a list of its own. Only the verses you add with <b>Add to My Topical Verses</b> go into it. Your notes in My Study (right-click, <i>Add a note…</i>) are plain notes again and no longer feed the dictionary: the Topic and Subtopic boxes are optional in them. The first time you start this version, the notes you already had with a topic are moved, once, into My Topical Verses, and the rest stay in My Study. Your study file as it was before is also kept next to it (<i>my-study-data.before-topical.json</i>). Your saved settings for the dictionary (which branches were open) carry over by themselves. Tested on Linux only; the move was tested with sample data.</li>
+<li><b>The word item is gone (0.6.143).</b> The verse menu no longer has <i>Add “word” to My Topical Verses</i>. Word notes you already saved stay as they are and can still be edited. <i>Note on “word”…</i> is still in the menu for a plain note on a word.</li></ul>
+<h3>New in 0.6.142</h3>
+<ul><li><b>Edit My Topical Verses on its own page (0.6.142).</b> Open <i>My Topical Verses</i> in the Library and every note on a page now has two small buttons: the pencil (<b>Edit</b>) opens the note window, where you can change the text, the verse, the topic and the subtopic (changing the topic or subtopic moves the note), and the bin (<b>Delete</b>) asks first and then removes the note. Each topic and subtopic heading has a pencil to <b>Rename</b> it: all its notes are renamed together, and if the new name already exists in the same place the two are merged (a message tells you how many notes were changed). The list and the page are made again at once, and the same notes change in the Bible view and in <i>My notes</i>.</li>
+<li><b>Add to My Topical Verses in the verse menu (0.6.142).</b> Right-click a verse (on the phone, hold it) and choose <b>Add to My Topical Verses</b>. Your topics are listed A to Z; point at a topic (tap it on the phone) to see <b>Add here</b>, its subtopics (each with the same choices, as deep as they go) and <b>Add subtopic…</b>. <b>New topic…</b> is at the bottom. Your choice opens the note window already filled in with the topic, the subtopic and the verse, and you only write the explanation. <b>Add subtopic…</b> keeps the topic and puts the cursor in the Subtopic box, already inside the subtopic you chose. When you right-click a word, <b>Add “word” to My Topical Verses</b> does the same for a note on that word. If the verse already has a note with another topic, it opens that note with your choice put in, so you see it before you save.</li>
+<li><b>Icon buttons in My Study (0.6.142).</b> The buttons in <i>Verse lists</i>, <i>Notes</i>, <i>Bookmarks</i> and <i>Reading</i> are now drawn icons instead of words, for example a ticket with a plus for a new list, a label for Rename, a bin for Delete, a bookmark with a plus for adding the current verse, and a calendar for the reading schedule. Point at an icon to see its name; on a phone, hold your finger on it for a moment and the name appears.</li>
+<li><b>USFM and USFX Bibles bring their own book list (0.6.142).</b> The book picker and browser now follow the Bible itself: each book is found by its <code>\id</code> code, named with its own short name (<code>\toc2</code>, else <code>\h</code>), abbreviated with <code>\toc3</code>, and shown in the order the books have in the file. A book with a code Timotheos does not know (some LXX or Orthodox books) is kept under its own name instead of being dropped. <i>Options → Apocrypha placement → As in the Bible</i> is the new choice for this; any other placement still sorts the books its own way, and the Bible's own names stay. theWord and e-Sword Bibles have no such names inside and are unchanged. Search, cross-references and Parallel Bibles still match books by their code.</li>
+<li><b>Apocrypha in the Old Testament for non-KJV Bibles (0.6.142).</b> A Bible that does not follow the KJV versification (an LXX/Rahlfs arrangement from The Bible Maker, or a SWORD module with another versification) lists its deuterocanonical books inside the Old Testament instead of a separate Apocrypha group. An Old Testament search covers them too.</li>
+<li><b>"After Revelation" removed (0.6.142).</b> The Apocrypha placement <i>After Revelation</i> is gone; if you had it, Timotheos now uses <i>As in the Bible</i>. An Old Testament search always includes the Apocrypha.</li>
+<li><b>My notes (0.6.142).</b> The Topic and Subtopic boxes take any words and characters, with no length limit. The note window has a new <i>Verse</i> section above the Explanation: it starts with the verse in the form <i>Wis 1:13 (AMB)</i> and its text, the Bible in brackets being the one you are reading. Type another reference there (one verse or a range such as Wis 1:13-15) or pick another Bible to bring in its text, or edit the text by hand; it is saved with the note, and <i>Refresh</i> brings back the verse as it reads now in that Bible. In the Bible text a note is only a ✎ mark (the note's text is no longer written out between the verses); click or tap the mark to read the whole note in a popup, with an Edit button. <i>Show → My notes</i> shows or hides the marks. The Topic and Subtopic boxes suggest only topics you already used that match what you type; a new word gets no list. The Verse section writes the book name in full (Wisdom of Solomon 1:13). In <i>My Topical Verses</i> each note shows its full citation, the reference with the Bible in brackets (tap it to open the verse) and the verse text. You can also put a note on a single word: right-click the word (on the phone, hold it) and choose <i>Note on “…”</i>. The word gets a dotted line and a small ✎, in the Bible where you made the note.</li>
+<li><b>Pinch to zoom in more panels (0.6.142).</b> Two fingers on the text of Parallel Bibles, the Commentary and My notes now make the text bigger or smaller, as they already did in the Bible view and the Library. The size is remembered.</li>
+<li><b>Topic lists are an outline (0.6.142).</b> In the Library, a dictionary or book whose topics have topics under them now shows them as an outline: a ▶ arrow before a topic that has more inside it (▼ when it is open), each level set further in, and the number of entries right under it in brackets, for example <i>Salvation [2]</i>. Click or tap the arrow to open or close that branch only; click or tap the name to open its page and its branch together. The topic you are reading is highlighted, and the branches above it open by themselves so you can see where it is. Timotheos remembers which branches you opened, separately for each module. Long titles are no longer cut off: the list scrolls sideways. A list with no topics inside topics (Strong's numbers, for example) stays a plain list with no arrows. On the computer, the Right and Left arrow keys open and close the branch of the highlighted topic.</li>
+<li><b>Subtopics inside subtopics (0.6.142).</b> In the note window each Subtopic box has a list in front of it. Leave it on <i>Under the topic</i>, or choose <i>Inside: Grace</i> (any subtopic you used before under this topic, or typed in another box) to put the new subtopic inside it, as deep as you like: Topic, then Subtopic, then a Subtopic inside it, and so on, with your notes at each place. My Topical Verses shows them as an outline in the Library, each page shows the subtopics inside it with smaller headings, and <i>Export as a dictionary</i> keeps the nesting. <i>My notes → By topic</i> is now an outline too: tap a topic or subtopic to open or close it (it remembers what you opened); the filter opens everything that matches.</li>
+<li><b>Compress works for book modules (0.6.142).</b> <i>Properties → File → Compress</i> on a book or dictionary (.gbk.twm, .dct.twm) now packs every topic, including topics stored in theWord's RichView format, which used to stop it with an error. The file gets smaller, a backup of the original is kept, and the book reads exactly as before, in Timotheos and in theWord.</li>
+<li><b>Animated startup splash screen on the phone (0.6.142).</b> Opening Timotheos on Android now plays a 3.6-second startup animation matched to your active light or dark skin: an eagle swoops along a C-curve and transforms into a dove, hovers beneath <i>Timotheos</i> for three wingbeats, morphs into a sideways-open Bible silhouette, and finishes with curling smoke and rising dawn sunrays (Calligraphic Ink on Parchment with Solar Gold rays for light skins; Luminous Veil on Obsidian with Dawn Amber rays for dark skins). Tap anywhere to skip once the app is ready.</li></ul>
+
+<h3>New in 0.6.140</h3>
+<ul><li><b>Fixed titlebar startup error (0.6.140).</b> Fixed a <code>ReferenceError</code> in <code>titlebar.js</code> during startup when wiring hover-leave menu dismissal.</li></ul>
+
+<h3>New in 0.6.139</h3>
+<ul><li><b>Instant Import file picker, cleaner Bible view options &amp; hover-leave popup menus (0.6.139).</b> Opening <i>Import modules</i> now launches the native file chooser directly without waiting on background worker queues or evaluating dozens of file-extension glob filters; removed the inline <i>Commentary links</i> and cross-reference <i>written out in the text</i> options; and updated all desktop popup menus to dismiss smoothly when you move the mouse away from them.</li></ul>
+
+<h3>New in 0.6.138</h3>
+<ul><li><b>USFM &amp; USFX first-line indent parity for indented paragraphs (0.6.138).</b> USFM <code>\pi</code>/<code>\pi1</code>-<code>\pi7</code>, <code>\pm</code>, and <code>\pmo</code> (and matching USFX tags) now emit <code>data-pf="1"</code> so indented quote paragraphs match theWord <code>&lt;CM&gt;&lt;PI1&gt;&lt;PF&gt;</code> first-line indentation, while <code>\mi</code> stays flush-left indented without first-line indent.</li></ul>
+
+<h3>New in 0.6.137</h3>
+<ul><li><b>Instant single-pane Bible switching and warm module cache (0.6.137).</b> Switching a pane's Bible now re-renders only that pane instead of reloading every open view, runs navigation matrix updates asynchronously in the background only when the book/chapter list changes, and keeps up to 12 recently switched or preloaded Bibles warm in memory (with a 15-minute idle timeout) instead of immediately releasing transient loads.</li></ul>
+
+<h3>New in 0.6.136</h3>
+<ul><li><b>Much faster Bible switching on tagged Bibles and large libraries (0.6.136).</b> Switching between Bibles on the same chapter no longer re-queries every commentary and cross-reference database or rewrites settings twice, skips interlinear gloss DOM scanning on non-Greek/Hebrew text, avoids redundant navigation tree rebuilds, and pauses background module preloading while a switch is in progress.</li></ul>
+
+<h3>New in 0.6.135</h3>
+<ul><li><b>Faster USFM Bible loading and switching (0.6.135).</b> Large USFM 3.0 Bibles (especially Strong's, lemma, and morphology tagged modules) now parse verses lazily on demand with precompiled inline matchers and fast Strong's padding detection, making switching to and from USFM Bibles dramatically faster and lowering memory usage.</li></ul>
+
+<h3>New in 0.6.134</h3>
+<ul><li><b>USFM &amp; USFX paragraph, poetry &amp; indentation parity with theWord (0.6.134).</b> USFM 3.0 and USFX Bibles now render paragraph breaks (<code>\p</code>), indented paragraphs (<code>\pi1</code>–<code>\pi3</code>, <code>\pm*</code>, <code>\mi</code>), tight no-gap breaks (<code>\m</code>), poetry and list indentation levels (<code>\q1</code>–<code>\q4</code>, <code>\li1</code>–<code>\li3</code>), mid-verse breaks, and section headings (<code>\s1</code>–<code>\s3</code>) identically to theWord (<code>.ont</code>/<code>.ot</code>/<code>.nt</code>) modules in both Single-View and Parallel-View.</li></ul>
+<h3>New in 0.6.133</h3>
+<ul><li><b>LXX (Rahlfs) &amp; The Bible Maker compatibility (0.6.133).</b> Added <i>Septuagint order (LXX Rahlfs)</i> under <i>Options → Modules → Place the Apocrypha</i> (with <i>1–4 Kingdoms</i>, <i>1–2 Paralipomenon</i>, and <i>1–2 Esdras</i>), Chapter 0 (<i>Sirach Prologue</i>, <i>Lamentations 0:1</i>) and lettered verses (such as <code>3 Kgdms 2:35a</code>) across USFM/USFX/e-Sword/MySword modules and <code>.order</code> files, auto-detection of The Bible Maker book numbers (67–87), and filtering of The Bible Maker app installers in <i>Download modules</i>.</li>
+<li><b>Paragraph formatting per theWord rules (0.6.133).</b> Multi-verse indented passages (<code>&lt;PI1&gt;</code>–<code>&lt;PI7&gt;</code>) now stay together as one continuous indented block across verses without extra line breaks, trailing paragraph and indent tags at the end of a verse carry into the next verse, leading breaks no longer leave the verse number on the previous paragraph, <code>&lt;CL&gt;</code> line breaks keep the paragraph's left margin without double-indenting, first-line and left indent steps match theWord proportions, and right-to-left Bibles align and indent from the right.</li>
+<li><b>Compact chapter footer &amp; navigation links (0.6.133).</b> Removed the extra empty space below the last verse in desktop Bible views and added centered <b>&lt;Previous Chapter</b> and <b>Next Chapter&gt;</b> links at the end of each chapter.</li></ul>
+<h3>New in 0.6.55 – 0.6.131</h3>
+<ul><li><b>Parallel Bibles: step buttons (0.6.132).</b> Beside the verse (Exodus 25:2 ▾) are the same buttons as in a Bible view: previous book, previous chapter, back, previous verse, next verse, forward, next chapter, next book and the recent-passages list. With <i>Follow</i> on they move the Bible views too; with Follow off they move only the Parallel Bibles panel, which keeps its own history. In a narrow panel the bar goes onto a second line.</li></ul>
+<ul><li><b>Parallel Bibles: change and move columns (0.6.132).</b> Each column title has a small drop-down to choose another Bible for that column, and ◀ ▶ arrows (shown while the mouse is over the title) to move it one place. <i>⋯ → Auto save changes to the set</i> keeps every change in the set (the group name at the top left); with Auto save off the change is only for now, and a Save icon appears next to the set name to keep it. You can also drag a Bible's label (the column title, or the name before each verse in Stacked) onto another label to move it there; a line shows where it will land (Esc cancels).</li></ul>
+<ul><li><b>Parallel Bibles: its own Show switches (0.6.132).</b> Under <b>⋯</b> in Parallel Bibles: Words of Jesus in red, Headings, Added words in italics, Verse numbers, Translator's notes and cross-references (point at a mark to read it), and Strong's and Morph. They belong to Parallel Bibles alone; the Bible views keep their own.</li></ul>
+<ul><li><b>Tidier panel captions and side buttons (0.6.132).</b> A panel's caption shows only <b>⋯</b> and <b>×</b>; fonts and colours, A−/A+, Float, Maximize and Pop out are under ⋯. When a Bible view is too short for all its side buttons, a double arrow at the foot lists the ones that do not fit (no scroll bar). An empty space never lies over a panel any more.</li></ul>
+<ul><li><b>Pop out a panel into its own window (0.6.132).</b> The new Pop out button on a panel's caption moves it into a real window you can put anywhere on the screen or on another monitor. Timotheos opens these windows again at the next start.</li></ul>
+<ul><li><b>Floating windows stay put (0.6.132).</b> A floating panel moves by its caption at any time, can go partly past the window's edges and never docks while you drag it (use its Dock button). The place it left stays empty, so no other panel grows or shrinks, and Dock puts it back there.</li></ul>
+<ul><li><b>Library groups (0.6.132).</b> The module list at the top of the Library is replaced by group tiles: click a tile to choose one of its modules. Make your own groups in <i>⋯ → Manage groups…</i> (phone: <i>Groups…</i>). The Library tools are now in the <b>⋯</b> menu, and the topic list always stays on the left.</li></ul>
+<ul><li><b>Several downloads at once, popups that fit, one reading background (0.6.132).</b> In <i>Download modules</i> you can start many downloads together; each row has its own progress and Stop. Verse-link and footnote popups now fit their verse (and the window) and close quickly when the mouse leaves the link; word popups keep the size you gave them. Commentary, Library, Bible Search and Parallel Bibles use the Bible views' text background.</li></ul>
+<ul><li><b>Find in this Bible (0.6.132).</b> Right-click a word → <i>Find “word” in this Bible</i> runs Bible Search in only that Bible (on the phone, in the first open Bible). Stacked Parallel Bibles show a small superscript verse number before each Bible's text, like Columns. Bible Search, Parallel Bibles and the Library now read on the same text background as a Bible view.</li></ul>
+<ul><li><b>Click to look up, only with a Library open (0.6.131).</b> While a Library panel is open, a left click on a word, a Strong's word, a footnote or a cross-reference mark looks it up there. With no Library panel open, a click does nothing (right-click → Look up still asks where to put one). The right-click menu now says <i>Find “word” in Bible Search</i>, because it searches the Bible chosen in the Bible Search panel, not the Bible you clicked in.</li><li><b>Slimmer Parallel Bibles (0.6.131).</b> The panel has one slim bar: the set, the verse picker, <b>Columns / Stacked</b> and a <b>⋯</b> button. <b>Differences</b>, <b>Follow</b> and the text tools (font, colours, highlighter, alignment, line spacing) are now under <b>⋯</b>. Columns are named by the Bible's short name (hold the mouse on it for the full name), the verse number is a small superscript at the top left of each Bible's text (there is no verse column any more), and the current verse has a light tint.</li><li><b>Simpler panels (0.6.131).</b> <b>Edit Layout</b> now turns off by itself when you close the <i>Layout &amp; Panels</i> window. Panels can be moved by their title bar only while Edit Layout is on, and the drag grip shows only then, the book lists no longer show how many chapters each book has, and the phone app no longer has the Clipboard monitor.</li><li><b>Add Panel / Split Space (0.6.131).</b> A closed panel leaves an empty space with two links: <b>Add Panel</b> (pick any panel to fill it) and <b>Split Space</b> (divide it; hidden when too small).</li><li><b>Sturdier downloads (0.6.131).</b> When a download of an update or a module stalls or fails, Timotheos tries again by itself with the computer's own downloader (curl, part of Linux and Windows 10/11). An update is still checked against GitHub's fingerprint before it is installed.</li><li><b>Look up by right-click; one panel per space (0.6.131).</b> A click in the Bible text no longer opens the Library: right-click a word → <i>Look up</i> (on a Strong's word with its Strong's entries; on a footnote or cross-reference mark: <i>Show … in the Library</i>). <i>Options → Click a word to look it up in the Library</i> (off at first) brings the click back. Panels are never tabs any more: each has its own space, and old tab groups are split apart. When a closed panel is needed, Timotheos asks first and shows a map of the window, suggesting to split the panel you are using; you choose the place and press <b>Add panel</b>. The <i>Compact</i> layout (all tabs) is gone.</li><li><b>Real-time Ang Malayang Biblia updates (0.6.131).</b> Updated the bundled <i>Ang Malayang Biblia</i> to the latest 2026.1 edition, and Timotheos now checks for live translation updates published from <i>Dark-Skinned iBiblia</i> on startup (both PC and Android) and updates your installed AMB Bible quietly in-place.</li><li><b>Closing a panel; today's builds (0.6.130).</b> Closing a panel (also a Bible view) never makes another panel grow, whether <i>Edit Layout</i> is on or off: its place stays an empty space, ready for another panel. A new version number is now released once a day at 12 am Manila time; the fixes of the day come at once as <b>builds</b> of the same version, offered by <i>Check for updates</i> and the start-up card. See <i>Updates</i>.</li><li><b>Tidier menus (0.6.129).</b> <i>Edit Layout</i> and <i>Reset Layout</i> are no longer separate View menu items: both are in the <i>View → Layout &amp; Panels…</i> window, under <i>Arranging</i> (also in the popped-out window). Items of one kind in the <i>File</i> menu sit together in a submenu (▸): <i>Modules ▸</i> (New User Module, Import, Download, Where to Get Them, Add Folder, Show Imported Folder, Rescan), <i>My Study ▸</i> (Export Topics, Back Up, Restore) and <i>Print ▸</i> (This Window, Library Topic). Keyboard: → opens a submenu, ← goes back. The shortcuts are unchanged.</li><li><b>Parallel Bibles bar and icons (0.6.128).</b> The bar is one row with the Bible view's verse picker (no + Bible and no ‹ › arrows); the icons of a Bible view sit beside the text, with text alignment and line spacing. At start-up the panel shows its last text at once while the Bibles are read.</li><li><b>Faster start, F9, fewer chips (0.6.127).</b> The chapter you were reading shows at once when Timotheos starts (the freshly read text replaces it a moment later), and the other Bibles and library modules are read only after the text is on screen. <i>Copy verses</i> is now <kbd>F9</kbd> (was F5). Parallel Bibles no longer has the row of Bible chips: click a column title for the ★ Bible, and use + Bible for the order.</li><li><b>Parallel Bibles menu; old phone Parallel removed (0.6.126).</b> Right-clicking a verse in Parallel Bibles gives the same menu as in a Bible view. On the phone, the old two-Bible <i>Parallel</i> (one above the other) is gone from every screen; <i>Parallel</i> now opens Parallel Bibles.</li><li><b>Edit Layout (0.6.125).</b> <i>Detach adjacent edges</i> is now called <b>Edit Layout</b>. The undo / redo arrows moved into the <i>Layout &amp; Panels</i> window and work only while it is open (up to 10 steps). Each block of empty places has its own <b>Change grid…</b>, which changes only that block, at once, with a live preview.</li><li><b>Split an empty space (0.6.124).</b> In Edit Layout mode an empty space has a <b>Split…</b> button that opens the grid picker and divides that space into empty places, as many as fit (up to 6 × 3). <i>Design your layout</i> also goes up to 6 × 3. See <i>Moving and arranging panels</i>.</li><li><b>Translation Accuracy Rating removed (0.6.123).</b> The TAR tool added in 0.6.121 is taken out again: the TAR button of Parallel Bibles, its View menu item, AI settings and the grades shown in the panel.</li><li><b>Closing panels in Edit Layout mode, undo and redo (0.6.122).</b> In Edit Layout mode a closed panel (also a Bible view) leaves an empty space and the other panels stay where they are. The <b>undo / redo arrows</b> beside the Help menu (<kbd>Ctrl+Alt+Z</kbd> / <kbd>Ctrl+Alt+Y</kbd>) undo and redo layout changes. See <i>Moving and arranging panels</i>.</li><li><b>Parallel Bibles panel (0.6.120).</b> A new panel in <i>View → Layout &amp; Panels</i> (renamed from <i>Panels</i>) shows up to 8 Bibles verse by verse from saved parallel sets, in columns or stacked, with differences against a ★ Bible and Strong's words lit up across all Bibles. The first time, it asks you to set up a set. See <i>Parallel Bibles</i>.</li><li><b>eBible.org USFM rendering fix (0.6.119).</b> Fixed USFM 3.0 Bible rendering (such as eBible.org's <i>World English Bible Updated</i>) when nested word tags (<code>\+w ... \+w*</code>) appear inside Words of Jesus (<code>\wj</code>), book titles (<code>\bk</code>), or <code>\qs</code> so Strong's attributes no longer appear in the verse text; also prevented <code>//</code> line-break parsing from breaking <code>tw://</code> cross-reference links and cleanly formatted nested footnote tags.</li><li><b>PC config sync, Study Desk pill theme &amp; Download modules fixes (0.6.118).</b> Fixed <i>Multi-Device PC Config Sync</i> failing with <code>os.hostname is not a function</code> by implementing <code>os.hostname()</code> in the Tauri host shim with a safe fallback; updated the <i>Study Desk</i> floating verse action pill to follow the active light or dark theme's colours; and fixed <i>Download modules</i> so <b>Check for updates</b> handles GitHub headers/ETag caching and rate limits reliably, <b>Add a repository…</b> accepts GitHub repository URLs directly, duplicate module rows are removed, and right-side horizontal clipping is eliminated.</li><li><b>Hover verse popups on Bible footnote links (0.6.117).</b> Resting the mouse over a Scripture link inside a Bible view's <b>Footnotes</b> section (such as OT references like <i>Isa. 40:3 (LXX)</i> in <i>amb+.nt</i>) now shows the verse preview popup on hover and automatically resolves OT/NT/Deuterocanon verses from an installed Bible that contains the book.</li><li><b>Safer empty-space panel dragging &amp; tighter PC Bible view margins (0.6.116).</b> Fixed an issue in <b>Edit Layout</b> mode where releasing a dragged panel outside a highlighted empty space (or over the Panels dialog) could detach a Bible panel into a floating window and leave an empty space behind, and ensured hidden Bible views are cleanly restored when dragged back into an empty space. Also reduced desktop Bible view horizontal margins by three-quarters (24 px to 6 px in paragraph view; 14 px to 4 px in verse-by-verse view) for wider text.</li><li><b>Balanced main ribbon height (0.6.115).</b> Increased the desktop title/menu ribbon height by half (to 30 px on standard skins and 33 px on Firefox banner themes) with proportionally sized logo and menu spacing.</li><li><b>Half-height main ribbon &amp; Skins under View menu (0.6.114).</b> Reduced the main desktop title/menu ribbon height by half (to 20 px on standard skins and 22 px on Firefox themes) with scaled icon and menu spacing, and added <b>Skins…</b> directly under the <b>View</b> main menu.</li><li><b>Fixed View menu when Edit Layout is active &amp; slimmer panel captions (0.6.113).</b> Fixed a bug where enabling <b>Edit Layout</b> prevented the <b>View</b> main menu from opening (including after closing the popped-out Panels &amp; Layouts window), and reduced desktop panel caption bar height by a quarter (from 31 px to 23 px) for more reading space.</li><li><b>Slimmer top ribbon, View menu controls &amp; themed template input fields (0.6.112).</b> Removed the top-right ribbon buttons (<i>Import</i>, <i>Edit Layout</i>, <i>Panels</i>, <i>Skin</i>, <i>Options</i>) on desktop, cut the top ribbon height in half, and moved <b>Panels</b> and <b>Edit Layout</b> (with a live checkmark) into the <b>View</b> main menu. Also fixed the text and background colours inside Copy Verses <b>Templates</b> field boxes (and other untyped inputs) so they always follow the active skin theme.</li><li><b>Alphabetical Bible list in Bible view dropdown (0.6.111).</b> The <i>Bible of this view</i> dropdown menu now sorts your installed Bibles alphabetically (case-insensitive) by abbreviation and title for quicker selection.</li><li><b>Updated default settings template for new desktop Bible views (0.6.110).</b> Every new Bible view opened on PC now starts with Strong's &amp; Morph off, Words of Jesus on, Translator's Notes on, Headings on, Verse numbers on, Left alignment, 1.25 line spacing, Lemmas off, Intralinear View off, Added words in italics on, Cross-references on (inline written-out off), Commentary links off, and Show the module's tags off.</li><li><b>Cleaner Download modules list &amp; encrypted file filtering (0.6.109).</b> Removed the <b>theWord Official</b> repository from <i>Download modules</i> (keeping <b>SalitaNgDiyos Official</b>, <b>WordModules.com (theWord)</b>, <b>eBible.org</b>, and custom repositories) and filtered out encrypted or locked module files (such as <code>.ontx</code>, <code>.otx</code>, <code>.ntx</code>, and encrypted/locked catalog entries) across all repositories so only usable unencrypted modules are shown.</li><li><b>Multi-monitor Panels window &amp; interactive Layout Designer (0.6.108).</b> The <b>Panels &amp; Layouts</b> dialog now includes a pop-out window button so you can drag it anywhere on your screen or onto a second monitor. You can also close all panels (including the last Bible view, or via <i>Close all panels</i>) to reveal a centered <b>Design your layout</b> button with a Word-style animated 4&times;3 grid picker; confirming displays adjustable dotted blueprint lines where you can resize edges and drag panels in until every slot is filled.</li><li><b>theWord Official &amp; WordModules.com repositories in Download modules (0.6.107).</b> Added <b>theWord Official</b> and <b>WordModules.com (theWord)</b> to the <i>Download modules</i> repository list, along with full support for theWord <code>.xml</code> repositories (filtering out paid items and <code>.exe</code> installers so every listed module downloads and imports directly).</li><li><b>Build fix for 0.6.103–0.6.105 release (0.6.106).</b> Fixed Rust compiler type inference in the IPv4/DoH network helper and restored the Android mobile entry-point attribute so Linux, Windows, and Android builds compile cleanly.</li><li><b>No accidental text selection while resizing panels (0.6.105).</b> Dragging panel dividers or corners on PC now disables text selection across all panels during the resize so Bible and commentary text never gets highlighted accidentally.</li><li><b>Android &amp; VPN IPv4 network fix (0.6.104).</b> Fixed <i>Download modules</i> and <i>Check for updates</i> failing with <code>Network is unreachable (os error 101)</code> on Android phones and VPNs when system DNS returns IPv6 addresses without an IPv6 route; Timotheos now prefers IPv4 addresses first and falls back to DNS-over-HTTPS IPv4 resolution automatically.</li><li><b>Multi-device PC Config Sync (0.6.103).</b> Added <i>Options → Sync (PC)</i> to synchronize panel layouts, saved layouts, themes, fonts, colours, Bible View preferences, shortcuts, and all other portable settings across PCs via <b>Google Drive (Gmail)</b>, <b>Dropbox</b>, or <b>Microsoft OneDrive</b> (supporting both instant auto-detected cloud-synced folders and direct OAuth 2.0 browser account sign-in, with automatic startup and background sync).</li><li><b>Desktop Bible View header swap &amp; new-view defaults (0.6.102).</b> On desktop, switched the Translation Name to the top panel caption bar and moved the Verse Picker together with the Bible navigation tools into the header bar directly below it. Every new desktop Bible View now defaults to Strong's &amp; Morph off, Words of Jesus on, Translator's Notes on, Headings on, Verse numbers on, Left alignment, 1.35 line spacing, Lemmas off, and Intralinear View off.</li><li><b>Cleaned up Download modules repository list (0.6.101).</b> Removed the redundant legacy <i>Timotheos</i> catalog entry from <i>Download modules</i> so only <b>SalitaNgDiyos Official</b>, <b>eBible.org</b>, and any custom repositories you add appear.</li><li><b>SalitaNgDiyos Official repository &amp; module update alerts on Android phone (0.6.100).</b> Enabled automatic <b>SalitaNgDiyos Official</b> module update notifications on Android phones as well as PC, and updated GitHub Actions so changes to <i>Download modules</i> build both PC and Android releases.</li><li><b>SalitaNgDiyos Official module repository, module update alerts &amp; flush PC panels (0.6.99).</b> <i>Download modules</i> on PC now includes <b>SalitaNgDiyos Official</b> as the default repository combining all module releases published under the SalitaNgDiyos GitHub account, with automatic update detection and a choice to download or skip updates whenever newer versions of installed modules are published. Adjacent docked panels on PC now sit flush with zero gaps between them, and GitHub Actions skips Android builds for PC-only changes (and skips PC builds for Android-only changes).</li><li><b>Locate folder opens default file manager (0.6.98).</b> Clicking <b>Locate folder</b> in <i>Options → Modules</i> (or <i>Show Imported Modules Folder</i>) now opens your system's default file manager directly and highlights the module file (using Freedesktop <code>FileManager1</code> on Linux, Explorer on Windows, and Finder on macOS) instead of launching Disk Usage Analyzer (<code>baobab</code>). Also kept the <b>Delete file…</b> button on a single line.</li><li><b>Persistent Panels dialog &amp; live empty-space updates (0.6.97).</b> Clicking <b>Panels</b> now opens a persistent, draggable floating dialog with an <b>×</b> close button that stays open until you close it, so you can resize panels and perform multiple click-hold-drag placements in a row without reopening the dialog. The no-space warning now disappears immediately as soon as you open an empty space (at least 1&Prime; &times; 1&Prime;), unlocking all draggable panel kinds live.</li><li><b>Locate folder button &amp; permanent module deletion fix (0.6.96).</b> In <i>Options → Modules</i> on desktop, every module row now includes a <b>Locate folder</b> button that opens the folder where the module file lives. <b>Delete file…</b> now removes the module file, any <code>.timotheos-link</code> or <code>.order</code> companion files, and marks its source archive as deleted, and <b>Rescan</b> no longer re-unpacks or restores modules you deleted from Timotheos's modules folder.</li><li><b>Click-hold-drag Panels menu &amp; green empty-space highlighting (0.6.95).</b> The <i>Panels</i> menu now lists only draggable panel kinds (removing the list of already open Bible views) and uses click-hold-drag while keeping the menu on top. Available empty spaces at least 1&Prime; &times; 1&Prime; highlight with a green border (replacing the 4&times;3 snap grid flash), and a clear notice appears when no space is available yet (guiding you to enable <i>Edit Layout</i> and resize panels). Dragging a panel no longer splits empty spaces or moves other panels by themselves; only the dropped panel adjusts to fit its new space.</li><li><b>OT &amp; NT footnote verse links on phone &amp; desktop (0.6.94).</b> Tapping a named OT/NT verse link inside a footnote (such as <code>tw://bible.lxxe?id=...</code> or <code>tw://bible.akjvpce?id=...</code> in <i>AMB</i>) now always closes the footnote sheet on phone, honours your <i>Options → Modules → Verse links</i> preference first (falling back to the named module or any installed Bible that contains the book), and automatically switches away from an NT-only Bible so the target OT/NT verse opens cleanly.</li><li><b>USFM folders &amp; ZIPs as one Bible with a common title (0.6.93).</b> Per-book USFM folders (including folders added directly under <i>Options → Modules → Module folders</i>) and USFM ZIP archives are now grouped as a single Bible module (OT, Deuterocanon, or NT) instead of individual book files, automatically displaying the common title shared in their <code>\id</code> headers (or the folder/ZIP name).</li><li><b>Deuterocanonical footnote links on phone &amp; desktop (0.6.92).</b> Tapping a Deuterocanonical footnote link (including legacy <code>tw://bk.DeuteroKJV</code> references and chained references such as <i>Sirach 7:32, 29:11-13</i>) now switches directly to your installed e-Sword (<code>.bblx</code>/<code>.bbli</code>) or USFM Deuterocanon Bible module (honouring your <i>Deuterocanon / Apocrypha</i> verse-link order in <i>Options → Modules</i>) and closes the footnote sheet automatically.</li><li><b>Desktop Bible panel title (0.6.91).</b> Each desktop Bible view panel now shows the module's full title (instead of its filename or short abbreviation) on its top-left Bible label, with clean ellipsis truncation on narrow panels and custom rename support.</li><li><b>Phone UI cleanup (0.6.90).</b> Removed desktop mouse and keyboard instructions from the phone interface, including the mouse-wheel / Page Up / Page Down hint in Copy Verses, keyboard shortcut badges, right-click and Esc hints in the highlighter pen, bookmark shortcut text, and PC panel-dragging and module-folder instructions in Options.</li><li><b>Phone tight line-height highlight fix &amp; desktop verse-link popup dictionary disable (0.6.89).</b> Fixed verse and text highlights on the phone app so wrapped lines at <i>Tight</i> line height no longer clip the bottom descenders of the line above (covering active verse colour, selected/read-aloud verses, and all highlighter pen colours without painting behind custom underlines). On desktop, hovering or clicking words inside a verse-link preview popup no longer opens a dictionary popup.</li><li><b>Phone startup splash &amp; post-update freeze fix (0.6.88).</b> Removed the white flash/titlebar screen on Android startup so only the dark Timotheos splash screen appears from frame 0, and fixed a post-update startup freeze where the splash timed out onto an empty white screen (it now waits for initialization to complete and auto-recovers if a fresh post-update WebView stalls).</li><li><b>Phone Bible view tap behaviour (0.6.87).</b> Disabled tap-to-look-up word popups in the Bible view across all phone screens (Quiet Reader, Clear Tabs, Study Desk, and Classic) so tapping the text selects the verse or toggles controls without interrupting reading; word lookup remains available from the long-press verse menu.</li><li><b>Permanent module file deletion &amp; parallel popup Bible ordering (0.6.86).</b> In <i>Options → Modules</i>, <b>Delete file…</b> now permanently deletes the module file (or per-book USFM folder) directly from your hard drive instead of relying on the system Trash, and each verse-link group (Old Testament, New Testament, Deuterocanon / Apocrypha) pins ticked Bibles at the top with <b>↑ / ↓</b> buttons so you can arrange their exact popup order.</li><li><b>Stacked multi-Bible verse popups (0.6.85).</b> Multi-Bible verse hover popups now stack each Bible one above another with its short name header and a divider, preventing horizontal clipping when two or more Bibles are shown.</li><li><b>Parallel multi-Bible verse popups for Deuterocanon, OT and NT (0.6.84).</b> <i>Options → Modules → Verse links (popups and previews)</i> now lets you tick multiple Bibles for <b>Old Testament</b>, <b>New Testament</b>, and a new <b>Deuterocanon / Apocrypha</b> group (showing only Bibles that contain Deuterocanon books). When two or more Bibles are ticked, hovering a verse link in books, dictionaries, commentaries or cross-references—including legacy theWord Deuterocanon book links such as <code>DeuteroKJV</code>—opens a side-by-side parallel popup with those Bibles.</li><li><b>Fix freeze while dragging panels (0.6.83).</b> Prevented panel dragging from freezing or leaving the drop overlay stuck on Linux/WebKitGTK when pointer events are cancelled or mouse-up occurs outside a target; cached drag target previews to eliminate per-pixel lag, and added <kbd>Escape</kbd> to cancel a drag cleanly.</li><li><b>Panel layout arranging, Edit Layout, fixed 4×3 snap grid &amp; real layout thumbnails (0.6.82).</b> Added a <b>Edit Layout</b> toggle in the toolbar, <i>Panels</i> menu, and <i>Options → Layout &amp; toolbar</i> so you can pull any panel edge inward without stretching its neighbour and keep emptied spots open while arranging. Dragging a panel now shows smart drop zones on every empty space you created plus <i>Left / Right / Top / Bottom / Tab</i> zones on panels and outer window edges (with an optional fixed <b>4×3 snap grid</b> toggle that accurately fills empty or partial cells and splits spanning panels). Both <i>Options → Layout &amp; toolbar</i> and the <i>Panels</i> menu now draw an actual miniature SVG thumbnail for every preset and saved layout instead of a generic icon.</li><li><b>Archives in Module Folders on Rescan (0.6.81).</b> Clicking <i>Options → Modules → Rescan</i> (or adding a folder) now immediately checks archives inside your Module Folders and re-unpacks any archive whose unpacked module file is missing, without re-unpacking non-module backup archives. Removing a Module Folder clears its remembered archive list so re-adding the folder unpacks its archives again, failed unpacks are retried automatically instead of marked as seen, and an open <i>Options → Modules</i> list updates titles as modules are scanned.</li><li><b>Module folder links and sub-folders (0.6.80).</b> Linked sub-folders now also follow Windows Explorer shortcuts (<code>.lnk</code>) and relative <code>.timotheos-link</code> folders, enforce the <code>-</code> and <code>.</code> skip rule consistently on all linked folders, find archives inside linked sub-folders, ignore broken file links, raise the sub-folder depth safety limit to 256 levels, and group per-book USFM sub-folders saved with a UTF-8 BOM as one Bible.</li><li><b>Phone screen &amp; import progress (0.6.79).</b> In the phone app's <i>Quiet Reader</i> screen, removed the floating bottom pill bar (shown only as a player while <i>Read aloud</i> is active) and kept the top-right settings menu button visible and tappable. During imports, the progress box now appears immediately after choosing files and tracks live reading, unpacking, checking and scanning progress.</li><li><b>Active verse colour &amp; paragraph indents (0.6.78).</b> Fixed the phone app's <i>Active verse colour</i> picker so chosen colours override the screen default, and fixed <code>&lt;PI?&gt;</code> paragraph indent tags in Bible View so wrapped lines stay indented as a block alongside all three <i>Margins</i> levels (<i>Narrow</i>, <i>Normal</i>, <i>Wide</i>).</li><li><b>Large ZIP archives on phone and desktop (0.6.77).</b> Importing a large <code>.zip</code> or <code>.twzip</code> module archive (such as the 243 MB uncompressed <i>GBL-EPV</i> Greek Bible Lexicon) now streams directly to disk instead of unpacking the whole file into WebView memory, preventing crashes on Android phones and computers.</li><li><b>Full sub-folders support in Module Folders (0.6.76).</b> Module folders are now searched through every level of sub-folders (including linked sub-folders), while still skipping sub-folders whose name starts with <code>-</code> or <code>.</code> (a folder meant to be ignored). Archives placed inside sub-folders are unpacked automatically at start and when you add a folder or click <i>Rescan</i>. When a sub-folder holds separate single-file USFM Bibles, each one stays a separate Bible; when a sub-folder holds per-book USFM files of one Bible, they are grouped as one Bible while any deeper sub-folders inside it are still searched.</li><li><b>Verse links (0.6.75).</b> A dictionary or book whose links show the text <b>[vref]</b> (some exporters write that word instead of the reference) now shows the real reference, such as <i>Exod 4:14</i>, and the link still opens the verse. And <i>Module properties → Verse links</i> turns references written as plain text (John 3:16, Exo 4:14; 5:1, 1 Cor 13:4-7, Juan 3:16 …) into real theWord links in a theWord book, dictionary or commentary. See <i>Create verse links</i> under Module properties.</li><li><b>USFM Strong's G13970 (0.6.74).</b> A USFM file with ordinary 4-digit Strong's numbers and extended 5-digit ones (such as G13970) that all end in 0 lost the last digit and opened the wrong entry. A file with any Greek number shorter than 5 digits is now never treated as unfoldingWord-padded.</li><li><b>USFM Strong's numbers with 5 digits (0.6.73).</b> A number such as <code>G13970</code> in a USFM Bible was shown as <code>G1397</code>, because Timotheos took every 5-digit number ending in 0 for an unfoldingWord number with a 0 added. Now that is assumed only when all the 5-digit numbers in the file end in 0, and never for a file made by iBiblia 1.1.0.067 or later, which says so in each book.</li><li><b>Copy verses: empty "Each verse" copies no verse (0.6.72).</b> With <i>Custom…</i> and the <i>Each verse</i> field empty, the preview and the rich-text copy used to show the verse anyway. Now the verse text appears only where the template has <code>%T</code>.</li><li><b>e-Sword interlinear fixed for real (0.6.71).</b> Tested on the real LXX Brenton+ file: in Intralinear View each English gloss now sits in its word's column, level with the Strong's numbers and codes.</li><li><b>e-Sword interlinears in Intralinear View (0.6.70).</b> In an e-Sword interlinear whose English words are small raised runs, the English now joins the word's column (level with the Strong's numbers and codes) instead of floating between the columns.</li><li><b>Interlinear glosses (0.6.69).</b> In a Greek or Hebrew Bible that has the English after each word (an interlinear), the English is now shown small, raised and in its own colour. In <i>Intralinear View</i> (<kbd>Alt+I</kbd>) the gloss is a line of each word's column, level with the Strong's numbers and codes. Tick or untick <i>English gloss</i> under <i>Intralinear lines</i> in the view menu.</li><li><b>MySword files without .bbl in the name (0.6.68).</b> A file such as <code>LXXBrenton+mysword-interlinear.mybible</code> was refused as "personal notes". Timotheos now looks inside it and reads it as a Bible, commentary, dictionary or book. See <i>MySword modules</i>.</li><li><b>Your own order of books, chapters and verses (0.6.67).</b> A module that comes with an <code>.order</code> file (made by iBiblia 1.1.0.053 or later) shows the Bible books, chapters and verses in that arrangement in the Bible view and in the book and chapter lists. Import the <code>.order</code> file together with the module, or alone to add it to a module you already have. See <i>Modules</i>, <i>Rearranged Bibles</i>.</li><li><b>Import documents (0.6.66).</b> Word (<code>.docx</code>), LibreOffice (<code>.odt</code>), <code>.rtf</code> and plain <code>.txt</code> files can now be imported. Timotheos asks each time what the document should become: a <b>Library book</b>, a <b>Bible text</b>, or <b>notes in My Study</b>. See <i>Importing documents</i>.</li><li><b>SWORD commentaries, dictionaries and books (0.6.65).</b> The same CrossWire packages now also bring <b>commentaries</b>, <b>dictionaries and lexicons</b> (including Strong's Greek and Hebrew) and <b>general books</b>. They appear in the Library next to your other modules. Import them like the Bibles; see <a href="#modules">Modules</a>, <i>SWORD modules</i>.</li><li><b>SWORD Bibles (0.6.64).</b> Bibles from The SWORD Project (CrossWire) open in Timotheos: import the <i>Raw ZIP</i> package you download from crosswire.org, with Strong's numbers, morphology, footnotes, cross-references and the words of Jesus. Locked modules are skipped with a message. See <a href="#modules">Modules</a>, <i>SWORD modules</i>.</li><li><b>Morphology in e-Sword Bibles (0.6.63).</b> Bibles in the older e-Sword format (<code>.bblx</code>) that write the Strong's number and the morphology code after each word (for example the Septuagint deuterocanonical books, Tobit) now show the morphology: the <b>M</b> switch, the word pop-up and the Intralinear View recognise the codes, including Packard codes such as <code>N2-NSF</code> and <code>RA-GSM</code>.</li><li><b>Archives and compressed files (0.6.62).</b> <code>.7z</code>, <code>.rar</code>, <code>.tar</code>, <code>.tar.gz</code>/<code>.tgz</code>, <code>.tar.bz2</code>, <code>.tar.xz</code>, <code>.tar.zst</code> and single <code>.gz</code>, <code>.bz2</code>, <code>.xz</code>, <code>.zst</code> files open in Import (and by drag and drop), with a password box for protected ones, archives in your modules folders unpack at start, and a compressed study backup can be restored. See <a href="#modules">Modules</a>, <i>Archives and compressed files</i>.</li></ul>
+<ul>
+  <li><b>Drag the text to scroll it (0.6.58, hand buttons 0.6.59).</b> Every text panel has its own <b>hand button</b>. It is off at first, so dragging selects text as usual.
+    <ol>
+      <li><b>Bible view:</b> the hand is in the left icon bar of the view, under the sync (chain) button.</li>
+      <li><b>Commentary and Library:</b> the hand is the last button at the far right of the panel's toolbar (in Library, the row with the back and forward arrows and the print and info buttons).</li>
+      <li><b>Bible search, Book search and My Study</b> have no toolbar, so they have a check box in <i>Options → Layout &amp; toolbar</i>: <i>Drag to scroll: Bible search results</i>, <i>… Book search results</i> and <i>… My Study</i>.</li>
+      <li>Click the hand (or tick the box): it lights up and the pointer over that panel's text becomes an open hand.</li>
+      <li>Hold the left mouse button on the text and drag up or down (or sideways when the text is wider than the panel): the text follows your hand.</li>
+      <li>Click the hand again to turn it off.</li>
+    </ol>
+    <ul>
+      <li>Each panel (and each Bible view) has its own hand, and each one remembers if it is on when you close Timotheos.</li>
+      <li>While a hand is on, hold <kbd>Shift</kbd> and drag to <b>select text</b> (to copy it). A plain click, a double-click on a word and a click on a link or button work as before.</li>
+      <li>The <b>middle mouse button</b> drags the text in every panel, even when its hand is off.</li>
+      <li>Dragging does not select a verse or follow a link; the click that ends a drag is ignored.</li>
+      <li>The Bible tree and the Options pages have no hand button.</li>
+    </ul></li>
+  <li><b>Word pop-ups per Bible view (0.6.60).</b> Each Bible view has a <b>word pop-up button</b> (the Greek capital Ω with the Hebrew letter א) in its left icon bar, under the hand. It controls the pop-up that shows the morphology and the dictionary entry of a tagged word (a word with a Strong's number or a morphology code).
+    <ol>
+      <li><b>At first it is off.</b> Point at a word and nothing opens by itself.</li>
+      <li>To see the pop-up once, <b>hold <kbd>Shift</kbd> and point at the word</b>. If the mouse is already resting on the word, press <kbd>Shift</kbd> and the pop-up opens.</li>
+      <li>To have the pop-up open by itself in that view, click the button: it lights up. Click it again to turn it off.</li>
+    </ol>
+    <ul>
+      <li>Each view has its own button, and each remembers its setting when you close Timotheos.</li>
+      <li>The button's tooltip (rest the mouse on it) says whether it is on or off and how Shift works.</li>
+      <li>It controls only these word pop-ups. Footnote and cross-reference pop-ups and the verse-link previews open as before.</li>
+    </ul></li>
+  <li><b>A click anywhere in a verse selects it (0.6.58).</b> Not only the words and the verse number: the blank space after a verse, the end of a short line and the gaps between lines choose the nearest verse of the same paragraph. Links, buttons and the next-chapter bar keep their own clicks.</li>
+  <li><b>Linux: sharp text while scrolling (0.6.57).</b> Text no longer turns blurry when you scroll a dictionary entry, a Bible view or a side panel. Timotheos now starts the Linux web engine with software compositing. To get the old way back, start it with <code>WEBKIT_DISABLE_COMPOSITING_MODE=0 timotheos</code>.</li>
+  <li><b>Firefox themes (0.6.56) and the guide (0.6.55).</b> See <a href="#options">Skins and Options</a>.</li>
+</ul>
+<h3>New in 0.6.41 – 0.6.54</h3>
+<p>These are the changes since 0.6.40, with the steps to use them.</p>
+<ul>
+  <li><b>Previous and next chapter buttons (0.6.47).</b> In the header of every Bible view, next to the previous/next book buttons, there are now <i>Previous chapter</i> and <i>Next chapter</i> buttons. Click one to move that view one chapter back or forward. At the first chapter of a book it goes to the last chapter of the book before it.</li>
+  <li><b>Book lists follow the Bible (0.6.47, 0.6.48).</b> If the active Bible is a New Testament only module, the Old Testament books no longer appear in the Bible tree, the book picker or when stepping between books; chapters follow the module too. Switch to a full Bible and they come back. Click the book name in a view's header (for example <i>Philippians 1:1</i>) to open the Book / Chapter / Verse picker.</li>
+  <li><b>Notes with Topic, Subtopics and Explanation, and My Topical Verses (0.6.51 – 0.6.53).</b> See <a href="#study">Study</a> for the steps.</li>
+  <li><b>Linux updates install and restart by themselves (0.6.54).</b> In <i>Help → Check for Updates…</i> click <i>Download and install</i>.
+    <ul>
+      <li><b>.deb install:</b> Timotheos asks for your password in the system's own window, installs the new version and restarts. If you cancel the password window, nothing is changed.</li>
+      <li><b>AppImage:</b> Timotheos replaces its own file and restarts. No password is needed.</li>
+      <li>If the system has no <code>pkexec</code> or <code>apt-get</code>, the folder with the downloaded file opens and you install it yourself (<code>sudo apt install ./Timotheos_….deb</code>).</li>
+      <li>This begins with the version after you have installed 0.6.54 by hand once.</li>
+    </ul></li>
+  <li><b>Copy verses (0.6.45, 0.6.46).</b> In <i>Templates → Between verses</i>, <code>%v</code> (also <code>%c</code> and <code>%b</code>) now gives the verse that follows the separator, so <code> %v</code> puts the verse number between the verses. The numbers are superscript in the preview and in a formatted copy; a plain-text paste cannot show superscript, so there they stay ordinary digits. On the phone the splitter between the settings and the preview is now a neutral line and handle.</li>
+  <li><b>Dictionary topic lists are alphabetical (0.6.44).</b> Capitals, accents and a leading apostrophe or hyphen are ignored when ordering, so <i>'Em</i> is under E. Strong's and other numbered lists keep the module's own order.</li>
+  <li><b>Typing in a dictionary's Filter box (0.6.50)</b> narrows an e-Sword dictionary (such as Webster's 1913) as you type; before, it did nothing.</li>
+  <li><b>MySword modules (0.6.41, 0.6.42).</b> See <a href="#modules">Modules</a>.</li>
+  <li><b>Phone:</b> background reading aloud (0.6.43) and the Next chapter card after the footnotes (0.6.49). See the phone guide.</li>
+</ul>
+<h3>Firefox themes (added earlier, now in the guide)</h3>
+<ul><li><b>Skin → Import themes from my Firefox…</b> copies your installed Firefox themes as skins. See <a href="#options">Options</a>, <i>Importing a Firefox theme as a skin</i>.</li></ul>
+<h3>New in 0.6.40</h3>
+<ul><li>The bundled <b>Ang Malayang Biblia</b> is updated again (heading at Mateo 1:1, Mateo 1:17 corrected). Import or download it again to get it.</li></ul>
+<h3>New in 0.6.39</h3>
+<ul><li>The Bible that comes with Timotheos, <b>Ang Malayang Biblia</b>, is the new edition (ambv.1.1.0.7). An AMB you already have stays as it is: import or download it again to get the new one.</li></ul>
+<h3>New in 0.6.38</h3>
+<ul><li><b>Import:</b> a window shows the progress while modules are imported, then the report in the same window. <b>Hide</b> puts it away while the import goes on.</li></ul>
+<h3>New in 0.6.37</h3>
+<ul><li>The book browser of a Bible view lists the book names of that view's own Bible.</li></ul>
+<h3>New in 0.6.36</h3>
+<ul><li>Downloads no longer fail with “Dns Failed” until Timotheos is restarted: when the phone cannot look up the site, Timotheos tries again and then asks a public DNS service (Cloudflare 1.1.1.1, then Google 8.8.8.8). Only the site's name is sent there.</li></ul>
+<h3>New in 0.6.35</h3>
+<ul><li>Each Bible view shows the book names in its own Bible's language (Tagalog or English); the chapter heading and book list follow the view you clicked last. The program language no longer decides the book names.</li></ul>
+<h3>New in 0.6.34</h3>
+<ul><li>With <b>Filipino</b> as the program language, every Bible shows Tagalog book names and testament names, and the book list groups are in Tagalog.</li></ul>
+<h3>New in 0.6.33</h3>
+<ul><li>Book names follow the Bible you are reading, even when an English Bible is open in another view.</li><li>A Tagalog Bible shows <b>Bagong Testamento</b> and <b>Lumang Testamento</b>.</li></ul>
+<h3>New in 0.6.32</h3>
+<ul><li>A Bible whose language is <code>flo</code> (Filipino/Tagalog) shows Tagalog book names.</li></ul>
+<h3>New in 0.6.31</h3>
+<ul><li><b>Library:</b> saving module details no longer shows "Could not save" when the file itself was saved.</li></ul>
+<h3>New in 0.6.30</h3>
+<ul><li><b>Phone:</b> the large empty gap under the next-chapter card at the bottom of the Bible view is gone.</li></ul>
+<h3>New in 0.6.29</h3>
+<ul><li><b>Library:</b> sub-topics are shown under their entry. In <i>Bible Greek Definitions</i> each Greek word lists its <b>G-numbers</b> beneath it. Long lists still come 500 entries at a time (<i>Show next 500</i>), and each entry brings its sub-topics with it.</li></ul>
+<h3>New in 0.6.28</h3>
+<ul>
+<li><b>New version at start-up:</b> when Timotheos starts it looks quietly for a newer version. If there is one, a card tells you what is new and offers <b>Download and install</b> or <b>Ignore</b> (Ignore: that version is not offered again; a newer one is). Nothing shows when there is nothing new or there is no connection. You can turn this off with <i>Look for a new version when Timotheos starts</i> in the <i>Check for updates</i> window.</li>
+<li><b>Phone: next chapter.</b> At the end of every chapter there is a card to go on to the next chapter (with its first words), with the chapter before it and <b>All chapters</b> beneath.</li>
+</ul>
+<h3>New in 0.6.27</h3>
+<ul><li>A <b>Tagalog Bible</b> shows <b>Tagalog book names</b> (Juan, Mga Awit, Pahayag, ...). An English Bible keeps the English names.</li></ul>
+<h3>New in 0.6.26</h3>
+<ul><li><b>Library:</b> a big dictionary lists <b>all</b> its entries, in the module's own order (before, only the first 500 were listed, so entries like <i>Start here</i> in Bible Greek Definitions were missing).</li></ul>
+<h3>New in 0.6.25</h3>
+<ul><li>The phone's <b>app icon</b> has no dark border any more.</li></ul>
+<h3>New in 0.6.24</h3>
+<ul><li>A new <b>app icon</b>: the gold sword on blue scales, in a gold frame.</li></ul>
+<h3>New in 0.6.23</h3>
+<ul><li>The <b>Back</b> and <b>Forward</b> buttons at the top remember the <b>translation</b> as well as the verse.</li></ul>
+<h3>New in 0.6.22</h3>
+<ul><li><b>Check for updates</b> now shows a <b>What is new</b> list for the update it finds.</li></ul>
+<h3>New in 0.6.21</h3>
+<ul><li>On the phone, the information about a Bible (name, version, language, file, what it contains) is one tap away: tap the <b>(i)</b> beside the Bible name in the reading options, or the <b>About this Bible</b> row at the top of the Bible list.</li></ul>
+<h3>New in 0.6.20</h3>
+<ul>
+  <li><b>Word pop-up (phone):</b> the top line reads <i>word - from G3004, V-PAP-NSM</i>: the tapped words, the Strong's number they come from, and the morphology code. A word with no Strong's number shows only the word. When it does not fit beside the word, the “- from …” part goes onto a second line instead of being cut off.</li>
+</ul>
+<h3>New in 0.6.16</h3>
+<ul>
+  <li><b>Copy a word:</b> in a Bible, right-click (on the phone: hold a verse, then <i>More</i> or the tools sheet) and <i>Copy “word”</i> copies the word you selected, or else the word under the mouse. Several selected words are copied together.</li>
+  <li><b>Look up in other books:</b> in Library, Commentary and dictionary text, right-click a word (on the phone: hold it) for <i>Look up</i>, <i>Find</i> and <i>Copy</i>. A selected word comes first.</li>
+  <li><b>Long book names (phone):</b> when a book name is too long for the top bar, the Bible's name goes above it. <i>Options → Skin → Long book names</i> turns this off.</li>
+  <li><b>Bible list (computer):</b> the list of Bibles under a view's name scrolls when it is long, and closes as soon as the mouse leaves it.</li>
+</ul>
+<h3>New in 0.6.15</h3>
+<ul>
+  <li><b>Phone (the screen with the tab bar):</b> the Parallel button is gone from the top, so the book's full name and the Bible's name have the room. Parallel Bibles is under <i>Options → Layout</i> and under <i>More</i>.</li>
+</ul>
+<h3>New in 0.6.14</h3>
+<ul>
+  <li><b>Download and install an update:</b> when <i>Check for updates</i> finds a newer version, <i>Download and install</i> fetches the file for your system inside Timotheos, with a progress bar, checks it against the SHA-256 fingerprint GitHub lists for it, and hands it to the installer. On Windows the installer starts and Timotheos closes so it can be replaced. On Android, Android's own installer screen opens and you tap Install (the first time, Android asks you to allow Timotheos to install apps). On Linux the folder with the .deb opens. A file without a matching fingerprint is never installed. <i>Open the download page</i> is still there.</li>
+  <li><b>Phone:</b> the book name in the top strip is bigger and always whole (a long name goes onto two lines); the Bible's name gives way when there is no room.</li>
+</ul>
+<h3>New in 0.6.13</h3>
+<ul>
+  <li><b>Tap the icon:</b> a single tap on the Timotheos icon (the title bar, or the big one in <i>About</i>) shows the next of the seven icon colourings, round and round. Changing the skin brings back that skin's own icon.</li>
+</ul>
+<h3>New in 0.6.12</h3>
+<ul>
+  <li><b>Today's builds (0.6.130):</b> a new version number is released once a day, at <b>12 am Manila time</b>, and only on days with changes. Every fix made during the day is built at once with the same version number and a higher <b>build number</b> (for example <i>0.6.130 · build 812</i>), and <i>Check for updates</i> and the start-up card offer it right away, so you can update whenever you choose. <i>Include today's builds</i> in the <i>Check for updates</i> window is ticked by itself; untick it to get only the daily releases. <i>About</i> shows the build number of your copy. On Windows, installing a build of the same version may show the installer's choice to reinstall: choose to reinstall.</li>
+</ul>
+<h3>New in 0.6.11</h3>
+<ul>
+  <li><b>Check for updates:</b> <i>Help → Check for Updates…</i> (on the phone: <i>More → Help → Check for updates</i>, or the button in <i>About</i>) looks up the newest published release on GitHub and tells you if yours is older, with a button to its download page. It installs nothing by itself (since 0.6.28 it also looks quietly when Timotheos starts; see below).</li>
+</ul>
+<h3>New in 0.6.10</h3>
+<ul>
+  <li><b>Phone:</b> touch and hold anywhere on the screen to bring the bars back (the bottom dock or tab bar and the top buttons). Swipe up or down to send them away again. Holding a verse still opens that verse's tools.</li>
+</ul>
+<h3>New in 0.6.9</h3>
+<ul>
+  <li>The Timotheos icon in the title bar and in <i>Help → About</i> now changes with your skin. There are seven colourings (green, red, pearl with gold, pearl with red, blue, pearl with green, and a glowing one for dark skins) and Timotheos picks the one that suits the skin you use. Skins you imported or made yourself get the icon nearest to their accent colour.</li>
+  <li>A word's pop-up no longer shows the same dictionary twice (once for its Strong's number and again for the word).</li>
+</ul>
+<h3>New in 0.6.8</h3>
+<ul>
+  <li><i>File → Modules → Download…</i> fetches modules from inside Timotheos: Bibles from eBible.org, the Timotheos repository, and any repository you add. This is the only part of Timotheos that uses the internet.</li>
+</ul>
+<h3>New in 0.6.7</h3>
+<ul>
+  <li><i>File → Modules → Where to Get Them…</i> lists three sites with free theWord and e-Sword modules and explains how to import them. The same link is in the Commentary and Library panels while they are empty.</li>
+</ul>
+<h3>New in 0.6.6</h3>
+<ul>
+  <li>Timotheos comes with one Bible, <i>Ang Malayang Biblia</i> (New Testament), put in on the first start when no Bible is there.</li>
+  <li><i>File → My Study → Back Up…</i> and <i>Restore My Study…</i> keep your notes, highlights, bookmarks, verse lists and reading plans as one file.</li>
+  <li>Cross-references show as a small mark (†3) at the end of a verse; click the mark to list them.</li>
+  <li>The panels reach the edges of the window. Drop-down lists follow the skin. In a narrow Library panel the topic list stays on the left, only narrower. Bible search gives its results the whole width of the panel.</li>
+  <li><i>Help → About → Copy problem report</i> puts the version, the device and the last errors on the clipboard, to paste when you report a problem.</li>
+</ul>
+<h3>New in 0.6.5</h3>
+<ul>
+  <li>The file-type list of the Import dialog is a vertical list: one line each for theWord Bibles, theWord books, e-Sword Bibles, commentaries, dictionaries and so on, and All files.</li>
+  <li>Every panel edge that has empty space beside it has a drag handle. Pull it out into the space (it snaps flush against the panel across the gap) or push it in.</li>
+</ul>
+<h3>New in 0.6.4</h3>
+<ul>
+  <li>Each Bible view has the verse browser bar (book pill, step arrows, history) in its own header, right after the Bible drop-down. The Bible view's tab shows only its icon. The <i>Nav 1 · 2 · 3 · All</i> switch is gone.</li>
+  <li><b>Corner resize:</b> every Bible view has a handle on each of its four corners. Drag it to resize in both directions at once. The panels next to the edges (and the one across the corner) adjust, so nothing overlaps. Panels overlap only as floating windows.</li>
+  <li>The <i>Bible Views</i> block (Side by side, One under another, Mark differences) is removed from the Panels menu. <kbd>Ctrl+H</kbd> and <kbd>Ctrl+J</kbd> still work.</li>
+  <li><b>Page Background Color</b> in a panel's palette menu now colours only the main text (verses, topic, results), not the panel's buttons and boxes.</li>
+  <li>Greek that showed as strange Latin letters in some modules (for example Alford) is read as Greek.</li>
+</ul>
+<h3>New in 0.6.3</h3>
+<ul>
+  <li><b>Free dividers:</b> every line between two touching panels moves only those two panels. Make one panel taller or wider without changing the panels beside it. If a move would run into a third panel, that one is moved with it. Closing a panel lets its neighbours grow into the space.</li>
+  <li>A panel's palette menu: <i>Background</i> is now <b>Page Background Color</b>; <i>Menu font</i> and <i>Label font</i> are gone. New colours: <b>Tab name</b>, <b>Headings &amp; titles</b>, <b>Notes, hints &amp; field labels</b>, <b>Verse numbers</b>.</li>
+  <li>Turning the Topic list on or off puts it back to its default width. The Scripture verses in <i>About Timotheos</i> are larger. The blank space above verse 1 is gone.</li>
+</ul>
+<h3>New in 0.6.2</h3>
+<ul>
+  <li>The 4 × 3 grid, Bible views as panels, Panels → Bible View, no Bibles drawer; the name menu of a view lists every Bible.</li>
+  <li>Click anywhere in a verse to select it. <b>Copy Verse</b> is on each Bible view's icon bar. Back, Forward, View, Search and Print are no longer on the toolbar (<kbd>Alt+←</kbd>, <kbd>Alt+→</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+P</kbd> still work).</li>
+  <li>Popups have A− / A+ (and Ctrl + mouse wheel). A panel's palette menu has <i>Menu font</i> and <i>Label font</i> colours and one <i>Default Colors</i> button. The Topic list can be dragged to the panel's edge.</li>
+  <li>Every font list shows each font in its own face. The Compare panel is gone.</li>
+</ul>
+<h3>New in 0.6.1</h3>
+<ul>
+  <li><b>Bible names:</b> double-click the name in a view's caption to give that view its own name; hover or click it to choose another Bible. <b>☰</b> under the name opens that view's own settings.</li>
+  <li><b>Side icons</b> of a view: information, link, text size, text colour, verse background, highlighter and underline pens.</li>
+  <li>The active verse is kept in the <b>centre</b> of every linked view (Options → Layout &amp; toolbar → Centre the active verse switches it off).</li>
+  <li><b>Lookups</b> (a word, a Strong's number) now appear in the <b>Library</b> panel as a stack of dictionary cards; there is no separate Lookup panel.</li>
+  <li><b>Panel skins:</b> the paint-brush button in a panel's caption gives that panel its own colours. <i>Options → Reset panel skins</i> undoes them all.</li>
+  <li><b>One reference box</b> (e.g. <i>John 3:16</i>) replaces the book/chapter/verse boxes.</li>
+  <li><b>Options → Modules</b> lists every module: hide it, or delete its file (it goes to the Recycle Bin). The Modules panel is gone. The same page chooses the Old and New Testament Bibles for verse-link pop-ups.</li>
+  <li><b>Bible search</b> can look in all Bibles, the open ones, or Bibles you tick.</li>
+  <li>The first start takes over your data from the old <i>Tanglaw Bible</i> folder.</li>
+</ul>
+<h3>Reading aloud</h3>
+<ul>
+  <li>🔊 in a Bible view's side bar reads the chapter from the selected verse, marking the verse being read, and goes on into the next chapter. Click again to stop.</li>
+  <li>🔊 on the Library bar reads the open topic.</li>
+  <li><i>View → Read Aloud: Voices…</i> chooses a voice for each language (a Bible or book is read in the voice of its language) and the speed. The voices are the ones Windows has; more can be added in Windows: Settings → Time &amp; language → Speech.</li>
+</ul>
+<h3>What to show</h3>
+<p>The <b>View</b> menu, and single keys while the Bible text has the focus. They change the <b>active view</b> (as its side bar does); highlighting, notes and commentary marks are for all views:</p>
+<table><tr><th>Key</th><th>Shows or hides</th></tr>
+<tr><td><kbd>S</kbd></td><td>Strong's numbers</td></tr><tr><td><kbd>M</kbd></td><td>Morphology codes</td></tr>
+<tr><td><kbd>F</kbd></td><td>Footnotes</td></tr><tr><td><kbd>H</kbd></td><td>Headings</td></tr>
+<tr><td><kbd>J</kbd></td><td>Words of Jesus in red</td></tr><tr><td><kbd>I</kbd></td><td>Added words in italics</td></tr>
+<tr><td><kbd>X</kbd></td><td>Cross-reference marks at the end of the verses</td></tr><tr><td><kbd>C</kbd></td><td>Commentary marks ("c" beside verses that have a comment)</td></tr>
+<tr><td><kbd>U</kbd></td><td>Your highlighting</td></tr><tr><td><kbd>N</kbd></td><td>Your notes under the verses</td></tr></table>
+<p>The Bible text always flows in paragraphs. A new line or paragraph starts only where the Bible module puts one.</p>
+<h3>Line spacing and alignment of one view</h3>
+<ul>
+  <li><b>☰</b> under a view's name → <i>Line spacing</i>: <b>−</b> and <b>+</b> change the space between the lines of that view only; <b>Default</b> goes back to the spacing set in <i>Options → Fonts</i> (which is for all views).</li>
+  <li><b>☰</b> → <i>Align text</i>: left, centre, justified or right, for that view only.</li>
+</ul>
+<h3>The Apocrypha</h3>
+<p>By default the Apocrypha sits between Malachi and Matthew, in the order and with the titles of the 1611 King James Bible:</p>
+<ul>
+  <li>1 Esdras</li>
+  <li>2 Esdras</li>
+  <li>Tobit</li>
+  <li>Judith</li>
+  <li>The Rest of Esther</li>
+  <li>Wisdom</li>
+  <li>Ecclesiasticus</li>
+  <li>Baruch</li>
+  <li>Epistle of Jeremy</li>
+  <li>Song of the Three Children</li>
+  <li>Susanna</li>
+  <li>Bel and the Dragon</li>
+  <li>Prayer of Manasses</li>
+  <li>1 Maccabees</li>
+  <li>2 Maccabees</li>
+</ul>
+<p>Books the 1611 KJV does not have follow in their own group. Use <i>Options → Modules → Order of Old Testament Books</i> to choose <i>Original KJV 1611</i>, <i>Deuterocanonical OT (Catholic)</i>, <i>Septuagint order (NETS)</i>, <i>Septuagint order (LXX Rahlfs)</i>, <i>Greek Orthodox</i>, or <i>As in the Bible</i> (the Bible's own order). Chapter 0 (such as <i>Sirach Prologue</i>) and lettered LXX verses (like <code>3 Kgdms 2:35a–o</code>) are supported automatically.</p>
+</section>
+
+<section id="words"><h2>Words, dictionaries and commentaries</h2>
+<ul>
+  <li><b>Word popups</b>: in a Bible view they are off at first: hold <kbd>Shift</kbd> and point at a tagged word (or click the view's word pop-up button to have them open by themselves). Otherwise rest the mouse on a tagged word, a Strong's number or a morphology code. The popup shows the <b>morphology first</b>, then the dictionary entry for the Strong's number.
+    <ul>
+      <li>Drag the popup's <b>bottom-right corner</b> to make it bigger or smaller; Timotheos remembers the size.</li>
+      <li>A <b>verse link</b> popup (a cross-reference or a Bible link in a commentary or book) takes the size of its verse instead: small for a short verse, bigger for a long one. It grows wider first, sits below or above the link, stays inside the window and scrolls only when the window is too small. A size you drag lasts until it closes. It goes away as soon as the mouse leaves the link.</li>
+      <li>To keep the entry in the <b>Library</b> panel: right-click the word → <i>Look up</i>. (With a Library panel open, a plain click on a word looks it up there; with no Library panel open a click does nothing. You can turn this off in <i>Options → Click a word to look it up in the open Library</i>.)</li>
+      <li><i>Find G26</i> in an entry searches the open Bibles for that number.</li>
+    </ul></li>
+  <li><b>Look up (0.6.131):</b> right-click a word in a Bible view → <i>Look up</i> to look it up in your dictionaries and books (similar word forms are marked ~); on a Strong's-tagged word the lookup has its Strong's and morphology entries too. Right-click a footnote or cross-reference mark → <i>Show this footnote in the Library</i>. A plain click in the Bible text only chooses the verse; hover still shows the pop-ups. Turn on <i>Options → Click a word to look it up in the Library</i> to look up with a click instead. If the Library is closed, Timotheos asks where to put it first (see <i>Moving and arranging panels</i>).</li>
+  <li>Which dictionaries are used for Strong's numbers and morphology: <i>Options → Modules → Dictionaries</i>.</li>
+  <li><b>Commentary</b> panel: the comments on the selected verse. Each commentary is a button.
+    <ul>
+      <li>A filled dot means it comments on this very verse.</li>
+      <li>A ring means it comments on the passage, chapter or book.</li>
+    </ul></li>
+  <li><b>Library</b> panel: open any commentary, dictionary, book or devotional.
+    <ul>
+      <li>The tiles at the top are your <b>groups</b> (Commentaries, Dictionaries, Books, Devotionals… and your own). Click a tile to drop down its modules and choose one. The tile of the open module is marked. The bar stays one row: in a narrow panel the counts go first, then the groups that do not fit fold into a last tile <b>+N</b>, which lists them with their modules (the tile of the open module always stays). Its topics are listed on the left and the text is shown on the right; the list stays on the left even in a narrow panel.</li>
+      <li><b>⋯</b> at the right of the bar holds Read aloud, Print, Export topics, Properties, Make the file smaller, Drag to scroll and <b>Manage groups…</b> (and, for your own modules, the topic buttons). In <i>Manage groups…</i> rename, reorder and delete groups, make new ones, and choose the group of each module.</li>
+      <li>Drag the line between the topic list and the text to make the list wider or narrower (double-click the line to reset it). The first button on the bar hides or shows the list.</li>
+      <li>Type in <i>Find a topic…</i> to filter the list.</li>
+      <li>When topics have topics inside them, the list is an outline: click the ▶ arrow to open or close a branch, or the name to open its page and its branch. The number in brackets is how many entries are right under it. Long titles are not cut; scroll the list sideways. Timotheos remembers the branches you opened in each module.</li>
+      <li>Arrow buttons on the bar:
+        <ul>
+          <li>Left/right arrows (or <kbd>Alt+←</kbd> / <kbd>Alt+→</kbd>): previous or next topic.</li>
+          <li>Back arrow: the topic you read before.</li>
+          <li>In the list, <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Page Up</kbd> <kbd>Page Down</kbd>, <kbd>Home</kbd> <kbd>End</kbd> also work.</li>
+        </ul></li>
+      <li>Links in the text work; Bible references jump to the verse.</li>
+      <li>Devotionals open at today's reading.</li>
+      <li><b>ⓘ</b> opens the module's <b>Properties</b>; the box icon makes the file smaller (see below).</li>
+    </ul></li>
+  <li><b>Cross-references</b>: when <kbd>X</kbd> is on, a verse that has them ends with a small mark such as <b>†3</b> (three references). Click the mark to list them.
+    <ul>
+      <li>References in [brackets] point <i>to</i> this verse.</li>
+      <li>Rest the mouse on one to read it; click it to go there.</li>
+      <li>Right-click a verse → <i>Add a cross-reference…</i> keeps your own references.</li>
+    </ul></li>
+</ul>
+</section>
+
+<section id="study"><h2>Your study: highlights, notes, bookmarks, lists, reading plans</h2>
+<ul>
+  <li><b>Right-click a verse</b> to:
+    <ul>
+      <li>Copy it, or open <i>Copy verses…</i>.</li>
+      <li>Add it to the verse list.</li>
+      <li>Set a bookmark.</li>
+      <li>Highlight the selected words (or the whole verse) in five colours, or underline or bold them.</li>
+      <li>Write a note.</li>
+      <li>See or add cross-references.</li>
+      <li>Open its commentaries.</li>
+      <li>Search for the word or its Strong's number.</li>
+    </ul></li>
+  <li><b>Notes</b> are your own words on a verse. They stay in <b>My Study</b>. (To gather verses by topic in the Library, use <b>My Topical Verses</b>, below.) To write a note:
+    <ol>
+      <li>Right-click the verse and choose <i>Add a note…</i>.</li>
+      <li><b>Topic</b> (optional in a note): type the main subject, up to 4 words (for example <i>Love</i> or <i>Holy Spirit</i>). Topics you used before are offered as you type, and as small chips under the box: click one to use it. Spelling, capitals and accents do not matter: <i>love</i> and <i>Love</i> are the same topic.</li>
+      <li><b>Subtopic</b>: type a short heading, up to 5 words, for the idea of this note (for example <i>Faith</i> or <i>Grace</i>). Subtopics you already used under this topic are offered, so the same subtopic is spelled the same way every time. The list in front of the box says where the subtopic goes: <i>Under the topic</i>, or <i>Inside:</i> another subtopic (for example <i>Free gift</i> inside <i>Grace</i>), as deep as you like.</li>
+      <li>Want more than one? Click <b>Add a subtopic</b> at the lower right of the subtopic boxes. You can have up to 4 subtopics in one note. The little <b>×</b> beside a box removes it.</li>
+      <li><b>Explanation</b>: write what you learned from the verse. References you type here (e.g. <code>Rom 5:8</code>) become links.</li>
+      <li>Click <b>Save</b>. In a note the Topic and Subtopic are optional. In <b>My Topical Verses</b> they are required.</li>
+    </ol>
+    <p>The Topic and Subtopic help you find a note again in <i>My Study → Notes → By topic</i>. If you write a note on John 3:16 with the topic <i>Love</i> and the subtopic <i>Faith</i>, then later write another note on Romans 5:8 under <i>Love</i>, the form shows you the subtopics you used before under <i>Love</i>, and My Study gathers both notes under the same topic. With <kbd>N</kbd> on, notes show under their verse. Notes you wrote before 0.6.51 keep working: an old one-line statement counts as the first subtopic.</p></li>
+  <li><b>My Topical Verses</b> (the verses you gathered by topic, kept apart from your notes):
+    <ol>
+      <li>Open <i>Panels → Library</i> (or <i>My Study → Notes → Open My Topical Verses</i>). My Topical Verses is listed among your dictionaries, marked <i>from your notes</i>.</li>
+      <li>To put a verse in it, right-click the verse and choose <b>Add to My Topical Verses</b>. Your topics are listed A to Z; point at one to choose <b>Add here</b>, one of its subtopics, or <b>Add subtopic…</b>. <b>New topic…</b> is at the bottom. The window that opens has the topic and subtopic filled in; Topic and Subtopic are required here.</li>
+      <li>You can edit it on the page itself: the pencil on a note edits or moves it, the bin deletes it (after asking), and the pencil on a topic or subtopic heading renames it (a name that already exists is merged). </li>
+      <li>The topic list is alphabetical and is an outline: each topic has its subtopics under it, and subtopics can hold subtopics of their own. Click the ▶ arrow to open a branch, or the name to read its page.</li>
+      <li>Type in the <b>Filter</b> box to narrow the list. It matches topic names first and subtopics next, and a subtopic is shown as <i>Topic › Subtopic</i>.</li>
+      <li>Click a topic: you see every subtopic with, under each, the verses you wrote about (click a verse to go there) and your explanations. Click a subtopic to see only its notes.</li>
+      <li>It is always up to date. There is no file to delete or reimport; remove or change a verse here and the entry changes with it. It starts empty (apart from notes with a topic that were moved here the first time you started 0.6.143).</li>
+    </ol></li>
+  <li><b>Bookmarks</b>: <kbd>Ctrl+Shift+1</kbd> … <kbd>0</kbd> sets bookmark 1–0 at the current verse; <kbd>Ctrl+1</kbd> … <kbd>0</kbd> jumps to it.</li>
+  <li><b>My Study</b> panel:
+    <ul>
+      <li><i>Verse lists</i>: named lists. <kbd>Ctrl+L</kbd> adds the current verse; you can reorder, sort and copy a list. The buttons are icons: point at one to see its name (new list, rename, delete, add the current verse, sort, copy references, copy with text, export).</li>
+      <li><i>Notes</i>: all your plain notes. Switch between <b>By topic</b> (grouped as Topic, then Subtopic) and <b>By verse</b> (in Bible order). The <b>filter</b> box narrows either list. Buttons at the top:
+        <ul>
+          <li><b>Open My Topical Verses</b> (the book icon): the dictionary of verses by topic (see above).</li>
+          <li><b>Export as a dictionary (.dct.twm)…</b>: saves My Topical Verses as a theWord dictionary file that you can keep, share or open in theWord. Each topic has its subtopics under it.</li>
+          <li><b>Export as a commentary (.cmt.twm)…</b>: saves your notes verse by verse as a theWord commentary. Each note begins with its topic and subtopics.</li>
+        </ul>
+        Choose where to save in the window that opens, then give the file a name. These are copies: your notes and topical verses stay where they are.</li>
+      <li><i>Bookmarks</i>.</li>
+      <li><i>Reading</i>: today's readings and devotionals, plus reading plans.
+        <ul>
+          <li>A plan can cover the whole Bible, the OT and NT together, the 1611 Apocrypha, or books you choose.</li>
+          <li>You can read every day or on chosen weekdays.</li>
+          <li>Finish in a number of days, by a date, or with so many chapters each time.</li>
+          <li>Tick readings off, catch up or restart.</li>
+        </ul></li>
+    </ul></li>
+</ul>
+</section>
+
+<section id="search"><h2>Searching</h2>
+<p>Open the <b>Bible search</b> panel (<kbd>Ctrl+F</kbd>), type a query and press Enter. The line under the box says how Timotheos understood your query.</p>
+<table><tr><th>Type</th><th>Finds</th></tr>
+<tr><td><code>faith hope</code></td><td>verses with both words (or either one; choose under <i>Options</i>)</td></tr>
+<tr><td><code>"in the beginning"</code></td><td>the exact phrase</td></tr>
+<tr><td><code>love*</code>, <code>?use</code></td><td>wildcards: * any letters, ? one letter</td></tr>
+<tr><td><code>G26</code>, <code>H430</code></td><td>words tagged with that Strong's number</td></tr>
+<tr><td><code>m/ V-AAI-3S</code>, <code>m/ λόγος@*</code></td><td>morphology codes, or lemma@code</td></tr>
+<tr><td><code>AND &amp;</code> <code>OR |</code> <code>NOT ~</code> <code>XOR ^</code></td><td>combine words; use ( ) to group</td></tr>
+<tr><td><code>NXT +</code>, <code>{grace peace}</code></td><td>words next to each other, in that order</td></tr>
+<tr><td><code>faith NEARw5 works</code> (<code>@5</code>)</td><td>within 5 words</td></tr>
+<tr><td><code>faith NEARv2 hope</code> (<code>#2</code>)</td><td>within 2 verses</td></tr>
+<tr><td><code>G2962 TR master</code> (<code>&gt;</code>)</td><td>where that Strong's word is translated "master"</td></tr></table>
+<ul>
+  <li><b>Options</b>: whole words, match case, match accents, regular expressions, and how near NEAR is.</li>
+  <li><b>Range</b>: the whole Bible; OT with or without the Apocrypha; NT; Law; Gospels; Paul; the current book or chapter; or your own (<code>Gen-Deut; Matt 5-7</code>, which can be saved).</li>
+  <li><b>Results</b>:
+    <ul>
+      <li><i>Verses</i>: with the found words marked.</li>
+      <li><i>By book</i>: counts; click a book to show only its verses.</li>
+      <li><i>Statistics</i>: how a Strong's word is translated (e.g. G26 → love 51, charity 19) and which word forms were found.</li>
+      <li><i>+ List</i> adds all the found verses to your verse list; <i>Copy</i> copies them; ⟲ brings back earlier searches.</li>
+    </ul></li>
+</ul>
+</section>
+
+<h3>Book search</h3>
+<p>The <b>Book search</b> panel (<kbd>Ctrl+Shift+F</kbd>, beside the Bible search) looks for words in commentaries, dictionaries, books, devotionals and maps – not in the Bibles.</p>
+<ul>
+  <li>Every word must occur in a topic; <code>"a phrase"</code> must occur as written; <code>creat*</code> matches words that start with <i>creat</i>. Case and accents are ignored unless you tick <i>Match accents</i>; <i>Whole words</i> finds only whole words.</li>
+  <li>Choose where to look: all book modules, one kind (e.g. only the commentaries), one module, or a <b>module set</b> of your own (<b>Sets…</b>: tick the modules and give the set a name).</li>
+  <li>Results are grouped by module, with the words marked. Click one to open it in the Library, with the words marked there too.</li>
+  <li>Large libraries take a while: the line above the results says which module is being read.</li>
+</ul>
+</section>
+
+<section id="copy"><h2>Copying verses</h2>
+<ul>
+  <li><kbd>Ctrl+C</kbd> copies the current verse, or the text you selected.</li>
+  <li><b>Copy verses</b> window (<kbd>F9</kbd>, the copy icon on a Bible view's icon bar, or right-click a verse):
+    <ul>
+      <li><b>Step 1</b>: the <b>From</b> and <b>To</b> buttons open a Book → Chapter → Verse picker. You can type the first letters of a book to find it.
+        <ul>
+          <li>The <b>mouse wheel</b> over a button, or <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, moves that end one verse. Hold <kbd>Shift</kbd> to move a chapter at a time.</li>
+          <li>A range can cross chapters and books.</li>
+          <li>The verse count shows next to the range; <b>×</b> goes back to one verse.</li>
+        </ul></li>
+      <li><b>Step 2</b>: choose the Bible and the format. The preview on the right changes as you go.</li>
+      <li>Drag the window's bottom-right corner to resize it; the size is remembered.</li>
+    </ul></li>
+  <li><b>Templates</b> (format <i>Custom…</i>):
+    <ul>
+      <li><code>%r</code> range</li>
+      <li><code>%t</code> Bible</li>
+      <li><code>%b</code> book</li>
+      <li><code>%c</code> chapter</li>
+      <li><code>%v</code> verse</li>
+      <li><code>%T</code> verse text</li>
+      <li><code>%n</code> new line</li>
+    </ul>
+    <i>Plain text only</i> drops italics and red letters. Your last format is used again next time and for <kbd>Ctrl+C</kbd>.</li>
+</ul>
+</section>
+
+<section id="size"><h2>Text size</h2>
+<ul>
+  <li><b>A− / A+</b> in the caption of each Bible view (only that view's text) and of the Commentary, Lookup, Library and search panels.</li>
+  <li><kbd>Ctrl</kbd> + <b>mouse wheel</b> over any of those panels: one notch makes its text one step bigger or smaller. Each panel keeps its own size.</li>
+  <li><kbd>Ctrl +</kbd> / <kbd>Ctrl −</kbd> change the text size of the active Bible view.</li>
+  <li><i>Options → Fonts</i> sets the fonts, line spacing, text width, and the size of menus and panel text. One view can have its own line spacing: <b>☰</b> → <i>Line spacing</i>.</li>
+</ul>
+</section>
+
+<section id="options"><h2>Skins and Options</h2>
+<p><b>Skin</b> on the toolbar switches between eight skins: Parchment, Office Blue, Sampaguita, Narra, Sepia, and the dark Slate, Midnight and Dusk. The title bar, menus and panel captions take the skin's colours.</p>
+<h3>Importing a Firefox theme as a skin</h3>
+<p>If you use Firefox on this computer, Timotheos can copy the themes you installed there and offer them as skins. The theme gives the window frame, toolbar, pop-up and field colours, and its header picture.</p>
+<ol>
+  <li>Install the theme in Firefox first (from <code>addons.mozilla.org</code>), if you have not already.</li>
+  <li>In Timotheos click <b>Skin</b> on the toolbar and choose <b>Import themes from my Firefox…</b>. (The same button is in <i>Options → Appearance</i>, under the skin pictures.)</li>
+  <li>Timotheos looks in the Firefox profiles on this computer (Windows, Linux including Snap and Flatpak, and macOS) and copies every installed theme. A window tells you how many it found and their names.</li>
+  <li>Open the <b>Skin</b> menu again: the themes are under <b>My Firefox themes</b>. Click one to use it. In <i>Options</i> they show as skin pictures marked <i>Firefox</i>.</li>
+</ol>
+<div class="tip"><b>Good to know.</b> Firefox's own built-in themes (System, Light, Dark, Alpenglow) live inside Firefox and cannot be copied; only themes you added are found. The copies stay on this computer and keep their authors' terms. If Firefox has no installed themes, or no profile is found, the window says so and nothing changes. Run the import again after you install a new theme. This is for the computer version; the phone has no Firefox profile to copy from.</div>
+<p><b>Options</b> (<kbd>Ctrl+,</kbd>). Changes apply at once and are saved.</p>
+<ul>
+  <li><b>Skin &amp; colours</b>:
+    <ul>
+      <li>The background behind the Bible text (the skin's or your own colour).</li>
+      <li>A paper, linen or soft-edge texture.</li>
+      <li>Your own colours for the words of Jesus, verse numbers, Strong's numbers and the selected verse.</li>
+      <li>Coloured or plain panel captions.</li>
+    </ul></li>
+  <li><b>Fonts</b>:
+    <ul>
+      <li>Bible font, size, line spacing and text width.</li>
+      <li>Separate Greek and Hebrew fonts.</li>
+      <li>Menu font and size; panel text size.</li>
+      <li>Whether to use a Bible module's own font.</li>
+    </ul>
+    Five fonts come with Timotheos and work on any computer: Gentium Plus, Literata, Source Serif 4, Inter and Noto Serif Hebrew. The fonts installed on your computer are listed too.</li>
+  <li><b>Verse numbers</b>:
+    <ul>
+      <li>Where: in the text, or hidden.</li>
+      <li>Style: normal, raised, bold or in a circle.</li>
+      <li>Their size.</li>
+      <li>A large chapter number at verse 1.</li>
+    </ul></li>
+  <li><b>Layout &amp; toolbar</b>:
+    <ul>
+      <li>Layouts and saved layouts.</li>
+      <li>Toolbar icons with or without words.</li>
+      <li>Compact spacing.</li>
+      <li>The status bar.</li>
+    </ul></li>
+  <li><b>Modules</b>:
+    <ul>
+      <li>Where the Apocrypha goes.</li>
+      <li>The Strong's and morphology dictionaries.</li>
+      <li><b>Verse links (popups and previews)</b>: tick one or more Bibles for Old Testament, New Testament, and Deuterocanon / Apocrypha (showing only Bibles with Deuterocanon books) to preview hovered links in a parallel popup.</li>
+      <li>Module folders (add, remove, rescan).</li>
+    </ul></li>
+</ul>
+</section>
+
+<section id="modules"><h2>Modules Timotheos reads</h2>
+<h3>Download modules inside Timotheos</h3>
+<p><i>File → Modules → Download…</i> lists modules you can fetch without leaving the program. Choose a <b>repository</b> at the top:</p>
+<ul>
+  <li><b>Timotheos</b>: modules offered by the author of Timotheos.</li>
+  <li><b>eBible.org</b>: Bibles in very many languages that their publishers allow to be shared. Type a language or a title to find one.</li>
+  <li><b>Add a repository…</b>: paste the address of a catalog that another site publishes for Timotheos. <i>Remove this one</i> takes it out of the list again.</li>
+</ul>
+<p>Click <b>Download</b> beside a module. Timotheos fetches it, imports it and says when it is in your library. In this window Timotheos uses the internet only when you ask. (The only other time is the look for a new version of Timotheos itself, see <i>Check for updates</i>.) Nothing about you or your study is sent.</p>
+<p><b>Making a catalog.</b> A catalog is a small text file (JSON) on a web site with an <code>https</code> address: <code>{ "name": "…", "about": "…", "modules": [ { "title": "…", "url": "https://…/module.ont", "language": "…", "kind": "Bible", "description": "…", "licence": "…", "size": 1234567 } ] }</code>. Only <code>title</code> and <code>url</code> are needed. List only modules you have the right to share.</p>
+<h3>Where to get modules</h3>
+<p><i>File → Modules → Where to Get Them…</i> opens this list with links you can click:</p>
+<ul>
+  <li><code>wordmodules.com</code>: theWord modules (Bibles, commentaries, dictionaries, books, devotionals).</li>
+  <li><code>biblesupport.com</code>: e-Sword modules (MySword .mybible files work too).</li>
+  <li><code>ebible.org</code>: Bibles in very many languages. Download a translation as USFM (the <code>_usfm.zip</code> file) or USFX and import it as it is; Timotheos reads both. It has no theWord or e-Sword files.</li>
+</ul>
+<ol>
+  <li>Download the module to your computer. Do not run it and do not unzip it.</li>
+  <li>In Timotheos click <b>Import</b> (<kbd>Ctrl+I</kbd>) and choose the files, or drag them onto the window.</li>
+  <li>The report says what was imported. Bibles appear in the list of Bibles of each view, commentaries in the Commentary panel, dictionaries and books in the Library.</li>
+</ol>
+<p>A module that comes as a program (<code>.exe</code>) cannot be imported. A site may ask for a free account. Timotheos is not connected with these sites.</p>
+<table><tr><th>Program</th><th>Kind</th><th>Files</th></tr>
+<tr><td>theWord</td><td>Bibles</td><td><code>.ont</code> <code>.ot</code> <code>.nt</code></td></tr>
+<tr><td>theWord</td><td>Commentaries, dictionaries, books, maps, devotionals</td><td><code>.cmt.twm</code> <code>.dct.twm</code> <code>.gbk.twm</code> <code>.map.twm</code> <code>.dev.twm</code></td></tr>
+<tr><td>theWord</td><td>Cross-reference sets</td><td><code>.xrefs.twm</code></td></tr>
+<tr><td>e-Sword</td><td>Bibles</td><td><code>.bblx</code> <code>.bbli</code></td></tr>
+<tr><td>MySword</td><td>Bibles, commentaries, dictionaries, books, journals (read only)</td><td><code>.bbl.mybible</code> <code>.cmt.mybible</code> <code>.dct.mybible</code> <code>.bok.mybible</code> <code>.jor.mybible</code></td></tr>
+<tr><td>e-Sword</td><td>Commentaries</td><td><code>.cmtx</code> <code>.cmti</code></td></tr>
+<tr><td>e-Sword</td><td>Dictionaries and lexicons</td><td><code>.dctx</code> <code>.dcti</code> <code>.lexx</code> <code>.lexi</code></td></tr>
+<tr><td>e-Sword</td><td>Topic notes, reference books, devotionals</td><td><code>.topx</code> <code>.topi</code> <code>.refx</code> <code>.refi</code> <code>.devx</code> <code>.devi</code></td></tr></table>
+<p>theWord books written with <b>RichView</b> (many user-made commentaries and books) are shown with their formatting: bold and italic, colours, centred paragraphs, links, pictures and tables. They are read only.</p>
+<p><b>Encrypted or locked modules are not opened.</b> This covers theWord <code>.ontx</code>/<code>.otx</code>/<code>.ntx</code>, locked <code>.twm</code> modules and encrypted e-Sword modules. Their licences forbid getting around that protection, so Timotheos names them and skips them.</p>
+<p>Not supported yet: e-Sword harmonies, graphics and notes files, and theWord reading-plan modules.</p>
+<h3>Archives and compressed files</h3>
+<p>Modules often come packed. Timotheos opens these directly, so you do not need to unpack anything first:</p>
+<ul>
+  <li><b>Archives:</b> <code>.zip</code>, <code>.twzip</code>, <code>.7z</code>, <code>.rar</code>, <code>.tar</code>, and tar files compressed with gzip, bzip2, xz or zstd (<code>.tar.gz</code> or <code>.tgz</code>, <code>.tar.bz2</code>, <code>.tar.xz</code>, <code>.tar.zst</code>).</li>
+  <li><b>One compressed file:</b> <code>.gz</code>, <code>.bz2</code>, <code>.xz</code>, <code>.zst</code> (for example <code>MyBible.bbl.mybible.gz</code>).</li>
+  <li>Timotheos looks at what is inside the file, not only at its name, so a file with the wrong ending still opens if it really is an archive.</li>
+</ul>
+<ol>
+  <li>Use <i>File → Modules → Import…</i> (<kbd>Ctrl+I</kbd>) and choose the archive (the file chooser has an <i>Archives and compressed files</i> line), or drag the archive onto the window.</li>
+  <li>Timotheos opens it, finds the theWord, e-Sword, MySword, USFM and USFX modules inside (an archive inside an archive is opened too, up to 3 levels), and imports them. The results window lists what was added and what was skipped, and why.</li>
+  <li><b>Protected archives:</b> a box <i>Password needed</i> appears. Type the password and click <b>Open</b>. If it is wrong the box comes back (3 tries); <b>Skip this archive</b> leaves it out. The password is used once and is not saved.</li>
+  <li><b>Archives in a modules folder (0.6.76, improved 0.6.81):</b> an archive that you leave in one of your modules folders — or in any sub-folder inside it — is unpacked by itself a few seconds after Timotheos starts (and immediately when you add a folder or click <i>Rescan</i>), and a short message tells you how many modules it added. Sub-folders and links whose name or target starts with <code>-</code> or <code>.</code> are skipped. Clicking <i>Rescan</i> (or removing and re-adding the folder) re-unpacks any module archive whose unpacked file is missing, while failed unpacks are retried automatically. A protected archive is not opened this way: import it with <i>Import</i> to type its password.</li>
+  <li>Your archive is never changed or deleted: Timotheos copies the modules out of it.</li>
+</ol>
+<p><b>Study backup.</b> <i>File → My Study → Restore…</i> also accepts a backup that you compressed (for example <code>.zip</code> or <code>.gz</code>): it uses the <code>.json</code> backup inside.</p>
+<div class="tip"><b>Limits.</b> An archive may unpack to at most about 800 MB. Standard <code>.zip</code> and <code>.twzip</code> archives stream straight to disk with minimal memory so large dictionaries import cleanly; other formats (such as <code>.7z</code> or <code>.rar</code>) unpack in memory and can be slower when very large. RAR files are read only (Timotheos cannot make them). Archives that contain no module Timotheos can read are listed as <i>Not imported</i>.</div>
+<h3>Rearranged Bibles (.order file)</h3>
+<p>iBiblia can rearrange the books, chapters and verses of a Bible and export it with a small companion file named like the module, ending in <code>.order</code>. Choose both files in <i>File &gt; Import Modules</i> (or drop them on the window): Timotheos copies the order file next to the module and the Bible view then follows that order, including the book list and the previous/next chapter buttons. The verse numbers are not changed, only where they appear. Importing a newer module without its order file removes the old arrangement. Programs that do not know the file, such as theWord, simply show the normal order. Searches and links still go by the original reference, so they may not land on a moved verse.</p>
+<h3>Importing documents (.txt .rtf .docx .odt)</h3>
+<p>Use <i>File → Modules → Import…</i> (<kbd>Ctrl+I</kbd>) or drag the file onto the window, exactly as for a module. When the file is a document, Timotheos asks what it should become:</p>
+<ul>
+  <li><b>Library book.</b> The document is split into sections by its <b>headings</b> (Heading 1, Heading 2 … in Word or LibreOffice; in a <code>.txt</code> or <code>.rtf</code>, lines that look like titles: <i>Chapter 1</i>, an ALL-CAPS line, a <code>#</code> line, or a short bold or big line). Sections nest by heading level. A document with no headings becomes one section. <b>Bold, italic, underline, paragraphs, lists, tables and pictures</b> are kept. You find it in the Library under its name and can search it like any book. It is saved as a theWord book (<code>.gbk.twm</code>).</li>
+  <li><b>Bible text.</b> For a Bible, or some books of one, typed in a document: a line with the book name (<i>Genesis</i>), chapter lines (<i>Chapter 2</i>, or <i>Genesis 2</i>), and verse numbers at the start of each verse (<i>3 And God said…</i>). Several verses in one paragraph work when the numbers count up (1, 2, 3). Lines like <i>John 3:16 For God so loved…</i> work too. If Timotheos finds no verses it tells you and nothing is added. It becomes a USFM Bible in the Bible list.</li>
+  <li><b>Notes in My Study.</b> Each paragraph that starts with a verse reference (<i>John 3:16 …</i>, <i>Rom 8:28-30</i>) becomes your note on that verse, together with the paragraphs after it, up to the next reference. If the verse already has a note, the new text is added below it. Importing the same file twice adds nothing the second time.</li>
+</ul>
+<p>Pick <i>Do the same for the other documents</i> in the window when you import several at once. <i>Skip this file</i> leaves a file out.</p>
+<div class="tip"><b>Limits.</b> Footnotes, headers, text boxes and tracked changes in Word files are not imported. In an <code>.rtf</code>, tables arrive as lines with tab spaces, not as a table (Word, <code>.odt</code> files keep their tables). Pictures that a browser cannot show (<code>.emf</code>, <code>.wmf</code>) are left out, and the result window says how many. Edit a book with pictures or tables carefully: the book editor saves text, lists and emphasis, and may drop tables and pictures of the section you edit. Importing the same title again makes a second copy, <i>Title (2)</i>, and never overwrites the first. This was tested on Linux with files from Word-compatible programs (LibreOffice, pandoc, python-docx), not with Microsoft Word itself.</div>
+<h3>SWORD modules (CrossWire)</h3>
+<p>The SWORD Project (<code>crosswire.org/sword</code>) publishes hundreds of free Bibles. Timotheos reads <b>Bibles</b>, <b>commentaries</b>, <b>dictionaries and lexicons</b> (Strong's Greek and Hebrew too) and <b>general books</b>, compressed with zlib, bzip2 or xz.</p>
+<ol>
+  <li>On the CrossWire module page choose a Bible and download its <b>Raw ZIP</b> package (a <code>.zip</code> file). Do not choose the installer or the SWORD folder.</li>
+  <li>Use <i>File → Modules → Import…</i> (<kbd>Ctrl+I</kbd>) and choose the <code>.zip</code> (or drag it onto the window). Timotheos unpacks it into its own <code>SWORD</code> folder. You can import several packages at once.</li>
+  <li>A Bible appears in the Bible list, marked <i>SWORD</i>, with Strong's numbers, morphology, footnotes (f), cross-references (x) and the words of Jesus where the module has them. A commentary, dictionary or general book appears in the Library list, and the Commentary panel shows the commentaries for the verse you are reading. A Strong's dictionary is used by the word pop-up like any other Strong's dictionary.</li>
+</ol>
+<ul>
+  <li><b>Locked modules</b> (those that need an unlock key from the publisher) are skipped, and the import window says so. Timotheos does not open them.</li>
+  <li><b>Verse numbering.</b> Some Bibles number their verses differently from the King James Bible (for example the Vulgate or Luther Bible in the Psalms). Timotheos shows every verse under the module's own number. When the numbering differs, a note appears under the module list (<i>Options → Modules</i>) while that Bible is open, and a verse can then sit a number or two away from the same verse in a King James-numbered Bible when you compare them side by side. Timotheos does not move verses between numbering systems.</li>
+  <li>Very old modules with the LZSS compression are not read; the import window tells you.</li>
+</ul>
+<div class="tip">This was tested with test packages made for Timotheos and not yet with every module on the CrossWire list. If a Bible shows wrong text, send the problem report from <i>Help</i> and name the module.</div>
+<h3>MySword modules</h3>
+<p>Modules from MySword (<code>mysword.info</code>) are read directly: Bibles (with Strong's numbers, footnotes and verse rules), commentaries, dictionaries (including Strong's dictionaries), books and journals. They are shown read-only; Timotheos never changes a <code>.mybible</code> file.</p>
+<ol>
+  <li>Open <i>Options → Modules</i> and click <b>Add folder…</b> (<kbd>Ctrl+O</kbd>), then choose the folder that holds your MySword files (for example <code>mysword/bibles</code>), or drag the files onto the window (File → Modules → Import…, <kbd>Ctrl+I</kbd>) to copy them in.</li>
+  <li>The modules appear in the Library and the Bible list. A MySword book shows its chapters in the book's own order and with its own styling (raised small verse numbers); entries the module marks as hidden are left out.</li>
+</ol>
+<div class="tip">MySword's dictionaries, books and journals have no published layout, so Timotheos finds their columns by name. If one of yours shows as unreadable, send the problem report from <i>Help</i>.</div>
+<p><b>Files without <code>.bbl</code> in the name (0.6.68).</b> A file called just <code>Something.mybible</code> is no longer taken for MySword's personal notes: Timotheos looks inside and reads it as a Bible, commentary, dictionary or book, on import and in a module folder. Imported, it is kept as <code>Something.bbl.mybible</code> (or <code>.cmt</code>, <code>.dct</code>, <code>.bok</code>). Only a real notes file is refused.</p>
+<h3>Module properties</h3>
+<p>Open a module's properties with <b>ⓘ</b> on the Library bar, or with the small <b>ⓘ</b> that appears when you rest the mouse on a module in the <b>Bibles</b> or <b>Modules</b> panel.</p>
+<ul>
+  <li><b>About</b>: the module's description shown as a formatted page. <b>Edit</b> lets you change it, with bold, italic, underline and lists. Timotheos saves it in the form the module's program reads: RTF for theWord and e-Sword 9/10, HTML for e-Sword 11.</li>
+  <li><b>Details</b>: title, abbreviation, description, author, version, publisher and so on.</li>
+  <li><b>All settings</b>: every other setting stored in the module. Settings that belong to the program that made the module are shown greyed out and are not changed.</li>
+  <li><b>File &amp; size</b>: where the file is and how big it is.
+    <ul>
+      <li><b>Make smaller</b> compacts the file. This removes unused space; nothing in the module changes.</li>
+      <li>For theWord books you can also compress the text. Timotheos reads compressed books, but it has not yet been checked whether theWord reads books compressed by Timotheos, so test it in theWord first.</li>
+    </ul></li>
+  <li><b>Verse links</b> (theWord books, dictionaries and commentaries): see <i>Create verse links</i> below.</li>
+</ul>
+<p>Before the first change, Timotheos keeps a copy of the original file next to it (<code>…timotheos-backup</code>). <b>Put the original file back</b> undoes all changes. Locked (encrypted) modules cannot be changed.</p>
+<h3>Create verse links</h3>
+<p>A book, dictionary or commentary often mentions verses as plain text. <i>Module properties → Verse links</i> finds them and makes them links that open the verse, (<code>tw://bible…</code>), so the module also works in theWord. Links that are already in the module are never changed, except that the placeholder text <b>[vref]</b> is replaced by the real reference.</p>
+<ol>
+  <li>Open the module's properties (<b>ⓘ</b>) and choose <b>Verse links</b>.</li>
+  <li>Choose what to link:
+    <ul>
+      <li><b>Tagalog book names</b> (Juan, Mga Awit, Roma …) are known as well as the English names and abbreviations (John, Jn, 1 Cor, I Cor, 1st John, Php …).</li>
+      <li><b>References that follow</b> a book name: <i>Exo 4:14; 5:1, 8 and 9</i> become three links. A range such as <i>Rom 8:28-30</i> or <i>Gen 1:1-2:3</i> is one link.</li>
+      <li><b>A bare 3:16</b> after a book name in the same paragraph. This is off at first because it can also catch times such as 10:30.</li>
+      <li><b>[vref]</b> links show the real reference.</li>
+    </ul></li>
+  <li>Choose the <b>link text</b>: as written (kept), or the standard way with English or Tagalog abbreviations.</li>
+  <li>Choose <b>where</b>: in the module itself (the original file is kept; <i>File &amp; size → Put the original file back</i> undoes it) or in a new copy next to it called <i>… (verse links)</i>.</li>
+  <li>Click <b>Preview</b> to see how many links would be made and some examples; nothing changes. Then <b>Create the links</b>.</li>
+</ol>
+<div class="tip">Links are made in theWord modules (.twm) only, and not in modules whose text is compressed or holds pictures-and-text entries. A reference across two books is never one link (theWord does not allow it). Please test in theWord a module you changed; Timotheos has only been tested reading these links back.</div>
+<p><b>[vref] in a link.</b> If the text of a link shows <b>[vref]</b> (the AnalyticalConcordance module does), the link points to the right verse but the exporter never wrote the reference. Timotheos shows the real reference for it when it displays the entry, in every module, without changing the file. <i>Verse links</i> can also write the reference into the module itself. theWord shows the text exactly as it is in the file.</p>
+<p>To remove an imported module, rest the mouse on it in the <b>Modules</b> panel and click <b>×</b>. The copy goes to the Recycle Bin. Modules read from your own folders are never deleted.</p>
+</section>
+
+<section id="keys"><h2>Keyboard shortcuts</h2>
+<table><tr><th>Keys</th><th>Does</th></tr>
+<tr><td><kbd>←</kbd> <kbd>→</kbd> / <kbd>Ctrl+←</kbd> <kbd>Ctrl+→</kbd></td><td>Previous / next chapter / book</td></tr>
+<tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Previous / next verse</td></tr>
+<tr><td>a number (<kbd>Shift</kbd>+number)</td><td>Go to that verse (chapter)</td></tr>
+<tr><td><kbd>Alt+←</kbd> <kbd>Alt+→</kbd>, <kbd>Backspace</kbd></td><td>Back / forward</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Go to a reference</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Search</td></tr>
+<tr><td><kbd>Ctrl+C</kbd> / <kbd>F9</kbd></td><td>Copy the current verse / Copy verses window</td></tr>
+<tr><td><kbd>Ctrl+L</kbd></td><td>Add the current verse to the verse list</td></tr>
+<tr><td><kbd>Ctrl+Shift+1</kbd>…<kbd>0</kbd> / <kbd>Ctrl+1</kbd>…<kbd>0</kbd></td><td>Set / go to a bookmark</td></tr>
+<tr><td><kbd>S M F H J I X C U N</kbd></td><td>Show or hide Strong's, morphology, footnotes, headings, red letters, italics, cross-references, commentary marks, highlighting, notes</td></tr>
+<tr><td><kbd>Ctrl+H</kbd> / <kbd>Ctrl+J</kbd></td><td>Bible views side by side / one under another</td></tr><tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Book search</td></tr><tr><td><kbd>L</kbd> / <kbd>Alt+I</kbd></td><td>lemmas / intralinear view in the active view</td></tr>
+<tr><td><kbd>Ctrl +</kbd> <kbd>Ctrl −</kbd>, <kbd>Ctrl</kbd>+wheel</td><td>Text size</td></tr>
+<tr><td><kbd>F11</kbd></td><td>Reading focus</td></tr>
+<tr><td><kbd>Ctrl+,</kbd></td><td>Options</td></tr>
+<tr><td><kbd>Ctrl+I</kbd> / <kbd>Ctrl+O</kbd></td><td>Import modules / add a module folder</td></tr>
+<tr><td><kbd>Ctrl+Shift+F5</kbd></td><td>Rescan modules</td></tr>
+<tr><td><kbd>Ctrl+P</kbd></td><td>Print the chapter</td></tr>
+<tr><td><kbd>Alt+F</kbd> <kbd>Alt+V</kbd> <kbd>Alt+H</kbd></td><td>Open the File / View / Help menu</td></tr>
+<tr><td><kbd>F1</kbd></td><td>This guide</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Close menus, popups and windows</td></tr></table>
+</section>
+
+<section id="tools"><h2>Tools</h2>
+<ul>
+  <li><b>Pictures</b> in commentaries, dictionaries and books (RTF and RichView) are shown in the text. Click one to open the <b>picture viewer</b>: the mouse wheel zooms, drag to move, ← → for the other pictures of the entry, <kbd>Esc</kbd> closes.</li>
+  <li><b>Bible references in entries</b> (“John 3:16”, “1 Cor. 13:4-7”, e-Sword's “Php_1:17”) are links; rest the mouse on one to read the verse, click to go there.</li>
+  <li><b>Your own marks in books</b>: select words in a commentary, dictionary or book topic and a small bar appears – highlight in a colour, bold, underline, or ⌫ to remove. The module is not changed; the marks are kept in your study data and come back whenever the topic is shown.</li>
+  <li><b>Clipboard monitor</b> (computer only, <i>View → Clipboard Monitor</i>; the phone app no longer has it): while it is on, copy text with Bible references in any program (an e-mail, a web page) and a small window lists the references with their text. Click one to go there; <i>+ List</i> adds them all to your verse list; <i>to front</i> brings Timotheos forward when references are copied.</li>
+  <li><b>Export topics</b> (the export button on the Library bar, or <i>File → My Study → Export Topics…</i>): the open topic or all topics of a module as a Word document (.docx), Rich Text (.rtf), a web page (.html) or plain text (.txt). Locked modules are never read, so they cannot be exported.</li>
+  <li><b>Print</b> the open Library topic with the print button on the Library bar; <kbd>Ctrl+P</kbd> prints the Bible chapter.</li>
+</ul>
+</section>
+
+<section id="files"><h2>Where your things are kept</h2>
+<p>On Windows, all in <code>%APPDATA%\Timotheos</code> (paste that into the Explorer address bar). <i>Help → About Timotheos</i> shows the folder on any computer.</p>
+<ul>
+  <li><code>modules\</code>: the modules you imported (<i>File → Modules → Show Imported Folder</i>).</li>
+  <li><code>my-study-data.json</code>: your highlights, notes, bookmarks, verse lists and reading plans. A backup is kept for each of the last 7 days.</li>
+  <li><code>My cross-references.xrefs.twm</code>: the cross-references you added, in theWord's format.</li>
+  <li><code>settings.json</code>: options, skin, layout and folders.</li>
+</ul>
+<div class="tip"><b>Back up your study.</b> <i>File → My Study → Back Up…</i> saves your notes, highlights, bookmarks, verse lists and reading plans as one file. <i>File → My Study → Restore…</i> reads such a file, on this computer or another one, or on the phone: it can add to what is there or replace it, and it first sets a copy of what is there aside.</div>
+</section>
+
+<section id="about"><h2>About</h2>
+<p>Timotheos is an independent program. It is not made by, or affiliated with, the authors of theWord or e-Sword, and it contains none of their program files or modules. It reads module files that you already have.</p>
+<p>The bundled fonts are under the SIL Open Font License.</p>
+</section>
+
+</div>
+<div class="inner guidetext" id="guideP" data-for="phone">
+
+<h1>Timotheos</h1>
+<p class="lead">An offline Bible study app for your phone that reads theWord and e-Sword modules. This guide is about the phone app. Open it again from <i>Help → User guide</i>.</p>
+
+<section id="p-start"><h2>Getting started</h2>
+<ol>
+  <li>Timotheos comes with one Bible, <i>Ang Malayang Biblia</i> (New Testament), so there is something to read at once (and it updates itself quietly whenever a newer edition is published). The first time, choose one of three screens; Timotheos then starts in that screen. You can change it later with <i>Change screen</i> (in <i>More</i>, in <i>Help</i> or in the command bar):
+    <ul>
+      <li><b>Quiet Reader</b>: only the text and one floating capsule.</li>
+      <li><b>Clear Tabs</b>: tabs at the bottom for Bible, Library, Search, Notes and More.</li>
+      <li><b>Study Desk</b>: the text with drawers on the left and right and a dock at the bottom.</li>
+    </ul></li>
+  <li>Bring in your modules with <i>Modules → Import</i>: choose theWord or e-Sword files on your phone. Timotheos checks each file, keeps a copy of the ones it can use, and tells you why any file was not imported. <code>.zip</code> and <code>.twzip</code> files are unpacked.</li>
+  <li>Tap the Bible's short name (for example <b>KJV</b>) to choose another Bible.</li>
+</ol>
+</section>
+
+<section id="p-touch"><h2>Touch</h2>
+<ul>
+  <li><b>Swipe</b> the text left or right: next or previous chapter.</li>
+  <li><b>On the phone, taps work as before (0.6.131):</b> the computer's new <i>Click a word to look it up</i> setting and the "Add the … panel?" map are for the computer; on the phone each panel already fills the screen.</li>
+  <li><b>Tap a word</b>: a small pop-up with its dictionary entries. Drag it by its top bar to move it. Timotheos remembers where you put it. Throw it off the screen to close it. <i>Dictionary</i> opens the full entry, and <i>Find</i> searches for the word.</li>
+  <li><b>Hold a verse</b>: its tools (copy, highlight, underline, read aloud, compare, cross-references, commentary, note, bookmark, add to a list and more).</li>
+  <li><b>Pinch</b> with two fingers: the Bible or book text gets larger or smaller. The buttons and menus keep their size.</li>
+  <li><b>Popups go back the way they came.</b> Drag a sheet from the bottom back down, a list that dropped from the top bar back up, a page from the right back to the right, and a drawer back to its side. You don't need the ✕. A list inside a popup scrolls first; drag again once it is at its end.</li>
+  <li><b>Swipe up from the bottom edge</b>: the bottom bar (tab bar, capsule or dock) comes back after it hid while you read. A tap on the text brings it back too. The phone's own home gesture uses the lowest strip of the screen, so start just above it.</li>
+  <li>The phone's <b>Back</b> button or gesture closes the topmost popup, page or drawer first.</li>
+</ul>
+</section>
+
+<section id="p-a"><h2>Quiet Reader</h2>
+<ul>
+  <li>Tap the page to show the top strip: Back, Forward, the place, Search and More. It hides again by itself.</li>
+  <li>Tap the place (for example <i>John 3</i>) to go to a book and chapter. Tap the Bible's short name beside it: the list of your Bibles drops down from under the strip, next to the name.</li>
+  <li>The big title at the top of the chapter works the same way. Its <b>Aa</b> button opens the reading view settings.</li>
+  <li>The <b>capsule</b> at the bottom: previous and next chapter, the reference (tap it for Book → Chapter → Verse) and read aloud. While a chapter is read aloud, it becomes a player.</li>
+  <li><b>More</b>: a search box for verses, books and commands, then Library, Bible search, Book search, Commentary, My Study, Parallel Bibles, Copy verses, Daily readings, Read aloud, Modules, Options and Help.</li>
+</ul>
+</section>
+
+<section id="p-b"><h2>Clear Tabs</h2>
+<ul>
+  <li>The top bar: Back, Forward, <b>Aa</b> (reading view) and read aloud.</li>
+  <li>Under it: the place (tap it for the list of books and chapters), and the Bible chip (tap it for the list of your Bibles). Several Bibles verse by verse: <b>Parallel Bibles</b> under <i>More</i> and in the Layout menu.</li>
+  <li><b>Tap a verse</b>: a small toolbar to copy, highlight, underline or write a note. <i>More</i> adds read aloud, compare, cross-references, commentary, dictionary and bookmark. Hold a verse for all its tools.</li>
+  <li>The tabs: <b>Bible</b>, <b>Library</b>, <b>Search</b>, <b>Notes</b> and <b>More</b>. More holds read aloud, appearance, layout, verse numbers, reading view, modules, copy verses, clipboard monitor, daily readings, fonts, all options, the guide and About.</li>
+</ul>
+</section>
+
+<section id="p-c"><h2>Study Desk</h2>
+<ul>
+  <li>The rail at the top: Back, the reference (it opens the Navigator), the Bible's short name (the list of your Bibles drops from under the rail), <b>Aa</b> and Forward.</li>
+  <li><b>From the left edge</b>: the Navigator, with books and chapters, history and bookmarks. <b>From the right edge</b>: the study drawer, with commentary, dictionary, cross-references, note and library, following the verse. Drag a drawer back to its edge to close it.</li>
+  <li><b>Pull down</b> from the top, or tap the small handle under the rail: quick settings. Push them back up to close them.</li>
+  <li>The <b>dock</b>: Books &amp; chapters, the command bar, read aloud and the study drawer. <b>Pull up</b> from the dock: the split desk with Parallel (opens Parallel Bibles), Commentary, Library and Search.</li>
+  <li><b>Command bar</b>: type a reference, a book, a word or a command.</li>
+  <li><b>Hold a verse</b>: a quick row (copy, underline, note, read aloud, three highlight colours, more).</li>
+</ul>
+</section>
+
+<section id="p-read"><h2>Reading</h2>
+<ul>
+  <li><b>Several Bibles</b>: <b>Parallel Bibles</b> shows up to 8 Bibles verse by verse (stacked on the phone). The older two-Bible view (one above the other) was removed in 0.6.126.</li>
+  <li><b>Reading view</b> (<b>Aa</b>): the Bible, text size, margins, line height and text alignment (left, centre, justified, right).
+    <ul>
+      <li><i>Show in the text</i>: Strong's numbers, morphology, interlinear, footnotes, headings, words of Jesus, added words, cross-references, commentary marks, your highlights and notes, and the module's own tags (for checking a module).</li>
+      <li><i>This view</i>: font, heading font, text colour, active verse colour, the highlighter and underline pens, moving with the other view, verse numbers and About this Bible.</li>
+    </ul></li>
+  <li>The text flows in paragraphs. A new line or paragraph starts only where the Bible module puts one.</li>
+  <li><b>Read aloud</b> reads from the selected verse and goes on into the next chapter. Its settings choose a voice for each language, the speed, and whether to repeat a chapter or a range of verses. The voices are the ones your phone has.
+    <ul>
+      <li><b>It keeps going in the background.</b> A background service reads, so it carries on when the screen is locked or you are in another app. The next verses are lined up ahead, so there are no gaps between them, and the next four chapters are lined up too.</li>
+      <li><b>Player in the notification and on the lock screen:</b> previous verse, pause, next verse and stop. The first time, Android asks to allow notifications: choose Allow.</li>
+      <li><b>Battery saver:</b> the first time you read aloud, Android asks whether Timotheos may run without battery restrictions: choose Allow. Later, find the same button in <i>Options → Read aloud → Background playback</i>. Xiaomi/Redmi phones also have their own setting that only you can change: <i>Settings → Apps → Timotheos → Battery saver → No restrictions</i>.</li>
+      <li>Open the app again while it is reading and it shows the player and marks the verse being read.</li>
+    </ul></li>
+  <li><b>Next chapter</b>: at the end of a chapter, a <i>Next chapter</i> card comes after the footnotes. Tap it to go on (or swipe).</li>
+  <li><b>Chapter buttons:</b> the capsule (Quiet Reader) and the reading bar have previous and next chapter buttons. If the Bible is New Testament only, the Old Testament books are not offered.</li>
+  <li>The Apocrypha sits between Malachi and Matthew, as in the 1611 King James Bible. <i>Options → Modules → Order of Old Testament Books</i> lets you switch between Original KJV 1611, Catholic, Septuagint (NETS or LXX Rahlfs), Greek Orthodox, or the Bible's own order, including <i>Sirach Prologue</i> (Chapter 0) and lettered LXX verses.</li>
+</ul>
+</section>
+
+<section id="p-study"><h2>Library, search and study</h2>
+<ul>
+  <li><b>Library</b>: your commentaries, dictionaries, books, devotionals and maps, in groups along the top (the same groups as on the computer). Tap <b>Groups…</b> under the list to make your own groups and choose the group of each module. Devotionals open at today's reading.</li>
+  <li><b>Topic outline</b>: in a dictionary or book whose topics have topics inside them, a ▶ arrow sits before each such topic with the number of entries under it in brackets. Tap the arrow to open or close that branch (you stay on the list); tap the name to read its page, which also opens its branch. The topic you are reading is highlighted with the branches above it open, and Timotheos remembers what you opened in each module. Long titles are not cut: swipe the list sideways. Lists without topics inside topics (Strong's numbers) stay plain lists.</li>
+  <li><b>Search</b>: the Bibles, or every library book. Some examples:
+    <ul>
+      <li><code>faith hope</code>: both words.</li>
+      <li><code>"in the beginning"</code>: the exact phrase.</li>
+      <li><code>love*</code>: words that start with <i>love</i>.</li>
+      <li><code>G26</code> or <code>H430</code>: a Strong's number.</li>
+    </ul></li>
+  <li><b>Study</b>: your notes, highlights, bookmarks, verse lists and reading plans. <i>Back up my study</i> saves them all as one file where you choose (for example Downloads or Drive); <i>Restore</i> reads such a file, also one made on a computer.</li>
+  <li><b>Cross-references</b> show as a small mark such as <b>†3</b> at the end of a verse; tap it to list them.</li>
+  <li><b>Copy verses</b>: pick the range and the format. Ranges can run across chapters and books.</li>
+  <li><b>Your own marks in books</b>: select words in a commentary or book and choose a colour, bold or underline. The module itself is not changed.</li>
+</ul>
+</section>
+
+<section id="p-updates"><h2>Updates</h2>
+<p>A new version number of Timotheos is released once a day, at 12 am Manila time, on days with changes. Fixes made during the day come at once as <b>builds</b> of the same version (for example <i>0.6.130 · build 812</i>): the card at start-up and <i>More → Help → Check for updates</i> offer them, so you can update whenever you choose. Untick <i>Include today's builds</i> there to get only the daily releases.</p></section>
+<section id="p-modules"><h2>Modules</h2>
+<h3>Archives on the phone</h3>
+<p>The same archives open on the phone: <code>.zip</code>, <code>.7z</code>, <code>.rar</code>, <code>.tar</code>, <code>.tar.gz</code>/<code>.tgz</code>, <code>.tar.bz2</code>, <code>.tar.xz</code>, <code>.tar.zst</code> and single <code>.gz</code>, <code>.bz2</code>, <code>.xz</code>, <code>.zst</code> files. In <i>Modules → Import modules</i> choose the archive in Android's file chooser (if the chooser greys it out, switch it to show all files). Standard <code>.zip</code> and <code>.twzip</code> archives stream directly to storage using very little memory, so large dictionaries unpack cleanly on a phone; other archive formats still unpack in memory. A protected archive asks for its password in a box. The password is not saved.</p>
+<h3>SWORD modules on the phone</h3>
+<p>SWORD Bibles, commentaries, dictionaries and general books (CrossWire) import like any other module: <i>Modules → Import modules</i>, then choose the <b>Raw ZIP</b> package you downloaded from crosswire.org. Locked modules are skipped with a message, and Bibles whose verse numbering differs from the King James numbering show their own numbers (see the desktop guide, <i>SWORD modules</i>).</p>
+<h3>Rearranged Bibles on the phone</h3>
+<p>A Bible exported from iBiblia with a companion <code>.order</code> file is imported in <i>Modules → Import modules</i>: choose the module and its <code>.order</code> file together. The Bible view then shows the books, chapters and verses in your arrangement, as in iBiblia. Searches and links still use the original reference.</p>
+<h3>Importing documents on the phone</h3>
+<p>Open <i>Modules → Import modules</i> and choose a <code>.docx</code>, <code>.odt</code>, <code>.rtf</code> or <code>.txt</code> file. Timotheos asks what it should become: a <b>Library book</b> (split by headings, keeping bold, italic, underline, lists, tables and pictures), a <b>Bible text</b>, or <b>notes in My Study</b> (paragraphs that start with a verse reference). The rules and limits are the same as on the computer, see <i>Importing documents</i>. A very large document is slow on a phone because it is read in memory.</p>
+<h3>MySword modules on the phone</h3>
+<p><b>Files without <code>.bbl</code> in the name.</b> Some MySword files are called just <code>Something.mybible</code>. Timotheos looks inside and reads them as a Bible, commentary, dictionary or book. Only a real personal-notes file is refused.</p>
+<ol>
+  <li>Open <i>Modules → Import modules</i>. Android's file chooser opens.</li>
+  <li>Browse to your MySword folder (for example <code>mysword/bibles</code>) and select the <code>.mybible</code> files.</li>
+  <li>Timotheos copies them into its own folder and tells you what it imported. A folder cannot be added on the phone, because Android does not let an app read another app's folder.</li>
+</ol>
+<p>They are read-only. Dictionary topic lists are in alphabetical order, and typing in a dictionary's Filter box narrows the list.</p>
+<h3>Sub-folders in modules folders (0.6.76, improved 0.6.80–0.6.81)</h3>
+<p>Every sub-folder inside a modules folder (and inside the imported modules folder) is searched across nested levels (up to 256 levels deep), including linked sub-folders, Windows <code>.lnk</code> shortcuts and <code>.timotheos-link</code> folder links. Sub-folders and links whose name or target starts with <code>-</code> or <code>.</code> are skipped, as folders meant to be ignored. Archives placed inside sub-folders (including linked sub-folders) are unpacked automatically at start and immediately when you click <i>Rescan</i> (which also recovers any missing unpacked module file from its archive). When a sub-folder holds separate single-file USFM Bibles, each one is listed as its own Bible; when a sub-folder holds per-book USFM files of one Bible (including files saved with a UTF-8 BOM), they are read together as a single Bible while any deeper sub-folders inside it are still searched.</p>
+<h3>Paragraph formatting per theWord rules (0.6.133)</h3>
+<p>Bible views now apply the paragraph and indent tags across consecutive verses: multi-verse indented blocks (<code>&lt;PI1&gt;</code>–<code>&lt;PI7&gt;</code>) flow cleanly without extra breaks, trailing paragraph/indent tags carry to the next verse, verse numbers stay with their new paragraph, <code>&lt;CL&gt;</code> line breaks keep a clean left edge without double-indenting, and right-to-left Bibles align from the right.</p>
+
+<h3>OT &amp; NT footnote verse links (0.6.94)</h3>
+<p>Tapping any Old Testament or New Testament verse link inside a footnote (such as <i>Deut. 8:3</i> or <i>Isa. 9:2</i> in <i>AMB</i>) now closes the footnote sheet, switches to your preferred OT/NT Bible module (or any installed Bible containing that book), and jumps straight to the verse.</p>
+
+<h3>Deuterocanonical footnote links (0.6.92)</h3>
+<p>Tapping a Deuterocanonical verse reference inside a footnote (including chained references like <i>Sirach 7:32, 29:11-13</i>) now jumps straight to that verse in your installed e-Sword or USFM Deuterocanon Bible modules.</p>
+
+<h3>Phone-only instructions (0.6.90)</h3>
+<p>Desktop mouse and keyboard hints (such as mouse-wheel, Page Up / Page Down, right-click, Esc, and Ctrl shortcut labels) are now hidden across Copy Verses, Bookmarks, Highlighter, Navigation, and Options on phones.</p>
+
+<h3>Tight line-height highlights (0.6.89)</h3>
+<p>Active verse colour, selected verses, read-aloud highlighting, and highlighter pen colours now keep their band within the line height so wrapped lines in <b>Tight</b> line height no longer clip the bottoms of letters on the line above.</p>
+
+<h3>Animated startup splash screen (0.6.142)</h3>
+<p>Opening Timotheos on your phone now plays a short startup animation matched to your light or dark skin: an eagle sweeps in a C-curve and transforms into a dove, hovers beneath <i>Timotheos</i> for three wingbeats, and morphs into an angled open Bible with rising smoke and dawn sunrays (Calligraphic Ink on Parchment with Solar Gold rays for light skins; Luminous Veil on Obsidian with Dawn Amber rays for dark skins). Tap the screen to skip once your Bible is ready.</p>
+<h3>Clean dark splash &amp; post-update startup (0.6.88)</h3>
+<p>On Android, Timotheos now opens directly onto the dark <i>Timotheos</i> splash screen without flashing a white screen first, and waits cleanly for the app to finish starting after an update instead of freezing on an empty screen.</p>
+<h3>Bible view tap on the phone (0.6.87)</h3>
+<p>Tapping a word in the Bible view no longer opens a word lookup popup on any phone screen (<i>Quiet Reader</i>, <i>Clear Tabs</i>, <i>Study Desk</i>, or <i>Classic</i>). Press and hold a verse whenever you want the verse menu (Copy, Highlight, Note, Dictionary, Cross-references).</p>
+<h3>Parallel Bibles on the phone (0.6.142)</h3>
+<p>The top of Parallel Bibles is made for the thumb: one large bar with the chapter arrows ‹ › on either side of the verse (tap the verse to choose any book, chapter and verse). Under it are the set (tap it to choose another set), the recent passages and More (⋯), which holds Columns or Stacked, Differences, Follow, Auto save and the Show switches. The verse arrows ˄ ˅ float at the bottom right of the screen. Pinch the text with two fingers to make it bigger or smaller; the size is remembered.</p>
+<h3>Back and forward (0.6.142)</h3>
+<p>A small pill with ← and → sits at the bottom left of every screen. ← undoes the last step: it closes the screen you opened (Library, Search, a module, Parallel Bibles…) or goes back to the chapter you were reading before; → does it again. The last ten steps are kept. The phone's own Back button does the same as ←. The pill fades while the text scrolls. Hold it for a moment and drag it anywhere on the screen; it stays where you put it, and never goes over the phone's own navigation bar at the bottom. It steps aside while a window such as a note is open or the keyboard is up. At first it sits a little above the bottom edge, clear of the phone's own gesture bar.</p>
+<p>When Timotheos starts it quietly looks for a new official version only. Today's builds (fixes made since the last version) are offered when you open <i>Check for Updates</i> yourself, with <i>Include today's builds</i> on.</p>
+<p>At the end of a chapter, <i>All chapters</i> opens the chapters of the book you are reading. <i>Exit Timotheos</i> is at the foot of the main menu.</p>
+<h3>Book names from USFM Bibles (0.6.142)</h3>
+<p>A USFM or USFX Bible shows its own book names and its own book order (Options → Apocrypha placement → As in the Bible).</p>
+<h3>Parallel Bibles (0.6.120)</h3>
+<p>Open the menu of your screen (Layout, More or the command list) and choose <b>Parallel Bibles</b>. The first time, it asks for a name or kind (optional) and the Bibles (2 to 8; ▲ ▼ set the order). With two or more saved sets it asks which one to open. On the phone it starts <b>Stacked</b>: each verse with every Bible under it; <b>Columns</b> puts them side by side (swipe sideways). Tap a Bible's name to make it the ★ Bible for <b>≠ Differences</b>. Press and hold (or right-click) a verse for the same menu as in a Bible view.</p>
+<h3>Panel layouts on computer vs. phone (0.6.82)</h3>
+<p>On computers, <i>Edit Layout</i>, smart empty-space drop zones, the optional 4×3 snap grid, and real miniature layout thumbnails let you freely carve spaces and arrange multiple panels side by side. On phones, Timotheos keeps the streamlined phone screens (<i>Quiet Reader</i>, <i>Clear Tabs</i>, <i>Study Desk</i>) with split-screen parallel Bibles.</p>
+<h3>Verse links in a module (0.6.75)</h3>
+<p>Open a theWord book, dictionary or commentary's properties (the <b>ⓘ</b> button), choose <b>Verse links</b>, pick what to link (Tagalog names, following references like <i>5:1; 8</i>, a bare 3:16, “[vref]” links), the link text and whether to change the module or make a new copy, then <b>Preview</b> and <b>Create the links</b>. The rules are the same as on the computer, see <i>Create verse links</i>. A link whose text is <b>[vref]</b> now shows the real reference without any change to the module.</p>
+<h3>A verse in a dictionary entry</h3>
+<p>Tap a verse reference inside a word pop-up or a dictionary entry and the pop-up closes and the Bible shows that verse, selected. The Bible is taken from your Old Testament, New Testament, or Deuterocanon / Apocrypha verse-link list (<i>Options → Modules</i>); when a list is empty, Timotheos uses the first Bible in the Bible view's name menu that has the book. On computers, ticking two or more Bibles in a group pins them at the top with <b>↑ / ↓</b> buttons to set their order and shows them stacked one above another in a parallel hover popup. If no Bible has the book, Timotheos shows where to get Bibles.</p>
+<h3>Download modules inside Timotheos</h3>
+<p><i>Modules → Download modules</i> lists modules you can fetch without leaving the app. Choose a <b>repository</b> at the top: <b>Timotheos</b> (from the author), <b>eBible.org</b> (Bibles in very many languages; type a language or a title to find one), or one you added with <b>Add a repository…</b>.</p>
+<p>Tap <b>Download</b> beside a module. You can start several at once; each row shows its own progress and a <b>Stop</b> button. Timotheos fetches them, imports them one after the other and says when each is in your library. A whole Bible is a few megabytes. In this window Timotheos uses the internet only when you ask. (The only other time is the look for a new version of Timotheos itself.)</p>
+<h3>Where to get modules</h3>
+<p><i>Modules → Where to get modules</i> opens this list with links you can tap:</p>
+<ul>
+  <li><code>wordmodules.com</code>: theWord modules.</li>
+  <li><code>biblesupport.com</code>: e-Sword modules (MySword .mybible files work too).</li>
+  <li><code>ebible.org</code>: Bibles in very many languages. Download a translation as USFM (<code>_usfm.zip</code>) or USFX and import it as it is.</li>
+</ul>
+<ol>
+  <li>Download the module in your phone's browser. It goes to Downloads. Do not open it.</li>
+  <li>In Timotheos: <i>Modules → Import modules</i>, and choose the files in Downloads.</li>
+  <li>Timotheos keeps its own copy and tells you what it imported.</li>
+</ol>
+<table><tr><th>Program</th><th>Kind</th><th>Files</th></tr>
+<tr><td>theWord</td><td>Bibles</td><td><code>.ont</code> <code>.ot</code> <code>.nt</code></td></tr>
+<tr><td>theWord</td><td>Commentaries, dictionaries, books, maps, devotionals</td><td><code>.cmt.twm</code> <code>.dct.twm</code> <code>.gbk.twm</code> <code>.map.twm</code> <code>.dev.twm</code></td></tr>
+<tr><td>e-Sword</td><td>Bibles</td><td><code>.bblx</code> <code>.bbli</code></td></tr>
+<tr><td>MySword</td><td>Bibles, commentaries, dictionaries, books, journals (read only)</td><td><code>.bbl.mybible</code> <code>.cmt.mybible</code> <code>.dct.mybible</code> <code>.bok.mybible</code> <code>.jor.mybible</code></td></tr>
+<tr><td>e-Sword</td><td>Commentaries, dictionaries, lexicons, topics, books, devotionals</td><td><code>.cmtx</code> <code>.dctx</code> <code>.lexx</code> <code>.topx</code> <code>.refx</code> <code>.devx</code> (and the <code>…i</code> forms)</td></tr></table>
+<p><b>Encrypted or locked modules are not opened.</b> Their licences forbid getting around that protection.</p>
+</section>
+
+<section id="p-notes"><h2>Notes and My Topical Verses</h2>
+<ol>
+  <li>Hold a verse (or tap it, in Clear Tabs) and tap <b>Note</b>: a plain note that stays in My Study. Or tap <b>Add to My Topical Verses</b> in the same menu: it opens your topics one under the other (tap a topic to open it, then <b>Add here</b>, a subtopic or <b>Add subtopic…</b>; <b>New topic…</b> is at the bottom) and brings you to the window with the topic, subtopic and verse filled in.</li>
+  <li><b>Topic</b>: the main subject, up to 4 words. Topics you used before show as chips under the box and as suggestions: tap one to use it.</li>
+  <li><b>Subtopic</b>: a short heading, up to 5 words. Tap <b>Add a subtopic</b> (lower right) for up to 4 in one note; the <b>×</b> removes one. Subtopics you used under this topic before are suggested. The list in front of the box puts the subtopic <i>Under the topic</i> or <i>Inside:</i> another subtopic, as deep as you like.</li>
+  <li><b>Explanation</b>: what you learned from the verse. Then <b>Save</b>. In a plain note the Topic and Subtopic are optional; for My Topical Verses they are required.</li>
+</ol>
+<p>Verses added to My Topical Verses are gathered by topic across the whole Bible. Open <b>My Topical Verses</b> from <i>Study → Notes → Open My Topical Verses</i> or from the Library, among your dictionaries. In <i>Study → Notes</i> switch between <b>By topic</b> and <b>By verse</b> and use the filter box. By topic is an outline: tap a topic or subtopic to open or close it. On a My Topical Verses page each verse has a pencil (edit or move it) and a bin (delete it, after asking), and each topic and subtopic heading has a pencil to rename it. The buttons in My Study are icons: hold your finger on one to see its name. <i>Export as a dictionary</i> and <i>Export as a commentary</i> save your notes as theWord files where you choose.</p>
+</section>
+
+<section id="p-about"><h2>About</h2>
+<p>Timotheos is an independent program. It is not made by, or affiliated with, the authors of theWord or e-Sword, and it contains none of their program files or modules. It reads module files that you already have.</p>
+<p>The bundled fonts are under the SIL Open Font License.</p>
+</section>
+
+</div>
+<div id="nores" class="none hidden">Nothing in the guide matches.</div></main>
+</div>
+<script src="options.js"></script>
+<script src="guide.js"></script>
+</body>
+</html>

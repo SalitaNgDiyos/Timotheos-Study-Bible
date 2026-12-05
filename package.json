@@ -1,14 +1,22 @@
 {
   "name": "timotheos",
   "productName": "Timotheos",
-  "version": "0.6.5",
-  "description": "Offline Bible study app that reads and authors theWord and e-Sword modules, including the Apocrypha in the Bible view.",
-  "main": "src/main.js",
+  "private": true,
+  "version": "0.6.155",
+  "description": "Timotheos - offline Bible study for theWord, e-Sword, USFM, MySword, and SWORD modules (Electron desktop edition)",
+  "author": "Edmund P. Valdez",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/SalitaNgDiyos/Timotheos",
+  "main": "app/main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "build:win": "TIMOTHEOS_PLATFORM=win32 TIMOTHEOS_ARCH=x64 node build.js",
+    "build:linux": "TIMOTHEOS_PLATFORM=linux TIMOTHEOS_ARCH=x64 node build.js"
   },
-  "license": "MIT",
   "dependencies": {
+    "7z-wasm": "^1.2.0",
+    "fflate": "^0.8.2",
+    "fzstd": "^0.1.1",
     "sql.js": "1.11.0"
   },
   "devDependencies": {

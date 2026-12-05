@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Edmund P. Valdez
+name: Build Timotheos (Electron)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["electron-0.6"]
+    paths-ignore: ["release-notes/**", "WHATSNEW.txt"]
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Syntax, unit tests, and licence check
+        run: |
+          node --check app/main.js app/preload.js build.js
+          node test/unit/ref_parser.test.js
+          node test/unit/search_scopes.test.js
+          node test/unit/paragraph_tags.test.js
+          node test/unit/tbm_lxx.test.js
+          node test/unit/usfmstrong.test.js
+          node scripts/check-licence.mjs
+
+  linux:
+    needs: [checks]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Package Electron Linux x64
+        run: npm run build:linux
+      - name: Archive Linux build
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          tar -czf "Timotheos_${VER}_electron_linux_x64.tar.gz" -C dist "Timotheos-linux-x64"
+          sha256sum "Timotheos_${VER}_electron_linux_x64.tar.gz" > "Timotheos_${VER}_electron_linux_x64.tar.gz.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timotheos-electron-linux-x64
+          path: |
+            Timotheos_*_electron_linux_x64.tar.gz
+            Timotheos_*_electron_linux_x64.tar.gz.sha256
+
+  windows:
+    needs: [checks]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Package Electron Windows x64
+        shell: pwsh
+        run: npm run build:win
+      - name: Archive Windows build
+        shell: pwsh
+        run: |
+          $ver = node -p "require('./package.json').version"
+          Compress-Archive -Path "dist/Timotheos-win32-x64" -DestinationPath "Timotheos_${ver}_electron_win32_x64.zip" -Force
+          (Get-FileHash "Timotheos_${ver}_electron_win32_x64.zip" -Algorithm SHA256).Hash.ToLower() + "  Timotheos_${ver}_electron_win32_x64.zip" | Out-File -Encoding ascii "Timotheos_${ver}_electron_win32_x64.zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timotheos-electron-win32-x64
+          path: |
+            Timotheos_*_electron_win32_x64.zip
+            Timotheos_*_electron_win32_x64.zip.sha256
