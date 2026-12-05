@@ -383,6 +383,57 @@ function openGuide(skin) {
   guideWin.on('closed', () => { guideWin = null; });
 }
 
+const popWins = new Map();
+function openPopWin(label, relUrl, opts = {}) {
+  const key = String(label || ('pop-' + Date.now().toString(36)));
+  if (popWins.has(key)) {
+    const existing = popWins.get(key);
+    if (existing && !existing.isDestroyed()) { existing.focus(); return true; }
+    popWins.delete(key);
+  }
+  const w = Math.max(400, Math.round(+opts.w || 540));
+  const h = Math.max(360, Math.round(+opts.h || 640));
+  const pOpts = {
+    width: w, height: h, minWidth: 360, minHeight: 300,
+    title: 'Timotheos',
+    icon: appWindowIcon(),
+    titleBarStyle: 'hidden', titleBarOverlay: titleBarColours(),
+    backgroundColor: titleBarColours().color,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
+  };
+  if (typeof opts.x === 'number' && typeof opts.y === 'number' && Number.isFinite(opts.x) && Number.isFinite(opts.y)) {
+    pOpts.x = Math.round(opts.x); pOpts.y = Math.round(opts.y);
+  }
+  const pw = new BrowserWindow(pOpts);
+  popWins.set(key, pw);
+  const qStr = String(relUrl || '').includes('?') ? String(relUrl).split('?')[1] : '';
+  const query = {};
+  if (qStr) {
+    for (const [k, v] of new URLSearchParams(qStr).entries()) query[k] = v;
+  }
+  query.poplabel = key;
+  pw.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query });
+  pw.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  let bTimer = null;
+  const sendBounds = () => {
+    if (!pw || pw.isDestroyed() || !win || win.isDestroyed()) return;
+    try {
+      const b = pw.getBounds();
+      win.webContents.send('pop:msg', { t: 'bounds', label: key, x: b.x, y: b.y, w: b.width, h: b.height });
+    } catch (_) {}
+  };
+  pw.on('move', () => { clearTimeout(bTimer); bTimer = setTimeout(sendBounds, 200); });
+  pw.on('resize', () => { clearTimeout(bTimer); bTimer = setTimeout(sendBounds, 200); });
+  pw.on('closed', () => {
+    clearTimeout(bTimer);
+    popWins.delete(key);
+    if (win && !win.isDestroyed()) {
+      try { win.webContents.send('pop:msg', { t: 'closed', label: key }); } catch (_) {}
+    }
+  });
+  return true;
+}
+
 async function doImport(paths, opts) {
   // the import window shows how far it is (import:progress)
   const send = d => { try { if (win && !win.isDestroyed?.()) win.webContents.send('import:progress', d); } catch (e) { /* no window */ } };
@@ -421,6 +472,7 @@ app.whenReady().then(async () => {
       return { ok: true };
     } catch (err) { return { ok: false, error: err.message }; }
   });
+  handle('win:openPop', (label, relUrl, opts) => openPopWin(label, relUrl, opts || {}));
   ipcMain.handle('win:icon', (e, variant) => {
     try {
       const v = String(variant || '').trim().toLowerCase();
