@@ -8,6 +8,9 @@ on:
     branches: ["electron-0.6"]
     paths-ignore: ["release-notes/**", "WHATSNEW.txt"]
 
+permissions:
+  contents: write
+
 jobs:
   checks:
     runs-on: ubuntu-24.04
@@ -38,15 +41,71 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Package Electron Linux x64
         run: npm run build:linux
-      - name: Archive Linux build
+      - name: Build portable tar.gz and Debian .deb installer
         run: |
+          set -euo pipefail
           VER=$(node -p "require('./package.json').version")
+
+          # 1. Portable tar.gz
           tar -czf "Timotheos_${VER}_electron_linux_x64.tar.gz" -C dist "Timotheos-linux-x64"
           sha256sum "Timotheos_${VER}_electron_linux_x64.tar.gz" > "Timotheos_${VER}_electron_linux_x64.tar.gz.sha256"
+
+          # 2. Native Debian .deb package (timotheos-electron, coexists cleanly with Tauri timotheos)
+          PKG_DIR="deb_stage"
+          rm -rf "$PKG_DIR"
+          mkdir -p "$PKG_DIR/DEBIAN" \
+                   "$PKG_DIR/opt/timotheos-electron" \
+                   "$PKG_DIR/usr/bin" \
+                   "$PKG_DIR/usr/share/applications" \
+                   "$PKG_DIR/usr/share/icons/hicolor/256x256/apps"
+
+          cp -a dist/Timotheos-linux-x64/. "$PKG_DIR/opt/timotheos-electron/"
+          chmod 755 "$PKG_DIR/opt/timotheos-electron/Timotheos"
+          if [ -f "$PKG_DIR/opt/timotheos-electron/chrome-sandbox" ]; then
+            chmod 4755 "$PKG_DIR/opt/timotheos-electron/chrome-sandbox" || true
+          fi
+          ln -s /opt/timotheos-electron/Timotheos "$PKG_DIR/usr/bin/timotheos-electron"
+          cp app-icon.png "$PKG_DIR/usr/share/icons/hicolor/256x256/apps/timotheos-electron.png"
+
+          cat > "$PKG_DIR/usr/share/applications/timotheos-electron.desktop" << 'DESK'
+          [Desktop Entry]
+          Name=Timotheos (Electron)
+          Comment=Offline Bible study for theWord, e-Sword, USFM, MySword, and SWORD modules
+          Exec=/opt/timotheos-electron/Timotheos --no-sandbox %U
+          Icon=timotheos-electron
+          Terminal=false
+          Type=Application
+          Categories=Education;Office;Literature;
+          StartupWMClass=Timotheos
+          DESK
+          sed -i 's/^          //' "$PKG_DIR/usr/share/applications/timotheos-electron.desktop"
+
+          INSTALLED_KB=$(du -sk "$PKG_DIR/opt" | awk '{print $1}')
+          cat > "$PKG_DIR/DEBIAN/control" << CTRL
+          Package: timotheos-electron
+          Version: ${VER}
+          Section: education
+          Priority: optional
+          Architecture: amd64
+          Installed-Size: ${INSTALLED_KB}
+          Depends: libgtk-3-0, libnss3, libasound2t64 | libasound2, libxss1, libxtst6, libgbm1
+          Maintainer: Edmund P. Valdez <46296587+SalitaNgDiyos@users.noreply.github.com>
+          Description: Timotheos Bible Study (Electron edition)
+           Offline Bible study application supporting theWord, e-Sword, USFM,
+           MySword, and SWORD modules, licensed under AGPL-3.0-or-later.
+          CTRL
+          sed -i 's/^          //' "$PKG_DIR/DEBIAN/control"
+
+          DEB_FILE="Timotheos_${VER}_electron_amd64.deb"
+          dpkg-deb --root-owner-group --build "$PKG_DIR" "$DEB_FILE"
+          sha256sum "$DEB_FILE" > "${DEB_FILE}.sha256"
+          ls -lh "$DEB_FILE" "Timotheos_${VER}_electron_linux_x64.tar.gz"
       - uses: actions/upload-artifact@v4
         with:
           name: timotheos-electron-linux-x64
           path: |
+            Timotheos_*_electron_amd64.deb
+            Timotheos_*_electron_amd64.deb.sha256
             Timotheos_*_electron_linux_x64.tar.gz
             Timotheos_*_electron_linux_x64.tar.gz.sha256
 
@@ -61,7 +120,10 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Package Electron Windows x64
         shell: pwsh
-        run: npm run build:win
+        run: |
+          $env:TIMOTHEOS_PLATFORM = "win32"
+          $env:TIMOTHEOS_ARCH = "x64"
+          node build.js
       - name: Archive Windows build
         shell: pwsh
         run: |
@@ -74,3 +136,32 @@ jobs:
           path: |
             Timotheos_*_electron_win32_x64.zip
             Timotheos_*_electron_win32_x64.zip.sha256
+
+  release:
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: rel-assets
+          merge-multiple: true
+      - name: Publish to separate electron pre-release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VER=$(node -p "require('./package.json').version")
+          TAG="electron"
+          TITLE="Timotheos ${VER} (Electron · Build #${GITHUB_RUN_NUMBER})"
+          NOTES=$(cat WHATSNEW.txt 2>/dev/null || echo "Timotheos ${VER} (Electron desktop build)")
+          NOTES="${NOTES}
+
+          Electron desktop pre-release (Debian .deb, Linux portable .tar.gz, Windows portable .zip).
+          Published under the separate '${TAG}' pre-release tag so it does not affect Tauri Neon auto-updates."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --prerelease
+            gh release upload "$TAG" rel-assets/* --clobber
+          else
+            gh release create "$TAG" rel-assets/* --title "$TITLE" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
+          fi
