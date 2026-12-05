@@ -1,13 +1,17 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
  * Copyright (C) 2026 Edmund P. Valdez */
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session, nativeTheme, clipboard, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session, nativeTheme, clipboard, screen, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
 
 // Linux stability: avoid Chromium VSync presentation stalls and /dev/shm exhaustion
+app.setName('Timotheos');
 if (process.platform === 'linux') {
+  if (typeof app.setDesktopName === 'function') app.setDesktopName('timotheos.desktop');
   app.commandLine.appendSwitch('disable-gpu-vsync');
   app.commandLine.appendSwitch('disable-dev-shm-usage');
   app.commandLine.appendSwitch('font-render-hinting', 'medium');
@@ -285,11 +289,28 @@ function attachWindowBoundsPersistence(targetWin, settingsKey, defW, defH, minW,
   targetWin.on('close', () => recordWindowBounds(true));
 }
 
+function appWindowIcon() {
+  for (const cand of [
+    path.join(__dirname, '..', 'app-icon.png'),
+    path.join(__dirname, 'renderer', 'logo-emerald-384.png'),
+    path.join(__dirname, 'renderer', 'logo-emerald-64.png'),
+  ]) {
+    try {
+      if (fs.existsSync(cand)) {
+        const img = nativeImage.createFromPath(cand);
+        if (img && !img.isEmpty()) return img;
+      }
+    } catch (_) {}
+  }
+  return undefined;
+}
+
 function createWindow() {
   const wb = resolveWindowBounds(settings.windowBounds, 1280, 860, 720, 480);
   const winOpts = {
     width: wb.width, height: wb.height, minWidth: 720, minHeight: 480,
     title: 'Timotheos',
+    icon: appWindowIcon(),
     // Timotheos draws its own title bar and menus in the skin's colours; Windows keeps its min/max/close
     // buttons, recoloured to match (setTitleBarOverlay below)
     titleBarStyle: 'hidden',
@@ -338,6 +359,7 @@ function openGuide(skin) {
   const gwb = resolveWindowBounds(settings.guideWindowBounds, 980, 820, 560, 400);
   const gOpts = {
     width: gwb.width, height: gwb.height, minWidth: 560, minHeight: 400, title: 'Timotheos – User Guide',
+    icon: appWindowIcon(),
     titleBarStyle: 'hidden', titleBarOverlay: titleBarColours(), backgroundColor: titleBarColours().color,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   };
@@ -782,6 +804,113 @@ app.whenReady().then(async () => {
   handle('ref:parse', s => canon.parseRef(s));
   handle('canon:books', () => canon.BOOKS.map(b => canon.book(b[0])));
   handle('shell:open', url => { if (/^https?:/.test(url)) shell.openExternal(url); return true; });
+
+  // Native network, download, SHA-256, and installer bridge for Check for Updates & Download Modules
+  const activeDownloads = new Map();
+  const netHeaders = () => ({ 'User-Agent': `Timotheos/${app.getVersion()} (Electron; ${process.platform})`, 'Accept': '*/*' });
+  handle('net:text', async url => {
+    const u = String(url || '');
+    if (!/^https?:\/\//i.test(u)) throw new Error('Only http(s) URLs are allowed.');
+    const res = await fetch(u, { headers: netHeaders(), redirect: 'follow' });
+    if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+    return await res.text();
+  });
+  ipcMain.handle('net:get', async (e, url, filename, reqId) => {
+    const u = String(url || '');
+    if (!/^https?:\/\//i.test(u)) return { ok: false, error: 'Only http(s) URLs are allowed.' };
+    const safeName = path.basename(String(filename || 'download.bin')).replace(/[\/:*?"<>|]+/g, '_') || 'download.bin';
+    const dlDir = path.join(os.tmpdir(), 'timotheos-downloads');
+    fs.mkdirSync(dlDir, { recursive: true });
+    const dest = path.join(dlDir, safeName);
+    const ac = new AbortController();
+    const key = reqId || dest;
+    activeDownloads.set(key, { ac, dest });
+    try {
+      const res = await fetch(u, { headers: netHeaders(), redirect: 'follow', signal: ac.signal });
+      if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+      const total = Number(res.headers.get('content-length')) || 0;
+      const ws = fs.createWriteStream(dest);
+      let done = 0;
+      let lastEmit = 0;
+      const reader = res.body.getReader();
+      try {
+        while (true) {
+          const { value, done: end } = await reader.read();
+          if (end) break;
+          if (value) {
+            done += value.byteLength;
+            if (!ws.write(Buffer.from(value))) await new Promise(r => ws.once('drain', r));
+            const now = Date.now();
+            if (now - lastEmit >= 120 && !e.sender.isDestroyed()) {
+              lastEmit = now;
+              e.sender.send('net:progress', { reqId, dest, done, total });
+            }
+          }
+        }
+      } finally {
+        await new Promise((resEnd, rejEnd) => { ws.end(err => err ? rejEnd(err) : resEnd()); });
+      }
+      if (!e.sender.isDestroyed()) e.sender.send('net:progress', { reqId, dest, done, total });
+      return { ok: true, data: dest };
+    } catch (err) {
+      try { if (fs.existsSync(dest)) fs.unlinkSync(dest); } catch (_) {}
+      const msg = (err && err.name === 'AbortError') ? 'Stopped by user.' : (err && err.message) || String(err);
+      return { ok: false, error: msg };
+    } finally {
+      activeDownloads.delete(key);
+    }
+  });
+  handle('net:stop', target => {
+    for (const [k, v] of activeDownloads.entries()) {
+      if (!target || k === target || v.dest === target) {
+        try { v.ac.abort(); } catch (_) {}
+        activeDownloads.delete(k);
+      }
+    }
+    return true;
+  });
+  handle('net:sha256', async filePath => {
+    return await new Promise((resolve, reject) => {
+      const h = crypto.createHash('sha256');
+      const rs = fs.createReadStream(String(filePath));
+      rs.on('data', chunk => h.update(chunk));
+      rs.on('end', () => resolve(h.digest('hex').toLowerCase()));
+      rs.on('error', reject);
+    });
+  });
+  handle('net:install', async filePath => {
+    const fp = path.resolve(String(filePath || ''));
+    if (!fs.existsSync(fp)) throw new Error('Downloaded installer file not found.');
+    if (process.platform === 'linux' && /\.deb$/i.test(fp)) {
+      const code = await new Promise(resolve => {
+        const child = spawn('pkexec', ['apt-get', 'install', '-y', '--allow-downgrades', fp], { stdio: 'ignore' });
+        child.on('error', () => resolve(-1));
+        child.on('exit', c => resolve(c == null ? -1 : c));
+      });
+      if (code === 0) {
+        setTimeout(() => { app.relaunch(); app.exit(0); }, 600);
+        return 'restarting';
+      }
+      if (code === 126 || code === 127) {
+        if (code === 126) return 'cancelled';
+        if (shell.showItemInFolder) shell.showItemInFolder(fp);
+        else shell.openPath(path.dirname(fp));
+        return 'folder';
+      }
+      if (shell.showItemInFolder) shell.showItemInFolder(fp);
+      else shell.openPath(path.dirname(fp));
+      return 'folder';
+    }
+    if (process.platform === 'win32' && /\.(exe|msi)$/i.test(fp)) {
+      const err = await shell.openPath(fp);
+      if (err) throw new Error(err);
+      setTimeout(() => app.quit(), 600);
+      return 'started';
+    }
+    if (shell.showItemInFolder) shell.showItemInFolder(fp);
+    else shell.openPath(path.dirname(fp));
+    return 'folder';
+  });
 
   // [iBiblia Bidirectional Verse Sync Bridge]
   const SYNC_IN_FILE = () => path.join(app.getPath('userData'), 'ibiblia-sync-in.json');

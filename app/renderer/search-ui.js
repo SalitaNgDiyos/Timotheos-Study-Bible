@@ -310,6 +310,13 @@ async function init() {
   if ($('#srchModeSeg')) $('#srchModeSeg').onclick = e => { const b = e.target.closest('button[data-sm]'); if (b) setMode(b.dataset.sm); };
   if ($('#srchTargetSeg')) $('#srchTargetSeg').onclick = e => { const b = e.target.closest('button[data-stgt]'); if (b) setTarget(b.dataset.stgt); };
   if ($('#srchBuilder')) $('#srchBuilder').onclick = e => { const b = e.target.closest('button[data-qb]'); if (b) applyBuilderChip(b.dataset.qb); };
+  if ($('#srchSyntaxToggle') && $('#srchBuilder')) {
+    $('#srchSyntaxToggle').onclick = () => {
+      const open = !$('#srchBuilder').classList.toggle('hidden');
+      $('#srchSyntaxToggle').textContent = open ? '− Syntax ▴' : '+ Syntax ▾';
+      $('#srchSyntaxToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+  }
 
   $('#searchForm').addEventListener('submit', e => { e.preventDefault(); run(); });
   wireBibleList(); fillBibleList(); if (o.bibles === 'chosen') $('#searchPick').open = true;

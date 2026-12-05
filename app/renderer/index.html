@@ -201,29 +201,32 @@
     <!-- Option 1: Word Search (Bibles / Books & Modules / All) -->
     <div id="srchModeWord" class="searchcols">
       <form id="searchForm" class="search">
-        <div class="seg srchtgt" id="srchTargetSeg" title="Choose where to search">
-          <button type="button" data-stgt="bibles" class="active">Bibles</button>
-          <button type="button" data-stgt="books">Books &amp; Modules</button>
-          <button type="button" data-stgt="all">All</button>
+        <div class="row tight srch-qrow"><input id="searchInput" type="search" placeholder='Search words, "phrase", G26…' spellcheck="false" autocomplete="off"><button type="button" id="searchHistBtn" class="icon" title="Earlier searches">⟲</button><button type="submit" class="primary">Find</button></div>
+        <div class="srch-tgt-row">
+          <div class="seg srchtgt" id="srchTargetSeg" title="Choose where to search">
+            <button type="button" data-stgt="bibles" class="active">Bibles</button>
+            <button type="button" data-stgt="books" title="Books &amp; Modules">Books</button>
+            <button type="button" data-stgt="all">All</button>
+          </div>
+          <button type="button" id="srchSyntaxToggle" class="srch-syn-btn" aria-expanded="false" title="Show or hide query syntax helpers">+ Syntax ▾</button>
         </div>
-        <div class="row tight"><input id="searchInput" type="search" placeholder='e.g. faith hope · "a phrase" · G26 · love* · m/ V-AAI*' spellcheck="false" autocomplete="off"><button type="submit" class="primary">Find</button><button type="button" id="searchHistBtn" class="icon" title="Earlier searches">⟲</button></div>
-        <div class="qb-bar" id="srchBuilder" title="Click to insert search syntax">
-          <button type="button" data-qb="phrase">"Exact phrase"</button>
-          <button type="button" data-qb="and">All (AND)</button>
-          <button type="button" data-qb="or">Any (OR)</button>
+        <div class="qb-bar hidden" id="srchBuilder" title="Click to insert search syntax">
+          <button type="button" data-qb="phrase">"Exact"</button>
+          <button type="button" data-qb="and">AND</button>
+          <button type="button" data-qb="or">OR</button>
           <button type="button" data-qb="near">Within 5 (@5)</button>
           <button type="button" data-qb="strong">Strong's</button>
           <button type="button" data-qb="morph">Lemma/Morph</button>
         </div>
         <div id="searchExplain" class="explain"></div>
 
-        <div id="srchBibleOpts">
-          <div class="row tight"><select id="searchBibles" title="Which Bibles to search"><option value="open">Bibles open in the view</option><option value="first">First Bible only</option><option value="all">All Bibles</option><option value="chosen">The Bibles I tick below</option></select></div>
+        <div id="srchBibleOpts" class="srch-scope-box">
+          <div class="srch-fgrid"><span class="srch-flbl">Bibles</span><select id="searchBibles" title="Which Bibles to search"><option value="open">Bibles open in the view</option><option value="first">First Bible only</option><option value="all">All Bibles</option><option value="chosen">The Bibles I tick below</option></select></div>
           <details class="opts bpick" id="searchPick"><summary>Choose the Bibles to search <span id="searchPickCount" class="small"></span></summary>
             <div class="row tight"><input id="searchPickFind" type="search" placeholder="Find a Bible…" spellcheck="false"><button type="button" id="spAll" title="Tick every Bible">All</button><button type="button" id="spNone" title="Untick every Bible">None</button><button type="button" id="spOpen" title="Tick the Bibles open in the views">Open</button></div>
             <div id="searchBibleList" class="bpicklist"></div>
           </details>
-          <div class="row tight"><select id="searchScope" title="Search range"></select><button type="button" id="rangeBtn" class="icon" title="Define a custom range">…</button></div>
+          <div class="srch-fgrid has-btn"><span class="srch-flbl">Range</span><select id="searchScope" title="Search range"></select><button type="button" id="rangeBtn" class="icon" title="Define a custom range">…</button></div>
           <details class="opts"><summary>Bible search options</summary>
             <label title="Words separated by a space must all occur (AND) or any may occur (OR)">Space between words means <select id="optDefault"><option value="and">AND</option><option value="or">OR</option></select></label>
             <label><input type="checkbox" id="optWhole"> Whole words only</label>

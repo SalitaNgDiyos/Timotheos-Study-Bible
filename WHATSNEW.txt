@@ -1,5 +1,5 @@
-Timotheos 0.6.158
+Timotheos 0.6.159
 
-- Fixed text contrast inside Options and modal dialogs for the Navy & Paper Folder skin so headings, labels, helper descriptions, and links render cleanly in light tones on the dark navy backdrop while light paper cards, bars, lists, and buttons keep dark text.
-- Improved desktop font and button sharpness on PC by enabling medium Chromium/Skia font hinting on Linux, switching desktop button/tab/select font weight to native regular (400), and replacing blurred button drop-shadows with crisp 1 px borders and zero-blur hairline highlights.
-- Restored the default 180 ms hover-leave delay on titlebar and panel dropdown menus so navigating across menus and submenus is comfortable and reliable.
+- Enabled full Check for Updates, startup auto-update checks, SHA-256 verification, one-click Debian/Ubuntu .deb installation via pkexec, and Download Modules in Electron desktop builds, and fixed the electron update channel to always pick the newest build asset.
+- Redesigned the Search panel into a Clean Command Bar layout with underline Word/Verse tabs, a compact single-border target switcher, a collapsible + Syntax helper drawer, and clearly labeled Bibles and Range rows.
+- Restored the custom Timotheos app icon in the Linux and Windows taskbar, window switcher, and Task Manager by binding the native window icon on BrowserWindow creation, setting desktop name and StartupWMClass, installing the icon to /usr/share/pixmaps, and embedding icon.ico on Windows builds.
