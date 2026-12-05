@@ -10,6 +10,7 @@ const os = require('os');
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('disable-gpu-vsync');
   app.commandLine.appendSwitch('disable-dev-shm-usage');
+  app.commandLine.appendSwitch('font-render-hinting', 'medium');
 }
 if (process.env.TIMOTHEOS_DISABLE_GPU === '1') {
   app.disableHardwareAcceleration();

@@ -1030,10 +1030,10 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="angled-folder"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard):not(.optnav-btn),
 :root:not(.sk)[data-uistyle="angled-folder"] .parbar button {
   border-radius: 3px;
-  border: 1px solid var(--line);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 84%, var(--text) 16%) 0%, color-mix(in srgb, var(--card) 94%, var(--text) 6%) 48%, color-mix(in srgb, var(--card) 92%, var(--bg) 8%) 52%, color-mix(in srgb, var(--card) 86%, var(--bg) 14%) 100%);
+  border: 1px solid color-mix(in srgb, var(--line) 82%, var(--text) 18%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, var(--text) 8%) 0%, color-mix(in srgb, var(--card) 94%, var(--bg) 6%) 100%);
   color: var(--text);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 28%, transparent), 0 1px 2px rgba(0,0,0,0.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 1px 0 rgba(0,0,0,0.16);
 }
 :root:not(.sk)[data-uistyle="angled-slate"] button.primary,
 :root:not(.sk)[data-uistyle="angled-folder"] button.primary {
@@ -1103,10 +1103,10 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="studio"] .navpill.parpill,
 :root:not(.sk)[data-uistyle="studio"] button.ib {
   border-radius: 3px;
-  border: 1px solid var(--line);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 82%, var(--text) 18%) 0%, color-mix(in srgb, var(--card) 93%, var(--text) 7%) 48%, color-mix(in srgb, var(--card) 90%, var(--bg) 10%) 52%, color-mix(in srgb, var(--card) 84%, var(--bg) 16%) 100%);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, var(--text) 20%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 90%, var(--text) 10%) 0%, color-mix(in srgb, var(--card) 92%, var(--bg) 8%) 100%);
   color: var(--text);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 32%, transparent), 0 1px 2px rgba(0,0,0,0.36);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.20), 0 1px 0 rgba(0,0,0,0.22);
 }
 :root:not(.sk)[data-uistyle="studio"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard):hover,
 :root:not(.sk)[data-uistyle="studio"] .parbar button:hover {
@@ -1118,7 +1118,7 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   border: 1px solid var(--accent);
   color: var(--text);
   font-weight: 700;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 32%, transparent), inset 0 -2px 0 var(--accent), 0 1px 2px rgba(0,0,0,0.36);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.20), inset 0 -2px 0 var(--accent), 0 1px 0 rgba(0,0,0,0.22);
 }
 :root:not(.sk)[data-uistyle="studio"] button.primary:hover {
   background: color-mix(in srgb, var(--card) 62%, var(--accent) 38%);
@@ -1211,9 +1211,10 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle="frosted"] button.ib {
   border-radius: 5px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 83%, var(--text) 17%) 0%, color-mix(in srgb, var(--card) 94%, var(--text) 6%) 48%, color-mix(in srgb, var(--card) 92%, var(--bg) 8%) 52%, color-mix(in srgb, var(--card) 86%, var(--bg) 14%) 100%);
+  border-color: color-mix(in srgb, var(--line) 82%, var(--text) 18%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, var(--text) 8%) 0%, color-mix(in srgb, var(--card) 94%, var(--bg) 6%) 100%);
   color: var(--text);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 34%, transparent), 0 1px 2px rgba(0,0,0,0.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 1px 0 rgba(0,0,0,0.16);
 }
 :root:not(.sk)[data-uistyle="frosted"] .optnav button,
 :root:not(.sk)[data-uistyle="frosted"] .tbmenus button,
@@ -1394,9 +1395,10 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   padding: 2px 5px;
   min-width: 22px;
   height: 22px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 82%, var(--text) 18%) 0%, color-mix(in srgb, var(--card) 93%, var(--text) 7%) 48%, color-mix(in srgb, var(--card) 90%, var(--bg) 10%) 52%, color-mix(in srgb, var(--card) 84%, var(--bg) 16%) 100%);
+  border-color: color-mix(in srgb, var(--line) 82%, var(--text) 18%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, var(--text) 8%) 0%, color-mix(in srgb, var(--card) 94%, var(--bg) 6%) 100%);
   color: var(--text);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 30%, transparent), 0 1px 1.5px rgba(0,0,0,0.32);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 1px 0 rgba(0,0,0,0.16);
 }
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .navsteps .navic:hover:not(:disabled) {
   border-color: var(--accent);
@@ -1422,8 +1424,11 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) button,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) select,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .dtab {
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: normal;
+}
+:root:not(.sk) svg.ic {
+  shape-rendering: geometricPrecision;
 }
 
 /* Unified font size for all buttons inside Search panel (0.6.155) */

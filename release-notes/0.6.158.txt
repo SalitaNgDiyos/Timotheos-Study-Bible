@@ -1,0 +1,5 @@
+Timotheos 0.6.158
+
+- Fixed text contrast inside Options and modal dialogs for the Navy & Paper Folder skin so headings, labels, helper descriptions, and links render cleanly in light tones on the dark navy backdrop while light paper cards, bars, lists, and buttons keep dark text.
+- Improved desktop font and button sharpness on PC by enabling medium Chromium/Skia font hinting on Linux, switching desktop button/tab/select font weight to native regular (400), and replacing blurred button drop-shadows with crisp 1 px borders and zero-blur hairline highlights.
+- Restored the default 180 ms hover-leave delay on titlebar and panel dropdown menus so navigating across menus and submenus is comfortable and reliable.

@@ -178,7 +178,7 @@
     const tbHovering = () => !!document.querySelector('.tmwrap:hover, .tmdrop:not(.hidden):hover, .tmsub:hover');
     const tbSchedule = () => {
       clearTimeout(tbLeaveT);
-      if (open != null && !tbHovering()) close();
+      tbLeaveT = setTimeout(() => { if (open != null && !tbHovering()) close(); }, 180);
     };
     const tbCancel = () => { clearTimeout(tbLeaveT); tbLeaveT = null; };
     document.addEventListener('mousemove', () => {
