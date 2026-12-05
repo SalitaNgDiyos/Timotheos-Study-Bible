@@ -90,7 +90,7 @@
   }
   let menu = null;
   function closeMenu() { if (!menu) return; menu.classList.add('hidden'); const b = bar && bar.querySelector('.parmore'); if (b) { b.classList.remove('on'); b.setAttribute('aria-expanded', 'false'); } }
-  function toggleMenu() { if (!menu) return; const open = menu.classList.contains('hidden'); menu.classList.toggle('hidden', !open); const b = bar.querySelector('.parmore'); if (b) { b.classList.toggle('on', open); b.setAttribute('aria-expanded', String(open)); } }
+  function toggleMenu() { if (!menu) return; const open = menu.classList.contains('hidden'); menu.classList.toggle('hidden', !open); const b = bar.querySelector('.parmore'); if (b) { b.classList.toggle('on', open); b.setAttribute('aria-expanded', String(open)); } if (open && window.wireMenuHoverClose) window.wireMenuHoverClose(menu, b, closeMenu); }
   async function wake() {
     if (busy) return;
     if (!state.modules || !installed().length || !(state.nav && state.nav.length)) { dirty = true; setTimeout(() => { if (visible()) wake(); }, 150); return; }   // still starting up
@@ -293,6 +293,7 @@
     m.style.left = Math.max(4, Math.min(r.left, innerWidth - m.offsetWidth - 4)) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 4) + 'px';
     const close = () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
     const out = e => { if (!m.contains(e.target)) close(); };
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, btn, close);
     setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
     m.onclick = async e => {
       const s = e.target.closest('[data-set]'), k = e.target.closest('[data-m]'); if (!s && !k) return; close();
@@ -619,6 +620,7 @@
     m.style.left = Math.max(4, Math.min(r.left, innerWidth - m.offsetWidth - 4)) + 'px'; m.style.top = Math.max(4, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 4)) + 'px';
     const close = () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
     const out = e => { if (!m.contains(e.target)) close(); };
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, btn, close);
     setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
     m.onclick = e => {
       const it = e.target.closest('button[data-id]'); if (!it) return; close();

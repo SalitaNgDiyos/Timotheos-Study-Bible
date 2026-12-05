@@ -52,6 +52,7 @@
     const r = arrow.getBoundingClientRect();
     m.style.left = Math.min(r.right + 4, innerWidth - m.offsetWidth - 6) + 'px';
     m.style.top = Math.max(6, Math.min(r.bottom - m.offsetHeight, innerHeight - m.offsetHeight - 6)) + 'px';
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, arrow, closeList);
     m.addEventListener('click', e => { const it = e.target.closest('button[data-k]'); if (!it) return; e.stopPropagation(); closeList(); const b = hid[+it.dataset.k]; if (b) b.click(); setTimeout(() => fit(bar), 50); });
   }
   let n = 0;

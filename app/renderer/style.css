@@ -1425,3 +1425,12 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   font-weight: 500;
   letter-spacing: normal;
 }
+
+/* Unified font size for all buttons inside Search panel (0.6.155) */
+#tab-search button,
+#tab-search .seg button,
+#tab-search .qb-bar button,
+#tab-search .ctx-btn {
+  font-size: calc(var(--ui-size, 13px) - 1px);
+  line-height: 1.25;
+}

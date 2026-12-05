@@ -628,6 +628,7 @@
     const off = () => { m.remove(); document.removeEventListener('mousedown', away, true); document.removeEventListener('keydown', key, true); };
     const away = e => { if (!m.contains(e.target)) off(); };
     const key = e => { if (e.key === 'Escape') { e.stopPropagation(); off(); } };
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, anchor, off);
     setTimeout(() => { document.addEventListener('mousedown', away, true); document.addEventListener('keydown', key, true); }, 0);
     m.querySelectorAll('button').forEach(b => b.onclick = async () => {
       off();
@@ -1331,6 +1332,7 @@
     document.body.appendChild(m);
     const r = b.getBoundingClientRect(); m.style.position = 'fixed'; m.style.top = Math.round(r.bottom + 2) + 'px'; m.style.left = Math.round(Math.max(4, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 4))) + 'px'; m.style.zIndex = 300;
     m.addEventListener('click', e => { const it = e.target.closest('[data-act]'); if (!it) return; m.remove(); const src = div.querySelector(`:scope > .dcap .dbtn[data-act="${it.dataset.act}"]`); if (src) src.click(); });
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, b, () => m.remove());
     setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', off, true); } }, true), 0);
   }
   function toggleFloat(id) {

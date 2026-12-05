@@ -1,5 +1,5 @@
-Timotheos 0.6.154
+Timotheos 0.6.155
 
-- Fixed CSS specificity so titlebar menu buttons (File, View, Help) and window controls stay flat and borderless like Classic across all skins and UI styles.
-- Removed the emboss effect from all dropdown menus, context menus, and select dropdowns.
-- Restored crisp native subpixel font rendering (removing grayscale font-smoothing blur and dark-theme button text shadows) and brightened dark-preset label contrast.
+- Standardized all buttons inside the Search panel (Word Search and Bible Verse Search) to one consistent font size.
+- Wired all panel dropdowns and 3-dots menus (panel captions, Add Panel, Parallel Bibles, Library groups, vertical toolbar overflow, and titlebar menus) to close instantaneously when the mouse pointer leaves the menu area.
+- Fixed Bible text background textures (Paper, Linen, and Soft edges) so they render visibly on docked Bible views across all light and dark skins.

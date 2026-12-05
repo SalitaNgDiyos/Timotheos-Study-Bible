@@ -44,23 +44,23 @@
     angled_slate: { name: 'Angled Slate & Gold', dark: true, uiStyle: 'angled-slate', v: {
       bg: '#14181d', panel: '#1d2228', card: '#282f37', line: '#444d57', text: '#f5f7fa', muted: '#99a4b0', accent: '#d6ae66', 'accent-soft': 'rgba(214,174,102,0.22)',
       woj: '#ff9085', added: '#b3bcc6', strong: '#8ebcf0', morph: '#c8a6ee', sel: '#342e1f', heading: '#f5f0e6', fn: '#8ebcf0',
-      textbg: '#191d23', tool: '#121519', tooltext: '#eef1f4', 'cap-bible': '#313942', 'cap-lib': '#313942', 'cap-cmt': '#313942', 'cap-dict': '#313942', 'cap-search': '#313942', 'cap-study': '#313942', captext: '#eef1f4', tex: 'transparent', 'sb-track': '#171b20', 'sb-thumb': '#505a65', 'sb-thumb-hover': '#9d7f4b', 'sb-thumb-active': '#d6ae66' } },
+      textbg: '#191d23', tool: '#121519', tooltext: '#eef1f4', 'cap-bible': '#313942', 'cap-lib': '#313942', 'cap-cmt': '#313942', 'cap-dict': '#313942', 'cap-search': '#313942', 'cap-study': '#313942', captext: '#eef1f4', tex: 'rgba(255,255,255,.045)', 'sb-track': '#171b20', 'sb-thumb': '#505a65', 'sb-thumb-hover': '#9d7f4b', 'sb-thumb-active': '#d6ae66' } },
     navy_paper: { name: 'Navy & Paper Folder', dark: false, uiStyle: 'angled-folder', v: {
       bg: '#1d2736', panel: '#dfe4ea', card: '#f4f6f9', line: '#9aa6b5', text: '#18202b', muted: '#485466', accent: '#9d7f46', 'accent-soft': 'rgba(157,127,70,0.20)',
       woj: '#b3261e', added: '#485466', strong: '#245896', morph: '#6e4a96', sel: '#efe3c6', heading: '#131b26', fn: '#245896',
-      textbg: '#edf0f4', tool: '#1d2736', tooltext: '#edf1f6', 'cap-bible': '#c5b080', 'cap-lib': '#7a8c89', 'cap-cmt': '#9aa794', 'cap-dict': '#5f6e82', 'cap-search': '#5f6e82', 'cap-study': '#9aa794', captext: '#18202b', tex: 'transparent', 'sb-track': '#d0d7e0', 'sb-thumb': '#7c8999', 'sb-thumb-hover': '#5a687a', 'sb-thumb-active': '#1d2736' } },
+      textbg: '#edf0f4', tool: '#1d2736', tooltext: '#edf1f6', 'cap-bible': '#c5b080', 'cap-lib': '#7a8c89', 'cap-cmt': '#9aa794', 'cap-dict': '#5f6e82', 'cap-search': '#5f6e82', 'cap-study': '#9aa794', captext: '#18202b', tex: 'rgba(30,45,65,.065)', 'sb-track': '#d0d7e0', 'sb-thumb': '#7c8999', 'sb-thumb-hover': '#5a687a', 'sb-thumb-active': '#1d2736' } },
     studio_gunmetal: { name: 'Studio Gunmetal & Amber', dark: true, uiStyle: 'studio', v: {
       bg: '#111110', panel: '#1b1a18', card: '#282724', line: '#524f47', text: '#f7f4ee', muted: '#a09c92', accent: '#f2a52e', 'accent-soft': 'rgba(242,165,46,0.18)',
       woj: '#ff8f7d', added: '#b9b5aa', strong: '#8ebcf0', morph: '#caa7f0', sel: '#362a16', heading: '#f7f3ea', fn: '#8ebcf0',
-      textbg: '#161614', tool: '#121210', tooltext: '#f0ece3', 'cap-bible': '#45433d', 'cap-lib': '#45433d', 'cap-cmt': '#45433d', 'cap-dict': '#45433d', 'cap-search': '#45433d', 'cap-study': '#45433d', captext: '#f0ece3', tex: 'transparent', 'sb-track': '#131311', 'sb-thumb': '#5e5b52', 'sb-thumb-hover': '#b37a24', 'sb-thumb-active': '#f2a52e' } },
+      textbg: '#161614', tool: '#121210', tooltext: '#f0ece3', 'cap-bible': '#45433d', 'cap-lib': '#45433d', 'cap-cmt': '#45433d', 'cap-dict': '#45433d', 'cap-search': '#45433d', 'cap-study': '#45433d', captext: '#f0ece3', tex: 'rgba(255,250,238,.045)', 'sb-track': '#131311', 'sb-thumb': '#5e5b52', 'sb-thumb-hover': '#b37a24', 'sb-thumb-active': '#f2a52e' } },
     frosted_slate: { name: 'Frosted Slate Glass', dark: true, uiStyle: 'frosted', v: {
       bg: '#151a20', panel: '#1f2630', card: '#2c3542', line: '#4e5d6e', text: '#f7fbff', muted: '#99a6b5', accent: '#9acbff', 'accent-soft': 'rgba(154,203,255,0.16)',
       woj: '#ff968f', added: '#b5c1ce', strong: '#8ec0ff', morph: '#cca9ff', sel: '#283749', heading: '#f6fbff', fn: '#8ec0ff',
-      textbg: '#1a2028', tool: '#13171d', tooltext: '#f2f9ff', 'cap-bible': '#313b47', 'cap-lib': '#313b47', 'cap-cmt': '#313b47', 'cap-dict': '#313b47', 'cap-search': '#313b47', 'cap-study': '#313b47', captext: '#f2f9ff', tex: 'transparent', 'sb-track': '#151a20', 'sb-thumb': '#4c5968', 'sb-thumb-hover': '#728499', 'sb-thumb-active': '#9acbff' } },
+      textbg: '#1a2028', tool: '#13171d', tooltext: '#f2f9ff', 'cap-bible': '#313b47', 'cap-lib': '#313b47', 'cap-cmt': '#313b47', 'cap-dict': '#313b47', 'cap-search': '#313b47', 'cap-study': '#313b47', captext: '#f2f9ff', tex: 'rgba(235,245,255,.045)', 'sb-track': '#151a20', 'sb-thumb': '#4c5968', 'sb-thumb-hover': '#728499', 'sb-thumb-active': '#9acbff' } },
     drafting_silver: { name: 'Drafting Silver Grid', dark: false, uiStyle: 'chamfered', v: {
       bg: '#dcdcd7', panel: '#e9e9e5', card: '#f5f5f2', line: '#222220', text: '#141413', muted: '#4d4d4a', accent: '#141413', 'accent-soft': 'rgba(20,20,19,0.13)',
       woj: '#a8221a', added: '#4d4d4a', strong: '#1e4b82', morph: '#5f3f85', sel: '#d0d0cb', heading: '#10100f', fn: '#1e4b82',
-      textbg: '#f7f7f4', tool: '#d3d3cf', tooltext: '#141413', 'cap-bible': '#cbcbc7', 'cap-lib': '#cbcbc7', 'cap-cmt': '#cbcbc7', 'cap-dict': '#cbcbc7', 'cap-search': '#cbcbc7', 'cap-study': '#cbcbc7', captext: '#141413', tex: 'transparent', 'sb-track': '#d7d7d3', 'sb-thumb': '#969693', 'sb-thumb-hover': '#555552', 'sb-thumb-active': '#141413' } }
+      textbg: '#f7f7f4', tool: '#d3d3cf', tooltext: '#141413', 'cap-bible': '#cbcbc7', 'cap-lib': '#cbcbc7', 'cap-cmt': '#cbcbc7', 'cap-dict': '#cbcbc7', 'cap-search': '#cbcbc7', 'cap-study': '#cbcbc7', captext: '#141413', tex: 'rgba(20,20,19,.06)', 'sb-track': '#d7d7d3', 'sb-thumb': '#969693', 'sb-thumb-hover': '#555552', 'sb-thumb-active': '#141413' } }
   };
 
   // [E2] Default customizable keyboard shortcuts
