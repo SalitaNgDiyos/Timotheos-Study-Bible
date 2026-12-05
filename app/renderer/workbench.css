@@ -1129,3 +1129,45 @@ html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin
 
 .libgroups.compact .lgtile { padding: 0 6px; gap: 3px; }
 .libgroups.compact .lgtile[data-g] .lgn, .libgroups.compact .lgtile[data-g] svg { display: none; }
+
+/* Navy & Paper Folder: dark navy dialog backdrop (--bg) needs crisp light text, while light paper cards/bars keep dark text */
+:root[data-skin="navy_paper"] .modal .box,
+:root[data-skin="navy_paper"] .optpages {
+  color: #edf1f6;
+}
+:root[data-skin="navy_paper"] .modal .box h3,
+:root[data-skin="navy_paper"] .modal .box h4,
+:root[data-skin="navy_paper"] .optpage h4 {
+  color: #d7e2f2;
+}
+:root[data-skin="navy_paper"] .modal .box .olbl,
+:root[data-skin="navy_paper"] .modal .box .small,
+:root[data-skin="navy_paper"] .modal .box .muted,
+:root[data-skin="navy_paper"] .optpages .olbl,
+:root[data-skin="navy_paper"] .optpages .small,
+:root[data-skin="navy_paper"] .optpages .muted {
+  color: #b8c6db;
+}
+:root[data-skin="navy_paper"] .modal .box a,
+:root[data-skin="navy_paper"] .optpages a {
+  color: #e2c17d;
+}
+:root[data-skin="navy_paper"] .opthead,
+:root[data-skin="navy_paper"] .optfoot,
+:root[data-skin="navy_paper"] .optnav,
+:root[data-skin="navy_paper"] .skincard,
+:root[data-skin="navy_paper"] .modal .box button,
+:root[data-skin="navy_paper"] .modal .box input,
+:root[data-skin="navy_paper"] .modal .box select,
+:root[data-skin="navy_paper"] .modal .box textarea,
+:root[data-skin="navy_paper"] .modal .box .modmgr,
+:root[data-skin="navy_paper"] .modal .box .folders,
+:root[data-skin="navy_paper"] .modal .box .poplist {
+  color: #18202b;
+}
+:root[data-skin="navy_paper"] .opthead .small,
+:root[data-skin="navy_paper"] .optfoot .small,
+:root[data-skin="navy_paper"] .modal .box .modmgr .small,
+:root[data-skin="navy_paper"] .modal .box .folders .small {
+  color: #485466;
+}

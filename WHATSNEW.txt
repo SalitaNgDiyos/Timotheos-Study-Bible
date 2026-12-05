@@ -1,6 +1,5 @@
-Timotheos 0.6.157
+Timotheos 0.6.158
 
-- Fixed Debian .deb package permissions so /opt/timotheos is readable and executable by normal users, and added a post-install hook to refresh the Linux application menu and icon cache automatically.
-- Automatically detect and reuse an existing org.timotheos.bible data folder on Electron desktop startup when upgrading from Tauri, preserving all installed modules, notes, highlights, layouts, and settings.
-- Fixed random multi-second freezes in the Electron desktop app on Linux by disabling Chromium VSync presentation stalls and /dev/shm exhaustion, removing 128 MB per-database SQLite memory-mapping, debouncing settings and module-cache writes, yielding between multi-module queries, and fixing a startup ReferenceError in modules.js.
-- Added support for changing the working modules directory in Options -> Modules (with Open folder and Reset to default buttons) so imported, downloaded, and newly created user modules can be stored in any folder you choose.
+- Fixed text contrast inside Options and modal dialogs for the Navy & Paper Folder skin so headings, labels, helper descriptions, and links render cleanly in light tones on the dark navy backdrop while light paper cards, bars, lists, and buttons keep dark text.
+- Improved desktop font and button sharpness on PC by enabling medium Chromium/Skia font hinting on Linux, switching desktop button/tab/select font weight to native regular (400), and replacing blurred button drop-shadows with crisp 1 px borders and zero-blur hairline highlights.
+- Restored the default 180 ms hover-leave delay on titlebar and panel dropdown menus so navigating across menus and submenus is comfortable and reliable.
