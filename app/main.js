@@ -6,6 +6,8 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const crypto = require('crypto');
+const dns = require('dns');
+try { dns.setDefaultResultOrder('ipv4first'); } catch (_) {}
 const { spawn } = require('child_process');
 
 // Linux stability: avoid Chromium VSync presentation stalls and /dev/shm exhaustion
@@ -15,8 +17,10 @@ if (process.platform === 'linux') {
   app.commandLine.appendSwitch('disable-gpu-vsync');
   app.commandLine.appendSwitch('disable-dev-shm-usage');
   app.commandLine.appendSwitch('font-render-hinting', 'medium');
-}
-if (process.env.TIMOTHEOS_DISABLE_GPU === '1') {
+  if (process.env.TIMOTHEOS_ENABLE_GPU !== '1') {
+    app.disableHardwareAcceleration();
+  }
+} else if (process.env.TIMOTHEOS_DISABLE_GPU === '1') {
   app.disableHardwareAcceleration();
 }
 const { Library } = require('./lib/library');
@@ -811,7 +815,7 @@ app.whenReady().then(async () => {
   handle('net:text', async url => {
     const u = String(url || '');
     if (!/^https?:\/\//i.test(u)) throw new Error('Only http(s) URLs are allowed.');
-    const res = await fetch(u, { headers: netHeaders(), redirect: 'follow' });
+    const res = await fetch(u, { headers: netHeaders(), redirect: 'follow', signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     return await res.text();
   });

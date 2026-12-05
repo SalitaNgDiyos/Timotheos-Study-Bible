@@ -1,0 +1,5 @@
+Timotheos 0.6.160
+
+- Fixed the nonstop auto-update loop in Electron desktop builds by stamping the CI build number into app/renderer/buildinfo.js for Linux and Windows packages and preventing unstamped copies from re-offering the same version.
+- Added IPv4-first DNS ordering and a 15-second timeout to desktop update checks so GitHub release checks never stall.
+- Disabled Chromium hardware GPU acceleration by default on Linux (opt in with TIMOTHEOS_ENABLE_GPU=1) to eliminate GetVSyncParametersIfAvailable() freezes and blank window hangs.
