@@ -36,6 +36,7 @@ const LNK_CLSID = [0x01, 0x14, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x00, 0
 
 const isHiddenOrDisabled = name => /^[-.]/.test(name || '');
 const isReadableFile = fp => { try { return fs.statSync(fp).isFile(); } catch (e) { return false; } };
+const yieldTick = () => new Promise(r => setImmediate(r));
 
 function resolveWindowsLnk(lnkPath) {
   let buf;
@@ -201,7 +202,20 @@ class Library {
       user: !!m.user, hasVerseSync: !!m.hasVerseSync, totalTopics: m.totalTopics || 0,
     };
   }
-  saveCache() { if (this.cacheFile) { try { fs.writeFileSync(this.cacheFile, JSON.stringify(this.cache)); } catch (e) { /* not important */ } } }
+  saveCache(sync = false) {
+    if (!this.cacheFile) return;
+    if (sync) {
+      if (this._cacheT) { clearTimeout(this._cacheT); this._cacheT = null; }
+      try { fs.writeFileSync(this.cacheFile, JSON.stringify(this.cache)); } catch (e) { /* not important */ }
+      return;
+    }
+    if (this._cacheT) return;
+    this._cacheT = setTimeout(() => {
+      this._cacheT = null;
+      try { fs.promises.writeFile(this.cacheFile, JSON.stringify(this.cache)).catch(() => {}); } catch (e) { /* not important */ }
+    }, 400);
+    if (this._cacheT.unref) this._cacheT.unref();
+  }
 
   /** open every book module once (one at a time, closing it again) to learn its title and kind */
   async describeAll() {
@@ -210,6 +224,7 @@ class Library {
       if (b.mod || this.cache[this.cacheKey(b.file)]) continue;
       try { b.mod = await bookmod.open(b.file); b.kind = b.mod.kind || b.kind; this.remember(b); changed = true; } catch (e) { /* listed as unopened */ }
       if (b.mod && !b.keep) { b.mod.close(); b.mod = null; }
+      await yieldTick();
     }
     if (changed) this.saveCache();
     return this.list();
@@ -465,7 +480,7 @@ class Library {
   /** chapter text for several modules at once: rows aligned by verse number (with external overlays applied) */
   async chapter(ids, b, c) {
     const mods = [];
-    for (const id of ids) { try { mods.push(await this.bible(id)); } catch (e) { mods.push(null); } }
+    for (const id of ids) { try { mods.push(await this.bible(id)); } catch (e) { mods.push(null); } await yieldTick(); }
     const prim = mods.find(m => m && m.arr);
     const arranged = prim ? prim.arr.chapter(+b, +c) : null;
     if (arranged) return this._arrangedChapter(mods, +b, +c, arranged);
@@ -593,6 +608,7 @@ class Library {
       if (this.hidden && this.hidden.has(b.id)) continue; // removed from the lists by the user
       const m = await this.openBook(b.id);
       if (m.kind === kind && !m.locked) out.push([b.id, m]);
+      await yieldTick();
     }
     return out;
   }
@@ -605,6 +621,7 @@ class Library {
       if (!maybeSync) continue;
       const m = await this.openBook(b.id);
       if (!m.locked && (m.kind === 'commentary' || m.hasVerseSync)) out.push([b.id, m]);
+      await yieldTick();
     }
     return out;
   }
@@ -622,12 +639,13 @@ class Library {
     for (const [id, m] of await this.verseSyncedModules()) {
       const hit = m.forVerse(b, c, v);
       if (m.kind === 'commentary' || hit) out.push({ id, abbr: m.abbr, title: m.title, kind: m.kind, user: !!m.user, hit });
+      await yieldTick();
     }
     return out;
   }
   async commentaryMarks(b, c) {
     const out = {};
-    for (const [id, m] of await this.verseSyncedModules()) { const s = m.verseMarks(b, c); if (s.size) out[id] = { abbr: m.abbr, verses: [...s] }; }
+    for (const [id, m] of await this.verseSyncedModules()) { const s = m.verseMarks(b, c); if (s.size) out[id] = { abbr: m.abbr, verses: [...s] }; await yieldTick(); }
     return out;
   }
   /** topics matching a word in every dictionary / book (non-Strong lookups) */
@@ -636,6 +654,7 @@ class Library {
     for (const kind of ['dictionary', 'book', 'map']) for (const [id, m] of await this.booksOfKind(kind)) {
       const hits = m.findWord(word, fuzzy);
       if (hits.length) out.push({ id, abbr: m.abbr, title: m.title, kind: m.kind, hits });
+      await yieldTick();
     }
     return out;
   }
@@ -689,6 +708,7 @@ class Library {
       if (kind === 'morph' && !mod.isMorph) continue;
       const r = mod.lookup(key);
       if (r) return { dict: mod.title, dictId: id, ...r, html: linkHtml(r.html) };
+      await yieldTick();
     }
     return null;
   }

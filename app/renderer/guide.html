@@ -197,6 +197,8 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.157</h3>
+<ul><li><b>Electron stability, Debian packaging, Tauri data reuse, and custom working modules directory (0.6.157).</b> Fixed Debian <code>.deb</code> package permissions (<code>a+rX</code>) and added a post-install hook to refresh the desktop application menu and icon cache automatically. Electron desktop builds now automatically detect and reuse an existing <code>org.timotheos.bible</code> data folder when upgrading from Tauri so all modules, notes, highlights, and settings stay intact. Reduced random multi-second freezes on Linux by disabling Chromium VSync presentation stalls and <code>/dev/shm</code> exhaustion, removing per-database 128 MB SQLite memory-mapping, debouncing settings and module-cache writes, yielding between multi-module library scans, and fixing a startup error in <code>modules.js</code>. Added a <b>Working modules directory</b> setting under <i>Options &rarr; Modules</i> so you can choose any folder for imported, downloaded, and user-created modules (or reset back to default).</li></ul>
 <h3>New in 0.6.156</h3>
 <ul><li><b>Electron desktop builds on Neon and keyboard shortcut fixes (0.6.156).</b> Switched Linux (Debian <code>.deb</code> and portable <code>.tar.gz</code>) and Windows (<code>.zip</code>) desktop builds on <code>Neon</code> to Electron 37 for sharper Chromium font rendering and consistent styling, while keeping Tauri 2 for Android phone builds. Fixed all five keyboard shortcut issues found in the audit: wired <b>Bible Verse Search</b> (<kbd>Ctrl+Shift+F</kbd>) and <b>Undo / Redo layout</b> (<kbd>Ctrl+Alt+Z</kbd> / <kbd>Ctrl+Alt+Y</kbd>) in the shortcut dispatcher, exposed <b>Developer Tools</b> (<kbd>Ctrl+Shift+I</kbd>) in <i>Options &rarr; Shortcuts</i>, allowed Shift-remapping on view toggles, updated the Keyboard Shortcuts help window and User Guide table; and added two selectable desktop update channels (<b>Electron</b> and <b>Tauri</b>) inside <i>Help &rarr; Check for Updates</i>.</li></ul>
 <h3>New in 0.6.155</h3>
@@ -726,7 +728,7 @@
       <li>Where the Apocrypha goes.</li>
       <li>The Strong's and morphology dictionaries.</li>
       <li><b>Verse links (popups and previews)</b>: tick one or more Bibles for Old Testament, New Testament, and Deuterocanon / Apocrypha (showing only Bibles with Deuterocanon books) to preview hovered links in a parallel popup.</li>
-      <li>Module folders (add, remove, rescan).</li>
+      <li>Working modules directory (change where imported, downloaded, and user modules are stored, or reset to default) and additional Module folders (add, remove, rescan).</li>
     </ul></li>
 </ul>
 </section>

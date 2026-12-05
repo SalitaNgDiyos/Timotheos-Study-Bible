@@ -43,7 +43,7 @@ class Db {
     try {
       this.db.exec(`pragma cache_size = -${CACHE_KB}`);
       this.db.exec('pragma temp_store = memory');
-      this.db.exec('pragma mmap_size = 134217728');
+      this.db.exec('pragma mmap_size = 0');
       if (!writable) this.db.exec('pragma query_only = 1');
     } catch (e) { /* fine */ }
   }

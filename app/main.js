@@ -4,6 +4,16 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session, nativeTheme, clipboard, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+
+// Linux stability: avoid Chromium VSync presentation stalls and /dev/shm exhaustion
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('disable-gpu-vsync');
+  app.commandLine.appendSwitch('disable-dev-shm-usage');
+}
+if (process.env.TIMOTHEOS_DISABLE_GPU === '1') {
+  app.disableHardwareAcceleration();
+}
 const { Library } = require('./lib/library');
 const { scanArchives, clearArchiveSeenUnder, markArchiveDestDeleted } = require('./lib/archivescan');
 const canon = require('./lib/canon');
@@ -33,7 +43,30 @@ const syncLib = require('./lib/sync');
       app.setPath('userData', candidates[0]);
       process.env.TIMOTHEOS_IS_PORTABLE = '1';
     } catch (e) { /* fallback to standard userData */ }
+    return;
   }
+  // If upgrading from the Tauri desktop build, automatically reuse its org.timotheos.bible data folder
+  // when Electron's default userData does not yet have its own settings.json or modules.
+  try {
+    const cur = app.getPath('userData');
+    const hasCur = fs.existsSync(path.join(cur, 'settings.json')) || (fs.existsSync(path.join(cur, 'modules')) && fs.readdirSync(path.join(cur, 'modules')).length > 0);
+    if (!hasCur) {
+      const tauriDirs = [];
+      if (process.platform === 'linux') {
+        tauriDirs.push(path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), 'org.timotheos.bible'));
+      } else if (process.platform === 'win32') {
+        tauriDirs.push(path.join(process.env.APPDATA || app.getPath('appData'), 'org.timotheos.bible'));
+      } else if (process.platform === 'darwin') {
+        tauriDirs.push(path.join(os.homedir(), 'Library', 'Application Support', 'org.timotheos.bible'));
+      }
+      for (const td of tauriDirs) {
+        if (td && td !== cur && (fs.existsSync(path.join(td, 'settings.json')) || fs.existsSync(path.join(td, 'modules')))) {
+          app.setPath('userData', td);
+          break;
+        }
+      }
+    }
+  } catch (e) { /* fallback to standard userData */ }
 })();
 
 // Timotheos was called Tanglaw Bible: on the first start, take over the settings, modules and study data of the old folder.
@@ -51,7 +84,11 @@ const syncLib = require('./lib/sync');
   } catch (e) { /* start fresh */ }
 })();
 
-const MODULES_DIR = () => path.join(app.getPath('userData'), 'modules');   // imported & user modules live here
+const DEFAULT_MODULES_DIR = () => path.join(app.getPath('userData'), 'modules');
+const MODULES_DIR = () => {
+  const custom = settings && typeof settings.workingModulesDir === 'string' ? settings.workingModulesDir.trim() : '';
+  return custom ? path.resolve(custom) : DEFAULT_MODULES_DIR();
+};   // imported & user modules live here
 const USER_XREFS = () => path.join(app.getPath('userData'), 'My cross-references.xrefs.twm');
 
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'settings.json');
@@ -88,7 +125,8 @@ function loadSettings() {
   return s;
 }
 let settings = null;
-function saveSettings() {
+let saveSettingsTimer = null;
+function writeSettingsSyncNow() {
   if (!settings) return;
   try {
     const f = SETTINGS_FILE();
@@ -98,6 +136,27 @@ function saveSettings() {
     fs.writeFileSync(tmp, data, 'utf8');
     try { fs.renameSync(tmp, f); } catch (_) { fs.writeFileSync(f, data, 'utf8'); try { fs.unlinkSync(tmp); } catch (__) {} }
   } catch (e) { console.error(e); }
+}
+function saveSettings(sync = false) {
+  if (!settings) return;
+  if (sync) {
+    if (saveSettingsTimer) { clearTimeout(saveSettingsTimer); saveSettingsTimer = null; }
+    writeSettingsSyncNow();
+    return;
+  }
+  if (saveSettingsTimer) clearTimeout(saveSettingsTimer);
+  saveSettingsTimer = setTimeout(() => {
+    saveSettingsTimer = null;
+    if (!settings) return;
+    const f = SETTINGS_FILE();
+    const data = JSON.stringify(settings, null, 2);
+    const tmp = f + '.tmp';
+    fs.promises.mkdir(path.dirname(f), { recursive: true })
+      .then(() => fs.promises.writeFile(tmp, data, 'utf8'))
+      .then(() => fs.promises.rename(tmp, f).catch(() => fs.promises.writeFile(f, data, 'utf8')))
+      .catch(e => console.error(e));
+  }, 150);
+  if (saveSettingsTimer.unref) saveSettingsTimer.unref();
 }
 
 let lib = null;
@@ -320,7 +379,7 @@ app.whenReady().then(async () => {
   lib.setNotebook(() => userData.get().topical);   // My Topical Verses (lib/notebook.js)
   await rescanAll();
 
-  handle('settings:get', () => Object.assign({}, settings, { portable: process.env.TIMOTHEOS_IS_PORTABLE === '1', userDataDir: app.getPath('userData'), appDir: app.isPackaged ? path.dirname(process.execPath) : app.getAppPath(), version: app.getVersion() }));
+  handle('settings:get', () => Object.assign({}, settings, { portable: process.env.TIMOTHEOS_IS_PORTABLE === '1', userDataDir: app.getPath('userData'), defaultModulesDir: DEFAULT_MODULES_DIR(), workingModulesDir: settings.workingModulesDir || '', appDir: app.isPackaged ? path.dirname(process.execPath) : app.getAppPath(), version: app.getVersion() }));
   ipcMain.handle('win:titlebar', (e, c) => {
     try {
       nativeTheme.themeSource = c.dark ? 'dark' : 'light';
@@ -437,6 +496,31 @@ app.whenReady().then(async () => {
     return rescanAll();
   });
   handle('modules:importedFolder', () => MODULES_DIR());
+  handle('modules:setWorkingDir', async dirArg => {
+    let chosen = null;
+    if (dirArg === '__reset__') {
+      settings.workingModulesDir = '';
+      chosen = DEFAULT_MODULES_DIR();
+    } else if (typeof dirArg === 'string' && dirArg.trim()) {
+      chosen = path.resolve(dirArg.trim());
+      settings.workingModulesDir = chosen;
+    } else {
+      const r = await dialog.showOpenDialog(win, {
+        title: 'Choose working modules directory',
+        defaultPath: MODULES_DIR(),
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      if (r.canceled || !r.filePaths || !r.filePaths[0]) return null;
+      chosen = path.resolve(r.filePaths[0]);
+      settings.workingModulesDir = chosen === path.resolve(DEFAULT_MODULES_DIR()) ? '' : chosen;
+    }
+    fs.mkdirSync(MODULES_DIR(), { recursive: true });
+    lib.extraFolders = [MODULES_DIR()];
+    saveSettings(true);
+    await scanArchiveFolders({ forceMissing: false });
+    const list = await rescanAll();
+    return { dir: MODULES_DIR(), isCustom: !!settings.workingModulesDir, list };
+  });
   // Multi-device PC config sync (Google Drive / Gmail, Dropbox, Microsoft OneDrive)
   const SYNC_TOKENS_FILE = () => path.join(app.getPath('userData'), 'sync-tokens.json');
   const readSyncTokens = () => { try { return JSON.parse(fs.readFileSync(SYNC_TOKENS_FILE(), 'utf8')); } catch (e) { return {}; } };
@@ -750,7 +834,7 @@ app.whenReady().then(async () => {
     } catch (_) {}
   }
 
-  setInterval(checkSyncInFile, 120);
+  setInterval(checkSyncInFile, 1000);
   try {
     fs.watch(app.getPath('userData'), (evt, fname) => {
       if (fname && fname.toLowerCase().includes('ibiblia-sync-in')) checkSyncInFile();
@@ -762,5 +846,5 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
-app.on('before-quit', () => { saveSettings(); });
-app.on('window-all-closed', () => { saveSettings(); if (process.platform !== 'darwin') app.quit(); });
+app.on('before-quit', () => { if (lib) lib.saveCache(true); saveSettings(true); });
+app.on('window-all-closed', () => { if (lib) lib.saveCache(true); saveSettings(true); if (process.platform !== 'darwin') app.quit(); });
