@@ -42,7 +42,7 @@
       woj: '#ff9189', added: '#b3bcc8', strong: '#8bb6f5', morph: '#c7a2ff', sel: '#2a2f22', heading: '#f1f4f8', fn: '#8bb6f5',
       textbg: '#161b22', tool: '#0f1318', tooltext: '#e5e9ef', 'cap-bible': '#1f6b5c', 'cap-lib': '#4a6130', 'cap-cmt': '#7d4a24', 'cap-dict': '#56408a', 'cap-search': '#2b5d84', 'cap-study': '#7a3552', captext: '#f1f4f8', tex: 'rgba(255,255,255,.025)', 'sb-track': '#131820', 'sb-thumb': '#2d6e62', 'sb-thumb-hover': '#439e8c', 'sb-thumb-active': '#5ed1b5' } },
     angled_slate: { name: 'Angled Slate & Gold', dark: true, uiStyle: 'angled-slate', v: {
-      bg: '#14181d', panel: '#1d2228', card: '#282f37', line: '#444d57', text: '#eef1f4', muted: '#99a4b0', accent: '#d6ae66', 'accent-soft': 'rgba(214,174,102,0.22)',
+      bg: '#14181d', panel: '#1d2228', card: '#282f37', line: '#444d57', text: '#f5f7fa', muted: '#99a4b0', accent: '#d6ae66', 'accent-soft': 'rgba(214,174,102,0.22)',
       woj: '#ff9085', added: '#b3bcc6', strong: '#8ebcf0', morph: '#c8a6ee', sel: '#342e1f', heading: '#f5f0e6', fn: '#8ebcf0',
       textbg: '#191d23', tool: '#121519', tooltext: '#eef1f4', 'cap-bible': '#313942', 'cap-lib': '#313942', 'cap-cmt': '#313942', 'cap-dict': '#313942', 'cap-search': '#313942', 'cap-study': '#313942', captext: '#eef1f4', tex: 'transparent', 'sb-track': '#171b20', 'sb-thumb': '#505a65', 'sb-thumb-hover': '#9d7f4b', 'sb-thumb-active': '#d6ae66' } },
     navy_paper: { name: 'Navy & Paper Folder', dark: false, uiStyle: 'angled-folder', v: {
@@ -50,11 +50,11 @@
       woj: '#b3261e', added: '#485466', strong: '#245896', morph: '#6e4a96', sel: '#efe3c6', heading: '#131b26', fn: '#245896',
       textbg: '#edf0f4', tool: '#1d2736', tooltext: '#edf1f6', 'cap-bible': '#c5b080', 'cap-lib': '#7a8c89', 'cap-cmt': '#9aa794', 'cap-dict': '#5f6e82', 'cap-search': '#5f6e82', 'cap-study': '#9aa794', captext: '#18202b', tex: 'transparent', 'sb-track': '#d0d7e0', 'sb-thumb': '#7c8999', 'sb-thumb-hover': '#5a687a', 'sb-thumb-active': '#1d2736' } },
     studio_gunmetal: { name: 'Studio Gunmetal & Amber', dark: true, uiStyle: 'studio', v: {
-      bg: '#111110', panel: '#1b1a18', card: '#282724', line: '#524f47', text: '#f0ece3', muted: '#a09c92', accent: '#f2a52e', 'accent-soft': 'rgba(242,165,46,0.18)',
+      bg: '#111110', panel: '#1b1a18', card: '#282724', line: '#524f47', text: '#f7f4ee', muted: '#a09c92', accent: '#f2a52e', 'accent-soft': 'rgba(242,165,46,0.18)',
       woj: '#ff8f7d', added: '#b9b5aa', strong: '#8ebcf0', morph: '#caa7f0', sel: '#362a16', heading: '#f7f3ea', fn: '#8ebcf0',
       textbg: '#161614', tool: '#121210', tooltext: '#f0ece3', 'cap-bible': '#45433d', 'cap-lib': '#45433d', 'cap-cmt': '#45433d', 'cap-dict': '#45433d', 'cap-search': '#45433d', 'cap-study': '#45433d', captext: '#f0ece3', tex: 'transparent', 'sb-track': '#131311', 'sb-thumb': '#5e5b52', 'sb-thumb-hover': '#b37a24', 'sb-thumb-active': '#f2a52e' } },
     frosted_slate: { name: 'Frosted Slate Glass', dark: true, uiStyle: 'frosted', v: {
-      bg: '#151a20', panel: '#1f2630', card: '#2c3542', line: '#4e5d6e', text: '#f2f9ff', muted: '#99a6b5', accent: '#9acbff', 'accent-soft': 'rgba(154,203,255,0.16)',
+      bg: '#151a20', panel: '#1f2630', card: '#2c3542', line: '#4e5d6e', text: '#f7fbff', muted: '#99a6b5', accent: '#9acbff', 'accent-soft': 'rgba(154,203,255,0.16)',
       woj: '#ff968f', added: '#b5c1ce', strong: '#8ec0ff', morph: '#cca9ff', sel: '#283749', heading: '#f6fbff', fn: '#8ec0ff',
       textbg: '#1a2028', tool: '#13171d', tooltext: '#f2f9ff', 'cap-bible': '#313b47', 'cap-lib': '#313b47', 'cap-cmt': '#313b47', 'cap-dict': '#313b47', 'cap-search': '#313b47', 'cap-study': '#313b47', captext: '#f2f9ff', tex: 'transparent', 'sb-track': '#151a20', 'sb-thumb': '#4c5968', 'sb-thumb-hover': '#728499', 'sb-thumb-active': '#9acbff' } },
     drafting_silver: { name: 'Drafting Silver Grid', dark: false, uiStyle: 'chamfered', v: {

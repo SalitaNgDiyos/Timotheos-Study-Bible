@@ -1,0 +1,5 @@
+Timotheos 0.6.154
+
+- Fixed CSS specificity so titlebar menu buttons (File, View, Help) and window controls stay flat and borderless like Classic across all skins and UI styles.
+- Removed the emboss effect from all dropdown menus, context menus, and select dropdowns.
+- Restored crisp native subpixel font rendering (removing grayscale font-smoothing blur and dark-theme button text shadows) and brightened dark-preset label contrast.

@@ -1027,9 +1027,8 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   box-shadow: none;
 }
 :root:not(.sk)[data-uistyle="angled-slate"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard):not(.optnav-btn),
-:root:not(.sk)[data-uistyle="angled-slate"] select,
 :root:not(.sk)[data-uistyle="angled-folder"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard):not(.optnav-btn),
-:root:not(.sk)[data-uistyle="angled-folder"] select {
+:root:not(.sk)[data-uistyle="angled-folder"] .parbar button {
   border-radius: 3px;
   border: 1px solid var(--line);
   background: linear-gradient(180deg, color-mix(in srgb, var(--card) 84%, var(--text) 16%) 0%, color-mix(in srgb, var(--card) 94%, var(--text) 6%) 48%, color-mix(in srgb, var(--card) 92%, var(--bg) 8%) 52%, color-mix(in srgb, var(--card) 86%, var(--bg) 14%) 100%);
@@ -1100,7 +1099,6 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 :root:not(.sk)[data-uistyle="studio"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard),
-:root:not(.sk)[data-uistyle="studio"] select,
 :root:not(.sk)[data-uistyle="studio"] .parbar button,
 :root:not(.sk)[data-uistyle="studio"] .navpill.parpill,
 :root:not(.sk)[data-uistyle="studio"] button.ib {
@@ -1111,7 +1109,7 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 32%, transparent), 0 1px 2px rgba(0,0,0,0.36);
 }
 :root:not(.sk)[data-uistyle="studio"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard):hover,
-:root:not(.sk)[data-uistyle="studio"] select:hover {
+:root:not(.sk)[data-uistyle="studio"] .parbar button:hover {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--card) 88%, var(--accent) 12%);
 }
@@ -1209,7 +1207,6 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 25%, transparent);
 }
 :root:not(.sk)[data-uistyle="frosted"] button:not(.dtab):not(.dbtn):not(.bvbible):not(.navic):not(.link0):not(.tb):not(.skincard),
-:root:not(.sk)[data-uistyle="frosted"] select,
 :root:not(.sk)[data-uistyle="frosted"] .parbar button,
 :root:not(.sk)[data-uistyle="frosted"] button.ib {
   border-radius: 5px;
@@ -1330,24 +1327,64 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   font-weight: 700;
 }
 
-/* --- Shared UI Preset Refinements (0.6.153) --- */
-/* 1. Keep titlebar menu (File/View/Help) & window controls borderless like Classic on all skins */
+/* --- Shared UI Preset Refinements (0.6.153–0.6.154) --- */
+/* 1. Force titlebar menus (File/View/Help) & window controls to stay flat & borderless like Classic across ALL skins */
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) #titlebar button,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) #titlebar .tmenu,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar button,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar .tmenu {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  color: inherit;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  text-shadow: none !important;
 }
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) #titlebar button:hover,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) #titlebar .tmenu:hover,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) #titlebar .tmenu.on,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar button:hover,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar .tmenu:hover,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar .tmenu.on {
-  background: color-mix(in srgb, currentColor 13%, transparent);
-  border: 0;
-  box-shadow: none;
+  background: color-mix(in srgb, currentColor 13%, transparent) !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
-/* 2. Emboss navigation arrows & history buttons (.navic) in Bible View & Parallel Bibles */
+/* 2. Remove emboss effect from all dropdown menus & <select> controls */
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .menu button,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .tmdrop button,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .tmsub button,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .mflyout button,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) #ctxMenu button,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .cmtmenu button,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .hdgsmenu button,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .histmenu button,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .ref-spot button {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .menu button:hover,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .tmdrop button:hover,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .tmsub button:hover,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .mflyout button:hover,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) #ctxMenu button:hover,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .ref-spot button:hover,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .ref-spot button.on {
+  background: var(--accent-soft) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) select {
+  background: var(--textbg) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+/* 3. Emboss navigation arrows & history buttons (.navic) in Bible View & Parallel Bibles */
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .navsteps {
   gap: 2px;
 }
@@ -1371,19 +1408,20 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   box-shadow: none;
 }
 
-/* 3. Sharper UI font rendering & crisp label contrast */
-:root:not(.sk) body {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+/* 4. Sharp native subpixel font rendering (no grayscale blur, no fuzzy text-shadow) */
+:root:not(.sk) body,
+:root:not(.sk) button,
+:root:not(.sk) select,
+:root:not(.sk) input,
+:root:not(.sk) textarea {
+  -webkit-font-smoothing: subpixel-antialiased;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: auto;
+  text-shadow: none;
 }
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) button,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) select,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .dtab {
   font-weight: 500;
-  letter-spacing: 0.01em;
-}
-:root:not(.sk)[data-theme="dark"][data-uistyle]:not([data-uistyle="classic"]) button:not(.link0),
-:root:not(.sk)[data-theme="dark"][data-uistyle]:not([data-uistyle="classic"]) .dtab {
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.42);
+  letter-spacing: normal;
 }
