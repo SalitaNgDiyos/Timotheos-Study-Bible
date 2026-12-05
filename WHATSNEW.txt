@@ -1,4 +1,2 @@
-Timotheos 0.6.162
+Timotheos 0.6.163
 
-- Dynamically update the desktop window and taskbar icon to match the closest color of your active UI theme (including Angled Slate, Navy & Paper Folder, Studio Gunmetal, Frosted Slate, and Drafting Silver) whenever you switch skins or click the top-left Timotheos icon.
-- Restored the real Timotheos icon sizes (32x32, 128x128, 256x256, 512x512, and pixmaps) in the Debian .deb package along with xdg-icon-resource forceupdate so Linux desktops refresh the launcher and Task Manager icon immediately.
