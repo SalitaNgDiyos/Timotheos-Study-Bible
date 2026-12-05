@@ -138,7 +138,7 @@
   function matchShortcut(e) {
     const kn = keyName(e);
     const cur = window.TimotheosOptions && TimotheosOptions.shortcuts ? TimotheosOptions.shortcuts() : {};
-    const MENU_CMDS = ['import', 'addFolder', 'rescan', 'search', 'bookSearch', 'goto', 'copyVerses', 'guide', 'options', 'devtools'];
+    const MENU_CMDS = ['import', 'addFolder', 'rescan', 'search', 'verseSearch', 'bookSearch', 'goto', 'copyVerses', 'undoLayout', 'redoLayout', 'guide', 'options', 'devtools'];
     for (const cmd of MENU_CMDS) {
       if (cur[cmd] && cur[cmd].toLowerCase() === kn) return cmd;
     }

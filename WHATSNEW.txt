@@ -1,5 +1,5 @@
-Timotheos 0.6.155
+Timotheos 0.6.156
 
-- Standardized all buttons inside the Search panel (Word Search and Bible Verse Search) to one consistent font size.
-- Wired all panel dropdowns and 3-dots menus (panel captions, Add Panel, Parallel Bibles, Library groups, vertical toolbar overflow, and titlebar menus) to close instantaneously when the mouse pointer leaves the menu area.
-- Fixed Bible text background textures (Paper, Linen, and Soft edges) so they render visibly on docked Bible views across all light and dark skins.
+- Switched Linux (Debian .deb and portable .tar.gz) and Windows (.zip) desktop builds on Neon to Electron 37 for sharper font rendering and consistent CSS, while keeping Tauri 2 for Android builds.
+- Added two selectable update channels (Electron and Tauri) in Help -> Check for Updates so desktop users can switch between Electron and Tauri builds while Android stays on Tauri.
+- Fixed keyboard shortcut dispatching so Ctrl+Shift+F (Bible Verse Search) and Ctrl+Alt+Z / Ctrl+Alt+Y (Undo / Redo layout) fire reliably, exposed Developer Tools (Ctrl+Shift+I) in Options -> Shortcuts, enabled Shift-remapping on view toggles, and updated Keyboard Shortcuts help and User Guide.

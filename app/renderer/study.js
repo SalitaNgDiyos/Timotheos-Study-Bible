@@ -99,7 +99,7 @@ function wireKeys() {
     if (sc.layoutRows && sc.layoutRows.toLowerCase() === cb) { e.preventDefault(); return setLayout('rows'); }
     if (sc.columnsMode && sc.columnsMode.toLowerCase() === cb) { e.preventDefault(); return setShow('columns', !effShow('columns')); }
     for (const [scId, showKey] of TOGGLE_MAP) {
-      if (sc[scId] && sc[scId].toLowerCase() === cb && !e.shiftKey) {
+      if (sc[scId] && sc[scId].toLowerCase() === cb) {
         e.preventDefault();
         return setShow(showKey, !effShow(showKey));
       }
@@ -1374,7 +1374,7 @@ function showKeys() {
   const rows = [['←  →', 'Previous / next chapter'], ['Ctrl+← →', 'Previous / next book'], ['↑  ↓', 'Previous / next verse'], ['Alt+← →, Backspace', 'Back / forward in history'],
     ['type a number', 'Go to that verse (Shift+number: chapter)'], [sc.goto || 'Ctrl+G', 'Go to a reference'], [sc.search || 'Ctrl+F', 'Word Search (Bibles)'], [sc.verseSearch || 'Ctrl+Shift+F', 'Bible Verse Search'], [sc.bookSearch || 'Ctrl+Alt+F', 'Word Search (Books & Modules)'], [sc.guide || 'F1', 'User Guide'], ['Alt+F / Alt+V / Alt+H', 'Open the File, View or Help menu'], [sc.import || 'Ctrl+I', 'Import modules'], [sc.addFolder || 'Ctrl+O', 'Add a module folder'], ['Ctrl+Shift+1…0 / Ctrl+1…0', 'Set / go to bookmark'],
     ['Ctrl+C', 'Copy the current verse (or the selection)'], [sc.copyVerses || 'F9', 'Copy Verses dialog'], [sc.addVerseList || 'Ctrl+L', 'Add the current verse to the verse list'], [`${sc.layoutCols || 'Ctrl+H'} / ${sc.layoutRows || 'Ctrl+J'}`, 'Bibles side by side / one under another'],
-    [`${sc.toggleStrongs || 'S'} ${sc.toggleMorph || 'M'} ${sc.toggleFootnotes || 'F'} ${sc.toggleHeadings || 'H'} ${sc.toggleWoj || 'J'} ${sc.toggleAdded || 'I'} ${sc.toggleXrefs || 'X'}`, "Strong's, morphology, footnotes, headings, red letters, italics, cross-references"], [`${sc.toggleHighlights || 'U'} ${sc.toggleNotes || 'N'}`, 'My highlighting, my notes'],
+    [`${sc.toggleStrongs || 'S'} ${sc.toggleMorph || 'M'} ${sc.toggleLemma || 'L'} ${sc.toggleFootnotes || 'F'} ${sc.toggleHeadings || 'H'} ${sc.toggleWoj || 'J'} ${sc.toggleAdded || 'I'} ${sc.toggleXrefs || 'X'}`, "Strong's, morphology, lemmas, footnotes, headings, red letters, italics, cross-references"], [sc.columnsMode || 'Alt+I', 'Intralinear View'], [sc.rescan || 'Ctrl+Shift+F5', 'Rescan modules'], [`${sc.undoLayout || 'Ctrl+Alt+Z'} / ${sc.redoLayout || 'Ctrl+Alt+Y'}`, 'Undo / redo layout change'], [`${sc.toggleHighlights || 'U'} ${sc.toggleNotes || 'N'}`, 'My highlighting, my notes'],
     ['Ctrl + / Ctrl −', 'Bible text size'], ['Ctrl + mouse wheel', 'Text size of the Bible, Commentary, Lookup, Library or Search panel under the mouse'], ['Ctrl+P', 'Print'], [sc.options || 'Ctrl+,', 'Options (fonts, skins, verse numbers, shortcuts…)'], ['drag a panel caption', 'Move, tab, stack or float a panel'], ['Esc', 'Close menus and popups'], ['right-click a verse', 'Copy, bookmark, highlight, note, cross-references, find']];
   TimotheosModules.messageBox('Keyboard shortcuts', `<table class="imp">${rows.map(([k, d]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(d)}</td></tr>`).join('')}</table><div class="row"><button id="editKeysFromHelp" class="primary">Customize shortcuts in Options…</button></div>`);
   setTimeout(() => { const b = $('#editKeysFromHelp'); if (b) b.onclick = () => { $('#modal').classList.add('hidden'); TimotheosOptions.open('keys'); }; }, 30);

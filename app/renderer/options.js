@@ -108,6 +108,7 @@
     ['rescan', 'Rescan modules'],
     ['options', 'Options window'],
     ['guide', 'User Guide'],
+    ['devtools', 'Developer Tools'],
     ['layoutCols', 'Bible views side by side'],
     ['layoutRows', 'Bible views one under another'],
     ['columnsMode', 'Intralinear View'],
