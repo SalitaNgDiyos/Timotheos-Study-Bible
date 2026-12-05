@@ -95,6 +95,7 @@ contextBridge.exposeInMainWorld('api', {
   exportVsls: (name, lists) => call('twstudy:exportVsls', name, lists),
   exportRdp: plan => call('twstudy:exportRdp', plan),
   setTitleBar: c => call('win:titlebar', c),
+  setWindowIcon: name => call('win:icon', name),
   appCmd: (cmd, arg) => call('app:cmd', cmd, arg),
   onMenu: fn => ipcRenderer.on('menu', (e, cmd) => fn(cmd)),
   syncOut: p => call('sync:out', p),

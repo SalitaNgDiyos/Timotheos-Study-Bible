@@ -18,7 +18,12 @@ const TimotheosLogo = (() => {
     sepia: 'pearlgold',     // tan paper: pearl and gold
     slate: 'ember',         // dark with gold: the glowing one
     midnight: 'sapphire',   // dark blue
-    dusk: 'pearlgreen'      // dark teal
+    dusk: 'pearlgreen',     // dark teal
+    angled_slate: 'ember',  // dark slate & gold
+    navy_paper: 'sapphire', // navy & paper folder
+    studio_gunmetal: 'ember', // gunmetal & amber
+    frosted_slate: 'sapphire', // frosted slate & blue
+    drafting_silver: 'pearlgold' // silver drafting grid
   };
   let cur = 'emerald';
   function hsl(c) {
@@ -43,7 +48,14 @@ const TimotheosLogo = (() => {
     return 'sapphire';
   }
   const src = px => `logo-${cur}-${px >= 128 ? 384 : 64}.png`;
-  function paint() { document.querySelectorAll('img[data-logo]').forEach(i => { const s = src(+i.dataset.logo); if (i.getAttribute('src') !== s) i.setAttribute('src', s); i.title = `Timotheos icon: ${NAMES[cur]}. Tap it for the next one.`; }); }
+  let lastSent = '';
+  function paint() {
+    document.querySelectorAll('img[data-logo]').forEach(i => { const s = src(+i.dataset.logo); if (i.getAttribute('src') !== s) i.setAttribute('src', s); i.title = `Timotheos icon: ${NAMES[cur]}. Tap it for the next one.`; });
+    if (cur !== lastSent && window.api && typeof window.api.setWindowIcon === 'function') {
+      lastSent = cur;
+      window.api.setWindowIcon(cur).catch(() => {});
+    }
+  }
   function sync(skin, dark, accent) {
     const w = pick(skin, !!dark, accent); cur = w;
     document.documentElement.dataset.logo = w; paint(); return w;

@@ -291,14 +291,21 @@ function attachWindowBoundsPersistence(targetWin, settingsKey, defW, defH, minW,
   targetWin.on('close', () => recordWindowBounds(true));
 }
 
-function appWindowIcon() {
-  for (const cand of [
+const VALID_LOGOS = new Set(['emerald', 'crimson', 'ember', 'sapphire', 'pearlgold', 'pearlgreen', 'pearlred']);
+function appWindowIcon(variant) {
+  const cands = [];
+  if (variant && VALID_LOGOS.has(variant)) {
+    cands.push(path.join(__dirname, 'renderer', `logo-${variant}-384.png`));
+    cands.push(path.join(__dirname, 'renderer', `logo-${variant}-64.png`));
+  }
+  cands.push(
+    '/usr/share/icons/hicolor/512x512/apps/timotheos.png',
     '/usr/share/icons/hicolor/256x256/apps/timotheos.png',
     '/usr/share/pixmaps/timotheos.png',
-    path.join(__dirname, '..', 'app-icon.png'),
-    path.join(__dirname, 'renderer', 'logo-emerald-384.png'),
-    path.join(__dirname, 'renderer', 'logo-emerald-64.png'),
-  ]) {
+    path.join(__dirname, 'renderer', 'logo-sapphire-384.png'),
+    path.join(__dirname, 'renderer', 'logo-emerald-384.png')
+  );
+  for (const cand of cands) {
     try {
       if (fs.existsSync(cand)) {
         const img = nativeImage.createFromPath(cand);
@@ -411,6 +418,19 @@ app.whenReady().then(async () => {
     try {
       nativeTheme.themeSource = c.dark ? 'dark' : 'light';
       for (const w of BrowserWindow.getAllWindows()) if (w.setTitleBarOverlay) w.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: 36 });
+      return { ok: true };
+    } catch (err) { return { ok: false, error: err.message }; }
+  });
+  ipcMain.handle('win:icon', (e, variant) => {
+    try {
+      const v = String(variant || '').trim().toLowerCase();
+      if (!VALID_LOGOS.has(v)) return { ok: false, error: 'Unknown icon variant' };
+      const img = appWindowIcon(v);
+      if (img) {
+        for (const w of BrowserWindow.getAllWindows()) {
+          if (w && !w.isDestroyed() && typeof w.setIcon === 'function') w.setIcon(img);
+        }
+      }
       return { ok: true };
     } catch (err) { return { ok: false, error: err.message }; }
   });
