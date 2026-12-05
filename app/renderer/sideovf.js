@@ -67,8 +67,126 @@
   document.addEventListener('click', e => { if (!e.target.closest('.sovfmenu, .sovf')) closeList(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeList(); });
   let queued = false;
-  const soon = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; scan(); }, 300); };   // new panels are looked for at most a few times a second
-  const start = () => { scan(); new MutationObserver(soon).observe(document.getElementById('grid') || document.body, { childList: true, subtree: false }); setInterval(scan, 3000); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.TimotheosSideOvf = { fit, scan };
+  const soon = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; scanAll(); }, 300); };   // new panels are looked for at most a few times a second
+  /* ---- Universal horizontal » overflow for ALL panel button/tool bars (no horizontal scrollbars) ---- */
+  const HSEL = [
+    '#srchModeSeg',
+    '#searchTabs',
+    '#vsForm > .row.tight',
+    '#studySeg',
+    '#cmtBar',
+    '.libbar',
+    '.lkpbar',
+    '.parbar',
+    '.bvhead',
+    '.dgroup .seg:not(#srchTargetSeg)',
+  ].join(', ');
+  const HARROW = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l5 5-5 5"/><path d="M13 7l5 5-5 5"/></svg>';
+  const hseen = new WeakSet();
+  const hro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => hfit(e.target))) : null;
+  let hn = 0;
+
+  function hclose() { document.querySelectorAll('.hovf-menu').forEach(m => m.remove()); }
+
+  function hfoldables(bar) {
+    // Direct buttons, or buttons inside non-hidden direct button-group spans (e.g. #vsActions, .navsteps)
+    const out = [];
+    for (const ch of bar.children) {
+      if (ch.classList.contains('hovf-btn') || ch.classList.contains('grow') || ch.classList.contains('hidden')) continue;
+      if (ch.tagName === 'BUTTON') {
+        out.push(ch);
+      } else if (ch.matches && ch.matches('.navsteps, #vsActions, .parseg, .cmtpick, .libacts, .lkpacts')) {
+        for (const b of ch.querySelectorAll(':scope > button')) {
+          if (!b.classList.contains('hidden')) out.push(b);
+        }
+      }
+    }
+    return out;
+  }
+
+  function hopen(bar, arrow) {
+    const prev = document.querySelector('.hovf-menu');
+    hclose();
+    if (prev && prev.dataset.for === bar.dataset.hovfId) return;
+    const hid = [...bar.querySelectorAll('button.hovf-hid')];
+    if (!hid.length) return;
+    const m = document.createElement('div');
+    m.className = 'hovf-menu menu';
+    m.setAttribute('role', 'menu');
+    m.dataset.for = bar.dataset.hovfId || '';
+    hid.forEach(orig => {
+      const it = document.createElement('button');
+      it.type = 'button';
+      it.setAttribute('role', 'menuitem');
+      const rawLbl = (orig.textContent || orig.getAttribute('aria-label') || orig.title || '').trim();
+      const lbl = rawLbl.replace(/\s*\(.*\)$/, '').trim().split(/\.\s/)[0];
+      const svg = orig.querySelector('svg');
+      if (svg) {
+        it.innerHTML = `<span class="hovfic">${svg.outerHTML}</span><span></span>`;
+        it.lastChild.textContent = lbl || orig.title || 'Tool';
+      } else {
+        it.textContent = lbl || orig.title || 'Option';
+      }
+      if (orig.classList.contains('active') || orig.classList.contains('on')) it.style.fontWeight = '700';
+      if (orig.disabled) it.disabled = true;
+      it.addEventListener('click', e => {
+        e.stopPropagation();
+        hclose();
+        orig.click();
+        requestAnimationFrame(() => hfit(bar));
+      });
+      m.appendChild(it);
+    });
+    document.body.appendChild(m);
+    const r = arrow.getBoundingClientRect();
+    m.style.left = Math.max(6, Math.min(r.right - m.offsetWidth, window.innerWidth - m.offsetWidth - 6)) + 'px';
+    m.style.top = Math.max(6, Math.min(r.bottom + 4, window.innerHeight - m.offsetHeight - 6)) + 'px';
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, arrow, hclose);
+  }
+
+  function hfit(bar) {
+    if (!bar || !bar.isConnected || document.documentElement.classList.contains('sk')) return;
+    if (bar.classList.contains('hidden') || !bar.clientWidth) return;
+    bar.classList.add('hovf-bar');
+    let arrow = bar.querySelector(':scope > .hovf-btn');
+    const btns = hfoldables(bar);
+    btns.forEach(b => b.classList.remove('hovf-hid'));
+    if (arrow) arrow.classList.add('hidden');
+    if (bar.scrollWidth <= bar.clientWidth + 1 || btns.length < 2) return;
+    if (!arrow) {
+      arrow = document.createElement('button');
+      arrow.type = 'button';
+      arrow.className = 'hovf-btn';
+      arrow.title = 'More tools';
+      arrow.setAttribute('aria-label', 'More tools');
+      arrow.innerHTML = HARROW;
+      arrow.addEventListener('click', e => { e.stopPropagation(); hopen(bar, arrow); });
+      bar.appendChild(arrow);
+    }
+    arrow.classList.remove('hidden');
+    for (let i = btns.length - 1; i >= 1; i--) {
+      btns[i].classList.add('hovf-hid');
+      if (bar.scrollWidth <= bar.clientWidth + 1) break;
+    }
+  }
+
+  function hscan() {
+    if (document.documentElement.classList.contains('sk')) return;
+    document.querySelectorAll(HSEL).forEach(bar => {
+      if (hseen.has(bar)) return;
+      hseen.add(bar);
+      bar.dataset.hovfId = 'h' + (++hn);
+      if (hro) hro.observe(bar);
+      new MutationObserver(() => requestAnimationFrame(() => hfit(bar))).observe(bar, { childList: true, attributes: true, subtree: true, attributeFilter: ['class'] });
+      requestAnimationFrame(() => hfit(bar));
+    });
+  }
+
+  const origScan = scan;
+  function scanAll() { origScan(); hscan(); }
+  document.addEventListener('click', e => { if (!e.target.closest('.hovf-menu, .hovf-btn')) hclose(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hclose(); });
+  const startAll = () => { scanAll(); new MutationObserver(soon).observe(document.getElementById('grid') || document.body, { childList: true, subtree: true }); setInterval(scanAll, 3000); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAll); else startAll();
+  window.TimotheosSideOvf = { fit, scan: scanAll, hfit, hscan };
 })();

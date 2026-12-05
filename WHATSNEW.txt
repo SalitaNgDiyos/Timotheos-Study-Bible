@@ -1,5 +1,5 @@
-Timotheos 0.6.164
+Timotheos 0.6.165
 
-- Reduced the top-right minimize, maximize, and close window control height from 36 px to 29 px so they fit cleanly inside the 30 px desktop titlebar.
-- Updated the Search panel so only the verse/book hits area scrolls vertically while the search input and buttons remain pinned at the top, and folded overflowing Search button rows into a double-arrow overflow menu instead of showing a horizontal scrollbar.
-- Updated the right-click context menu on Search verse hits to add Copy all verses, Copy all verses to list, Send to Copy Verse Range, and Send all to Copy Verse Range (removing Copy verse range).
+- Extended horizontal double-arrow overflow menus to all desktop panel toolbars and button rows (Bible View, Parallel Bibles, Commentary, Library, Search, and My Study) so narrow panels fold hidden buttons cleanly instead of showing horizontal scrollbars.
+- Made all in-app popup and modal dialogs (Options, Module Properties, Copy Verses, Download Modules, Check for Updates, About, and verse popups) draggable by their header bar, and enabled native OS pop-out windows in Electron so any panel can be dragged anywhere across your desktop screen or second monitor.
+- Fixed unreadable white-on-light text inside Copy Verses, Options header close button, Download Modules, About, and Module Properties cards for the Navy & Paper Folder skin.

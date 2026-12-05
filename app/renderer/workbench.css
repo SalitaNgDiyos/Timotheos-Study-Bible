@@ -1130,9 +1130,11 @@ html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin
 .libgroups.compact .lgtile { padding: 0 6px; gap: 3px; }
 .libgroups.compact .lgtile[data-g] .lgn, .libgroups.compact .lgtile[data-g] svg { display: none; }
 
-/* Navy & Paper Folder: dark navy dialog backdrop (--bg) needs crisp light text, while light paper cards/bars keep dark text */
+/* Navy & Paper Folder: dark navy dialog backdrop (--bg) & header (--tool) get crisp light text; all light paper cards/surfaces keep dark text */
 :root[data-skin="navy_paper"] .modal .box,
-:root[data-skin="navy_paper"] .optpages {
+:root[data-skin="navy_paper"] .optpages,
+:root[data-skin="navy_paper"] .opthead,
+:root[data-skin="navy_paper"] .opthead button {
   color: #edf1f6;
 }
 :root[data-skin="navy_paper"] .modal .box h3,
@@ -1152,7 +1154,6 @@ html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin
 :root[data-skin="navy_paper"] .optpages a {
   color: #e2c17d;
 }
-:root[data-skin="navy_paper"] .opthead,
 :root[data-skin="navy_paper"] .optfoot,
 :root[data-skin="navy_paper"] .optnav,
 :root[data-skin="navy_paper"] .skincard,
@@ -1162,12 +1163,44 @@ html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin
 :root[data-skin="navy_paper"] .modal .box textarea,
 :root[data-skin="navy_paper"] .modal .box .modmgr,
 :root[data-skin="navy_paper"] .modal .box .folders,
-:root[data-skin="navy_paper"] .modal .box .poplist {
+:root[data-skin="navy_paper"] .modal .box .poplist,
+:root[data-skin="navy_paper"] .modal .box .popgroup,
+:root[data-skin="navy_paper"] .modal .box .cvstep,
+:root[data-skin="navy_paper"] .modal .box .cpprev,
+:root[data-skin="navy_paper"] .modal .box .vpick,
+:root[data-skin="navy_paper"] .modal .box .dlrow,
+:root[data-skin="navy_paper"] .modal .box .dlcard,
+:root[data-skin="navy_paper"] .modal .box .aboutt,
+:root[data-skin="navy_paper"] .modal .box .upnotes,
+:root[data-skin="navy_paper"] .modal .box .ppcard,
+:root[data-skin="navy_paper"] .modal .box table,
+:root[data-skin="navy_paper"] .modal .box pre {
   color: #18202b;
 }
-:root[data-skin="navy_paper"] .opthead .small,
+:root[data-skin="navy_paper"] .opthead button {
+  color: #edf1f6;
+}
 :root[data-skin="navy_paper"] .optfoot .small,
 :root[data-skin="navy_paper"] .modal .box .modmgr .small,
-:root[data-skin="navy_paper"] .modal .box .folders .small {
+:root[data-skin="navy_paper"] .modal .box .folders .small,
+:root[data-skin="navy_paper"] .modal .box .popgroup .small,
+:root[data-skin="navy_paper"] .modal .box .cvstep .small,
+:root[data-skin="navy_paper"] .modal .box .cvstep .cphint,
+:root[data-skin="navy_paper"] .modal .box .cvstep .muted,
+:root[data-skin="navy_paper"] .modal .box .cvstep summary,
+:root[data-skin="navy_paper"] .modal .box .dlrow .small,
+:root[data-skin="navy_paper"] .modal .box .vpick .small {
   color: #485466;
+}
+:root[data-skin="navy_paper"] .modal .box .cvstep label,
+:root[data-skin="navy_paper"] .modal .box .cpprev *,
+:root[data-skin="navy_paper"] .modal .box .vpick li,
+:root[data-skin="navy_paper"] .modal .box .aboutt td,
+:root[data-skin="navy_paper"] .modal .box .aboutt th {
+  color: #18202b;
+}
+:root[data-skin="navy_paper"] .modal .box .aboutt a,
+:root[data-skin="navy_paper"] .modal .box .dlrow a,
+:root[data-skin="navy_paper"] .modal .box .cpprev a {
+  color: #245896;
 }

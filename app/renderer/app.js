@@ -100,6 +100,7 @@ async function init() {
   showPaneSnapshots();   // the chapter that was on screen last time shows at once; the real one replaces it moments later
   wireZoom();
   wirePopupResize();
+  wireDraggableDialogs();
   for (const cb of document.querySelectorAll('[data-show]')) cb.addEventListener('change', () => setShow(cb.dataset.show, cb.checked));
   for (const cb of document.querySelectorAll('[data-tbshow]')) cb.addEventListener('change', () => setToolbarItem(cb.dataset.tbshow, cb.checked));
   applyToolbarItems();
@@ -1961,7 +1962,7 @@ function about() {
   const verse = l => `<b>${esc(ABOUT_VERSE[l].ref)}</b><br>“${esc(ABOUT_VERSE[l].text)}”`;
   const html = `<div class="about">
     <img class="abouticon" data-logo="384" src="${TimotheosLogo.src(384)}" alt="Timotheos icon" width="96" height="96" draggable="false">
-    <p><b>Timotheos ${esc(s.version || '0.6.164')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
+    <p><b>Timotheos ${esc(s.version || '0.6.165')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
     <table class="imp aboutt"><tr><th>License</th><td>GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later). Free to use, study, change and share, for any purpose; a changed version that you share must stay free software under the same licence.<br>Copyright © 2026 Edmund P. Valdez. There is no warranty.</td></tr>
     <tr><th>Source code</th><td>The complete source code of this version is free for anyone who has this program: <a class="link" data-href="https://github.com/SalitaNgDiyos/Timotheos">https://github.com/SalitaNgDiyos/Timotheos</a> (each release there is named with its build number and commit).</td></tr>
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
@@ -2073,3 +2074,78 @@ function font(d) { zoomView(state.active, d); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
 init().catch(e => { document.body.insertAdjacentHTML('beforeend', `<pre style="color:red;padding:20px">${esc(e.stack || e)}</pre>`); });
+
+/* Make all modal and popup dialogs (#optionsDlg, #propsDlg, #modal, #updNotice, #popup) freely draggable by their header */
+function wireDraggableDialogs() {
+  if (window._twDlgDragWired) return;
+  window._twDlgDragWired = true;
+  let drag = null;
+
+  function findHandle(target) {
+    if (!target || !target.closest) return null;
+    if (target.closest('button, input, select, textarea, a, label, [contenteditable]')) return null;
+    const oh = target.closest('#optionsDlg .opthead, #propsDlg .opthead');
+    if (oh) return { handle: oh, box: oh.closest('.box') };
+    const mt = target.closest('#modal #modalTitle');
+    if (mt) return { handle: mt, box: mt.closest('.box') };
+    const uh = target.closest('#updNotice h3');
+    if (uh) return { handle: uh, box: uh.closest('.updn-box') };
+    const ph = target.closest('#popup .ph, #popup .pophead, #popup h3, #popup h4');
+    if (ph) return { handle: ph, box: ph.closest('#popup') };
+    return null;
+  }
+
+  document.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || document.documentElement.classList.contains('sk')) return;
+    const hit = findHandle(e.target);
+    if (!hit || !hit.box) return;
+    const box = hit.box;
+    const r = box.getBoundingClientRect();
+    box.style.position = 'fixed';
+    box.style.margin = '0';
+    box.style.left = Math.round(r.left) + 'px';
+    box.style.top = Math.round(r.top) + 'px';
+    box.style.right = 'auto';
+    box.style.bottom = 'auto';
+    box.dataset.dragged = '1';
+    drag = { box, sx: e.clientX, sy: e.clientY, bx: r.left, by: r.top, bw: r.width, bh: r.height };
+    document.body.classList.add('dlg-dragging');
+    e.preventDefault();
+  });
+
+  document.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.sx;
+    const dy = e.clientY - drag.sy;
+    const minLeft = Math.min(0, -drag.bw + 80);
+    const maxLeft = Math.max(0, window.innerWidth - 80);
+    const minTop = 0;
+    const maxTop = Math.max(0, window.innerHeight - 40);
+    const nx = Math.max(minLeft, Math.min(maxLeft, Math.round(drag.bx + dx)));
+    const ny = Math.max(minTop, Math.min(maxTop, Math.round(drag.by + dy)));
+    drag.box.style.left = nx + 'px';
+    drag.box.style.top = ny + 'px';
+  });
+
+  const endDrag = () => {
+    if (!drag) return;
+    drag = null;
+    document.body.classList.remove('dlg-dragging');
+  };
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+
+  for (const id of ['modal', 'optionsDlg', 'propsDlg']) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    new MutationObserver(() => {
+      if (el.classList.contains('hidden')) {
+        const b = el.querySelector('.box');
+        if (b && b.dataset.dragged) {
+          b.style.position = ''; b.style.left = ''; b.style.top = ''; b.style.margin = '';
+          delete b.dataset.dragged;
+        }
+      }
+    }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  }
+}

@@ -67,6 +67,7 @@ const TimotheosPop = (() => {
     const setT = () => { const inf = state.infos && state.infos.get(q.get('bible')); document.title = (name || (inf ? inf.abbr || inf.title : 'Bible')) + ' – Timotheos'; };
     setT(); setTimeout(setT, 1500);
   }
+  window.addEventListener('timotheos:popmsg', e => { if (e && e.detail) onMessage(e.detail); });
   return { popOut, onMessage, restore, adjustSettings, afterInit, isPop, can };
 })();
 window.TimotheosPop = TimotheosPop;

@@ -112,8 +112,15 @@ ipcRenderer.on('net:progress', (e, p) => {
   if (fn) { try { fn(p); } catch (_) {} }
 });
 
+const isPopQuery = typeof location !== 'undefined' && /[?&]pop=/.test(location.search || '');
+ipcRenderer.on('pop:msg', (e, msg) => {
+  try { window.dispatchEvent(new CustomEvent('timotheos:popmsg', { detail: msg })); } catch (_) {}
+});
+
 contextBridge.exposeInMainWorld('TimotheosHost', {
   isAndroid: false,
+  pop: isPopQuery,
+  openPopWindow: (label, url, opts) => call('win:openPop', label, url, opts || {}),
   info: () => ({
     platform: process.platform,
     arch: process.arch,
