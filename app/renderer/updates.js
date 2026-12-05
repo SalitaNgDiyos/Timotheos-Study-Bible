@@ -46,9 +46,20 @@ const TimotheosUpdates = (() => {
     const appImage = !!(window.TimotheosHost && TimotheosHost.info() || {}).appImage;
     const list = r.assets || [];
     if (os === 'android') return list.find(a => /\.apk$/i.test(a.name)) || null;
+    const newest = rx => {
+      const hits = list.filter(a => rx.test(a.name));
+      if (!hits.length) return null;
+      const verKey = name => {
+        const vm = String(name).match(/(\d+\.\d+(?:\.\d+)?)/);
+        const bm = String(name).match(/_b(\d+)_/);
+        return (vm ? vm[1] : '0.0.0') + '.' + (bm ? bm[1] : '0');
+      };
+      hits.sort((a, b) => compare(verKey(b.name), verKey(a.name)));
+      return hits[0];
+    };
     if (useCh === 'electron') {
-      if (os === 'win32') return list.find(a => /electron.*\.zip$|_Windows_x64\.zip$/i.test(a.name)) || list.find(a => /\.zip$/i.test(a.name) && !/source/i.test(a.name)) || null;
-      if (os === 'linux') return list.find(a => /electron.*\.deb$|_Linux_amd64\.deb$/i.test(a.name)) || list.find(a => /\.deb$/i.test(a.name)) || list.find(a => /\.tar\.gz$/i.test(a.name)) || null;
+      if (os === 'win32') return newest(/electron.*\.zip$|_Windows_x64\.zip$/i) || newest(/^(?!.*source).*\.zip$/i) || null;
+      if (os === 'linux') return newest(/electron.*\.deb$|_Linux_amd64\.deb$/i) || newest(/\.deb$/i) || newest(/\.tar\.gz$/i) || null;
       return null;
     }
     const want = os === 'win32' ? /_x64-setup\.exe$/i : os === 'linux' ? (appImage ? /\.AppImage$/i : /\.deb$/i) : null;

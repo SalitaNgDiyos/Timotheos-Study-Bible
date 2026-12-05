@@ -102,3 +102,42 @@ contextBridge.exposeInMainWorld('api', {
 });
 
 function libMarksCall(b, c) { return call('cmt:marks', b, c); }
+
+let dlSeq = 0;
+const progressListeners = new Map();
+ipcRenderer.on('net:progress', (e, p) => {
+  if (!p) return;
+  const fn = progressListeners.get(p.reqId);
+  if (fn) { try { fn(p); } catch (_) {} }
+});
+
+contextBridge.exposeInMainWorld('TimotheosHost', {
+  isAndroid: false,
+  info: () => ({
+    platform: process.platform,
+    arch: process.arch,
+    appImage: !!process.env.APPIMAGE,
+    isElectron: true,
+    env: { TIMOTHEOS_REPOS: process.env.TIMOTHEOS_REPOS || '' },
+  }),
+  net: {
+    text: url => call('net:text', url),
+    get: async (url, filename, onProgress, handle) => {
+      const reqId = 'dl_' + (++dlSeq);
+      if (typeof onProgress === 'function') progressListeners.set(reqId, p => {
+        if (handle && p.dest) handle.dest = p.dest;
+        onProgress(p);
+      });
+      try {
+        const dest = await call('net:get', url, filename, reqId);
+        if (handle) handle.dest = dest;
+        return dest;
+      } finally {
+        progressListeners.delete(reqId);
+      }
+    },
+    stop: target => call('net:stop', target),
+    sha256: filePath => call('net:sha256', filePath),
+    install: filePath => call('net:install', filePath),
+  },
+});

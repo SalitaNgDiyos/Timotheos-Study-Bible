@@ -1,0 +1,5 @@
+Timotheos 0.6.159
+
+- Enabled full Check for Updates, startup auto-update checks, SHA-256 verification, one-click Debian/Ubuntu .deb installation via pkexec, and Download Modules in Electron desktop builds, and fixed the electron update channel to always pick the newest build asset.
+- Redesigned the Search panel into a Clean Command Bar layout with underline Word/Verse tabs, a compact single-border target switcher, a collapsible + Syntax helper drawer, and clearly labeled Bibles and Range rows.
+- Restored the custom Timotheos app icon in the Linux and Windows taskbar, window switcher, and Task Manager by binding the native window icon on BrowserWindow creation, setting desktop name and StartupWMClass, installing the icon to /usr/share/pixmaps, and embedding icon.ico on Windows builds.

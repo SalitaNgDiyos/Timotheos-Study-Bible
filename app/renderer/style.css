@@ -1439,3 +1439,122 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   font-size: calc(var(--ui-size, 13px) - 1px);
   line-height: 1.25;
 }
+
+/* Option A: Clean Command Bar redesign for Search panel (0.6.159) */
+#tab-search {
+  gap: 8px;
+}
+#tab-search #srchModeSeg {
+  display: flex;
+  gap: 14px;
+  padding: 0 2px;
+  margin: 0 0 2px;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+#tab-search #srchModeSeg button {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 5px 2px 6px !important;
+  margin-bottom: -1px;
+  color: var(--muted);
+  font-weight: 500;
+}
+#tab-search #srchModeSeg button.active {
+  color: var(--text) !important;
+  border-bottom-color: var(--accent) !important;
+  font-weight: 600 !important;
+}
+#tab-search #searchForm {
+  gap: 7px;
+}
+#tab-search .srch-tgt-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#tab-search #srchTargetSeg {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 2px;
+  background: color-mix(in srgb, var(--panel) 65%, var(--bg) 35%) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+}
+#tab-search #srchTargetSeg button {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  padding: 3px 4px !important;
+  color: var(--muted);
+  text-align: center;
+}
+#tab-search #srchTargetSeg button.active {
+  background: var(--card) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+  font-weight: 600 !important;
+}
+#tab-search .srch-syn-btn {
+  flex: 0 0 auto;
+  padding: 4px 7px !important;
+  white-space: nowrap;
+}
+#tab-search #srchBuilder {
+  padding: 6px;
+  gap: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+#tab-search #srchBuilder button {
+  background: color-mix(in srgb, var(--panel) 72%, var(--card) 28%) !important;
+  border: 1px solid transparent !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  padding: 2px 6px !important;
+}
+#tab-search #srchBuilder button:hover {
+  border-color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+}
+#tab-search #searchExplain:empty {
+  display: none;
+  margin: 0;
+  padding: 0;
+}
+#tab-search .srch-scope-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+#tab-search .srch-fgrid {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  gap: 6px;
+}
+#tab-search .srch-fgrid.has-btn {
+  grid-template-columns: 44px 1fr auto;
+}
+#tab-search .srch-flbl {
+  font-size: calc(var(--ui-size, 13px) - 2px);
+  color: var(--muted);
+  font-weight: 500;
+}
+#tab-search .srch-fgrid select {
+  width: 100%;
+  min-width: 0;
+}
