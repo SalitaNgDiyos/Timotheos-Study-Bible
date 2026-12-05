@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('api', {
   syncSignOut: p => call('sync:signOut', p),
   deleteModuleFile: id => call('modules:deleteFile', id),
   importedFolder: () => call('modules:importedFolder'),
+  setWorkingModulesDir: dir => call('modules:setWorkingDir', dir),
   describeModules: () => call('modules:describe'),
   pathForFile: f => { try { return webUtils.getPathForFile(f); } catch (e) { return f.path || ''; } },
   bibleInfo: (id, o) => call('bible:info', id, o),

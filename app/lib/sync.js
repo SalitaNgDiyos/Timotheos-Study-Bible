@@ -16,6 +16,7 @@ const SYNC_SUBDIR = 'Timotheos';
 // Machine-local keys that must NOT be overwritten across different PCs
 const LOCAL_ONLY_KEYS = new Set([
   'moduleFolders',
+  'workingModulesDir',
   'archiveSeen',
   'windowBounds',
   'portable',

@@ -362,7 +362,7 @@ function renderLibGroups() {
 /** one row only: the tiles that do not fit fold into a last tile "+N" that lists those groups with their modules; the tile
  *  of the open module always stays in view (and only it shortens its name when even one tile hardly fits) */
 function fitLibGroups() {
-  const box = $('#libGroups'); if (!box) return;
+  const box = document.getElementById('libGroups'); if (!box) return;
   box.querySelectorAll('.lgtile').forEach(t => t.classList.remove('lgfold'));
   const old = box.querySelector('.lgplus'); if (old) old.remove();
   box.classList.remove('compact');
