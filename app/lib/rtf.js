@@ -219,7 +219,7 @@ function rtfToHtml(rtf, opts = {}) {
         closeSpan();
         const inner = out.slice(field.resStart);
         const hm = /HYPERLINK\s+"([^"]*)"/.exec(field.inst) || /HYPERLINK\s+(\S+)/.exec(field.inst);
-        if (hm) out = out.slice(0, field.resStart) + `<a href="${esc(hm[1])}">${inner}</a>`;
+        if (hm) { const vis = inner.replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim(); if (vis || /<img\b/i.test(inner)) out = out.slice(0, field.resStart) + `<a href="${esc(hm[1])}">${inner}</a>`; }
         field.resDepth = -1;
       }
       if (field && depth === field.depth) field = null;

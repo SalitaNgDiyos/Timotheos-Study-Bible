@@ -345,7 +345,7 @@ function rvfToHtml(b, inherited, opts = {}) {
     if (h.length > 0) paraHasContent = true;
     if (t.sup) h = `<${t.sup}>${h}</${t.sup}>`;
     if (css.length) h = `<span style="${css.join(";")}">${h}</span>`;
-    if (t.jump && tag) h = `<a href="${esc(tag)}">${h}</a>`;
+    if (t.jump && tag && String(s).trim()) h = `<a href="${esc(tag)}">${h}</a>`;
     return h;
   };
 
