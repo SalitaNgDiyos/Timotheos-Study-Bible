@@ -1203,3 +1203,58 @@ html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin
   opacity: 1;
   background: rgba(255, 255, 255, 0.16);
 }
+
+/* Navy & Paper Folder: fix elements that inherit dark navy --bg on light paper surfaces */
+:root[data-skin="navy_paper"] .menu kbd,
+:root[data-skin="navy_paper"] kbd {
+  background: #e6ebf2;
+  color: #2f3d52;
+  border-color: #c2ccd9;
+}
+:root[data-skin="navy_paper"] .modal .box kbd {
+  background: rgba(255, 255, 255, 0.14);
+  color: #edf1f6;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+:root[data-skin="navy_paper"] .modal .box table kbd,
+:root[data-skin="navy_paper"] .modal .box .aboutt kbd {
+  background: #e6ebf2;
+  color: #2f3d52;
+  border-color: #c2ccd9;
+}
+:root[data-skin="navy_paper"] .toast {
+  background: #1d273b;
+  color: #f1f5fb;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+:root[data-skin="navy_paper"] table.chapter thead th,
+:root[data-skin="navy_paper"] .pabbr {
+  background: var(--panel);
+  color: #485466;
+}
+:root[data-skin="navy_paper"] .vs-form textarea,
+:root[data-skin="navy_paper"] .dlmods .dladd input,
+:root[data-skin="navy_paper"] .bvrename {
+  background: #ffffff;
+  color: #18202b;
+}
+:root[data-skin="navy_paper"] .bvname button,
+:root[data-skin="navy_paper"] .swrow button,
+:root[data-skin="navy_paper"] .mmrow button,
+:root[data-skin="navy_paper"] .ld-cancel,
+:root[data-skin="navy_paper"] .ld-bar button,
+:root[data-skin="navy_paper"] .dslot-tools button,
+:root[data-skin="navy_paper"] .pzbar button:hover,
+:root[data-skin="navy_paper"] .navmodes {
+  background: var(--card);
+  color: #18202b;
+}
+:root[data-skin="navy_paper"] .placedlg {
+  --text: #edf1f6;
+  --muted: #b8c6db;
+  color: #edf1f6;
+}
+:root[data-skin="navy_paper"] .modupd-list {
+  background: #f5f7fb;
+  color: #18202b;
+}

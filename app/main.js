@@ -361,7 +361,7 @@ const SKIN_BARS = { parchment: ['#ebe6db', '#2c2822', false], office: ['#dfe7f2'
 function titleBarColours() {
   const b = SKIN_BARS[(settings.appearance || {}).skin] || SKIN_BARS[settings.theme === 'dark' ? 'slate' : 'parchment'];
   nativeTheme.themeSource = b[2] ? 'dark' : 'light';
-  return { color: b[0], symbolColor: b[1], height: 29 };
+  return { color: '#00000000', symbolColor: b[1], height: 29 };
 }
 
 let guideWin = null;
@@ -371,7 +371,7 @@ function openGuide(skin) {
   const gOpts = {
     width: gwb.width, height: gwb.height, minWidth: 560, minHeight: 400, title: 'Timotheos – User Guide',
     icon: appWindowIcon(),
-    titleBarStyle: 'hidden', titleBarOverlay: titleBarColours(), backgroundColor: titleBarColours().color,
+    titleBarStyle: 'hidden', titleBarOverlay: titleBarColours(), backgroundColor: (SKIN_BARS[(settings.appearance || {}).skin] || SKIN_BARS[settings.theme === 'dark' ? 'slate' : 'parchment'])[0],
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   };
   if (typeof gwb.x === 'number' && typeof gwb.y === 'number') { gOpts.x = gwb.x; gOpts.y = gwb.y; }
@@ -505,7 +505,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('win:titlebar', (e, c) => {
     try {
       nativeTheme.themeSource = c.dark ? 'dark' : 'light';
-      for (const w of BrowserWindow.getAllWindows()) if (w.setTitleBarOverlay) w.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: 29 });
+      for (const w of BrowserWindow.getAllWindows()) if (w.setTitleBarOverlay) w.setTitleBarOverlay({ color: '#00000000', symbolColor: c.symbolColor, height: 29 });
       return { ok: true };
     } catch (err) { return { ok: false, error: err.message }; }
   });

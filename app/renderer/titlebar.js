@@ -193,9 +193,10 @@
   let last = '';
   function sync() {
     const cs = getComputedStyle(document.documentElement);
-    const color = cs.getPropertyValue('--tool').trim(), symbolColor = cs.getPropertyValue('--tooltext').trim();
-    const sig = color + symbolColor; if (sig === last) return; last = sig;
-    if (api.setTitleBar && color) api.setTitleBar({ color, symbolColor, dark: document.documentElement.dataset.theme === 'dark' }).catch(() => {});
+    const symbolColor = cs.getPropertyValue('--tooltext').trim();
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const sig = symbolColor + '|' + dark; if (sig === last) return; last = sig;
+    if (api.setTitleBar && symbolColor) api.setTitleBar({ color: '#00000000', symbolColor, dark }).catch(() => {});
   }
 
   function init() { build(); wireKeys(); sync(); new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin', 'style'] }); }
