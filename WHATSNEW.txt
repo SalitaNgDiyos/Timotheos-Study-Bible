@@ -1,5 +1,5 @@
-Timotheos 0.6.168
+Timotheos 0.6.169
 
-- Fixed double verse links in books and commentaries (such as "Eph 1:7Ephesians 1:7" or "Deut 6:5Deu 6:5") by unwrapping empty or whitespace-only hyperlink runs instead of injecting synthetic verse references, while preserving [vref] placeholder expansion.
-- Fixed Navy & Paper Folder contrast for keyboard shortcut badges in dropdown menus and remaining light-surface controls (toasts, sticky headers, inline inputs, layout buttons, and modal lists) that inherited the dark navy backdrop color.
-- Made the desktop window control buttons (minimize, maximize, close) use a transparent background so skin colors and banner artwork show cleanly behind them.
+- Added Non-Bible text texture under Options -> Skin & colours (None, Paper, Linen, Soft edges, or Same as Bible text) covering Commentary, Library, My Study, and Search results across light and dark skins.
+- Replaced the opaque desktop window control overlay with custom transparent SVG minimize, maximize, and close buttons in the titlebar so skin colors and banner artwork show cleanly behind them on Linux and Windows.
+- Fixed Parallel Bibles column reorder arrows (< / >) and column Bible selector when a parallel set includes uninstalled Bibles, and preserved horizontal scroll position when reordering columns.
