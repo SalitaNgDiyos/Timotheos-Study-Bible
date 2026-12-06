@@ -434,6 +434,43 @@ function openPopWin(label, relUrl, opts = {}) {
   return true;
 }
 
+const dlgWins = new Map();
+function openDialogWin(dlg, arg, opts = {}) {
+  const key = String(dlg || 'options');
+  if (dlgWins.has(key)) {
+    const existing = dlgWins.get(key);
+    if (existing && !existing.isDestroyed()) { existing.focus(); return true; }
+    dlgWins.delete(key);
+  }
+  const sizes = {
+    options: [880, 650], props: [820, 600], copyVerses: [760, 560],
+    downloadModules: [740, 580], checkUpdates: [540, 480], about: [540, 500],
+    keys: [660, 560], panels: [560, 580],
+  };
+  const def = sizes[key] || [680, 540];
+  const w = Math.max(420, Math.round(+opts.w || def[0]));
+  const h = Math.max(320, Math.round(+opts.h || def[1]));
+  const dOpts = {
+    width: w, height: h, minWidth: 380, minHeight: 280,
+    title: 'Timotheos',
+    icon: appWindowIcon(),
+    titleBarStyle: 'hidden', titleBarOverlay: titleBarColours(),
+    backgroundColor: titleBarColours().color,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
+  };
+  if (typeof opts.x === 'number' && typeof opts.y === 'number' && Number.isFinite(opts.x) && Number.isFinite(opts.y)) {
+    dOpts.x = Math.round(opts.x); dOpts.y = Math.round(opts.y);
+  }
+  const dw = new BrowserWindow(dOpts);
+  dlgWins.set(key, dw);
+  const query = { dlg: key };
+  if (arg != null && arg !== '') query.arg = String(arg);
+  dw.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query });
+  dw.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  dw.on('closed', () => { dlgWins.delete(key); });
+  return true;
+}
+
 async function doImport(paths, opts) {
   // the import window shows how far it is (import:progress)
   const send = d => { try { if (win && !win.isDestroyed?.()) win.webContents.send('import:progress', d); } catch (e) { /* no window */ } };
@@ -473,6 +510,7 @@ app.whenReady().then(async () => {
     } catch (err) { return { ok: false, error: err.message }; }
   });
   handle('win:openPop', (label, relUrl, opts) => openPopWin(label, relUrl, opts || {}));
+  handle('win:openDialog', (dlg, arg, opts) => openDialogWin(dlg, arg, opts || {}));
   ipcMain.handle('win:icon', (e, variant) => {
     try {
       const v = String(variant || '').trim().toLowerCase();
@@ -514,6 +552,11 @@ app.whenReady().then(async () => {
       settings.sync = Object.assign({ enabled: false, provider: 'gdrive', mode: 'folder', autoSync: true }, settings.sync || {}, { localUpdatedAt: new Date().toISOString() });
     }
     saveSettings();
+    for (const bw of BrowserWindow.getAllWindows()) {
+      if (bw && !bw.isDestroyed() && bw.webContents) {
+        try { bw.webContents.send('settings:changed', settings); } catch (_) {}
+      }
+    }
     return settings;
   });
   // Firefox themes installed in this user's Firefox: copied into the data folder and offered as skins

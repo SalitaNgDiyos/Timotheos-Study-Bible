@@ -1130,34 +1130,37 @@ html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin
 .libgroups.compact .lgtile { padding: 0 6px; gap: 3px; }
 .libgroups.compact .lgtile[data-g] .lgn, .libgroups.compact .lgtile[data-g] svg { display: none; }
 
-/* Navy & Paper Folder: dark navy dialog backdrop (--bg) & header (--tool) get crisp light text; all light paper cards/surfaces keep dark text */
+/* Navy & Paper Folder: dark navy dialog backdrops (--bg / --tool) redefine --text/--muted/--heading to light;
+   light paper cards/controls inside dialogs reset them to dark; panel label bar (.dcap) icons stay bright light */
 :root[data-skin="navy_paper"] .modal .box,
 :root[data-skin="navy_paper"] .optpages,
 :root[data-skin="navy_paper"] .opthead,
-:root[data-skin="navy_paper"] .opthead button {
+:root[data-skin="navy_paper"] .updn-box {
+  --text: #edf1f6;
+  --muted: #b8c6db;
+  --heading: #f2f6fc;
   color: #edf1f6;
 }
 :root[data-skin="navy_paper"] .modal .box h3,
 :root[data-skin="navy_paper"] .modal .box h4,
-:root[data-skin="navy_paper"] .optpage h4 {
-  color: #d7e2f2;
-}
-:root[data-skin="navy_paper"] .modal .box .olbl,
-:root[data-skin="navy_paper"] .modal .box .small,
-:root[data-skin="navy_paper"] .modal .box .muted,
-:root[data-skin="navy_paper"] .optpages .olbl,
-:root[data-skin="navy_paper"] .optpages .small,
-:root[data-skin="navy_paper"] .optpages .muted {
-  color: #b8c6db;
+:root[data-skin="navy_paper"] .optpage h4,
+:root[data-skin="navy_paper"] .updn-box h3,
+:root[data-skin="navy_paper"] .updn-box h4 {
+  color: #e4ecf8;
 }
 :root[data-skin="navy_paper"] .modal .box a,
-:root[data-skin="navy_paper"] .optpages a {
-  color: #e2c17d;
+:root[data-skin="navy_paper"] .optpages a,
+:root[data-skin="navy_paper"] .updn-box a {
+  color: #e6c680;
+}
+:root[data-skin="navy_paper"] .opthead button,
+:root[data-skin="navy_paper"] .opthead svg {
+  color: #edf1f6 !important;
 }
 :root[data-skin="navy_paper"] .optfoot,
 :root[data-skin="navy_paper"] .optnav,
 :root[data-skin="navy_paper"] .skincard,
-:root[data-skin="navy_paper"] .modal .box button,
+:root[data-skin="navy_paper"] .modal .box button:not(.opthead-btn),
 :root[data-skin="navy_paper"] .modal .box input,
 :root[data-skin="navy_paper"] .modal .box select,
 :root[data-skin="navy_paper"] .modal .box textarea,
@@ -1175,32 +1178,28 @@ html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin
 :root[data-skin="navy_paper"] .modal .box .ppcard,
 :root[data-skin="navy_paper"] .modal .box table,
 :root[data-skin="navy_paper"] .modal .box pre {
+  --text: #18202b;
+  --muted: #485466;
+  --heading: #131b26;
   color: #18202b;
 }
-:root[data-skin="navy_paper"] .opthead button {
+:root[data-skin="navy_paper"] .modal .box .opthead button {
   color: #edf1f6;
-}
-:root[data-skin="navy_paper"] .optfoot .small,
-:root[data-skin="navy_paper"] .modal .box .modmgr .small,
-:root[data-skin="navy_paper"] .modal .box .folders .small,
-:root[data-skin="navy_paper"] .modal .box .popgroup .small,
-:root[data-skin="navy_paper"] .modal .box .cvstep .small,
-:root[data-skin="navy_paper"] .modal .box .cvstep .cphint,
-:root[data-skin="navy_paper"] .modal .box .cvstep .muted,
-:root[data-skin="navy_paper"] .modal .box .cvstep summary,
-:root[data-skin="navy_paper"] .modal .box .dlrow .small,
-:root[data-skin="navy_paper"] .modal .box .vpick .small {
-  color: #485466;
-}
-:root[data-skin="navy_paper"] .modal .box .cvstep label,
-:root[data-skin="navy_paper"] .modal .box .cpprev *,
-:root[data-skin="navy_paper"] .modal .box .vpick li,
-:root[data-skin="navy_paper"] .modal .box .aboutt td,
-:root[data-skin="navy_paper"] .modal .box .aboutt th {
-  color: #18202b;
 }
 :root[data-skin="navy_paper"] .modal .box .aboutt a,
 :root[data-skin="navy_paper"] .modal .box .dlrow a,
 :root[data-skin="navy_paper"] .modal .box .cpprev a {
   color: #245896;
+}
+:root[data-skin="navy_paper"] .dcap .dbtn,
+:root[data-skin="navy_paper"] .dcap .dbtns button,
+:root[data-skin="navy_paper"] .dcap .dbtn svg {
+  color: #e6eef8 !important;
+  opacity: .92;
+}
+:root[data-skin="navy_paper"] .dcap .dbtn:hover,
+:root[data-skin="navy_paper"] .dcap .dbtns button:hover {
+  color: #ffffff !important;
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.16);
 }

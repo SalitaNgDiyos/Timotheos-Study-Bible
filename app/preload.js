@@ -96,6 +96,8 @@ contextBridge.exposeInMainWorld('api', {
   exportRdp: plan => call('twstudy:exportRdp', plan),
   setTitleBar: c => call('win:titlebar', c),
   setWindowIcon: name => call('win:icon', name),
+  openDialogWindow: (dlg, arg, opts) => call('win:openDialog', dlg, arg, opts || {}),
+  onSettingsChanged: fn => ipcRenderer.on('settings:changed', (e, s) => fn(s)),
   appCmd: (cmd, arg) => call('app:cmd', cmd, arg),
   onMenu: fn => ipcRenderer.on('menu', (e, cmd) => fn(cmd)),
   syncOut: p => call('sync:out', p),

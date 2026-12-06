@@ -87,6 +87,8 @@ window.showLookup = showLookup;
 async function init() {
   state.settings = await api.getSettings();
   if (state.settings.apocryphaPlacement === 'end') { state.settings.apocryphaPlacement = 'file'; api.setSettings({ apocryphaPlacement: 'file' }).catch(() => {}); }   // "After Revelation" was removed (0.6.141)
+  const dlgParam = new URLSearchParams(location.search).get('dlg');
+  if (dlgParam) document.documentElement.classList.add('dlgwin');
   const popped = window.TimotheosPop && TimotheosPop.isPop();   // a window of its own for one panel (popwin.js)
   if (popped) TimotheosPop.adjustSettings(state.settings);
   state.ref = state.settings.ref || state.ref;
@@ -120,6 +122,13 @@ async function init() {
   TimotheosTitlebar.init();
   TimotheosProps.init();
   if (window.TimotheosI18n) TimotheosI18n.apply(state.settings.lang || 'en');
+  if (dlgParam) { openStandaloneDialog(dlgParam, new URLSearchParams(location.search).get('arg') || ''); return; }
+  if (api.onSettingsChanged) api.onSettingsChanged(s => {
+    if (!s) return;
+    state.settings = Object.assign({}, state.settings, s);
+    try { if (window.TimotheosOptions && TimotheosOptions.apply) TimotheosOptions.apply(); } catch (_) {}
+    try { applyZoom(); renderFolders(); } catch (_) {}
+  });
   if (popped) { TimotheosPop.afterInit(); return; }   // the start-up checks run in the main window only
   setTimeout(() => { try { if (window.TimotheosOptions && TimotheosOptions.startupAutoSync) TimotheosOptions.startupAutoSync(); } catch (e) {} }, 3000);
   setTimeout(() => { try { TimotheosUpdates.startup(); } catch (e) { /* the quiet look at start-up never gets in the way */ } }, 5000);
@@ -174,7 +183,7 @@ function runCommand(cmd) {
     report: () => TimotheosReport.copy(), getModules, downloadModules: () => TimotheosDownload.open(), checkUpdates: () => TimotheosUpdates.check(), backupStudy: () => TimotheosStudy.backupStudy(), restoreStudy: () => TimotheosStudy.restoreStudy(),
     guide: () => api.appCmd('guide', TimotheosOptions.appearance().skin)
   };
-  if (local[cmd]) return local[cmd]();
+  if (local[cmd]) { window._twLastDlgCmd = cmd; return local[cmd](); }
   return api.appCmd(cmd);
 }
 window.runCommand = runCommand;
@@ -1962,7 +1971,7 @@ function about() {
   const verse = l => `<b>${esc(ABOUT_VERSE[l].ref)}</b><br>“${esc(ABOUT_VERSE[l].text)}”`;
   const html = `<div class="about">
     <img class="abouticon" data-logo="384" src="${TimotheosLogo.src(384)}" alt="Timotheos icon" width="96" height="96" draggable="false">
-    <p><b>Timotheos ${esc(s.version || '0.6.165')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
+    <p><b>Timotheos ${esc(s.version || '0.6.166')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
     <table class="imp aboutt"><tr><th>License</th><td>GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later). Free to use, study, change and share, for any purpose; a changed version that you share must stay free software under the same licence.<br>Copyright © 2026 Edmund P. Valdez. There is no warranty.</td></tr>
     <tr><th>Source code</th><td>The complete source code of this version is free for anyone who has this program: <a class="link" data-href="https://github.com/SalitaNgDiyos/Timotheos">https://github.com/SalitaNgDiyos/Timotheos</a> (each release there is named with its build number and commit).</td></tr>
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
@@ -2135,6 +2144,74 @@ function wireDraggableDialogs() {
   document.addEventListener('pointerup', endDrag);
   document.addEventListener('pointercancel', endDrag);
 
+  const popKindFor = box => {
+    if (!box) return null;
+    const dlg = box.closest('#optionsDlg, #propsDlg, #modal');
+    if (!dlg) return null;
+    if (dlg.id === 'optionsDlg') {
+      const act = document.querySelector('#optNav button.on');
+      return { kind: 'options', arg: act ? act.dataset.o : '' };
+    }
+    if (dlg.id === 'propsDlg') return { kind: 'props', arg: '' };
+    const t = (($('#modalTitle') && $('#modalTitle').textContent) || '').toLowerCase();
+    if (t.includes('copy verses')) return { kind: 'copyVerses', arg: '' };
+    if (t.includes('download')) return { kind: 'downloadModules', arg: '' };
+    if (t.includes('update')) return { kind: 'checkUpdates', arg: '' };
+    if (t.includes('about')) return { kind: 'about', arg: '' };
+    if (t.includes('shortcut')) return { kind: 'keys', arg: '' };
+    if (['copyVerses', 'downloadModules', 'checkUpdates', 'about', 'keys', 'options', 'skins'].includes(window._twLastDlgCmd)) {
+      return { kind: window._twLastDlgCmd === 'skins' ? 'options' : window._twLastDlgCmd, arg: window._twLastDlgCmd === 'skins' ? 'look' : '' };
+    }
+    return null;
+  };
+
+  const popOutDialog = (box, sx, sy) => {
+    if (!api.openDialogWindow || document.documentElement.classList.contains('dlgwin')) return false;
+    const pk = popKindFor(box);
+    if (!pk) return false;
+    const r = box.getBoundingClientRect();
+    const x = typeof sx === 'number' ? Math.max(0, Math.round(sx - Math.min(r.width / 2, 240))) : undefined;
+    const y = typeof sy === 'number' ? Math.max(0, Math.round(sy - 20)) : undefined;
+    api.openDialogWindow(pk.kind, pk.arg, { w: Math.round(r.width), h: Math.round(r.height), x, y }).catch(() => {});
+    const dlg = box.closest('#optionsDlg, #propsDlg, #modal');
+    if (dlg) {
+      const closeBtn = dlg.querySelector('#optDone, #optClose, #ppCancel, #ppClose, #modalBtns button');
+      if (closeBtn) closeBtn.click();
+      else dlg.classList.add('hidden');
+    }
+    return true;
+  };
+
+  // Dragging past the window border automatically pops the dialog out into a real OS desktop window
+  document.addEventListener('pointermove', e => {
+    if (!drag || !api.openDialogWindow || document.documentElement.classList.contains('dlgwin')) return;
+    const pad = 12;
+    if (e.clientX <= pad || e.clientX >= window.innerWidth - pad || e.clientY <= pad || e.clientY >= window.innerHeight - pad) {
+      const box = drag.box;
+      endDrag();
+      popOutDialog(box, e.screenX, e.screenY);
+    }
+  });
+
+  // Add a ↗ Pop out button to Options & Module Properties headers
+  if (api.openDialogWindow && !document.documentElement.classList.contains('dlgwin')) {
+    for (const sel of ['#optionsDlg .opthead', '#propsDlg .opthead']) {
+      const hd = document.querySelector(sel);
+      if (hd && !hd.querySelector('.dlgpopbtn')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tb dlgpopbtn';
+        btn.title = 'Pop out into a separate desktop window (drag anywhere on your screen)';
+        btn.setAttribute('aria-label', 'Pop out window');
+        btn.textContent = '↗';
+        btn.onclick = ev => { ev.stopPropagation(); popOutDialog(hd.closest('.box')); };
+        const closeB = hd.querySelector('#optClose, #ppClose');
+        if (closeB) hd.insertBefore(btn, closeB);
+        else hd.appendChild(btn);
+      }
+    }
+  }
+
   for (const id of ['modal', 'optionsDlg', 'propsDlg']) {
     const el = document.getElementById(id);
     if (!el) continue;
@@ -2148,4 +2225,24 @@ function wireDraggableDialogs() {
       }
     }).observe(el, { attributes: true, attributeFilter: ['class'] });
   }
+}
+
+function openStandaloneDialog(kind, arg) {
+  const closeWin = () => { try { window.close(); } catch (_) {} };
+  for (const id of ['modal', 'optionsDlg', 'propsDlg']) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    new MutationObserver(() => {
+      if (el.classList.contains('hidden')) closeWin();
+    }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  }
+  setTimeout(() => {
+    if (kind === 'options') TimotheosOptions.open(arg || undefined);
+    else if (kind === 'copyVerses') TimotheosStudy.copyDialog();
+    else if (kind === 'downloadModules') TimotheosDownload.open();
+    else if (kind === 'checkUpdates') TimotheosUpdates.check();
+    else if (kind === 'about') about();
+    else if (kind === 'keys') TimotheosStudy.showKeys();
+    else TimotheosOptions.open();
+  }, 40);
 }
