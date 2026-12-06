@@ -1,0 +1,5 @@
+Timotheos 0.6.166
+
+- Removed the update channel selector and engine names from Help -> Check for Updates so the PC app automatically checks desktop updates quietly.
+- Fixed dark-on-dark text across all dialogue windows in Navy & Paper Folder by setting light text variables on dark navy dialog surfaces while keeping light paper cards dark, and lightened all panel label bar icons.
+- Enabled popup and modal dialogs (Options, Copy Verses, Download Modules, Check for Updates, About, Keyboard Shortcuts) to pop out into real standalone desktop OS windows when dragged past the Timotheos window edge (or via the pop-out button), allowing them to move freely anywhere on your desktop screen with live settings sync.

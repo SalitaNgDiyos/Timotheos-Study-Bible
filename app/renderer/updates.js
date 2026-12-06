@@ -11,12 +11,7 @@ const TimotheosUpdates = (() => {
   const ELECTRON_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/electron';
   const isElectronApp = () => !!(navigator.userAgent && /Electron\//i.test(navigator.userAgent));
   const isAndroidApp = () => !!(window.TimotheosHost && TimotheosHost.isAndroid) || ((window.TimotheosHost && TimotheosHost.info() || {}).platform === 'android');
-  const channel = () => {
-    if (isAndroidApp()) return 'tauri';
-    const saved = state.settings && state.settings.updChannel;
-    if (saved === 'electron' || saved === 'tauri') return saved;
-    return isElectronApp() ? 'electron' : 'tauri';
-  };
+  const channel = () => (isAndroidApp() ? 'android' : 'electron');
   const PAGE = 'https://github.com/SalitaNgDiyos/Timotheos/releases';
   const net = () => (window.TimotheosHost && TimotheosHost.net) || null;
   const env = () => { try { return JSON.parse((TimotheosHost.info().env || {}).TIMOTHEOS_REPOS || '{}'); } catch (e) { return {}; } };
@@ -131,9 +126,7 @@ const TimotheosUpdates = (() => {
   async function check() {
     if (!net()) return TimotheosModules.messageBox('Check for updates', '<p>This build of Timotheos cannot go on the internet. Look for a newer version at <a class="link" data-href="' + PAGE + '">' + PAGE + '</a>.</p>');
     const me = here(); const withTest = daily(); let result, html, btns = [{ label: 'Close', value: null, primary: true }];
-    const curCh = channel();
-    const chRow = isAndroidApp() ? '' : `<p><label>Update channel <select id="upChannel"><option value="electron"${curCh === 'electron' ? ' selected' : ''}>Electron (Desktop)</option><option value="tauri"${curCh === 'tauri' ? ' selected' : ''}>Tauri</option></select></label></p>`;
-    const shell = h => `<div class="updates"><p>Installed: <b>Timotheos ${E(shown(me))}</b> <span class="small">(${curCh === 'electron' ? 'Electron channel' : 'Tauri channel'})</span></p>${h}${chRow}<p><label><input type="checkbox" id="upTest"${withTest ? ' checked' : ''}> Include today's builds <span class="small">(fixes made since the last release; the release is made at 12 am Manila time)</span></label></p><p><label><input type="checkbox" id="upAuto"${(state.settings && state.settings.updAuto === false) ? '' : ' checked'}> Look for a new version when Timotheos starts</label></p><p class="small">Timotheos goes on the internet here only to read the newest release on GitHub: when you ask, and when it starts unless you turn that off. Nothing is installed or sent. (If this device cannot look up GitHub's address, Timotheos asks a public DNS service, Cloudflare 1.1.1.1 or Google 8.8.8.8, for it: only the site's name is sent.)</p></div>`;
+    const shell = h => `<div class="updates"><p>Installed: <b>Timotheos ${E(shown(me))}</b></p>${h}<p><label><input type="checkbox" id="upTest"${withTest ? ' checked' : ''}> Include today's builds <span class="small">(fixes made since the last release; the release is made at 12 am Manila time)</span></label></p><p><label><input type="checkbox" id="upAuto"${(state.settings && state.settings.updAuto === false) ? '' : ' checked'}> Look for a new version when Timotheos starts</label></p><p class="small">Timotheos goes on the internet here only to read the newest release on GitHub: when you ask, and when it starts unless you turn that off. Nothing is installed or sent. (If this device cannot look up GitHub's address, Timotheos asks a public DNS service, Cloudflare 1.1.1.1 or Google 8.8.8.8, for it: only the site's name is sent.)</p></div>`;
     const p = TimotheosModules.modal('Check for updates', shell('<p id="upState">Looking for the newest version…</p>'), btns);
     try {
       result = await ask(withTest);
@@ -150,7 +143,6 @@ const TimotheosUpdates = (() => {
     const box = document.querySelector('#modalBody .updates');
     if (box && !document.querySelector('#modal').classList.contains('hidden')) {
       box.innerHTML = shell(html).replace(/^<div class="updates">|<\/div>$/g, '');
-      const chSel = box.querySelector('#upChannel'); if (chSel) chSel.onchange = async () => { await save({ updChannel: chSel.value }); const c = document.querySelector('#modalBtns button'); if (c) c.click(); setTimeout(check, 150); };
       const tb = box.querySelector('#upTest'); if (tb) tb.onchange = async () => { await save({ updDaily: tb.checked }); const c = document.querySelector('#modalBtns button'); if (c) c.click(); setTimeout(check, 150); };
       const au = box.querySelector('#upAuto'); if (au) au.onchange = () => save({ updAuto: au.checked });
       const dobtn = box.querySelector('#upDo'); if (dobtn) dobtn.onclick = () => { dobtn.disabled = true; getAndInstall(result, fileFor(result)).finally(() => { if (dobtn.isConnected) dobtn.disabled = false; }); };
