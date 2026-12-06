@@ -193,12 +193,23 @@
   let last = '';
   function sync() {
     const cs = getComputedStyle(document.documentElement);
-    const symbolColor = cs.getPropertyValue('--tooltext').trim();
+    const color = cs.getPropertyValue('--tool').trim(), symbolColor = cs.getPropertyValue('--tooltext').trim();
     const dark = document.documentElement.dataset.theme === 'dark';
-    const sig = symbolColor + '|' + dark; if (sig === last) return; last = sig;
-    if (api.setTitleBar && symbolColor) api.setTitleBar({ color: '#00000000', symbolColor, dark }).catch(() => {});
+    const sig = color + '|' + symbolColor + '|' + dark; if (sig === last) return; last = sig;
+    if (api.setTitleBar && color) api.setTitleBar({ color, symbolColor, dark }).catch(() => {});
   }
 
-  function init() { build(); wireKeys(); sync(); new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin', 'style'] }); }
+  function wireWinCtrls() {
+    const box = $('#tbWinCtrls');
+    if (box) {
+      box.querySelectorAll('.tb-wc').forEach(b => {
+        b.onclick = () => { if (api.windowControl) api.windowControl(b.dataset.wc); };
+      });
+    }
+    const drag = document.querySelector('#titlebar .tbdrag');
+    if (drag) drag.ondblclick = () => { if (api.windowControl) api.windowControl('max'); };
+  }
+
+  function init() { build(); wireKeys(); wireWinCtrls(); sync(); new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin', 'style'] }); }
   window.TimotheosTitlebar = { init, rebuild: build, sync, close };
 })();

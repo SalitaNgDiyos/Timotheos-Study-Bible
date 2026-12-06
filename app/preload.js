@@ -95,6 +95,7 @@ contextBridge.exposeInMainWorld('api', {
   exportVsls: (name, lists) => call('twstudy:exportVsls', name, lists),
   exportRdp: plan => call('twstudy:exportRdp', plan),
   setTitleBar: c => call('win:titlebar', c),
+  windowControl: act => call('win:control', act),
   setWindowIcon: name => call('win:icon', name),
   openDialogWindow: (dlg, arg, opts) => call('win:openDialog', dlg, arg, opts || {}),
   onSettingsChanged: fn => ipcRenderer.on('settings:changed', (e, s) => fn(s)),

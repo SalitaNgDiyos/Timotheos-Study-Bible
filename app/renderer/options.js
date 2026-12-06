@@ -125,7 +125,7 @@
   ];
 
   const DEFAULTS = {
-    skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', colors: {}, capColor: true,
+    skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true,
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
     tbMode: 'both', density: 'comfy', showStatus: true
@@ -268,6 +268,7 @@
     try { TimotheosLogo.sync(a.skin, sk.dark, sk.v.accent); } catch (e) { /* the icon stays as it was */ }
     root.style.setProperty('--textbg', a.bgMode === 'color' ? a.bgColor : sk.v.textbg);
     root.dataset.texture = a.texture;
+    root.dataset.panetexture = a.paneTexture === 'same' ? a.texture : (a.paneTexture || 'none');
     root.style.setProperty('--font-text', textStack(a.fontText));
     root.style.setProperty('--font-ui', a.fontUi === 'system' ? "'Segoe UI', system-ui, -apple-system, sans-serif" : `${q(a.fontUi)}, 'Segoe UI', system-ui, sans-serif`);
     root.style.setProperty('--ui-size', a.uiSize + 'px');
@@ -633,6 +634,7 @@
     document.querySelectorAll('input[name="bgMode"]').forEach(r => { r.checked = r.value === a.bgMode; });
     $('#bgColor').value = a.bgMode === 'color' ? a.bgColor : sk.textbg;
     $('#bgTexture').value = a.texture;
+    if ($('#paneTexture')) $('#paneTexture').value = a.paneTexture || 'none';
     $('#colWoj').value = a.colors.woj || sk.woj; $('#colVnum').value = a.colors.vnum || sk.accent;
     $('#colStrong').value = a.colors.strong || sk.strong; $('#colSel').value = a.colors.sel || sk.sel;
     $('#optCapColor').checked = a.capColor;
@@ -659,6 +661,7 @@
     document.querySelectorAll('input[name="bgMode"]').forEach(r => r.onchange = () => set({ bgMode: r.value }));
     $('#bgColor').oninput = () => set({ bgMode: 'color', bgColor: $('#bgColor').value });
     $('#bgTexture').onchange = () => set({ texture: $('#bgTexture').value });
+    if ($('#paneTexture')) $('#paneTexture').onchange = () => set({ paneTexture: $('#paneTexture').value });
     const col = (id, k) => { $(id).oninput = () => { A().colors[k] = $(id).value; set({}); }; };
     col('#colWoj', 'woj'); col('#colVnum', 'vnum'); col('#colStrong', 'strong'); col('#colSel', 'sel');
     document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => { delete A().colors[b.dataset.reset]; set({}); });

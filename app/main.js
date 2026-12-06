@@ -322,10 +322,8 @@ function createWindow() {
     width: wb.width, height: wb.height, minWidth: 720, minHeight: 480,
     title: 'Timotheos',
     icon: appWindowIcon(),
-    // Timotheos draws its own title bar and menus in the skin's colours; Windows keeps its min/max/close
-    // buttons, recoloured to match (setTitleBarOverlay below)
-    titleBarStyle: 'hidden',
-    titleBarOverlay: titleBarColours(),
+    // Timotheos draws its own title bar, menus, and transparent min/max/close buttons in the skin's colours
+    frame: false,
     backgroundColor: ({ slate: '#1d1f23', midnight: '#0f1522', dusk: '#12161c', office: '#eef2f7', sampaguita: '#f4f6f1', narra: '#f1e8dc', sepia: '#efe4cf' })[(settings.appearance || {}).skin] || (settings.theme === 'dark' ? '#1d1f23' : '#f7f5f0'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   };
@@ -361,7 +359,7 @@ const SKIN_BARS = { parchment: ['#ebe6db', '#2c2822', false], office: ['#dfe7f2'
 function titleBarColours() {
   const b = SKIN_BARS[(settings.appearance || {}).skin] || SKIN_BARS[settings.theme === 'dark' ? 'slate' : 'parchment'];
   nativeTheme.themeSource = b[2] ? 'dark' : 'light';
-  return { color: '#00000000', symbolColor: b[1], height: 29 };
+  return { color: b[0], symbolColor: b[1], height: 29 };
 }
 
 let guideWin = null;
@@ -505,9 +503,17 @@ app.whenReady().then(async () => {
   ipcMain.handle('win:titlebar', (e, c) => {
     try {
       nativeTheme.themeSource = c.dark ? 'dark' : 'light';
-      for (const w of BrowserWindow.getAllWindows()) if (w.setTitleBarOverlay) w.setTitleBarOverlay({ color: '#00000000', symbolColor: c.symbolColor, height: 29 });
+      for (const w of BrowserWindow.getAllWindows()) if (w !== win && w.setTitleBarOverlay) w.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: 29 });
       return { ok: true };
     } catch (err) { return { ok: false, error: err.message }; }
+  });
+  ipcMain.handle('win:control', (e, act) => {
+    const w = BrowserWindow.fromWebContents(e.sender) || win;
+    if (!w || w.isDestroyed()) return { ok: false };
+    if (act === 'min') w.minimize();
+    else if (act === 'max') { if (w.isMaximized()) w.unmaximize(); else w.maximize(); }
+    else if (act === 'close') w.close();
+    return { ok: true, maximized: !w.isDestroyed() && w.isMaximized() };
   });
   handle('win:openPop', (label, relUrl, opts) => openPopWin(label, relUrl, opts || {}));
   handle('win:openDialog', (dlg, arg, opts) => openDialogWin(dlg, arg, opts || {}));

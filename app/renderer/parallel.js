@@ -439,7 +439,7 @@
       html += '</div>';
     }
     mk('build');
-    const keep = body.scrollTop;
+    const keep = body.scrollTop, keepX = body.scrollLeft;
     body.innerHTML = html; mk('innerHTML'); body.classList.remove('parsnap');
     if (typeof markGlosses === 'function') try { markGlosses(body); } catch (e) { /* */ }
     // the user's highlights, as in the Bible views (not while differences are marked: the text is shown plain then)
@@ -450,7 +450,7 @@
     drawBar(); mk('drawBar');
     snapshotSoon(); mk('snap');
     if (wantScroll) { wantScroll = false; const el = boxOf(body.querySelector(`.pvrow[data-pv="${curV}"]`)); if (el && curV > 1) el.scrollIntoView({ block: 'center' }); else body.scrollTop = 0; }
-    else body.scrollTop = keep;
+    else body.scrollTop = keep; body.scrollLeft = keepX;
     mk('scroll'); P.end = Math.round(performance.now() - T0);
     // a slow drawing is written to the Developer Tools console, so that it can be reported: where the time went, in ms since it began
     if (P.end > 300) console.info('[parallel] drawn in ' + P.end + ' ms: ' + JSON.stringify(P) + ' · ' + ids.length + ' Bibles, ' + rows.length + ' verses, ' + layoutMode() + (diff ? ', differences on' : ''));
@@ -604,10 +604,25 @@
   }
   /** the buttons at the head of a column: another Bible, or one place left or right */
   function colAction(btn) {
-    const st = curSet(); if (!st) return; const list = [...effBibles(st)], k = +btn.dataset.k, a = btn.dataset.pcol;
-    if (a === 'left' && k > 0) { [list[k - 1], list[k]] = [list[k], list[k - 1]]; return changeBibles(list); }
-    if (a === 'right' && k < list.length - 1) { [list[k + 1], list[k]] = [list[k], list[k + 1]]; return changeBibles(list); }
-    if (a === 'drop') return bibleList(btn, k);
+    const st = curSet(); if (!st) return;
+    const list = [...effBibles(st)];
+    const installedIdx = list.map((id, idx) => bibleOf(id) ? idx : -1).filter(idx => idx >= 0);
+    const chipEl = btn.closest('[data-chip]');
+    const bid = (chipEl && chipEl.dataset.chip) || list[installedIdx[+btn.dataset.k]];
+    const visPos = installedIdx.findIndex(idx => list[idx] === bid);
+    if (visPos < 0) return;
+    const a = btn.dataset.pcol;
+    if (a === 'left' && visPos > 0) {
+      const i1 = installedIdx[visPos - 1], i2 = installedIdx[visPos];
+      [list[i1], list[i2]] = [list[i2], list[i1]];
+      return changeBibles(list);
+    }
+    if (a === 'right' && visPos < installedIdx.length - 1) {
+      const i1 = installedIdx[visPos], i2 = installedIdx[visPos + 1];
+      [list[i1], list[i2]] = [list[i2], list[i1]];
+      return changeBibles(list);
+    }
+    if (a === 'drop') return bibleList(btn, installedIdx[visPos]);
   }
   function bibleList(btn, k) {
     document.querySelectorAll('.parmenu').forEach(m => m.remove());

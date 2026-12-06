@@ -1,0 +1,5 @@
+Timotheos 0.6.169
+
+- Added Non-Bible text texture under Options -> Skin & colours (None, Paper, Linen, Soft edges, or Same as Bible text) covering Commentary, Library, My Study, and Search results across light and dark skins.
+- Replaced the opaque desktop window control overlay with custom transparent SVG minimize, maximize, and close buttons in the titlebar so skin colors and banner artwork show cleanly behind them on Linux and Windows.
+- Fixed Parallel Bibles column reorder arrows (< / >) and column Bible selector when a parallel set includes uninstalled Bibles, and preserved horizontal scroll position when reordering columns.
