@@ -1037,10 +1037,55 @@ app.whenReady().then(async () => {
     return 'folder';
   });
 
-  // [iBiblia Bidirectional Verse Sync Bridge]
-  const SYNC_IN_FILE = () => path.join(app.getPath('userData'), 'ibiblia-sync-in.json');
-  const SYNC_OUT_FILE = () => path.join(app.getPath('userData'), 'ibiblia-sync-out.json');
-  let lastSyncInSeq = -1, lastSyncInTs = 0, lastSyncInMtime = 0;
+  // [iBiblia / The Bible Maker Bidirectional Verse Sync Bridge]
+  // Mirror across all existing Timotheos userData folders (Tauri org.timotheos.bible + Electron Timotheos/timotheos)
+  // and keep ts strictly monotonic even if the external app writes local-time Unix timestamps (e.g. UTC+8).
+  function getSyncDirs() {
+    const out = [];
+    const add = d => {
+      if (!d) return;
+      const clean = path.resolve(d);
+      if (!out.includes(clean)) {
+        try { if (fs.existsSync(clean) && fs.statSync(clean).isDirectory()) out.push(clean); } catch (_) {}
+      }
+    };
+    const primary = app.getPath('userData');
+    try { fs.mkdirSync(primary, { recursive: true }); } catch (_) {}
+    add(primary);
+    if (process.env.TIMOTHEOS_IS_PORTABLE !== '1') {
+      if (process.platform === 'linux') {
+        const home = os.homedir();
+        const dataHome = process.env.XDG_DATA_HOME || path.join(home, '.local', 'share');
+        const cfgHome = process.env.XDG_CONFIG_HOME || path.join(home, '.config');
+        for (const base of [dataHome, cfgHome]) {
+          for (const name of ['org.timotheos.bible', 'Timotheos', 'timotheos']) add(path.join(base, name));
+        }
+      } else if (process.platform === 'win32') {
+        const ad = process.env.APPDATA || app.getPath('appData');
+        for (const name of ['org.timotheos.bible', 'Timotheos', 'timotheos']) add(path.join(ad, name));
+      }
+    }
+    return out;
+  }
+
+  let lastSyncInKey = '';
+  let lastSyncOutTs = 0;
+  let syncWinReady = false;
+
+  function readMaxSyncTs(dirs) {
+    let maxTs = lastSyncOutTs;
+    for (const dir of dirs) {
+      for (const fname of ['ibiblia-sync-out.json', 'ibiblia-sync-in.json']) {
+        try {
+          const fp = path.join(dir, fname);
+          if (!fs.existsSync(fp)) continue;
+          const d = JSON.parse(fs.readFileSync(fp, 'utf8'));
+          if (d && typeof d.ts === 'number' && Number.isFinite(d.ts) && d.ts > maxTs) maxTs = d.ts;
+        } catch (_) {}
+      }
+    }
+    return maxTs;
+  }
 
   function writeSyncOut(refObj, bookName) {
     try {
@@ -1049,54 +1094,87 @@ app.whenReady().then(async () => {
       if (win && !win.isDestroyed()) {
         try { win.setTitle(`${bk} ${r.c}:${r.v} - Timotheos`); } catch (_) {}
       }
-      const outData = {
-        b: r.b, c: r.c, v: r.v,
-        bookName: bk,
-        ts: Date.now()
-      };
-      const tmp = SYNC_OUT_FILE() + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify(outData));
-      try { fs.renameSync(tmp, SYNC_OUT_FILE()); } catch (_) { fs.writeFileSync(SYNC_OUT_FILE(), JSON.stringify(outData)); }
+      const dirs = getSyncDirs();
+      const ts = Math.max(Date.now(), readMaxSyncTs(dirs) + 1);
+      lastSyncOutTs = ts;
+      const json = JSON.stringify({ b: r.b, c: r.c, v: r.v, bookName: bk, ts });
+      for (const dir of dirs) {
+        try {
+          const target = path.join(dir, 'ibiblia-sync-out.json');
+          const tmp = target + '.tmp';
+          fs.writeFileSync(tmp, json);
+          try { fs.renameSync(tmp, target); } catch (_) { fs.writeFileSync(target, json); try { fs.unlinkSync(tmp); } catch (__) {} }
+        } catch (_) {}
+      }
     } catch (_) {}
   }
 
   handle('sync:out', payload => {
+    syncWinReady = true;
     if (!payload || !payload.ref) return false;
     settings.ref = payload.ref;
     writeSyncOut(payload.ref, payload.bookName);
     return true;
   });
 
+  function pickNewestSyncIn() {
+    const dirs = getSyncDirs();
+    let best = null;
+    for (const dir of dirs) {
+      try {
+        const f = path.join(dir, 'ibiblia-sync-in.json');
+        if (!fs.existsSync(f)) continue;
+        const st = fs.statSync(f);
+        const raw = fs.readFileSync(f, 'utf8');
+        if (!raw || !raw.trim()) continue;
+        const data = JSON.parse(raw);
+        if (!data || !data.b) continue;
+        const ts = typeof data.ts === 'number' ? data.ts : 0;
+        const seq = typeof data.seq === 'number' ? data.seq : 0;
+        const score = st.mtimeMs;
+        if (!best || score > best.score || (score === best.score && (ts > best.ts || seq > best.seq))) {
+          best = { data, ts, seq, score };
+        }
+      } catch (_) {}
+    }
+    return best;
+  }
+
   function checkSyncInFile() {
     try {
-      const f = SYNC_IN_FILE();
-      if (!fs.existsSync(f)) return;
-      const st = fs.statSync(f);
-      if (st.mtimeMs <= lastSyncInMtime && lastSyncInMtime > 0) return;
-      lastSyncInMtime = st.mtimeMs;
-      const raw = fs.readFileSync(f, 'utf8');
-      if (!raw || !raw.trim()) return;
-      const data = JSON.parse(raw);
-      if (!data) return;
-      const seq = typeof data.seq === 'number' ? data.seq : 0;
-      const ts = typeof data.ts === 'number' ? data.ts : 0;
-      if (seq > 0 && seq === lastSyncInSeq && ts === lastSyncInTs) return;
-      lastSyncInSeq = seq;
-      lastSyncInTs = ts;
+      const best = pickNewestSyncIn();
+      if (!best) return;
+      const { data, ts, seq } = best;
+      const key = `${seq}|${ts}|${data.b}.${data.c}.${data.v}`;
+      if (!syncWinReady) return;
+      if (key === lastSyncInKey) return;
+      lastSyncInKey = key;
+      if (ts > lastSyncOutTs) lastSyncOutTs = ts;
       if (win && !win.isDestroyed() && win.webContents) {
         win.webContents.send('external:sync', data);
       }
     } catch (_) {}
   }
 
-  setInterval(checkSyncInFile, 1000);
-  try {
-    fs.watch(app.getPath('userData'), (evt, fname) => {
-      if (fname && fname.toLowerCase().includes('ibiblia-sync-in')) checkSyncInFile();
-    });
-  } catch (_) {}
+  // Seed baseline once from any pre-existing ibiblia-sync-in.json before watching live changes
+  {
+    const initIn = pickNewestSyncIn();
+    if (initIn) {
+      lastSyncInKey = `${initIn.seq}|${initIn.ts}|${initIn.data.b}.${initIn.data.c}.${initIn.data.v}`;
+      if (initIn.ts > lastSyncOutTs) lastSyncOutTs = initIn.ts;
+    }
+  }
+  setInterval(checkSyncInFile, 300);
+  for (const dir of getSyncDirs()) {
+    try {
+      fs.watch(dir, (evt, fname) => {
+        if (!fname || fname.toLowerCase().includes('ibiblia-sync-in')) checkSyncInFile();
+      });
+    } catch (_) {}
+  }
 
   createWindow();
+  if (win && win.webContents) win.webContents.once('did-finish-load', () => { setTimeout(() => { syncWinReady = true; }, 800); });
   setTimeout(() => { scanArchiveFolders({ notifyEmpty: true }).catch(() => { /* later */ }); }, 4000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
