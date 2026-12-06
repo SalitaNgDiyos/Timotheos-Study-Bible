@@ -32,6 +32,12 @@ jobs:
           case "$T" in "Timotheos_$V build "*) ;; *) echo "No build of $V yet (today's build is: ${T:-none}): nothing to release."; exit 0 ;; esac
           SHA=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/test" -q .target_commitish)
           mkdir -p rel && gh release download test -R "$GITHUB_REPOSITORY" -D rel
+          LATEST_APK=$(ls -1 rel/*.apk 2>/dev/null | sort -V | tail -1)
+          if [ -n "$LATEST_APK" ]; then
+            for f in rel/*.apk; do
+              [ "$f" = "$LATEST_APK" ] || { echo "dropping older APK from nightly release: $(basename "$f")"; rm -f "$f"; }
+            done
+          fi
           gh release view test -R "$GITHUB_REPOSITORY" --json body -q .body > notes.txt
           ls -la rel
           gh release create "Timotheos_$V" -R "$GITHUB_REPOSITORY" --latest --target "$SHA" --title "Timotheos_$V" --notes-file notes.txt rel/*
@@ -77,8 +83,8 @@ jobs:
           def ver(r):
               m = re.search(r"(\d+)\.(\d+)\.(\d+)", r.get("name") or r.get("tag_name") or "")
               return tuple(map(int, m.groups())) if m else (0, 0, 0)
-          non_test = sorted([r for r in rels if r.get("tag_name") != "test"], key=lambda r: (ver(r), r.get("created_at") or ""), reverse=True)
-          keep, seen = {r["id"] for r in rels if r.get("tag_name") == "test"}, set()
+          non_test = sorted([r for r in rels if r.get("tag_name") not in ("test", "electron")], key=lambda r: (ver(r), r.get("created_at") or ""), reverse=True)
+          keep, seen = {r["id"] for r in rels if r.get("tag_name") in ("test", "electron")}, set()
           for r in non_test:
               if ver(r) in seen: continue
               seen.add(ver(r)); keep.add(r["id"])
@@ -87,6 +93,6 @@ jobs:
               if r["id"] in keep: continue
               tag, rid = r.get("tag_name") or "", r["id"]
               subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/{rid}"], check=False)
-              if tag and tag != "test": subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/tags/{tag}"], stderr=subprocess.DEVNULL, check=False)
+              if tag and tag not in ("test", "electron"): subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/tags/{tag}"], stderr=subprocess.DEVNULL, check=False)
               print("Pruned:", r.get("name"))
           '

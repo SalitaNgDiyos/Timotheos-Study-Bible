@@ -1,0 +1,5 @@
+Timotheos 0.6.167
+
+- Updated the build and nightly release workflows so each release keeps only the single latest Android APK instead of carrying older duplicate APKs forward.
+- Added an automatic cleanup pass in the release workflow to remove older duplicate APK assets across existing GitHub releases while leaving the latest APK in place.
+- Updated the Android in-app update matcher to always pick the newest APK by version and build number, and protected the desktop update tag from nightly release pruning.

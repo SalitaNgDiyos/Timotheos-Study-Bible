@@ -285,7 +285,8 @@ jobs:
           gh release download test -R "$GITHUB_REPOSITORY" -D prev -p '*.apk' -p '*.exe' -p '*.deb' -p '*.AppImage' 2>/dev/null || true
           for pat in '*.apk' '*_x64-setup.exe' '*.deb' '*.AppImage'; do
             ls out/$pat >/dev/null 2>&1 && continue
-            for f in prev/$pat; do [ -e "$f" ] && cp "$f" out/ && echo "kept from the build before: $(basename "$f")"; done
+            latest=$(ls -1 prev/$pat 2>/dev/null | sort -V | tail -1)
+            [ -n "$latest" ] && [ -e "$latest" ] && cp "$latest" out/ && echo "kept latest from the build before: $(basename "$latest")"
           done
           ls -la out
           head -1 WHATSNEW.txt | grep -q "Timotheos $V" || { echo "WHATSNEW.txt must begin with: Timotheos $V"; exit 1; }
@@ -331,4 +332,33 @@ jobs:
               if tag and tag != "test":
                   subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/tags/{tag}"], stderr=subprocess.DEVNULL, check=False)
               print("Pruned:", r.get("name"), f"({tag})")
+          '
+      - name: Clean up duplicate APK assets across releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp | python3 -c '
+          import json, os, re, subprocess, sys
+          repo = os.environ["GITHUB_REPOSITORY"]
+          rels = [r for page in json.load(sys.stdin) for r in page]
+          def apk_key(a):
+              name = a.get("name") or ""
+              vm = re.search(r"(\d+)\.(\d+)\.(\d+)", name)
+              bm = re.search(r"_b(\d+)_", name)
+              v = tuple(map(int, vm.groups())) if vm else (0, 0, 0)
+              b = int(bm.group(1)) if bm else 0
+              return (v, b, a.get("updated_at") or a.get("created_at") or "", a.get("id") or 0)
+          for r in rels:
+              apks = [a for a in (r.get("assets") or []) if (a.get("name") or "").lower().endswith(".apk")]
+              if len(apks) <= 1:
+                  continue
+              apks.sort(key=apk_key, reverse=True)
+              keep = apks[0]
+              tag = r.get("tag_name") or ""
+              kname = keep.get("name") or ""
+              for old in apks[1:]:
+                  aid = old["id"]
+                  oname = old.get("name") or ""
+                  subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/assets/{aid}"], check=False)
+                  print("Removed duplicate APK from", tag, ":", oname, "(kept", kname, ")")
           '

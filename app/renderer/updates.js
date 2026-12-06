@@ -40,7 +40,6 @@ const TimotheosUpdates = (() => {
     const os = (window.TimotheosHost && TimotheosHost.info() || {}).platform || (/Win/i.test(navigator.platform) ? 'win32' : /Linux/i.test(navigator.platform) ? 'linux' : '');
     const appImage = !!(window.TimotheosHost && TimotheosHost.info() || {}).appImage;
     const list = r.assets || [];
-    if (os === 'android') return list.find(a => /\.apk$/i.test(a.name)) || null;
     const newest = rx => {
       const hits = list.filter(a => rx.test(a.name));
       if (!hits.length) return null;
@@ -52,6 +51,7 @@ const TimotheosUpdates = (() => {
       hits.sort((a, b) => compare(verKey(b.name), verKey(a.name)));
       return hits[0];
     };
+    if (os === 'android') return newest(/\.apk$/i) || null;
     if (useCh === 'electron') {
       if (os === 'win32') return newest(/electron.*\.zip$|_Windows_x64\.zip$/i) || newest(/^(?!.*source).*\.zip$/i) || null;
       if (os === 'linux') return newest(/electron.*\.deb$|_Linux_amd64\.deb$/i) || newest(/\.deb$/i) || newest(/\.tar\.gz$/i) || null;
