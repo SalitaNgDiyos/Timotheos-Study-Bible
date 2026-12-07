@@ -308,3 +308,17 @@ html.sk #ctxMenu .mflyout { position: static; display: none; min-width: 0; max-w
 html.sk #ctxMenu .msw.on > .mflyout { display: block; }
 html.sk #ctxMenu .msw > button.msub, html.sk #ctxMenu .mflyout > button { min-height: 40px; align-items: center; }
 html.sk #ctxMenu .msw.on > button.msub .car { transform: rotate(90deg); }
+
+/* word correction dialog (phone tap-and-hold -> TBM .ibpatch + PNG + email) */
+.psheetwrap.corr .psheet { max-height: 92vh; }
+.pcorr { display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; }
+.pcorr-tag { background: var(--p-card); border-radius: 14px; padding: 12px 14px; box-shadow: 0 0 0 1px var(--p-line) inset; }
+.pcorr-th { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 11.5px var(--p-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--p-acc); margin-bottom: 6px; }
+.pcorr-th em { font-style: normal; letter-spacing: .02em; text-transform: none; color: var(--p-muted); font-weight: 500; text-align: right; }
+.pcorr-tb { font: 400 14px/1.5 var(--p-serif); color: var(--p-ink2); white-space: pre-wrap; max-height: 7.5em; overflow-y: auto; }
+.pcorr-lbl { font: 600 12.5px var(--p-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--p-muted); margin: 4px 2px -4px; }
+.pcorr-in, .pcorr-ta { width: 100%; box-sizing: border-box; border: 0; outline: 0; border-radius: 14px; background: var(--p-surf); color: var(--p-ink); font: 16px/1.45 var(--p-ui); padding: 12px 14px; box-shadow: 0 0 0 1px var(--p-line) inset; }
+.pcorr-in:focus, .pcorr-ta:focus { box-shadow: 0 0 0 2px var(--p-acc) inset; }
+.pcorr-ta { resize: vertical; min-height: 82px; }
+.pcorr-submit { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 6px; border: 0; border-radius: 16px; background: var(--p-acc); color: var(--p-onacc); font: 600 15.5px var(--p-ui); }
+.pcorr-submit:disabled { opacity: .55; }
