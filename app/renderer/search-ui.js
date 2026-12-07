@@ -255,6 +255,30 @@ function setMode(mode) {
   saveOpts();
 }
 
+function updateOptsBadge() {
+  const btn = $('#srchOptsToggle');
+  if (!btn) return;
+  let n = 0;
+  const bm = $('#searchBibles') ? $('#searchBibles').value : 'open';
+  if (bm === 'chosen') n = ((state.settings && state.settings.searchBibleIds) || []).length || 1;
+  else if (bm !== 'open') n++;
+  const sc = $('#searchScope') ? $('#searchScope').value : 'all';
+  if (sc && sc !== 'all') n++;
+  for (const id of ['optWhole', 'optCase', 'optDiac', 'optRegex', 'optNearAcross']) if ($('#' + id) && $('#' + id).checked) n++;
+  if ($('#optDefault') && $('#optDefault').value === 'or') n++;
+  btn.textContent = n > 0 ? `⚙ Options (${n})` : '⚙ Options';
+  btn.classList.toggle('has-cfg', n > 0);
+}
+function setOptsOpen(open) {
+  srch.optsOpen = !!open;
+  const pane = $('#srchOptsPane');
+  const out = document.querySelector('#srchModeWord .searchout');
+  const btn = $('#srchOptsToggle');
+  if (pane) pane.classList.toggle('hidden', !srch.optsOpen);
+  if (out) out.classList.toggle('hidden', srch.optsOpen);
+  if (btn) { btn.classList.toggle('active', srch.optsOpen); btn.setAttribute('aria-expanded', srch.optsOpen ? 'true' : 'false'); }
+  updateOptsBadge();
+}
 function setTarget(target) {
   srch.target = ['bibles', 'books', 'all'].includes(target) ? target : 'bibles';
   document.querySelectorAll('#srchTargetSeg button[data-stgt]').forEach(b => b.classList.toggle('active', b.dataset.stgt === srch.target));
@@ -264,6 +288,7 @@ function setTarget(target) {
   if ($('#srchBookOpts')) $('#srchBookOpts').classList.toggle('hidden', !showBook);
   if ($('#srchBibleOut')) $('#srchBibleOut').classList.toggle('hidden', !showBible);
   if ($('#srchBookOut')) $('#srchBookOut').classList.toggle('hidden', !showBook);
+  updateOptsBadge();
   saveOpts();
 }
 
@@ -317,8 +342,11 @@ async function init() {
       $('#srchSyntaxToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
     };
   }
+  if ($('#srchOptsToggle')) $('#srchOptsToggle').onclick = () => setOptsOpen(!srch.optsOpen);
+  if ($('#srchOptsDone')) $('#srchOptsDone').onclick = () => { setOptsOpen(false); if ($('#searchInput') && $('#searchInput').value.trim()) run(); };
+  setOptsOpen(false);
 
-  $('#searchForm').addEventListener('submit', e => { e.preventDefault(); run(); });
+  $('#searchForm').addEventListener('submit', e => { e.preventDefault(); setOptsOpen(false); run(); });
   wireBibleList(); fillBibleList(); if (o.bibles === 'chosen') $('#searchPick').open = true;
   wireVsBibleList(); fillVsBibleList(); if (o.vsBibles === 'chosen' && $('#vsPick')) $('#vsPick').open = true;
   const syncPick = () => $('#searchPick').classList.toggle('hidden', $('#searchBibles').value !== 'chosen');
@@ -326,10 +354,10 @@ async function init() {
   $('#searchInput').addEventListener('input', explainSoon);
   for (const id of ['optDefault', 'optWhole', 'optCase', 'optDiac', 'optRegex', 'optNearW', 'optNearV', 'optNearAcross', 'searchBibles']) {
     const el = $('#' + id);
-    if (el) el.addEventListener('change', () => { saveOpts(); explainSoon(); });
+    if (el) el.addEventListener('change', () => { saveOpts(); updateOptsBadge(); explainSoon(); });
   }
-  $('#searchScope').addEventListener('change', async () => { if ($('#searchScope').value === '__custom') { await customRange(); } saveOpts(); });
-  $('#rangeBtn').onclick = async () => { await customRange(); saveOpts(); };
+  $('#searchScope').addEventListener('change', async () => { if ($('#searchScope').value === '__custom') { await customRange(); } saveOpts(); updateOptsBadge(); });
+  $('#rangeBtn').onclick = async () => { await customRange(); saveOpts(); updateOptsBadge(); };
   $('#searchHistBtn').onclick = e => historyMenu(e);
   $('#searchTabs').onclick = e => { const b = e.target.closest('button[data-st]'); if (b) showPart(b.dataset.st); };
   $('#searchToList').onclick = () => { if (!srch.last) return; TimotheosStudy.addToList(visible().map(x => ({ b: x.b, c: x.c, v: x.v, v2: x.v2 > x.v ? x.v2 : undefined }))); };
