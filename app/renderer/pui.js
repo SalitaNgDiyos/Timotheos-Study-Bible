@@ -134,7 +134,7 @@
   function placePill() {
     if (!navPill) return; const p = state.settings.navPillPos;
     if (!p || !isFinite(p.x) || !isFinite(p.y)) { navPill.style.left = navPill.style.top = ''; navPill.classList.remove('placed'); return; }
-    const w = navPill.offsetWidth || 106, h = navPill.offsetHeight || 50;
+    const w = navPill.offsetWidth || 154, h = navPill.offsetHeight || 50;
     navPill.classList.add('placed');
     navPill.style.left = Math.max(6, Math.min(innerWidth - w - 6, p.x * innerWidth)) + 'px';
     navPill.style.top = Math.max(6, Math.min(pillMaxTop(h), p.y * innerHeight)) + 'px';
@@ -162,7 +162,7 @@
       clearTimeout(hold);
       if (!movedTap && !el._dragged) {
         const b = e.target && e.target.closest && e.target.closest('[data-nav]');
-        if (b && !b.disabled) { e.preventDefault(); navPill.classList.remove('fade'); navGo(+b.dataset.nav); return; }
+        if (b && !b.disabled) { e.preventDefault(); navPill.classList.remove('fade'); if (b.dataset.nav === 'menu') navPillMenu(); else navGo(+b.dataset.nav); return; }
       }
       end();
     }, { passive: false });
@@ -172,12 +172,37 @@
       document.addEventListener('mousemove', mm); document.addEventListener('mouseup', mu); });
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
+  function navPillMenu() {
+    const barsHidden = root.classList.contains('sk-baroff');
+    const hasPos = !!(state.settings && state.settings.navPillPos);
+    const s = sheet(`<div class="rows">
+      <button type="button" class="prr" data-pm="bars">${ic('eye', 20)}<span>${barsHidden ? 'Show navigation bars' : 'Hide navigation bars'}</span></button>
+      <button type="button" class="prr" data-pm="view">${ic('text', 20)}<span>Reading view</span><small>text size, Strong’s, colours</small></button>
+      <button type="button" class="prr" data-pm="bible">${ic('book', 20)}<span>Choose Bible</span><small>${esc(bibleAbbr())}</small></button>
+      <button type="button" class="prr" data-pm="go">${ic('search', 20)}<span>Go to verse…</span></button>
+      <button type="button" class="prr" data-pm="search">${ic('search', 20)}<span>Search</span></button>
+      <button type="button" class="prr" data-pm="opts">${ic('gear', 20)}<span>Options</span></button>
+      ${hasPos ? `<button type="button" class="prr" data-pm="resetpos">${ic('refresh', 20)}<span>Reset pill position</span></button>` : ''}
+    </div>`, { title: 'Navigation options' });
+    s.onclick = e => {
+      const b = e.target.closest('[data-pm]'); if (!b) return;
+      const a = b.dataset.pm; closeSheet();
+      if (a === 'bars') { if (window.PUI_bars) window.PUI_bars(!barsHidden); }
+      else if (a === 'view') setTimeout(() => readingSheet(), 60);
+      else if (a === 'bible') setTimeout(() => chooseBible(), 60);
+      else if (a === 'go') setTimeout(() => (root.classList.contains('sk-b') ? goSheetList() : goSheetGrid()), 60);
+      else if (a === 'search') setTimeout(() => search(), 60);
+      else if (a === 'opts') runCommand('options');
+      else if (a === 'resetpos') { save({ navPillPos: null }); placePill(); }
+    };
+  }
   function navDraw() {
     if (!isSk()) { if (navPill) navPill.classList.add('hidden'); return; }
     if (!navPill) {
       navPill = document.createElement('div'); navPill.id = 'pNavPill'; navPill.setAttribute('role', 'group'); navPill.setAttribute('aria-label', 'Back and forward');
-      navPill.innerHTML = `<button type="button" data-nav="-1" aria-label="Back">${ic('back', 22)}</button><button type="button" data-nav="1" aria-label="Forward">${ic('forward', 22)}</button>`;
-      navPill.addEventListener('click', e => { if (navPill._dragged) { navPill._dragged = false; e.stopPropagation(); return; } const b = e.target.closest('[data-nav]'); if (b && !b.disabled) navGo(+b.dataset.nav); });
+      const dotsV = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>';
+      navPill.innerHTML = `<button type="button" data-nav="-1" aria-label="Back">${ic('back', 22)}</button><button type="button" data-nav="menu" aria-label="Options">${dotsV}</button><button type="button" data-nav="1" aria-label="Forward">${ic('forward', 22)}</button>`;
+      navPill.addEventListener('click', e => { if (navPill._dragged) { navPill._dragged = false; e.stopPropagation(); return; } const b = e.target.closest('[data-nav]'); if (b && !b.disabled) { if (b.dataset.nav === 'menu') navPillMenu(); else navGo(+b.dataset.nav); } });
       document.body.appendChild(navPill);
       pillDrag(navPill); placePill(); window.addEventListener('resize', placePill);
       document.addEventListener('scroll', () => { navPill.classList.add('fade'); clearTimeout(navFade); navFade = setTimeout(() => navPill.classList.remove('fade'), 700); }, true);
