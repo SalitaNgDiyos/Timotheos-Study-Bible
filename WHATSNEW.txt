@@ -1,3 +1,4 @@
-Timotheos 0.6.176
+Timotheos 0.6.177
 
-- Streamlined GitHub Releases to keep only two clean release pages (the rolling test build and the latest public release) with only the single latest installer file per platform and automatic removal of obsolete and older release pages.
+- Fixed GitHub HTTP 403 rate-limit errors in Check for Updates by combining update checks into a single API request, removing the retired electron tag lookup, adding ETag/304 caching on desktop, and showing a direct Open the download page button if a network check fails.
+- Fixed invisible color swatches in the Background of the Active Verse, Highlighter, and Underline color palette popups across all non-Classic desktop UI styles (including Navy and Paper Folder) by excluding .swc swatch buttons from transparent menu button overrides.

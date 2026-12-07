@@ -932,13 +932,26 @@ app.whenReady().then(async () => {
 
   // Native network, download, SHA-256, and installer bridge for Check for Updates & Download Modules
   const activeDownloads = new Map();
-  const netHeaders = () => ({ 'User-Agent': `Timotheos/${app.getVersion()} (Electron; ${process.platform})`, 'Accept': '*/*' });
+  const netHeaders = () => ({ 'User-Agent': `Timotheos/${app.getVersion()} (Electron; ${process.platform})`, 'Accept': 'application/vnd.github+json, */*' });
+  const etagCache = new Map();
   handle('net:text', async url => {
     const u = String(url || '');
     if (!/^https?:\/\//i.test(u)) throw new Error('Only http(s) URLs are allowed.');
-    const res = await fetch(u, { headers: netHeaders(), redirect: 'follow', signal: AbortSignal.timeout(15000) });
-    if (!res.ok) throw new Error(`HTTP error ${res.status}`);
-    return await res.text();
+    const headers = netHeaders();
+    const cached = etagCache.get(u);
+    if (cached && cached.etag) headers['If-None-Match'] = cached.etag;
+    const res = await fetch(u, { headers, redirect: 'follow', signal: AbortSignal.timeout(15000) });
+    if (res.status === 304 && cached) return cached.body;
+    if (!res.ok) {
+      if (res.status === 403 && cached) return cached.body;
+      const rem = res.headers.get('x-ratelimit-remaining');
+      if (res.status === 403 && rem === '0') throw new Error('GitHub hourly check limit reached on this network (HTTP 403)');
+      throw new Error(`HTTP error ${res.status}`);
+    }
+    const body = await res.text();
+    const etag = res.headers.get('etag');
+    if (etag) etagCache.set(u, { etag, body });
+    return body;
   });
   ipcMain.handle('net:get', async (e, url, filename, reqId) => {
     const u = String(url || '');
