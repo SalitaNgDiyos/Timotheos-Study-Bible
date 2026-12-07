@@ -59,6 +59,19 @@
       } else if (e.t === 'ref') {
         const cur = { b: state.ref.b, c: state.ref.c, v: state.ref.v };
         go({ ...e.ref, keepFwd: true }); to.push({ t: 'ref', ref: cur });
+      } else if (e.t === 'bible') {
+        const idx = (e.i != null && views()[e.i]) ? e.i : state.active;
+        const curBible = (views()[idx] || {}).bible || activeBible();
+        const curRef = { b: state.ref.b, c: state.ref.c, v: state.ref.v };
+        if (curBible && e.bible && curBible !== e.bible && typeof switchPaneBible === 'function') {
+          to.push({ t: 'bible', i: idx, bible: curBible, ref: curRef });
+          Promise.resolve(switchPaneBible(idx, e.bible, true)).then(() => {
+            if (e.ref && (e.ref.b !== state.ref.b || e.ref.c !== state.ref.c || (e.ref.v || 1) !== state.ref.v)) {
+              navMoving = true;
+              try { go({ ...e.ref, history: false, keepFwd: true }); } finally { navMoving = false; }
+            }
+          });
+        }
       }
     } finally { navMoving = false; }
     while (to.length > NAV_MAX) to.shift();
@@ -76,6 +89,7 @@
   document.addEventListener('focusin', pillAside); document.addEventListener('focusout', () => setTimeout(pillAside, 50));
   { const m = document.getElementById('modal'); if (m) new MutationObserver(pillAside).observe(m, { attributes: true, attributeFilter: ['class'] }); }   // the pill shows with the phone skin
   window.addEventListener('timotheos-jump', ev => { const f = ev.detail && ev.detail.from; if (f) navPush({ t: 'ref', ref: { b: f.b, c: f.c, v: f.v } }); });
+  window.addEventListener('timotheos-bible-switch', ev => { const d = ev.detail; if (d && d.from && d.from !== d.to) navPush({ t: 'bible', i: d.i, bible: d.from, ref: d.ref ? { ...d.ref } : { b: state.ref.b, c: state.ref.c, v: state.ref.v } }); });
   let navPill = null, navFade = 0;
   /* hold the pill for a moment, then drag it anywhere on the screen; the place is remembered (as a share of the screen, so it
      stays put when the phone turns) */
