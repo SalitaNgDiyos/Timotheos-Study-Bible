@@ -30,6 +30,7 @@ const app = {
   setPath(n, p) { if (n === 'userData') userData = p; },
   isPackaged: true, getAppPath: () => '/', getVersion: () => globalThis.__HOST.version,
   quit: () => hostCall('quit'), on() {},
+  commandLine: { appendSwitch() {} }, disableHardwareAcceleration() {}, setDesktopName() {},
 };
 const wc = () => ({ once() {}, on() {}, send: (ch, data) => post({ t: 'event', ch, data }), setWindowOpenHandler() {}, toggleDevTools: () => hostCall('devtools'),
   print: (o, cb) => hostCall('print').then(() => cb(true)), isDestroyed: () => false, executeJavaScript: async () => {}, capturePage: async () => ({ toPNG: () => Buffer.alloc(0) }) });
@@ -58,4 +59,5 @@ const clipboard = { readText: () => hostCall('clipRead'), write: o => hostCall('
 module.exports = { app, BrowserWindow, ipcMain, dialog, shell, Menu: { setApplicationMenu() {} },
   session: { defaultSession: { setPermissionCheckHandler() {}, setPermissionRequestHandler() {} } },
   nativeTheme: { themeSource: 'system' }, clipboard, screen: { getAllDisplays: () => [] },
+  nativeImage: { createFromPath: () => ({ isEmpty: () => true }) },
   __dispatch: dispatch, __onHostReply: onHostReply };
