@@ -1,4 +1,4 @@
-Timotheos 0.6.177
+Timotheos 0.6.178
 
-- Fixed GitHub HTTP 403 rate-limit errors in Check for Updates by combining update checks into a single API request, removing the retired electron tag lookup, adding ETag/304 caching on desktop, and showing a direct Open the download page button if a network check fails.
-- Fixed invisible color swatches in the Background of the Active Verse, Highlighter, and Underline color palette popups across all non-Classic desktop UI styles (including Navy and Paper Folder) by excluding .swc swatch buttons from transparent menu button overrides.
+- Added a proper Windows x64 installer (.exe) with Start Menu and Desktop shortcuts, replacing the plain .zip archive on GitHub Releases.
+- Enabled silent in-app updates on Windows: clicking Download and install in Check for Updates now downloads, verifies SHA-256, updates silently in place without an external installation wizard, and automatically restarts Timotheos.

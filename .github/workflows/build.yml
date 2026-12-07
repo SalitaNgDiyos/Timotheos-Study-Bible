@@ -163,9 +163,10 @@ jobs:
       - name: Install dependencies
         shell: pwsh
         run: npm install --no-audit --no-fund
-      - name: Package Electron Windows x64 (.zip)
+      - name: Package Windows x64 installer (.exe)
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $env:TIMOTHEOS_PLATFORM = "win32"
           $env:TIMOTHEOS_ARCH = "x64"
           $runNum = if ($env:GITHUB_RUN_NUMBER) { $env:GITHUB_RUN_NUMBER } else { '0' }
@@ -174,11 +175,16 @@ jobs:
           node build.js
           $ver = node -p "require('./package.json').version"
           New-Item -ItemType Directory -Force -Path out-win | Out-Null
-          Compress-Archive -Path "dist/Timotheos-win32-x64" -DestinationPath "out-win/Timotheos_${ver}_Windows_x64.zip" -Force
+          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
+          if (-not $makensis) { $makensis = "C:\Program Files (x86)\NSIS\makensis.exe" }
+          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress; $makensis = "C:\Program Files (x86)\NSIS\makensis.exe" }
+          & $makensis "/DVERSION=$ver" "/DSRC_DIR=..\dist\Timotheos-win32-x64" "/DOUT_FILE=..\out-win\Timotheos_${ver}_Windows_x64-setup.exe" "installer\timotheos.nsi"
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
+          Get-ChildItem out-win
       - uses: actions/upload-artifact@v4
         with:
           name: timotheos-windows
-          path: out-win/*.zip
+          path: out-win/*.exe
 
   android:
     needs: [changes]
@@ -282,8 +288,8 @@ jobs:
           for f in out/Timotheos_${V}_*; do [ -e "$f" ] || continue; b=$(basename "$f"); mv "$f" "out/Timotheos_${V}_b${N}_${b#Timotheos_${V}_}"; done
           # a platform not built this time keeps only its single latest file from the build before
           mkdir -p prev
-          gh release download test -R "$GITHUB_REPOSITORY" -D prev -p '*.apk' -p '*_Linux_amd64.deb' -p '*_Linux_x64.tar.gz' -p '*_Windows_x64.zip' 2>/dev/null || true
-          for pat in '*.apk' '*_Linux_amd64.deb' '*_Linux_x64.tar.gz' '*_Windows_x64.zip'; do
+          gh release download test -R "$GITHUB_REPOSITORY" -D prev -p '*.apk' -p '*_Linux_amd64.deb' -p '*_Linux_x64.tar.gz' -p '*_Windows_x64-setup.exe' 2>/dev/null || true
+          for pat in '*.apk' '*_Linux_amd64.deb' '*_Linux_x64.tar.gz' '*_Windows_x64-setup.exe'; do
             ls out/$pat >/dev/null 2>&1 && continue
             latest=$(ls -1 prev/$pat 2>/dev/null | sort -V | tail -1)
             [ -n "$latest" ] && [ -e "$latest" ] && cp "$latest" out/ && echo "kept latest from the build before: $(basename "$latest")"
@@ -331,9 +337,9 @@ jobs:
               if low.endswith(".apk"): return "apk"
               if low.endswith("_linux_amd64.deb") or low.endswith(".deb"): return "deb"
               if low.endswith("_linux_x64.tar.gz") or low.endswith(".tar.gz"): return "targz"
-              if low.endswith("_windows_x64.zip"): return "winzip"
+              if low.endswith("_windows_x64-setup.exe") or low.endswith(".exe"): return "winexe"
               if low.startswith("timotheos-source-") and low.endswith(".zip"): return "src"
-              if low.endswith(".exe") or low.endswith(".appimage"): return "obsolete"
+              if low.endswith("_windows_x64.zip") or low.endswith(".appimage"): return "obsolete"
               return None
           for r in rels:
               if r["id"] not in keep: continue

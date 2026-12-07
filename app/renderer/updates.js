@@ -53,7 +53,7 @@ const TimotheosUpdates = (() => {
     };
     if (os === 'android') return newest(/\.apk$/i) || null;
     if (useCh === 'electron') {
-      if (os === 'win32') return newest(/electron.*\.zip$|_Windows_x64\.zip$/i) || newest(/^(?!.*source).*\.zip$/i) || null;
+      if (os === 'win32') return newest(/_Windows_x64-setup\.exe$|_Windows.*\.exe$/i) || newest(/_Windows_x64\.zip$/i) || null;
       if (os === 'linux') return newest(/electron.*\.deb$|_Linux_amd64\.deb$/i) || newest(/\.deb$/i) || newest(/\.tar\.gz$/i) || null;
       return null;
     }
@@ -80,7 +80,7 @@ const TimotheosUpdates = (() => {
     box.innerHTML = '';
     say({
       started: (window.TimotheosHost && TimotheosHost.isAndroid) ? 'Android\'s installer is open. Tap <b>Install</b> there to finish updating Timotheos.' : 'The installer is starting. Timotheos will close so that it can be replaced.',
-      restarting: 'The new version is installed. Timotheos is restarting…',
+      restarting: 'Update verified. Installing silently and restarting Timotheos…',
       cancelled: 'Nothing was installed: the administrator password was not given. Press <b>Download and install</b> to try again.',
       folder: 'Downloaded and checked. The folder with the file is open: install it with your package tool (for the .deb: <code>sudo apt install ./' + E(f.name) + '</code>).',
       permission: 'Android first needs your permission to let Timotheos install apps. Turn <b>Allow from this source</b> on in the screen that opened, come back here, and press <b>Download and install</b> again.',

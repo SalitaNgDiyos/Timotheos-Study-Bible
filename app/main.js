@@ -1039,7 +1039,18 @@ app.whenReady().then(async () => {
       else shell.openPath(path.dirname(fp));
       return 'folder';
     }
-    if (process.platform === 'win32' && /\.(exe|msi)$/i.test(fp)) {
+    if (process.platform === 'win32' && /\.exe$/i.test(fp)) {
+      const installDir = path.dirname(process.execPath);
+      const child = spawn(fp, ['/S', `/D=${installDir}`], {
+        detached: true,
+        stdio: 'ignore',
+        windowsVerbatimArguments: true
+      });
+      child.unref();
+      setTimeout(() => app.exit(0), 500);
+      return 'restarting';
+    }
+    if (process.platform === 'win32' && /\.msi$/i.test(fp)) {
       const err = await shell.openPath(fp);
       if (err) throw new Error(err);
       setTimeout(() => app.quit(), 600);
