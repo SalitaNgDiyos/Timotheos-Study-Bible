@@ -172,10 +172,22 @@
       document.addEventListener('mousemove', mm); document.addEventListener('mouseup', mu); });
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
+  let lastBook = (() => { try { const j = sessionStorage.getItem('tw.lastBook'); return j ? JSON.parse(j) : null; } catch (e) { return null; } })();
+  function saveLastBook(b) {
+    if (!b || !b.id) return;
+    lastBook = Object.assign({}, lastBook && lastBook.id === b.id ? lastBook : {}, b);
+    try { sessionStorage.setItem('tw.lastBook', JSON.stringify(lastBook)); } catch (e) { /* */ }
+  }
+  function openLastBook() {
+    if (!lastBook || !lastBook.id) return false;
+    openModule(lastBook.id, lastBook.tid, lastBook.scrollTop || 0);
+    return true;
+  }
   function navPillMenu() {
     const barsHidden = root.classList.contains('sk-baroff');
     const hasPos = !!(state.settings && state.settings.navPillPos);
     const s = sheet(`<div class="rows">
+      ${lastBook && lastBook.id ? `<button type="button" class="prr" data-pm="lastbook">${ic('book', 20)}<span>${esc(lastBook.title || 'Last book')}</span><small>Return to book</small></button>` : ''}
       <button type="button" class="prr" data-pm="bars">${ic('eye', 20)}<span>${barsHidden ? 'Show navigation bars' : 'Hide navigation bars'}</span></button>
       <button type="button" class="prr" data-pm="view">${ic('text', 20)}<span>Reading view</span><small>text size, Strong’s, colours</small></button>
       <button type="button" class="prr" data-pm="bible">${ic('book', 20)}<span>Choose Bible</span><small>${esc(bibleAbbr())}</small></button>
@@ -187,7 +199,8 @@
     s.onclick = e => {
       const b = e.target.closest('[data-pm]'); if (!b) return;
       const a = b.dataset.pm; closeSheet();
-      if (a === 'bars') { if (window.PUI_bars) window.PUI_bars(!barsHidden); }
+      if (a === 'lastbook') setTimeout(() => openLastBook(), 60);
+      else if (a === 'bars') { if (window.PUI_bars) window.PUI_bars(!barsHidden); }
       else if (a === 'view') setTimeout(() => readingSheet(), 60);
       else if (a === 'bible') setTimeout(() => chooseBible(), 60);
       else if (a === 'go') setTimeout(() => (root.classList.contains('sk-b') ? goSheetList() : goSheetGrid()), 60);
@@ -1017,16 +1030,25 @@
     const box = document.createElement('div'); p.body.appendChild(box); libraryInto(box); wireLibBar(p.bar); return p; }
   function wireLibBar(bar) { bar.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (!x) return; if (x.dataset.x === 'import') TimotheosModules.importModules(); if (x.dataset.x === 'bsearch') search({ mode: 'books' }); }); }
   /** a module: its topics (with the filter), then a topic */
-  async function openModule(id, tid) {
+  async function openModule(id, tid, restoreScroll = 0) {
     const info = (state.modules.books || []).find(b => b.id === id) || {};
     const title = info.title || info.name || 'Module';
-    const p = pushPage({ reopen: () => openModule(id, tid), title, actions: `<button type="button" class="pib" data-x="speak" aria-label="Read aloud">${ic('speaker', 22)}</button><button type="button" class="pib" data-x="menu" aria-label="More">${ic('more', 22)}</button>`, cls: 'modpage' });
+    const curTidOf = () => {
+      if (window.TimotheosModules && TimotheosModules.lib && TimotheosModules.lib.cur === id && TimotheosModules.lib.curTid != null) return TimotheosModules.lib.curTid;
+      const li = document.querySelector('#libTopics li.cur'); return li ? (isNaN(+li.dataset.tid) ? li.dataset.tid : +li.dataset.tid) : tid;
+    };
+    const rememberBook = () => {
+      const ct = curTidOf();
+      saveLastBook({ id, tid: ct != null ? ct : tid, title, scrollTop: p.body ? p.body.scrollTop : 0 });
+    };
+    const p = pushPage({ reopen: () => openModule(id, lastBook && lastBook.id === id ? lastBook.tid : tid, lastBook && lastBook.id === id ? (lastBook.scrollTop || 0) : 0), title, actions: `<button type="button" class="pib" data-x="speak" aria-label="Read aloud">${ic('speaker', 22)}</button><button type="button" class="pib" data-x="menu" aria-label="More">${ic('more', 22)}</button>`, cls: 'modpage' });
     p.body.innerHTML = '<div class="mtop"></div><div class="mentry hidden"><div class="mehead"><button type="button" class="pchip" data-x="list">' + ic('chevL', 14) + ' All topics</button><span class="grow"></span><button type="button" class="pib" data-x="prev">' + ic('chevL', 20) + '</button><button type="button" class="pib" data-x="next">' + ic('chevR', 20) + '</button></div><div class="mebody"></div><div class="pills mefoot"><button type="button" class="pill" data-x="find">' + ic('search', 15) + ' Find in Bible</button><button type="button" class="pill" data-x="copy">' + ic('copy', 15) + ' Copy</button><button type="button" class="pill nophone" data-x="print">' + ic('print', 15) + ' Print</button></div></div>';
     const top = p.body.querySelector('.mtop'), entry = p.body.querySelector('.mentry'), ebody = p.body.querySelector('.mebody');
     const backs = [borrow($('#libFilter'), top), borrow($('#libCount'), top), borrow($('#libTopics'), top), borrow($('#libBody'), ebody)];
     $('#libFilter').placeholder = 'Find a topic…';
-    const pageRef = stack[stack.length - 1]; pageRef.o.onClose = () => { backs.reverse().forEach(f => f()); };
-    const showEntry = on => { entry.classList.toggle('hidden', !on); top.classList.toggle('hidden', on); p.body.scrollTop = 0; };
+    const pageRef = stack[stack.length - 1]; pageRef.o.onClose = () => { rememberBook(); backs.reverse().forEach(f => f()); };
+    const showEntry = (on, keepScroll) => { entry.classList.toggle('hidden', !on); top.classList.toggle('hidden', on); if (!keepScroll) p.body.scrollTop = 0; rememberBook(); };
+    p.body.addEventListener('scroll', debounce(rememberBook, 180), { passive: true });
     $('#libTopics').addEventListener('click', e => { const li = e.target.closest('li[data-tid]'); if (!li) return;
       if (li.classList.contains('parent') && e.clientX - li.getBoundingClientRect().left < parseInt(li.style.paddingLeft)) return;   // the arrow only opens or closes the branch
       setTimeout(() => showEntry(true), 0); });
@@ -1046,8 +1068,11 @@
     const sameMod = TimotheosModules.lib.cur === id;
     await TimotheosModules.openBookModule(id, tid);
     if (sameMod && $('#libFilter').value) { $('#libFilter').value = ''; $('#libFilter').dispatchEvent(new Event('input', { bubbles: true })); }   // the whole list again
-    showEntry(tid != null || info.kind === 'devotional' || info.kind === 'commentary' || !!$('#libBody .entry'));
+    const showing = tid != null || info.kind === 'devotional' || info.kind === 'commentary' || !!$('#libBody .entry');
+    showEntry(showing, restoreScroll > 0);
     if (tid == null && info.kind !== 'devotional' && info.kind !== 'commentary') showEntry(false);
+    else if (restoreScroll > 0) requestAnimationFrame(() => { p.body.scrollTop = restoreScroll; });
+    rememberBook();
     return p;
   }
   function moduleMenu(info) {
@@ -1403,6 +1428,30 @@
     document.addEventListener('touchstart', e => { y0 = null; if (!root.classList.contains('sk') || e.touches.length !== 1) return; const t = e.touches[0]; const safe = parseFloat(getComputedStyle(root).getPropertyValue('--safe-b')) || 0; if (t.clientY >= innerHeight - safe - 64) { y0 = t.clientY; x0 = t.clientX; } }, { capture: true, passive: true });
     document.addEventListener('touchmove', e => { if (y0 == null) return; const t = e.touches[0]; if (y0 - t.clientY > 26 && Math.abs(t.clientX - x0) < y0 - t.clientY) { y0 = null; if (window.PUI_bars) window.PUI_bars(false); } }, { capture: true, passive: true });
     document.addEventListener('touchend', () => { y0 = null; }, { capture: true, passive: true });
+  })();
+  // swiping inward from the right edge of the Bible screen slides the last-read book (.gbk / module) right back open at its exact topic & scroll position
+  (() => {
+    let rx0 = null, ry0 = 0;
+    document.addEventListener('touchstart', e => {
+      rx0 = null;
+      if (!root.classList.contains('sk') || e.touches.length !== 1 || !lastBook || !lastBook.id) return;
+      if (stack.length || document.getElementById('pSheet') || root.classList.contains('sk-dlg') || root.classList.contains('sk-selecting')) return;
+      const t = e.touches[0];
+      if (t.clientX >= innerWidth - 44) { rx0 = t.clientX; ry0 = t.clientY; }
+    }, { capture: true, passive: true });
+    document.addEventListener('touchmove', e => {
+      if (rx0 == null) return;
+      const t = e.touches[0];
+      const dx = t.clientX - rx0, dy = t.clientY - ry0;
+      if (dx < -38 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        rx0 = null;
+        openLastBook();
+      } else if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) {
+        rx0 = null;
+      }
+    }, { capture: true, passive: true });
+    document.addEventListener('touchend', () => { rx0 = null; }, { capture: true, passive: true });
+    document.addEventListener('touchcancel', () => { rx0 = null; }, { capture: true, passive: true });
   })();
   // the old dialogs (Options, a question, module properties) close with Back too
   window.addEventListener('load', () => {

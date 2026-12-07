@@ -1,0 +1,4 @@
+Timotheos 0.6.180
+
+- Added one-swipe right-edge return to your last-read general book (.gbk) or library module on the phone, restoring both the exact topic and exact scroll position (swipe right to slide back to the Bible).
+- Added a one-tap Return to book shortcut inside the center options button of the phone navigation pill and updated Forward navigation to preserve the exact book topic and scroll position.
