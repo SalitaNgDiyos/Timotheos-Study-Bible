@@ -104,11 +104,27 @@ const TimotheosUpdates = (() => {
         if (!/error 404/.test(e.message) && !err) err = e;
       }
     };
-    if (ch === 'electron') {
-      await tryFetch(env().electron || ELECTRON_TAG, false);
-      await tryFetch(place(), false);
-      if (withTest) await tryFetch(testPlace(), true);
-    } else {
+    // Fetch the two active releases (test + latest public) in one single GitHub API call to avoid 60/hr rate limits
+    const listUrl = place().replace(/\/releases\/latest$/, '/releases?per_page=4');
+    let listOk = false;
+    if (listUrl !== place()) {
+      try {
+        const arr = JSON.parse(await n.text(listUrl));
+        if (Array.isArray(arr) && arr.length) {
+          listOk = true;
+          for (const item of arr) {
+            const isT = item.tag_name === 'test' || !!item.prerelease;
+            if (isT && !withTest) continue;
+            const r = read(JSON.stringify(item));
+            if (isT) r.test = true;
+            candidates.push(r);
+          }
+        }
+      } catch (e) {
+        if (!/error 404/.test(e.message) && !err) err = e;
+      }
+    }
+    if (!listOk) {
       await tryFetch(place(), false);
       if (withTest) await tryFetch(testPlace(), true);
     }
@@ -138,7 +154,7 @@ const TimotheosUpdates = (() => {
       } else html = `<p id="upState" class="upok">You have the newest version (the newest is ${E(shown(keyOf(result)))}).</p>`;
     } catch (e) {
       html = e.none ? `<p id="upState">No release has been published yet, so there is nothing newer to offer. Releases are listed at <a class="link" data-href="${PAGE}">${PAGE}</a>.</p>`
-        : `<p id="upState" class="uperr">Could not check: ${E(e.message)}</p>`;
+        : `<p id="upState" class="uperr">Could not check: ${E(e.message)}</p><p><button type="button" class="pill" id="upGet" data-href="${PAGE}">Open the download page</button></p>`;
     }
     const box = document.querySelector('#modalBody .updates');
     if (box && !document.querySelector('#modal').classList.contains('hidden')) {

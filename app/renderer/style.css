@@ -1352,7 +1352,7 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 }
 
 /* 2. Remove emboss effect from all dropdown menus & <select> controls */
-:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .menu button,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .menu button:not(.swc),
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .tmdrop button,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .tmsub button,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .mflyout button,
@@ -1366,7 +1366,7 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   box-shadow: none !important;
   text-shadow: none !important;
 }
-:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .menu button:hover,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .menu button:not(.swc):hover,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .tmdrop button:hover,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .tmsub button:hover,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .mflyout button:hover,
