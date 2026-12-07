@@ -1,0 +1,5 @@
+Timotheos 0.6.171
+
+- Added a Word Correction option to the phone tap-and-hold verse menu for suggesting revisions to selected word(s).
+- Added a Word Correction dialogue box showing two tag sections at the top (Lemma Definition from TGBEL/GBL and Morph Code from PMAD/RMAC), the selected word(s) to revise, the new word(s), and a reason box.
+- Submitting captures a PNG screenshot of the dialogue box, compiles a native The Bible Maker (.ibpatch) patch file named with the verse and date, and opens an email to malayangbiblia@gmail.com with both files attached and the subject format [Verse: "word target" correction patch file for TBM].
