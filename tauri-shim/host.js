@@ -283,10 +283,23 @@ window.api = api;
 // The Bible that comes with Timotheos (bundled/amb.nt, Ang Malayang Biblia, by the author of Timotheos): written to a
 // temporary folder so that the ordinary import can take it. app.js asks for it once, when no Bible is installed at all.
 async function seedBundled() {
-  const r = await fetch('bundled/amb.nt'); if (!r.ok) return [];
-  const blob = await r.blob(); if (!blob.size) return [];
+  let names = [];
+  try {
+    const mr = await fetch('bundled/manifest.json');
+    if (mr.ok) { const list = await mr.json(); if (Array.isArray(list)) names = list.filter(x => typeof x === 'string' && x && !x.includes('/') && !x.includes('..')); }
+  } catch (e) { /* clean build with no bundled modules */ }
+  if (!names.length) return [];
   const dir = info.tmp + '/bundled-' + Date.now();
-  return [await androidCopy({ name: 'amb.nt', size: blob.size, slice: (a, b) => blob.slice(a, b) }, dir)];
+  const out = [];
+  for (const name of names) {
+    try {
+      const r = await fetch('bundled/' + encodeURIComponent(name));
+      if (!r.ok) continue;
+      const blob = await r.blob(); if (!blob.size) continue;
+      out.push(await androidCopy({ name, size: blob.size, slice: (a, b) => blob.slice(a, b) }, dir));
+    } catch (e) { /* skip unreadable bundled file */ }
+  }
+  return out;
 }
 // The internet, for the "Download modules" window only: one file at a time is fetched by the program itself (not by the
 // page, which is not allowed to reach other sites) into the temporary folder, where the ordinary import takes it.

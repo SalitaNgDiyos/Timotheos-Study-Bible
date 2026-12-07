@@ -51,7 +51,12 @@ const TimotheosUpdates = (() => {
       hits.sort((a, b) => compare(verKey(b.name), verKey(a.name)));
       return hits[0];
     };
-    if (os === 'android') return newest(/\.apk$/i) || null;
+    if (os === 'android') {
+      const fl = (window.TIMOTHEOS_BUILD && window.TIMOTHEOS_BUILD.flavor) || 'pinoy';
+      if (fl === 'pinoy') return newest(/_Android_PinoyPackage\.apk$/i) || newest(/_Android\.apk$/i) || null;
+      if (fl === 'lxx-byz') return newest(/_Android_LXX\+Byz\.apk$/i) || newest(/_Android\.apk$/i) || null;
+      return newest(/_Android\.apk$/i) || newest(/\.apk$/i) || null;
+    }
     if (useCh === 'electron') {
       if (os === 'win32') return newest(/_Windows_x64-setup\.exe$|_Windows.*\.exe$/i) || newest(/_Windows_x64\.zip$/i) || null;
       if (os === 'linux') return newest(/electron.*\.deb$|_Linux_amd64\.deb$/i) || newest(/\.deb$/i) || newest(/\.tar\.gz$/i) || null;
