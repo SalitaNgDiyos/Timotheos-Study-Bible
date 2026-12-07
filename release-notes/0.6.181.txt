@@ -1,0 +1,4 @@
+Timotheos 0.6.181
+
+- Added three Android APK release packages: a clean APK with no prepacked modules (Timotheos_Android.apk), a PinoyPackage APK (Timotheos_Android_PinoyPackage.apk) with AMB-NT and bundled Pinoy starter modules, and an LXX+Byz English APK (Timotheos_Android_LXX+Byz.apk) prepacked with eBible.org's latest Brenton English Septuagint (eng-Brenton) and English Majority Text Version (engemtv).
+- Updated Android Check for Updates to automatically match each installed APK flavor when checking for newer builds.

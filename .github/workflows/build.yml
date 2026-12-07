@@ -232,20 +232,34 @@ jobs:
           G=src-tauri/gen/android/app/build.gradle.kts
           sed -i '0,/^dependencies {/s//dependencies {\n    implementation("androidx.core:core-ktx:1.13.1")/' "$G"
           grep -n -A2 "^dependencies {" "$G"
-          # every build gets a higher versionCode (the run number), so that Android installs it as an update of the one on the phone
-          npx tauri android build --apk --target aarch64 --target armv7 --config "{\"bundle\":{\"android\":{\"versionCode\":$((100000 + GITHUB_RUN_NUMBER))}}}"
+          # Fetch latest eBible.org Brenton LXX (most recent UpdateDate: eng-Brenton) and English Majority Text Version (engemtv) for the LXX+Byz APK
+          mkdir -p bundled-lxxbyz signed
+          curl -4 -fL "https://ebible.org/Scriptures/eng-Brenton_usfm.zip" -o bundled-lxxbyz/eng-Brenton_usfm.zip
+          curl -4 -fL "https://ebible.org/Scriptures/engemtv_usfm.zip" -o bundled-lxxbyz/engemtv_usfm.zip
+          ls -lh bundled-lxxbyz
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
-          echo "built: $APK"
-          mkdir -p signed
-          "$BT/zipalign" -p -f 4 "$APK" signed/aligned.apk
-          "$BT/apksigner" sign --ks .github/test-signing.jks --ks-pass pass:timotheos --key-pass pass:timotheos --out signed/Timotheos-android.apk signed/aligned.apk
-          "$BT/apksigner" verify signed/Timotheos-android.apk
-          ls -la signed
+          VC=$((100000 + GITHUB_RUN_NUMBER))
+          build_flavor() {
+            local FLAVOR="$1" OUTNAME="$2"
+            echo "=== Building Android APK flavor: $FLAVOR -> $OUTNAME ==="
+            rm -f src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk 2>/dev/null || true
+            TIMOTHEOS_APK_FLAVOR="$FLAVOR" npx tauri android build --apk --target aarch64 --target armv7 --config "{\"bundle\":{\"android\":{\"versionCode\":$VC}}}"
+            local APK
+            APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
+            echo "built ($FLAVOR): $APK"
+            "$BT/zipalign" -p -f 4 "$APK" "signed/aligned-${FLAVOR}.apk"
+            "$BT/apksigner" sign --ks .github/test-signing.jks --ks-pass pass:timotheos --key-pass pass:timotheos --out "signed/${OUTNAME}" "signed/aligned-${FLAVOR}.apk"
+            "$BT/apksigner" verify "signed/${OUTNAME}"
+            rm -f "signed/aligned-${FLAVOR}.apk"
+          }
+          build_flavor clean "Timotheos-android.apk"
+          build_flavor pinoy "Timotheos-android-PinoyPackage.apk"
+          build_flavor lxx-byz "Timotheos-android-LXX+Byz.apk"
+          ls -lh signed
       - uses: actions/upload-artifact@v4
         with:
           name: timotheos-android
-          path: signed/Timotheos-android.apk
+          path: signed/Timotheos-android*.apk
 
   draft:
     # puts the built files in the pre-release "test" (today's build) whenever at least one platform succeeded and none failed.
@@ -280,7 +294,14 @@ jobs:
               *) cp "$f" "out/$(echo "$bn" | sed -E 's/_(x64-setup|x64|x86)\./_Windows_\1./; t; s/\.exe$/_Windows.exe/')" ;;
             esac
           done
-          n=0; for a in $(find dl -name '*.apk'); do n=$((n+1)); cp "$a" "out/Timotheos_${V}_Android$([ $n -gt 1 ] && echo "-${n}").apk"; done
+          for a in $(find dl -name '*.apk'); do
+            bn=$(basename "$a")
+            case "$bn" in
+              *PinoyPackage*) cp "$a" "out/Timotheos_${V}_Android_PinoyPackage.apk" ;;
+              *LXX+Byz*)      cp "$a" "out/Timotheos_${V}_Android_LXX+Byz.apk" ;;
+              *)              cp "$a" "out/Timotheos_${V}_Android.apk" ;;
+            esac
+          done
           # AGPL: the complete source of exactly this build travels with its files
           git archive --format=zip --prefix="timotheos-${GITHUB_SHA::7}/" -o "out/timotheos-source-${GITHUB_SHA::7}.zip" "$GITHUB_SHA"
           # every installer carries its build number (the app compares version and build, so fixes of the same day are offered too)
@@ -289,7 +310,7 @@ jobs:
           # a platform not built this time keeps only its single latest file from the build before
           mkdir -p prev
           gh release download test -R "$GITHUB_REPOSITORY" -D prev -p '*.apk' -p '*_Linux_amd64.deb' -p '*_Linux_x64.tar.gz' -p '*_Windows_x64-setup.exe' 2>/dev/null || true
-          for pat in '*.apk' '*_Linux_amd64.deb' '*_Linux_x64.tar.gz' '*_Windows_x64-setup.exe'; do
+          for pat in '*_Android.apk' '*_Android_PinoyPackage.apk' '*_Android_LXX+Byz.apk' '*_Linux_amd64.deb' '*_Linux_x64.tar.gz' '*_Windows_x64-setup.exe'; do
             ls out/$pat >/dev/null 2>&1 && continue
             latest=$(ls -1 prev/$pat 2>/dev/null | sort -V | tail -1)
             [ -n "$latest" ] && [ -e "$latest" ] && cp "$latest" out/ && echo "kept latest from the build before: $(basename "$latest")"
@@ -334,7 +355,9 @@ jobs:
               return (v, b, a.get("updated_at") or a.get("created_at") or "", a.get("id") or 0)
           def bucket(name):
               low = name.lower()
-              if low.endswith(".apk"): return "apk"
+              if low.endswith("_android_pinoypackage.apk"): return "apk-pinoy"
+              if low.endswith("_android_lxx+byz.apk"): return "apk-lxxbyz"
+              if low.endswith(".apk"): return "apk-clean"
               if low.endswith("_linux_amd64.deb") or low.endswith(".deb"): return "deb"
               if low.endswith("_linux_x64.tar.gz") or low.endswith(".tar.gz"): return "targz"
               if low.endswith("_windows_x64-setup.exe") or low.endswith(".exe"): return "winexe"

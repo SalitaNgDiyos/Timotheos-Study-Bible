@@ -23,9 +23,38 @@ await build({
 });
 fs.cpSync(path.join(root, 'app', 'renderer'), dist, { recursive: true });
 fs.copyFileSync(shim('host.css'), path.join(dist, 'host.css'));
-// the build number of a GitHub build (Check for updates offers a newer build of the same version)
+// APK starter-module flavor: 'clean' (no prepacked modules), 'pinoy' (app/renderer/bundled/*), 'lxx-byz' (bundled-lxxbyz/*)
+const apkFlavor = String(process.env.TIMOTHEOS_APK_FLAVOR || 'pinoy').trim().toLowerCase();
+const distBundled = path.join(dist, 'bundled');
+fs.rmSync(distBundled, { recursive: true, force: true });
+let bundledFiles = [];
+if (apkFlavor === 'pinoy') {
+  const srcDir = path.join(root, 'app', 'renderer', 'bundled');
+  if (fs.existsSync(srcDir)) {
+    fs.mkdirSync(distBundled, { recursive: true });
+    for (const f of fs.readdirSync(srcDir).sort()) {
+      if (f === 'manifest.json' || f.startsWith('.')) continue;
+      const full = path.join(srcDir, f);
+      if (fs.statSync(full).isFile()) { fs.copyFileSync(full, path.join(distBundled, f)); bundledFiles.push(f); }
+    }
+  }
+} else if (apkFlavor === 'lxx-byz') {
+  const srcDir = path.join(root, 'bundled-lxxbyz');
+  if (fs.existsSync(srcDir)) {
+    fs.mkdirSync(distBundled, { recursive: true });
+    for (const f of fs.readdirSync(srcDir).sort()) {
+      if (f === 'manifest.json' || f.startsWith('.')) continue;
+      const full = path.join(srcDir, f);
+      if (fs.statSync(full).isFile()) { fs.copyFileSync(full, path.join(distBundled, f)); bundledFiles.push(f); }
+    }
+  }
+}
+if (bundledFiles.length) {
+  fs.writeFileSync(path.join(distBundled, 'manifest.json'), JSON.stringify(bundledFiles));
+}
+// the build number and flavor of a GitHub build (Check for updates offers a newer build of the same version and flavor)
 { const n = parseInt(process.env.GITHUB_RUN_NUMBER || '0', 10) || 0, sha = String(process.env.GITHUB_SHA || '').slice(0, 7).replace(/[^0-9a-f]/g, '');
-  fs.writeFileSync(path.join(dist, 'buildinfo.js'), `/* SPDX-License-Identifier: AGPL-3.0-or-later */\nwindow.TIMOTHEOS_BUILD = { n: ${n}, sha: '${sha}' };\n`); }
+  fs.writeFileSync(path.join(dist, 'buildinfo.js'), `/* SPDX-License-Identifier: AGPL-3.0-or-later */\nwindow.TIMOTHEOS_BUILD = { n: ${n}, sha: '${sha}', flavor: '${apkFlavor}' };\n`); }
 // the archive reader: 7-Zip as WebAssembly (lib/archive.js fetches it next to worker.js)
 fs.copyFileSync(path.join(root, 'node_modules', '7z-wasm', '7zz.wasm'), path.join(dist, '7zz.wasm'));
 // the licence texts travel with the program (AGPL-3.0-or-later; shown in About → Legal)

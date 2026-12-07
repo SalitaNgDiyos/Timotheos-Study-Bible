@@ -32,12 +32,13 @@ jobs:
           case "$T" in "Timotheos_$V build "*) ;; *) echo "No build of $V yet (today's build is: ${T:-none}): nothing to release."; exit 0 ;; esac
           SHA=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/test" -q .target_commitish)
           mkdir -p rel && gh release download test -R "$GITHUB_REPOSITORY" -D rel
-          LATEST_APK=$(ls -1 rel/*.apk 2>/dev/null | sort -V | tail -1)
-          if [ -n "$LATEST_APK" ]; then
-            for f in rel/*.apk; do
-              [ "$f" = "$LATEST_APK" ] || { echo "dropping older APK from nightly release: $(basename "$f")"; rm -f "$f"; }
+          for pat in '*_Android.apk' '*_Android_PinoyPackage.apk' '*_Android_LXX+Byz.apk'; do
+            LATEST=$(ls -1 rel/$pat 2>/dev/null | sort -V | tail -1)
+            [ -n "$LATEST" ] || continue
+            for f in rel/$pat; do
+              [ "$f" = "$LATEST" ] || { echo "dropping older APK from nightly release: $(basename "$f")"; rm -f "$f"; }
             done
-          fi
+          done
           gh release view test -R "$GITHUB_REPOSITORY" --json body -q .body > notes.txt
           ls -la rel
           gh release create "Timotheos_$V" -R "$GITHUB_REPOSITORY" --latest --target "$SHA" --title "Timotheos_$V" --notes-file notes.txt rel/*
