@@ -754,7 +754,7 @@ function booksSig(inf) {
   const ids = Object.keys(bks).map(Number).sort((a, b) => a - b);
   return ids.map(b => `${b}:${ch0[b] ? '0,' : ''}${(bks[b] || []).map((n, k) => (n > 0 ? k + 1 : '')).filter(Boolean).join(',')}`).join('|');
 }
-async function switchPaneBible(i, bible) {
+async function switchPaneBible(i, bible, fromNav = false) {
   const vs = views(); const v = vs[i];
   if (!v) return addView(bible);
   if (v.bible === bible) return;
@@ -762,10 +762,23 @@ async function switchPaneBible(i, bible) {
   try {
     const prevBible = v.bible;
     const prevInf = state.infos.get(prevBible);
+    const prevRef = { ...refOfView(i) };
     const inf = await ensureInfo(bible);
     delete v.label; // a name you gave belongs to the Bible it was given for
     v.bible = bible;
     syncOpen();
+    if (!fromNav && prevBible && prevBible !== bible) {
+      if (i === state.active) {
+        const last = state.back[state.back.length - 1];
+        if (!last || last.b !== prevRef.b || last.c !== prevRef.c || last.v !== prevRef.v || last.bible !== prevBible) {
+          state.back.push({ ...prevRef, bible: prevBible, pane: i });
+          if (state.back.length > 200) state.back.shift();
+        }
+        state.fwd = [];
+        updateHistoryButtons();
+      }
+      window.dispatchEvent(new CustomEvent('timotheos-bible-switch', { detail: { i, from: prevBible, to: bible, ref: prevRef } }));
+    }
     const curRef = refOfView(i);
     const hasCurChap = !inf || (curRef.c === 0
       ? !!(inf.chapter0 && inf.chapter0[curRef.b] > 0)
@@ -1264,16 +1277,29 @@ async function go(ref, pushSave = true) {
   if (refChanged || !($('#cmtHead') && $('#cmtHead').textContent)) TimotheosModules.updateCommentary();
 }
 
-function historyGo(d) {
+async function historyGo(d) {
   const from = d < 0 ? state.back : state.fwd, to = d < 0 ? state.fwd : state.back;
   const r = from.pop(); if (!r) return;
-  to.push({ ...state.ref });
-  go({ ...r, history: false });
+  const idx = (r.pane != null && views()[r.pane]) ? r.pane : state.active;
+  const curBible = (views()[idx] || {}).bible || '';
+  to.push({ ...state.ref, ...(curBible ? { bible: curBible, pane: idx } : {}) });
+  updateHistoryButtons();
+  if (r.bible && curBible && r.bible !== curBible) {
+    await switchPaneBible(idx, r.bible, true);
+  }
+  if (r.b != null && (r.b !== state.ref.b || r.c !== state.ref.c || (r.v || 1) !== state.ref.v)) {
+    await go({ b: r.b, c: r.c, v: r.v || 1, history: false });
+  }
+}
+function histLabel(r) {
+  const inf = r && r.bible ? state.infos.get(r.bible) : null;
+  const ab = inf && inf.abbr ? ` (${inf.abbr})` : '';
+  return refName(r) + ab;
 }
 function updateHistoryButtons() {
   const b = $('#backBtn'), f = $('#fwdBtn');
-  if (b) { b.disabled = !state.back.length; b.title = state.back.length ? 'Back to ' + refName(state.back[state.back.length - 1]) + ' (Alt+←)' : 'Back (Alt+←)'; }
-  if (f) { f.disabled = !state.fwd.length; f.title = state.fwd.length ? 'Forward to ' + refName(state.fwd[state.fwd.length - 1]) + ' (Alt+→)' : 'Forward (Alt+→)'; }
+  if (b) { b.disabled = !state.back.length; b.title = state.back.length ? 'Back to ' + histLabel(state.back[state.back.length - 1]) + ' (Alt+←)' : 'Back (Alt+←)'; }
+  if (f) { f.disabled = !state.fwd.length; f.title = state.fwd.length ? 'Forward to ' + histLabel(state.fwd[state.fwd.length - 1]) + ' (Alt+→)' : 'Forward (Alt+→)'; }
 }
 function refName(r) { const bk = state.nav.find(x => x.id === r.b); return `${bk ? bk.abbr : (window.BOOK_ABBR || {})[r.b] || r.b} ${chapLabel(r.b, r.c)}:${r.v}`; }
 /** the books (and chapters) of the active Bible only: a New Testament module shows no Old Testament, in the tree, the book lists and the book / chapter buttons */
@@ -1974,7 +2000,7 @@ function about() {
   const verse = l => `<b>${esc(ABOUT_VERSE[l].ref)}</b><br>“${esc(ABOUT_VERSE[l].text)}”`;
   const html = `<div class="about">
     <img class="abouticon" data-logo="384" src="${TimotheosLogo.src(384)}" alt="Timotheos icon" width="96" height="96" draggable="false">
-    <p><b>Timotheos ${esc(s.version || '0.6.171')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
+    <p><b>Timotheos ${esc(s.version || '0.6.172')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
     <table class="imp aboutt"><tr><th>License</th><td>GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later). Free to use, study, change and share, for any purpose; a changed version that you share must stay free software under the same licence.<br>Copyright © 2026 Edmund P. Valdez. There is no warranty.</td></tr>
     <tr><th>Source code</th><td>The complete source code of this version is free for anyone who has this program: <a class="link" data-href="https://github.com/SalitaNgDiyos/Timotheos">https://github.com/SalitaNgDiyos/Timotheos</a> (each release there is named with its build number and commit).</td></tr>
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
