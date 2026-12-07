@@ -50,8 +50,17 @@
   const isSk = () => root.classList.contains('sk');
   const sameSnap = (a, b) => a && b && a.t === 'state' && b.t === 'state' && a.bible === b.bible && a.ref && b.ref && a.ref.b === b.ref.b && a.ref.c === b.ref.c && (a.ref.v || 1) === (b.ref.v || 1);
   const curSnap = (idx) => { const i = (idx != null && views()[idx]) ? idx : state.active; return { t: 'state', i, bible: (views()[i] || {}).bible || activeBible(), ref: { b: state.ref.b, c: state.ref.c, v: state.ref.v || 1 } }; };
+  function bibleHasRef(bid, r) {
+    if (!bid || !r) return true;
+    const inf = state.infos && state.infos.get(bid);
+    if (!inf) return true;
+    return r.c === 0
+      ? !!(inf.chapter0 && inf.chapter0[r.b] > 0)
+      : !!(inf.books && inf.books[r.b] && inf.books[r.b][r.c - 1] > 0);
+  }
   function navPush(e) {
     if (navMoving || !isSk()) return;
+    if (e && e.t === 'state' && !bibleHasRef(e.bible, e.ref)) return;   // do not push a "not in this Bible" dead screen onto Back
     const last = navBack[navBack.length - 1];
     if (sameSnap(last, e)) return;
     navBack.push(e); while (navBack.length > NAV_MAX) navBack.shift(); navFwd.length = 0; navDraw(); arm();
@@ -84,16 +93,17 @@
           const bibleDiff = !!(wantBible && cur.bible && wantBible !== cur.bible && typeof switchPaneBible === 'function');
           const refDiff = !!(wantRef && (wantRef.b !== cur.ref.b || wantRef.c !== cur.ref.c || (wantRef.v || 1) !== cur.ref.v));
           if (!bibleDiff && !refDiff) continue;   // no-op entry: skip so one tap always moves
-          to.push(cur);
+          if (bibleHasRef(cur.bible, cur.ref) || !sameSnap(to[to.length - 1], cur)) to.push(cur);
           if (bibleDiff) {
-            Promise.resolve(switchPaneBible(idx, wantBible, true)).then(() => {
-              if (wantRef && (wantRef.b !== state.ref.b || wantRef.c !== state.ref.c || (wantRef.v || 1) !== state.ref.v)) {
-                navMoving = true;
-                try { go({ ...wantRef, history: false, keepFwd: true }); } finally { navMoving = false; }
-              }
+            Promise.resolve(switchPaneBible(idx, wantBible, true, wantRef)).then(() => {
+              if (window.TimotheosSkins && TimotheosSkins.refresh) TimotheosSkins.refresh();
+              navDraw();
             });
           } else {
-            go({ ...wantRef, history: false, keepFwd: true });
+            Promise.resolve(go({ ...wantRef, history: false, keepFwd: true })).then(() => {
+              if (window.TimotheosSkins && TimotheosSkins.refresh) TimotheosSkins.refresh();
+              navDraw();
+            });
           }
           break;
         }
@@ -1293,7 +1303,7 @@
       let hx = 0, hy = 0, ht = null, fired = false;
       const busy = () => root.classList.contains('pg-open') || root.classList.contains('sk-dlg') || root.classList.contains('sk-selecting') || !!document.getElementById('pSheet');
       const bars = on => { off(!on); if (window.SkinA && root.classList.contains('sk-a')) { try { window.SkinA.showChrome(on, on); } catch (x) {} } };
-      document.addEventListener('touchstart', e => { clearTimeout(ht); fired = false; if (!root.classList.contains('sk') || e.touches.length !== 1 || busy()) return;
+      document.addEventListener('touchstart', e => { clearTimeout(ht); fired = false; if (!root.classList.contains('sk') || e.touches.length !== 1 || busy() || (e.target && e.target.closest && e.target.closest('#pNavPill'))) return;
         hx = e.touches[0].clientX; hy = e.touches[0].clientY;
         ht = setTimeout(() => { if (busy()) return; fired = true; bars(true); }, 560); }, { capture: true, passive: true });
       document.addEventListener('touchmove', e => { const t = e.touches[0]; if (!t) return; const dx = t.clientX - hx, dy = t.clientY - hy;
