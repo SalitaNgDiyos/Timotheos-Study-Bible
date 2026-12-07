@@ -72,7 +72,7 @@ jobs:
             echo "Push did not go through (a new change arrived); trying again"
           done
           echo "Could not raise the version"; exit 1
-      - name: Prune older releases (keep newest 10 plus test)
+      - name: Keep only two release pages (test + latest public)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -83,16 +83,14 @@ jobs:
           def ver(r):
               m = re.search(r"(\d+)\.(\d+)\.(\d+)", r.get("name") or r.get("tag_name") or "")
               return tuple(map(int, m.groups())) if m else (0, 0, 0)
-          non_test = sorted([r for r in rels if r.get("tag_name") not in ("test", "electron")], key=lambda r: (ver(r), r.get("created_at") or ""), reverse=True)
-          keep, seen = {r["id"] for r in rels if r.get("tag_name") in ("test", "electron")}, set()
-          for r in non_test:
-              if ver(r) in seen: continue
-              seen.add(ver(r)); keep.add(r["id"])
-              if len(seen) == 10: break
+          public_rels = sorted([r for r in rels if r.get("tag_name") not in ("test", "electron", "neon")], key=lambda r: (ver(r), r.get("created_at") or ""), reverse=True)
+          keep = {r["id"] for r in rels if r.get("tag_name") == "test"}
+          if public_rels:
+              keep.add(public_rels[0]["id"])
           for r in rels:
               if r["id"] in keep: continue
               tag, rid = r.get("tag_name") or "", r["id"]
               subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/{rid}"], check=False)
-              if tag and tag not in ("test", "electron"): subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/tags/{tag}"], stderr=subprocess.DEVNULL, check=False)
+              if tag and tag != "test": subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/tags/{tag}"], stderr=subprocess.DEVNULL, check=False)
               print("Pruned:", r.get("name"))
           '

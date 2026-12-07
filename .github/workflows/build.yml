@@ -280,10 +280,10 @@ jobs:
           # every installer carries its build number (the app compares version and build, so fixes of the same day are offered too)
           N=${GITHUB_RUN_NUMBER}
           for f in out/Timotheos_${V}_*; do [ -e "$f" ] || continue; b=$(basename "$f"); mv "$f" "out/Timotheos_${V}_b${N}_${b#Timotheos_${V}_}"; done
-          # a platform not built this time keeps its file from the build before
+          # a platform not built this time keeps only its single latest file from the build before
           mkdir -p prev
-          gh release download test -R "$GITHUB_REPOSITORY" -D prev -p '*.apk' -p '*.exe' -p '*.deb' -p '*.AppImage' 2>/dev/null || true
-          for pat in '*.apk' '*_x64-setup.exe' '*.deb' '*.AppImage'; do
+          gh release download test -R "$GITHUB_REPOSITORY" -D prev -p '*.apk' -p '*_Linux_amd64.deb' -p '*_Linux_x64.tar.gz' -p '*_Windows_x64.zip' 2>/dev/null || true
+          for pat in '*.apk' '*_Linux_amd64.deb' '*_Linux_x64.tar.gz' '*_Windows_x64.zip'; do
             ls out/$pat >/dev/null 2>&1 && continue
             latest=$(ls -1 prev/$pat 2>/dev/null | sort -V | tail -1)
             [ -n "$latest" ] && [ -e "$latest" ] && cp "$latest" out/ && echo "kept latest from the build before: $(basename "$latest")"
@@ -292,19 +292,10 @@ jobs:
           head -1 WHATSNEW.txt | grep -q "Timotheos $V" || { echo "WHATSNEW.txt must begin with: Timotheos $V"; exit 1; }
           { cat WHATSNEW.txt; echo; echo "Build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
           gh release delete neon -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
+          gh release delete electron -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
           gh release delete test -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
           gh release create test -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Timotheos_$V build $N" --notes-file notes.txt out/*
-          # Mirror desktop Electron assets to the dedicated 'electron' update channel tag
-          ELEC_FILES=$(ls out/*_Linux_*.deb out/*_Linux_*.tar.gz out/*_Windows_*.zip 2>/dev/null || true)
-          if [ -n "$ELEC_FILES" ]; then
-            if gh release view electron -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              gh release edit electron -R "$GITHUB_REPOSITORY" --title "Timotheos $V (Electron · Build $N)" --notes-file notes.txt --prerelease
-              gh release upload electron -R "$GITHUB_REPOSITORY" $ELEC_FILES --clobber
-            else
-              gh release create electron -R "$GITHUB_REPOSITORY" $ELEC_FILES --prerelease --target "$GITHUB_SHA" --title "Timotheos $V (Electron · Build $N)" --notes-file notes.txt
-            fi
-          fi
-      - name: Prune older releases (keep newest 10 plus test)
+      - name: Keep only two release pages (test + latest public) and latest files per platform
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -315,50 +306,50 @@ jobs:
           def ver(r):
               m = re.search(r"(\d+)\.(\d+)\.(\d+)", r.get("name") or r.get("tag_name") or "")
               return tuple(map(int, m.groups())) if m else (0, 0, 0)
-          non_test = [r for r in rels if r.get("tag_name") not in ("test", "electron")]
-          non_test.sort(key=lambda r: (ver(r), r.get("created_at") or ""), reverse=True)
-          keep, seen, top = set(), set(), []
-          for r in rels:
-              if r.get("tag_name") in ("test", "electron"): keep.add(r["id"])
-          for r in non_test:
-              v = ver(r)
-              if v in seen: continue
-              seen.add(v); keep.add(r["id"]); top.append(r)
-              if len(top) == 10: break
+          public_rels = [r for r in rels if r.get("tag_name") not in ("test", "electron", "neon")]
+          public_rels.sort(key=lambda r: (ver(r), r.get("created_at") or ""), reverse=True)
+          keep = {r["id"] for r in rels if r.get("tag_name") == "test"}
+          if public_rels:
+              keep.add(public_rels[0]["id"])
           for r in rels:
               if r["id"] in keep: continue
               rid, tag = r["id"], r.get("tag_name") or ""
               subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/{rid}"], check=False)
               if tag and tag != "test":
                   subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/tags/{tag}"], stderr=subprocess.DEVNULL, check=False)
-              print("Pruned:", r.get("name"), f"({tag})")
-          '
-      - name: Clean up duplicate APK assets across releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp | python3 -c '
-          import json, os, re, subprocess, sys
-          repo = os.environ["GITHUB_REPOSITORY"]
-          rels = [r for page in json.load(sys.stdin) for r in page]
-          def apk_key(a):
+              print("Pruned release:", r.get("name"), f"({tag})")
+          # Clean stale/duplicate assets on the kept releases (keep 1 newest per platform)
+          def asset_key(a):
               name = a.get("name") or ""
               vm = re.search(r"(\d+)\.(\d+)\.(\d+)", name)
               bm = re.search(r"_b(\d+)_", name)
               v = tuple(map(int, vm.groups())) if vm else (0, 0, 0)
               b = int(bm.group(1)) if bm else 0
               return (v, b, a.get("updated_at") or a.get("created_at") or "", a.get("id") or 0)
+          def bucket(name):
+              low = name.lower()
+              if low.endswith(".apk"): return "apk"
+              if low.endswith("_linux_amd64.deb") or low.endswith(".deb"): return "deb"
+              if low.endswith("_linux_x64.tar.gz") or low.endswith(".tar.gz"): return "targz"
+              if low.endswith("_windows_x64.zip"): return "winzip"
+              if low.startswith("timotheos-source-") and low.endswith(".zip"): return "src"
+              if low.endswith(".exe") or low.endswith(".appimage"): return "obsolete"
+              return None
           for r in rels:
-              apks = [a for a in (r.get("assets") or []) if (a.get("name") or "").lower().endswith(".apk")]
-              if len(apks) <= 1:
-                  continue
-              apks.sort(key=apk_key, reverse=True)
-              keep = apks[0]
+              if r["id"] not in keep: continue
               tag = r.get("tag_name") or ""
-              kname = keep.get("name") or ""
-              for old in apks[1:]:
-                  aid = old["id"]
-                  oname = old.get("name") or ""
-                  subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/assets/{aid}"], check=False)
-                  print("Removed duplicate APK from", tag, ":", oname, "(kept", kname, ")")
+              groups = {}
+              for a in (r.get("assets") or []):
+                  b = bucket(a.get("name") or "")
+                  if b == "obsolete":
+                      subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/assets/{a["id"]}"], check=False)
+                      print("Removed obsolete asset from", tag, ":", a.get("name"))
+                  elif b:
+                      groups.setdefault(b, []).append(a)
+              for b, items in groups.items():
+                  if len(items) <= 1: continue
+                  items.sort(key=asset_key, reverse=True)
+                  for old in items[1:]:
+                      subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/assets/{old["id"]}"], check=False)
+                      print("Removed older asset from", tag, ":", old.get("name"), "(kept", items[0].get("name"), ")")
           '
