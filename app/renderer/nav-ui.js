@@ -47,6 +47,7 @@
     selC: 1,
     filter: '',
     targetPane: null,   // null = active view, or pane index for unlinked view
+    customNav: null,    // optional full book list (e.g. Parallel Bibles union including Deuterocanon)
   };
 
   let chapterRowsCache = []; // cached rows of active chapter for heading/verse count extraction
@@ -126,8 +127,9 @@
         e.stopPropagation();
         // the Bible view of this pill becomes the active one, so the list shows the book names of its own Bible
         const g = pill.closest('.dgroup'), sv = g && (g.querySelector('.bv:not(.hidden)') || g.querySelector('.bv'));
-        if (sv && sv.dataset.i != null && typeof setActive === 'function') setActive(+sv.dataset.i);
-        openNavPopover('book', pill); return;
+        const pIdx = sv && sv.dataset.i != null ? +sv.dataset.i : null;
+        if (pIdx != null && typeof setActive === 'function') setActive(pIdx);
+        openNavPopover('book', pill, pIdx); return;
       }
       if (!ic) return;
       const a = ic.dataset.nav;
@@ -181,6 +183,7 @@
     popState.selC = (popState.from || state.ref).c;
     popState.filter = '';
     popState.targetPane = paneIdx;
+    popState.customNav = (opts && Array.isArray(opts.navList) && opts.navList.length) ? opts.navList : null;
 
     drawNavPopover();
     pop.classList.remove('hidden');
@@ -200,7 +203,8 @@
     if (!pop) return;
     const layout = (state.settings && state.settings.navPopLayout) || 'cascade'; // 'cascade' | 'columns'
     const tileStyle = (state.settings && state.settings.navBookStyle) || 'tiles'; // 'tiles' | 'list'
-    const NL = navList(), bk = NL.find(x => x.id === popState.selB) || NL[0];
+    const popNL = () => (popState.customNav && popState.customNav.length) ? popState.customNav : navList(popState.targetPane);
+    const NL = popNL(), bk = NL.find(x => x.id === popState.selB) || NL[0];
     if (!bk) return;
     if (!bk.chapterList.includes(popState.selC)) popState.selC = bk.chapterList.length ? bk.chapterList[0] : 1;
     const vMax = verseCountOf(bk.id, popState.selC);
@@ -279,7 +283,7 @@
     const q = (popState.filter || '').trim().toLowerCase();
     let html = '';
     let lastCat = null;
-    const filtered = navList().filter(x => {
+    const filtered = ((popState.customNav && popState.customNav.length) ? popState.customNav : navList(popState.targetPane)).filter(x => {
       if (!q) return true;
       return x.name.toLowerCase().includes(q) || (x.abbr || '').toLowerCase().includes(q) || (x.abbrs || []).some(a => a.toLowerCase().startsWith(q));
     });
@@ -352,7 +356,7 @@
     pop.querySelectorAll('[data-b]').forEach(bt => {
       bt.onclick = () => {
         popState.selB = +bt.dataset.b;
-        const nb = navList().find(x => x.id === popState.selB) || navList()[0];
+        const pL = (popState.customNav && popState.customNav.length) ? popState.customNav : navList(popState.targetPane); const nb = pL.find(x => x.id === popState.selB) || pL[0];
         popState.selC = nb.chapterList.length ? nb.chapterList[0] : 1;
         popState.filter = '';
         if (nb.chapterList.length === 1) {
@@ -364,7 +368,7 @@
         drawNavPopover();
       };
       bt.ondblclick = () => {
-        const nb = navList().find(x => x.id === +bt.dataset.b) || navList()[0];
+        const pL = (popState.customNav && popState.customNav.length) ? popState.customNav : navList(popState.targetPane); const nb = pL.find(x => x.id === +bt.dataset.b) || pL[0];
         navGo({ b: nb.id, c: nb.chapterList.length ? nb.chapterList[0] : 1, v: 1 });
         closeNavPopover();
       };

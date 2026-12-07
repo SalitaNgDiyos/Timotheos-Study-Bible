@@ -1,0 +1,4 @@
+Timotheos 0.6.179
+
+- Fixed Deuterocanonical / Apocrypha books missing from the verse picker in Bible Views and Parallel Bibles by passing Parallel Bibles' combined book list to the picker and including books from all linked open Bible views.
+- Moved Word Search options (Bible selector, book range, and Bible search options) into a dedicated compact Options toggle tab (Option 3) so the full vertical height of the Search panel is available for Bible verse hits.

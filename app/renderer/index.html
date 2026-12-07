@@ -214,6 +214,7 @@
             <button type="button" data-stgt="all">All</button>
           </div>
           <button type="button" id="srchSyntaxToggle" class="srch-syn-btn" aria-expanded="false" title="Show or hide query syntax helpers">+ Syntax ▾</button>
+          <button type="button" id="srchOptsToggle" class="srch-opts-btn" aria-expanded="false" title="Show or hide Bible selector, book range, and search options">⚙ Options</button>
         </div>
         <div class="qb-bar hidden" id="srchBuilder" title="Click to insert search syntax">
           <button type="button" data-qb="phrase">"Exact"</button>
@@ -225,6 +226,7 @@
         </div>
         <div id="searchExplain" class="explain"></div>
 
+        <div id="srchOptsPane" class="srch-opts-pane hidden">
         <div id="srchBibleOpts" class="srch-scope-box">
           <div class="srch-fgrid"><span class="srch-flbl">Bibles</span><select id="searchBibles" title="Which Bibles to search"><option value="open">Bibles open in the view</option><option value="first">First Bible only</option><option value="all">All Bibles</option><option value="chosen">The Bibles I tick below</option></select></div>
           <details class="opts bpick" id="searchPick"><summary>Choose the Bibles to search <span id="searchPickCount" class="small"></span></summary>
@@ -247,6 +249,8 @@
         <div id="srchBookOpts" class="hidden">
           <div class="row tight"><select id="bsScope" title="Which non-Bible modules to search"></select><button type="button" id="bsSets" title="Module sets: choose modules and save them under a name">Sets…</button></div>
           <div class="row tight bsopts"><label><input type="checkbox" id="bsWhole"> Whole words</label><label><input type="checkbox" id="bsAccents"> Match accents</label><label><input type="checkbox" id="bsRegex"> Regex</label></div>
+        </div>
+        <div class="srch-opts-ft"><button type="button" id="srchOptsDone" class="primary">Apply &amp; Show Results</button></div>
         </div>
       </form>
 

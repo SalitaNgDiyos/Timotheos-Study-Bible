@@ -1724,3 +1724,13 @@ html.dlgwin .optbox {
   line-height: 1;
   padding: 2px 6px;
 }
+
+/* Option 3 Word Search compact Options toggle button & full-height options pane (0.6.179) */
+#tab-search .srch-tgt-row { flex-wrap: wrap; gap: 6px; }
+#tab-search .srch-opts-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+#tab-search .srch-opts-btn.has-cfg { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 12%, var(--card)); color: var(--accent); }
+#tab-search .srch-opts-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+#tab-search .srch-opts-pane { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 2px 10px; display: flex; flex-direction: column; gap: 8px; }
+#tab-search .srch-opts-pane.hidden { display: none !important; }
+#tab-search .srch-opts-ft { display: flex; justify-content: flex-end; padding-top: 6px; border-top: 1px solid var(--line); }
+#tab-search .srch-opts-ft button { padding: 5px 12px; }
