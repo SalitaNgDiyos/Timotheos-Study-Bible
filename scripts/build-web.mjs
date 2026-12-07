@@ -15,7 +15,7 @@ fs.mkdirSync(dist, { recursive: true });
 const shim = f => path.join(root, 'tauri-shim', f);
 await build({
   entryPoints: [shim('worker-entry.js')], outfile: path.join(dist, 'worker.js'), bundle: true, format: 'iife', platform: 'browser', target: 'es2020',
-  alias: { fs: shim('fs.js'), os: shim('os.js'), zlib: shim('zlib.js'), crypto: shim('empty.js'), electron: shim('electron.js'), 'node:sqlite': shim('sqlite.js'), path: 'pathe', 'node:path': 'pathe' },
+  alias: { fs: shim('fs.js'), os: shim('os.js'), zlib: shim('zlib.js'), crypto: shim('empty.js'), dns: shim('empty.js'), child_process: shim('empty.js'), 'node:dns': shim('empty.js'), 'node:child_process': shim('empty.js'), electron: shim('electron.js'), 'node:sqlite': shim('sqlite.js'), path: 'pathe', 'node:path': 'pathe' },
   inject: [shim('inject.js')], define: { __dirname: '"/app"', global: 'globalThis' }, logLevel: 'warning', minify: false,
 });
 await build({
