@@ -48,29 +48,54 @@
    * again. A small pill at the bottom left holds ← and →; it fades while the text scrolls. */
   const NAV_MAX = 10; const navBack = [], navFwd = []; let navMoving = false;
   const isSk = () => root.classList.contains('sk');
-  function navPush(e) { if (navMoving || !isSk()) return; navBack.push(e); while (navBack.length > NAV_MAX) navBack.shift(); navFwd.length = 0; navDraw(); arm(); }
+  const sameSnap = (a, b) => a && b && a.t === 'state' && b.t === 'state' && a.bible === b.bible && a.ref && b.ref && a.ref.b === b.ref.b && a.ref.c === b.ref.c && (a.ref.v || 1) === (b.ref.v || 1);
+  const curSnap = (idx) => { const i = (idx != null && views()[idx]) ? idx : state.active; return { t: 'state', i, bible: (views()[i] || {}).bible || activeBible(), ref: { b: state.ref.b, c: state.ref.c, v: state.ref.v || 1 } }; };
+  function navPush(e) {
+    if (navMoving || !isSk()) return;
+    const last = navBack[navBack.length - 1];
+    if (sameSnap(last, e)) return;
+    navBack.push(e); while (navBack.length > NAV_MAX) navBack.shift(); navFwd.length = 0; navDraw(); arm();
+  }
   function navGo(d) {
-    const from = d < 0 ? navBack : navFwd, to = d < 0 ? navFwd : navBack, e = from.pop(); if (!e) return navDraw();
+    const from = d < 0 ? navBack : navFwd, to = d < 0 ? navFwd : navBack;
+    if (!from.length) return navDraw();
     navMoving = true;
     try {
-      if (e.t === 'page') {
-        if (d < 0) { const top = stack[stack.length - 1]; if (top && top.el === e.el) popPage(); else { const k = stack.findIndex(p => p.el === e.el); if (k >= 0) { while (stack.length > k) popPage(); } } to.push(e); }
-        else if (e.reopen) { const p = e.reopen(); const el = p && p.el ? p.el : (stack[stack.length - 1] || {}).el; to.push({ ...e, el }); }
-      } else if (e.t === 'ref') {
-        const cur = { b: state.ref.b, c: state.ref.c, v: state.ref.v };
-        go({ ...e.ref, keepFwd: true }); to.push({ t: 'ref', ref: cur });
-      } else if (e.t === 'bible') {
-        const idx = (e.i != null && views()[e.i]) ? e.i : state.active;
-        const curBible = (views()[idx] || {}).bible || activeBible();
-        const curRef = { b: state.ref.b, c: state.ref.c, v: state.ref.v };
-        if (curBible && e.bible && curBible !== e.bible && typeof switchPaneBible === 'function') {
-          to.push({ t: 'bible', i: idx, bible: curBible, ref: curRef });
-          Promise.resolve(switchPaneBible(idx, e.bible, true)).then(() => {
-            if (e.ref && (e.ref.b !== state.ref.b || e.ref.c !== state.ref.c || (e.ref.v || 1) !== state.ref.v)) {
-              navMoving = true;
-              try { go({ ...e.ref, history: false, keepFwd: true }); } finally { navMoving = false; }
-            }
-          });
+      while (from.length) {
+        const e = from.pop();
+        if (e.t === 'page') {
+          if (d < 0) {
+            const k = stack.findIndex(p => p.el === e.el);
+            if (k < 0) continue;   // already closed: skip straight to the next real step in one tap
+            while (stack.length > k) popPage();
+            to.push(e);
+            break;
+          } else {
+            if (!e.reopen) continue;
+            const p = e.reopen(); const el = p && p.el ? p.el : (stack[stack.length - 1] || {}).el;
+            to.push({ ...e, el });
+            break;
+          }
+        } else if (e.t === 'state' || e.t === 'ref' || e.t === 'bible') {
+          const idx = (e.i != null && views()[e.i]) ? e.i : state.active;
+          const cur = curSnap(idx);
+          const wantBible = e.bible || cur.bible;
+          const wantRef = e.ref || cur.ref;
+          const bibleDiff = !!(wantBible && cur.bible && wantBible !== cur.bible && typeof switchPaneBible === 'function');
+          const refDiff = !!(wantRef && (wantRef.b !== cur.ref.b || wantRef.c !== cur.ref.c || (wantRef.v || 1) !== cur.ref.v));
+          if (!bibleDiff && !refDiff) continue;   // no-op entry: skip so one tap always moves
+          to.push(cur);
+          if (bibleDiff) {
+            Promise.resolve(switchPaneBible(idx, wantBible, true)).then(() => {
+              if (wantRef && (wantRef.b !== state.ref.b || wantRef.c !== state.ref.c || (wantRef.v || 1) !== state.ref.v)) {
+                navMoving = true;
+                try { go({ ...wantRef, history: false, keepFwd: true }); } finally { navMoving = false; }
+              }
+            });
+          } else {
+            go({ ...wantRef, history: false, keepFwd: true });
+          }
+          break;
         }
       }
     } finally { navMoving = false; }
@@ -88,8 +113,8 @@
   const pillAside = () => { if (!navPill) return; const m = document.getElementById('modal'); const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || (document.activeElement && document.activeElement.isContentEditable); navPill.classList.toggle('aside', !!(m && !m.classList.contains('hidden')) || !!typing); };
   document.addEventListener('focusin', pillAside); document.addEventListener('focusout', () => setTimeout(pillAside, 50));
   { const m = document.getElementById('modal'); if (m) new MutationObserver(pillAside).observe(m, { attributes: true, attributeFilter: ['class'] }); }   // the pill shows with the phone skin
-  window.addEventListener('timotheos-jump', ev => { const f = ev.detail && ev.detail.from; if (f) navPush({ t: 'ref', ref: { b: f.b, c: f.c, v: f.v } }); });
-  window.addEventListener('timotheos-bible-switch', ev => { const d = ev.detail; if (d && d.from && d.from !== d.to) navPush({ t: 'bible', i: d.i, bible: d.from, ref: d.ref ? { ...d.ref } : { b: state.ref.b, c: state.ref.c, v: state.ref.v } }); });
+  window.addEventListener('timotheos-jump', ev => { const f = ev.detail && ev.detail.from; if (f) navPush({ t: 'state', i: state.active, bible: activeBible(), ref: { b: f.b, c: f.c, v: f.v || 1 } }); });
+  window.addEventListener('timotheos-bible-switch', ev => { const d = ev.detail; if (d && d.from && d.from !== d.to) navPush({ t: 'state', i: d.i, bible: d.from, ref: d.ref ? { b: d.ref.b, c: d.ref.c, v: d.ref.v || 1 } : { b: state.ref.b, c: state.ref.c, v: state.ref.v || 1 } }); });
   let navPill = null, navFade = 0;
   /* hold the pill for a moment, then drag it anywhere on the screen; the place is remembered (as a share of the screen, so it
      stays put when the phone turns) */
@@ -119,9 +144,18 @@
       clearTimeout(hold); if (!on) return; on = false; el.classList.remove('dragging'); el._dragged = true; setTimeout(() => { el._dragged = false; }, 400);
       const r = el.getBoundingClientRect(); save({ navPillPos: { x: r.left / innerWidth, y: r.top / innerHeight } });
     };
-    el.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-    el.addEventListener('touchmove', e => { const t = e.touches[0]; if (t && move(t.clientX, t.clientY)) e.preventDefault(); }, { passive: false });
-    el.addEventListener('touchend', e => { if (on) e.preventDefault(); end(); }, { passive: false });
+    let movedTap = false;
+    el.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; movedTap = false; start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    el.addEventListener('touchmove', e => { const t = e.touches[0]; if (t && Math.hypot(t.clientX - x0, t.clientY - y0) > 12) movedTap = true; if (t && move(t.clientX, t.clientY)) e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchend', e => {
+      if (on) { e.preventDefault(); end(); return; }
+      clearTimeout(hold);
+      if (!movedTap && !el._dragged) {
+        const b = e.target && e.target.closest && e.target.closest('[data-nav]');
+        if (b && !b.disabled) { e.preventDefault(); navPill.classList.remove('fade'); navGo(+b.dataset.nav); return; }
+      }
+      end();
+    }, { passive: false });
     el.addEventListener('touchcancel', end);
     el.addEventListener('mousedown', e => { if (e.button !== 0) return; start(e.clientX, e.clientY);
       const mm = ev => move(ev.clientX, ev.clientY), mu = () => { document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); end(); };

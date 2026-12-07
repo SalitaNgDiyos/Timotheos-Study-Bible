@@ -1,3 +1,3 @@
-Timotheos 0.6.172
+Timotheos 0.6.173
 
-- Back and forward navigation on both phone and desktop now records Bible translation switches in addition to chapter and verse jumps, allowing you to step back and forth between previous Bible translations and verses.
+- Reduced phone back and forward navigation pill arrows to a single tap by unifying Bible translation and chapter history snapshots, skipping stale or no-op entries, and triggering navigation immediately on touch release.
