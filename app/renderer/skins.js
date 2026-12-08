@@ -1,16 +1,15 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
  * Copyright (C) 2026 Edmund P. Valdez */
 'use strict';
-/* The three phone screens, chosen at start-up on Android: A Quiet Reader (skin-a.js), B Clear Tabs (skin-b.js), C Study Desk (skin-c.js),
- * built from the pieces in pui.js. The picker shows at each start ("for this session"); More → Change screen opens it again. */
+/* Android has two screens: Quiet Reader on phones (skin-a.js, built from the pieces in pui.js) and the Tablet Workbench on tablets.
+ * The first start chooses by the size of the device (no picker); More → Change screen switches between the two.
+ * Clear Tabs and Study Desk were retired in 0.6.188: a phone that used one opens in Quiet Reader and is told so once. */
 /* global PUI, TimotheosSkinIcons, TimotheosPhone, state, views, addView, ensureInfo */
 (function () {
   const $ = s => document.querySelector(s);
   const root = document.documentElement;
   const SK = {
-    a: { name: 'Quiet Reader', dark: true, line: 'Only the words. A tap, a hold or a swipe brings the tools.', mod: () => window.SkinA },
-    b: { name: 'Clear Tabs', dark: false, line: 'Read · Library · Search · Study · More, always at your thumb.', mod: () => window.SkinB },
-    c: { name: 'Study Desk', dark: true, line: 'Navigator on the left, study tools on the right, a desk that pulls up.', mod: () => window.SkinC }
+    a: { name: 'Quiet Reader', dark: true, line: 'Only the words. A tap, a hold or a swipe brings the tools.', mod: () => window.SkinA }
   };
   let cur = null, timer = 0;
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -51,7 +50,7 @@
   function place(i) {
     if (i == null) i = PUI.par.top(); PUI.par.focus(i);
     if (PUI.par.on() && i === PUI.par.bot() && PUI.par.linked(i) && typeof toggleLink === 'function') toggleLink(i);
-    if (cur === 'a') PUI.goSheetGrid(); else PUI.goSheetList();
+    PUI.goSheetGrid();
   }
   function bible(i) { if (i == null) i = PUI.par.top(); PUI.par.focus(i); PUI.chooseBible(); }
   function wireDivider() {
@@ -84,8 +83,7 @@
     const rs = d.querySelector('.pd-ref span'); if (rs.textContent !== lab) rs.textContent = lab;
     const bs = d.querySelector('.pd-bib span'); if (bs.textContent !== ab) bs.textContent = ab;
     d.querySelector('.pd-sync').style.display = PUI.par.linked(b) ? 'none' : '';
-    if (cur === 'c') return;   // Study Desk: the strip reads on its own, under the rail
-    const tl = document.querySelector(cur === 'b' ? '.b-big h2 span' : `#workbench .bv[data-i="${t}"] .bvtext .sk-ttl span`);
+    const tl = document.querySelector(`#workbench .bv[data-i="${t}"] .bvtext .sk-ttl span`);
     const w = el => { if (!el) return 0; const r = document.createRange(); r.selectNodeContents(el); return Math.ceil(r.getBoundingClientRect().width); };
     const need = Math.min(Math.max(w(tl), w(rs)) + 2, Math.round(innerWidth * .5));
     if (root.style.getPropertyValue('--par-w') !== need + 'px') root.style.setProperty('--par-w', need + 'px');
@@ -98,7 +96,7 @@
     if (cur && SK[cur].mod()) SK[cur].mod().unmount();
     PUI.closeSheet(); PUI.clearPages(); PUI.H.tap = null; PUI.H.hold = null;
     TimotheosPhone.split(null); TimotheosPhone.overlay(null); TimotheosPhone.show(bibleGroupId());
-    cur = k; ['a', 'b', 'c'].forEach(x => root.classList.toggle('sk-' + x, x === k)); root.classList.add('sk');
+    cur = k; root.classList.add('sk', 'sk-a');
     root.classList.remove('sk-selecting', 'pg-open', 'sk-baroff'); root.style.removeProperty('--sk-sp');
     root.dataset.ui = k; colors();
     if (window.TimotheosSkinIcons) TimotheosSkinIcons.install(); fillStrip();
@@ -110,16 +108,14 @@
   // the Options' own skins set data-theme back: the screen's own stays
   new MutationObserver(() => { if (!cur || !root.classList.contains('sk')) return; const w = effDark() ? 'dark' : 'light'; if (root.dataset.theme !== w) root.dataset.theme = w; }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   const MINI = {
-    a: '<div class="mp a"><i class="t"></i><i class="t s"></i><i class="t"></i><i class="t s"></i><i class="t"></i><b class="cap"></b></div>',
-    b: '<div class="mp b"><u class="bar"></u><i class="t"></i><i class="t s"></i><i class="t"></i><i class="t s"></i><span class="tabs"><em class="on"></em><em></em><em></em><em></em><em></em></span></div>',
-    c: '<div class="mp c"><u class="bar"></u><i class="t"></i><i class="t s"></i><i class="t"></i><s class="dr"></s><b class="dock"></b></div>'
+    a: '<div class="mp a"><i class="t"></i><i class="t s"></i><i class="t"></i><i class="t s"></i><i class="t"></i><b class="cap"></b></div>'
   };
   function picker(again) {
     const old = $('#skPick'); if (old) old.remove(); if (window.PUI) PUI.closeSheet();
     const last = lsGet('tw.ui');
     const d = document.createElement('div'); d.id = 'skPick';
     const tabCard = `<button type="button" class="skp-card" data-k="tablet"><div class="mp c"><u class="bar"></u><i class="t"></i><i class="t"></i><s class="dr"></s></div><span class="skp-t">Tablet Workbench${last === 'tablet' ? '<em>last time</em>' : ''}</span><span class="skp-d">Full multi-pane desktop layout with touch-friendly buttons, icons, and menus.</span></button>`;
-    d.innerHTML = `<div class="skp-in"><h1>Timotheos</h1><p class="skp-sub">Choose how the app looks and works. Timotheos remembers your choice.</p><div class="skp-cards">${['a', 'b', 'c'].map(k => `<button type="button" class="skp-card" data-k="${k}">${MINI[k]}<span class="skp-t">${SK[k].name}${last === k ? '<em>last time</em>' : ''}</span><span class="skp-d">${SK[k].line}</span></button>`).join('')}${tabCard}</div><p class="skp-foot">All screens have every feature of Timotheos. You can change this later from Change screen.</p>${again ? '<button type="button" class="skp-x" data-k="">Keep the current screen</button>' : ''}</div>`;
+    d.innerHTML = `<div class="skp-in"><h1>Timotheos</h1><p class="skp-sub">Choose the screen. Timotheos remembers your choice.</p><div class="skp-cards">${['a'].map(k => `<button type="button" class="skp-card" data-k="${k}">${MINI[k]}<span class="skp-t">${SK[k].name}${last === k ? '<em>last time</em>' : ''}</span><span class="skp-d">${SK[k].line}</span></button>`).join('')}${tabCard}</div><p class="skp-foot">Both screens have every feature of Timotheos. You can change this later from More → Change screen.</p>${again ? '<button type="button" class="skp-x" data-k="">Keep the current screen</button>' : ''}</div>`;
     document.body.appendChild(d);
     d.addEventListener('click', e => {
       const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
@@ -128,7 +124,7 @@
         lsSet('tw.ui', 'tablet'); if (typeof save === 'function' && state && state.settings) save({ androidUi: 'tablet' });
         if (cur && SK[cur].mod()) SK[cur].mod().unmount();
         cur = null;
-        root.classList.remove('mobile', 'phone', 'sk', 'sk-a', 'sk-b', 'sk-c', 'sk-selecting', 'pg-open', 'sk-baroff');
+        root.classList.remove('mobile', 'phone', 'sk', 'sk-a', 'sk-selecting', 'pg-open', 'sk-baroff');
         root.classList.add('tablet', 'sk-boot-done');
         bars();
         window.dispatchEvent(new Event('resize'));
@@ -172,7 +168,7 @@
     const O = window.TimotheosOptions; const a = O && O.appearance ? O.appearance() : null; const id = a && a.phoneSkin;
     return root.classList.contains('sk') && id && id !== 'screen' && O.SKINS[id] ? O.SKINS[id] : null;
   }
-  function effDark() { const s = colorSkin(); return s ? !!s.dark : (cur === 'a' || (cur === 'c' && !root.classList.contains('sk-light'))); }
+  function effDark() { const s = colorSkin(); return s ? !!s.dark : cur === 'a'; }
   function colors() {
     if (!root.classList.contains('sk')) return;
     const s = colorSkin(), vars = s ? themeVars(s) : null;
@@ -189,14 +185,15 @@
     const on = root.classList.contains('sk') && !/(^|\s)(sk-dlg|pg-open|c-deskon|sk-selecting)(\s|$)/.test(root.className) && !document.getElementById('skPick') && !(window.TimotheosPhone && TimotheosPhone.over());
     if (window.TwBars && window.TwBars.edge) { root.classList.toggle('tw-edge', on); if (on !== lastEdge) { lastEdge = on; try { window.TwBars.edge(on); } catch (e) { /* */ } } }
   }
-  // A phone starts in the screen chosen last time; the three are offered only the first time (and from "Change screen").
+  // A phone starts in Quiet Reader (a tablet in the Tablet Workbench, see tauri-shim/host.js); "Change screen" switches between the two.
+  // A phone that used Clear Tabs or Study Desk is told once that they were retired.
   // The dark Timotheos cover hides the half-built page from frame 0 until the Bible view is ready, and recovers cleanly if a post-update launch stalls.
   let pendingBoot = null;
   function start() {
-    const last = lsGet('tw.ui');
-    if (!SK[last]) { root.classList.add('sk-boot-done'); const boot = $('#skPick.skp-boot'); if (boot) boot.remove(); return picker(false); }
+    const last = 'a';
+    if (!SK[lsGet('tw.ui')]) lsSet('tw.ui', 'a');
     const savedDark = lsGet('tw.splashDark');
-    const isDark = savedDark === '0' ? false : (savedDark === '1' ? true : last !== 'b');
+    const isDark = savedDark === '0' ? false : (savedDark === '1' ? true : true);
     let d = $('#skPick');
     if (!d) { d = document.createElement('div'); d.id = 'skPick'; d.className = 'skp-wait'; d.innerHTML = '<div class="skp-in"><h1>Timotheos</h1></div>'; document.body.appendChild(d); }
     else { d.className = 'skp-wait'; }
@@ -210,7 +207,7 @@
       if (splashCtl) { try { splashCtl.stop(); } catch (e) { /* none */ } splashCtl = null; }
       try { sessionStorage.removeItem('tw.bootReload'); } catch (e) { /* none */ }
       root.classList.add('sk-boot-done');
-      try { apply(last); d.classList.add('out'); setTimeout(() => d.remove(), 340); } catch (e) { d.remove(); picker(false); }
+      try { apply(last); d.classList.add('out'); setTimeout(() => d.remove(), 340); retiredNote(); } catch (e) { d.remove(); picker(false); }
     };
     const isReady = () => !!(window.PUI && window.TimotheosPhone && typeof state !== 'undefined' && state.settings && (document.querySelector('.bv') || ($('#empty') && !$('#empty').classList.contains('hidden'))));
     const tryFinish = () => { if (!done && animDone && isReady()) finish(); };
@@ -247,6 +244,15 @@
     pendingBoot = () => { tryFinish(); };
     go();
   }
+  // once, after a phone's Clear Tabs or Study Desk was replaced by Quiet Reader (the marker is set in tauri-shim/host.js)
+  function retiredNote() {
+    if (lsGet('tw.retiredNote') !== '1') return;
+    lsSet('tw.retiredNote', '0');
+    const n = document.createElement('div'); n.id = 'skNote';
+    n.innerHTML = '<div class="skn-box"><h2>Your screen changed</h2><p>Clear Tabs and Study Desk were retired, so you are now in <b>Quiet Reader</b>.</p><p>Tablet Workbench is in <b>More → Change screen</b>.</p><button type="button" class="skn-ok">OK</button></div>';
+    document.body.appendChild(n);
+    n.addEventListener('click', e => { if (e.target === n || e.target.closest('.skn-ok')) n.remove(); });
+  }
   function onAppReady() {
     if (pendingBoot) pendingBoot();
     // the old two-Bible split (top and bottom) is no longer offered (0.6.126): a split left on is closed
@@ -278,5 +284,5 @@
     new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.TimotheosSkins = { start, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'], b: ['#faf7f0', '#1f1b16', '#8a3a33'], c: ['#0f1b20', '#e8efee', '#e0a07a'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh };
+  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh };
 })();

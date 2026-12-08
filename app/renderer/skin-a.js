@@ -48,7 +48,7 @@
   const PILLS = [['text', 'Reading view', () => P().readingSheet()], ['gear', 'Read aloud settings', () => P().readAloudPage()], ['print', 'Print', () => runCommand('print')],
     ['layers', 'Layouts', () => layouts()], ['bookmark', 'Bookmarks', () => P().studySection('marks')], ['highlight', 'Highlights', () => P().highlightsPage()], ['note', 'My notes', () => P().studySection('notes')],
     ['import', 'Export topics', () => runCommand('exportTopics')], ['print', 'Print library topic', () => runCommand('printTopic')], ['plus', 'New user module', () => runCommand('newUserMod')],
-    ['info', 'About', () => runCommand('about')], ['grid', 'Change screen', () => window.TimotheosSkins.picker(true)]];
+    ['info', 'About', () => runCommand('about')], ['guide', 'Start the tour', () => runCommand('tour')], ['grid', 'Change screen', () => window.TimotheosSkins.picker(true)]];
   function layouts() { const s = P().sheet(`<div class="rows"><button type="button" class="prr" data-x="pset">${P().ic('compare', 20)}<span>Parallel Bibles</span><small>Up to 8 Bibles, verse by verse</small></button><button type="button" class="prr nophone" data-x="reset">${P().ic('layout', 20)}<span>Reset panel layout</span></button><button type="button" class="prr" data-x="screen">${P().ic('grid', 20)}<span>Change screen</span><small>Quiet Reader · Clear Tabs · Study Desk</small></button></div>`, { title: 'Layouts' });
     s.onclick = e => { const x = e.target.closest('[data-x]'); if (!x) return; P().closeSheet(); if (x.dataset.x === 'pset') P().fullPanel('par'); if (x.dataset.x === 'reset') runCommand('resetLayout'); if (x.dataset.x === 'screen') window.TimotheosSkins.picker(true); }; }
   function more() {

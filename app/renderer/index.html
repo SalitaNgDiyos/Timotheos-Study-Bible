@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="workbench.css">
 <link rel="stylesheet" href="pui.css">
 <link rel="stylesheet" href="skins.css">
+<link rel="stylesheet" href="tour.css">
 <link rel="stylesheet" href="tablet.css">
 </head>
 <body>
@@ -330,6 +331,9 @@
               <option value="fil">Tagalog / Filipino</option>
             </select>
           </div>
+          <h4>Tours</h4>
+          <label><input type="checkbox" id="tourOn" checked> Show the guided tours (the first tour, and a short tour of what is new after an update)</label>
+          <p class="small">Help → Start the Tour (on phones: More → Start the tour) plays the first tour at any time.</p>
           <h4>Skin</h4>
           <div id="skinGrid" class="skingrid"></div>
           <div class="orow nophone" style="margin-top:8px">
@@ -345,7 +349,7 @@
           </div>
           <div class="orow fxrow"><button type="button" id="fxImportBtn" class="btn">Import themes from my Firefox…</button><span class="small">Copies the themes installed in your Firefox on this computer.</span></div>
           <label class="phoneonly"><input type="checkbox" id="stackName"> Long book names: put the Bible's name above the book name</label>
-          <p class="small phoneonly">Only when the name does not fit on one line in the top bar (Clear Tabs and Study Desk; Quiet Reader already does it).</p>
+          <p class="small phoneonly">Only when the name does not fit on one line in the top bar (Quiet Reader already does it).</p>
           <h4>Bible text background</h4>
           <div class="orow"><label><input type="radio" name="bgMode" value="skin"> Skin colour</label><label><input type="radio" name="bgMode" value="color"> My colour <input type="color" id="bgColor"></label></div>
           <div class="orow"><span class="olbl">Texture</span><select id="bgTexture"><option value="none">None</option><option value="paper">Paper</option><option value="linen">Linen</option><option value="vignette">Soft edges</option></select></div>
@@ -553,14 +557,13 @@
 <script src="icons-skin.js"></script>
 <script src="pui.js"></script>
 <script src="skin-a.js"></script>
-<script src="skin-b.js"></script>
-<script src="skin-c.js"></script>
 <script src="splash.js"></script>
 <script src="skins.js"></script>
 <script src="grabscroll.js"></script>
 <script src="sideovf.js"></script>
 <script src="popupbibles.js"></script>
 <script src="parallel.js"></script>
+<script src="tour.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

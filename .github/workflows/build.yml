@@ -78,7 +78,7 @@ jobs:
           android_exact = {
               "app/renderer/pui.js", "app/renderer/pui.css", "app/renderer/phone.js",
               "app/renderer/skins.js", "app/renderer/skins.css",
-              "app/renderer/skin-a.js", "app/renderer/skin-b.js", "app/renderer/skin-c.js",
+              "app/renderer/skin-a.js",
           }
           pc_exact = {
               "app/renderer/dock.js", "app/renderer/workbench.css", "app/renderer/titlebar.js",

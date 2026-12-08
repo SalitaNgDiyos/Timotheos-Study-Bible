@@ -55,6 +55,7 @@
       ]],
       ['Help', 'h', [
         ['User Guide', sc('guide'), 'guide', 'book'],
+        ['Start the Tour', '', 'tour', 'info'],
         ['Keyboard Shortcuts', '', 'keys', 'keyboard'],
         '-',
         ['Check for Updates…', '', 'checkUpdates'],

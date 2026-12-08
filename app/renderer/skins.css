@@ -1,29 +1,18 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
  * Copyright (C) 2026 Edmund P. Valdez */
-/* The three phone screens (skins.js, skin-a.js, skin-b.js, skin-c.js; shared pieces in pui.css). Nothing changes without html.sk. */
+/* The phone screen Quiet Reader (skins.js, skin-a.js; shared pieces in pui.css). The Tablet Workbench is the desktop layout with touch buttons. Nothing changes without html.sk. */
 html.sk { --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --sk-top: var(--safe-t); --sk-bot: 0px; --pg-bot: 0px; }
 /* ---- colours: A Quiet Reader (ink + gold) ---- */
 html.sk-a { --p-bg:#0f1013; --p-bg2:#14161a; --p-ink:#ece6d8; --p-ink2:#d9d3c5; --p-muted:#8f897c; --p-acc:#d8b46f; --p-acc2:#d8b46f; --p-onacc:#1a1408; --p-accsoft:rgba(216,180,111,.16); --p-accline:rgba(216,180,111,.4);
   --p-surf:#0f1013; --p-segon:#2a2d34; --p-chip:#262930; --p-pill:#262930; --p-tile:#1f2228; --p-card:#1f2228; --p-sheet:#17191e; --p-line:rgba(255,255,255,.07); --p-grab:rgba(255,255,255,.18);
   --p-selv:rgba(255,255,255,.035); --p-markv:rgba(255,255,255,.07); --p-speak:rgba(216,180,111,.12); --p-markw:rgba(216,180,111,.3); --p-bar:rgba(216,180,111,.25); --p-on2:rgba(216,180,111,.16); --p-on2line:rgba(216,180,111,.4); }
-/* ---- B Clear Tabs (paper + oxblood) ---- */
-html.sk-b { --p-bg:#faf7f0; --p-bg2:#f5f0e5; --p-ink:#1f1b16; --p-ink2:#3a332b; --p-muted:#857c6f; --p-acc:#8a3a33; --p-acc2:#a98545; --p-onacc:#ffffff; --p-accsoft:rgba(138,58,51,.1); --p-accline:rgba(138,58,51,.35);
-  --p-surf:#f1ece1; --p-segon:#fffdf8; --p-segsh:0 1px 3px rgba(0,0,0,.08); --p-chip:#f1ece1; --p-pill:#f1ece1; --p-tile:#f1ece1; --p-card:#fffdf8; --p-sheet:#fffdf8; --p-line:rgba(31,27,22,.09); --p-grab:rgba(0,0,0,.14);
-  --p-selv:rgba(138,58,51,.045); --p-markv:rgba(138,58,51,.08); --p-speak:rgba(169,133,69,.16); --p-markw:rgba(169,133,69,.28); --p-bar:rgba(138,58,51,.22); --p-on2:rgba(138,58,51,.1); --p-on2line:rgba(138,58,51,.3); }
-/* ---- C Study Desk (teal + copper), and its light variant ---- */
-html.sk-c { --p-bg:#0f1b20; --p-bg2:#12232a; --p-ink:#e8efee; --p-ink2:#d2dddc; --p-muted:#88a0a1; --p-acc:#e0a07a; --p-acc2:#6fc1b5; --p-onacc:#2a160b; --p-accsoft:rgba(224,160,122,.15); --p-accline:rgba(224,160,122,.35);
-  --p-surf:rgba(0,0,0,.25); --p-segon:#24404a; --p-chip:rgba(255,255,255,.06); --p-pill:rgba(255,255,255,.07); --p-tile:rgba(255,255,255,.05); --p-card:rgba(255,255,255,.045); --p-sheet:#142a31; --p-line:rgba(255,255,255,.08); --p-grab:rgba(255,255,255,.25);
-  --p-selv:rgba(255,255,255,.035); --p-markv:rgba(255,255,255,.06); --p-speak:rgba(111,193,181,.12); --p-markw:rgba(224,160,122,.3); --p-bar:rgba(111,193,181,.3); --p-on2:rgba(111,193,181,.16); --p-on2line:rgba(111,193,181,.35);
-  --p-glass:rgba(26,43,50,.94); --p-drawer:#132329; }
-html.sk-c.sk-light { --p-bg:#f3f6f5; --p-bg2:#e9efed; --p-ink:#13262b; --p-ink2:#2c4146; --p-muted:#5f7778; --p-acc:#b5643a; --p-acc2:#2a8577; --p-onacc:#ffffff; --p-accsoft:rgba(181,100,58,.12); --p-accline:rgba(181,100,58,.35);
-  --p-surf:#e4ebe9; --p-segon:#ffffff; --p-chip:#e4ebe9; --p-pill:#e4ebe9; --p-tile:#e9efed; --p-card:#ffffff; --p-sheet:#ffffff; --p-line:rgba(19,38,43,.1); --p-grab:rgba(0,0,0,.18);
-  --p-selv:rgba(19,38,43,.04); --p-markv:rgba(19,38,43,.06); --p-speak:rgba(42,133,119,.12); --p-markw:rgba(181,100,58,.25); --p-bar:rgba(42,133,119,.3); --p-on2:rgba(42,133,119,.14); --p-on2line:rgba(42,133,119,.35); --p-glass:rgba(255,255,255,.95); --p-drawer:#ffffff; }
+
+
 /* the app's own colours follow the screen */
 html.sk { --bg: var(--p-bg) !important; --panel: var(--p-bg2) !important; --card: var(--p-card) !important; --line: var(--p-line) !important; --text: var(--p-ink) !important; --muted: var(--p-muted) !important; --accent: var(--p-acc) !important; --accent-soft: var(--p-accsoft) !important;
   --heading: var(--p-ink) !important; --textbg: var(--p-bg) !important; --tool: var(--p-bg2) !important; --tooltext: var(--p-ink) !important; --captext: var(--p-ink) !important; --vnum: var(--p-acc) !important; --sel: var(--p-selv) !important;
   --cap-bible: var(--p-bg2) !important; --cap-lib: var(--p-bg2) !important; --cap-cmt: var(--p-bg2) !important; --cap-dict: var(--p-bg2) !important; --cap-search: var(--p-bg2) !important; --cap-study: var(--p-bg2) !important; --cap: var(--p-bg2) !important; }
-html.sk-a:not(.sk-themed), html.sk-c:not(.sk-light):not(.sk-themed) { --strong: #8ab8f0 !important; --fn: var(--p-acc2) !important; --woj: #ff9f8f !important; }
-html.sk-b:not(.sk-themed), html.sk-c.sk-light:not(.sk-themed) { --strong: #3a6a8a !important; --fn: var(--p-acc) !important; --woj: #b3261e !important; }
+html.sk-a:not(.sk-themed) { --strong: #8ab8f0 !important; --fn: var(--p-acc2) !important; --woj: #ff9f8f !important; }
 
 /* the old bars give way */
 html.sk #titlebar, html.sk #toolbar, html.sk #phonebar, html.sk .statusbar, html.sk #center { display: none !important; }
@@ -38,7 +27,7 @@ html.sk svg.ic .d { fill: currentColor; fill-opacity: .16; stroke: none; }
 html.sk.psplitting { --pd-half: 23px; }
 html.sk.psplitting #workbench .dgroup.pbase { bottom: calc(var(--sk-bot) + (100% - var(--sk-top) - var(--sk-bot)) * (1 - var(--sk-sp, .5)) + var(--pd-half, 0px)) !important; }
 html.sk.psplitting #workbench .dgroup.psplit { top: calc(var(--sk-top) + (100% - var(--sk-top) - var(--sk-bot)) * var(--sk-sp, .5) + var(--sp-h2, 0px) + var(--pd-half, 0px)) !important; z-index: 2; }
-html.sk-c.c-deskon { --sp-h2: var(--sp-head, 0px); }   /* the desk's own head sits above the lower Bible only while the desk is open */
+   /* the desk's own head sits above the lower Bible only while the desk is open */
 /* the strip between the two Bibles: the lower Bible's own place and Bible, lined up with the ones at the top */
 .pdiv { position: fixed; left: 0; right: 0; height: 46px; display: none; align-items: center; z-index: 30; touch-action: none; background: var(--p-bg); border-top: 1px solid var(--p-line); border-bottom: 1px solid var(--p-line); top: calc(var(--sk-top) + (100% - var(--sk-top) - var(--sk-bot)) * var(--sk-sp, .5) - 23px); }
 .pdiv i { position: absolute; left: 50%; top: 3px; width: 40px; height: 4px; margin-left: -20px; border-radius: 3px; background: var(--p-acc); opacity: .5; }
@@ -48,9 +37,6 @@ html.sk-c.c-deskon { --sp-h2: var(--sp-head, 0px); }   /* the desk's own head si
 .pd-ref .ic { color: var(--p-muted); flex: none; }
 .pdiv .pd-sync { margin-left: auto; }
 html.psplitting .pdiv { display: flex; }
-html.sk-b .pdiv { padding: 4px 20px 0 24px; gap: 10px; }
-html.sk-b .pd-ref { font: 500 22px/1 Literata, Georgia, serif; letter-spacing: -.01em; text-align: left; }
-html.sk-b .pd-ref span, html.sk-b.psplitting .b-big h2 span { min-width: var(--par-w, 0px); }
 
 /* ===================== A · Quiet Reader ===================== */
 html.sk-a { --rd-top: calc(var(--safe-t) + 60px); --rd-bot: 48px; }
@@ -79,30 +65,16 @@ html.sk-a.pg-open .a-caps, html.sk-a.pg-open .a-fade { display: none; }
 .ptile.hide { display: none; }
 .grp { font: 600 11.5px var(--p-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--p-muted); margin: 18px 2px 10px; }
 
-/* ===================== B · Clear Tabs ===================== */
-html.sk-b { --sk-top: calc(var(--safe-t) + 112px); --sk-bot: calc(84px + var(--safe-b)); --pg-bot: calc(84px + var(--safe-b)); --rd-top: 4px; --rd-bot: 40px; }
-html.sk-b .bv .bvtext .sk-ttl, html.sk-c .bv .bvtext .sk-ttl { display: none; }
-html.sk-c.psplitting .bv .bvtext .sk-ttl { display: none; }   /* the rail names the top Bible, the strip the lower one */
-/* Quiet Reader and Clear Tabs: the strip is the lower Bible's label, so that Bible has no second label row (and on Clear Tabs the top label is the big title) */
+
+   /* the rail names the top Bible, the strip the lower one */
+/* Quiet Reader: the strip is the lower Bible's label, so that Bible has no second label row */
 html.sk-a.psplitting .dgroup.psplit .bv .bvtext .sk-ttl { display: none; }
-html.sk-b.psplitting .bv .bvtext .sk-ttl { display: none; }
+
 .pdiv .pd-sync { width: 38px; height: 34px; padding: 0; justify-content: center; border-radius: 17px; }
-.b-top { position: fixed; left: 0; right: 0; top: 0; padding-top: var(--safe-t); z-index: 60; background: var(--p-bg); }
-.b-abar { height: 54px; display: flex; align-items: center; padding: 0 12px; gap: 2px; }
-.b-abar .grow { flex: 1; }
-.b-big { height: 58px; display: flex; align-items: center; gap: 10px; padding: 0 20px 6px 24px; }
-.b-big h2 { margin: 0; border: 0; background: transparent; padding: 0; color: var(--p-ink); font: 500 32px/1 Literata, Georgia, serif; letter-spacing: -.01em; display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; }
-.b-big h2 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.b-big h2 .ic { color: var(--p-muted); flex: none; }
-.b-big h2 span.wrap2 { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.05; }
-.b-big .grow { flex: 1; }
+
 /* no parallel button up here any more (Layout → Parallel Bibles): the book's full name comes first, the Bible's name gives way */
-.b-big [data-a="bible"] { flex: 0 8 auto; min-width: 0; max-width: 100%; }
-.b-big [data-a="bible"] span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 3ch; }
-.b-tabs { position: fixed; left: 0; right: 0; bottom: 0; height: calc(84px + var(--safe-b)); display: flex; padding: 8px 10px calc(22px + var(--safe-b)); background: var(--p-tabs, rgba(250,247,240,.97)); box-shadow: 0 -1px 0 var(--p-line); z-index: 80; }
-.b-tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font: 600 11px var(--p-ui); color: var(--p-muted); border: 0; background: transparent; padding: 0; }
-.b-tabs button i { width: 58px; height: 32px; display: grid; place-items: center; border-radius: 16px; transition: background .2s; }
-.b-tabs button.on { color: var(--p-acc); } .b-tabs button.on i { background: var(--p-accsoft); }
+
+ 
 .seltb { position: fixed; display: flex; align-items: center; gap: 2px; padding: 5px; background: var(--p-pop, #2a2420); color: var(--p-popink, #f7efe1); border-radius: 16px; box-shadow: 0 12px 30px rgba(40,25,10,.35); z-index: 66; }
 .seltb .pib { color: var(--p-popink, #f7efe1); width: 44px; height: 40px; border-radius: 12px; }
 .seltb .pib:active { background: rgba(255,255,255,.12); }
@@ -110,47 +82,12 @@ html.sk-b.psplitting .bv .bvtext .sk-ttl { display: none; }
 .seltb .row2 { display: none; } .seltb.two .row1 { display: none; } .seltb.two .row2 { display: contents; } .seltb .row1 { display: contents; }
 .seltb .hlpick { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: var(--p-pop, #2a2420); border-radius: 14px; padding: 8px; gap: 8px; justify-content: space-around; }
 .seltb.picking .hlpick { display: flex; } .seltb .hlpick .pdot { box-shadow: 0 0 0 2px var(--p-pop, #2a2420), 0 0 0 3px rgba(255,255,255,.2); }
-.b-player { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + var(--safe-b)); z-index: 66; display: none; align-items: center; gap: 2px; padding: 4px 8px; border-radius: 26px; background: var(--p-pop, #2a2420); color: var(--p-popink, #f7efe1); box-shadow: 0 12px 30px rgba(40,25,10,.35); }
-.b-player.on { display: flex; } .b-player .pib { color: var(--p-popink, #f7efe1); width: 42px; height: 42px; } .b-player .lbl { font: 600 13.5px var(--p-ui); padding: 0 8px; white-space: nowrap; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; }
-html.sk-b .ppage .pgbar { height: 54px; }
+
+  
 
 
-/* ===================== C · Study Desk ===================== */
-html.sk-c { --sk-top: calc(var(--safe-t) + 52px); --rd-top: 12px; --rd-bot: 140px; }
-html.sk-c .bv .bvtext { padding-left: calc(var(--rd-mx, 26px) + var(--rd-ex, 4px)) !important; padding-right: calc(var(--rd-mx, 26px) + var(--rd-ex, 4px)) !important; }
-.c-rail { position: fixed; left: 0; right: 0; top: 0; padding-top: var(--safe-t); height: calc(52px + var(--safe-t)); display: flex; align-items: center; gap: 8px; padding-left: 12px; padding-right: 12px; z-index: 60; background: linear-gradient(var(--p-bg) 78%, transparent); }
-.c-rail .ref { font: 500 32px/1 Literata, Georgia, serif; letter-spacing: -.01em; color: var(--p-ink); display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 0 4px; min-width: 0; }
-.c-rail .ref span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c-rail .bib { font: 600 12px var(--p-ui); letter-spacing: .08em; color: var(--p-acc2); padding: 5px 9px; border-radius: 8px; background: var(--p-on2); border: 0; flex: none; }
-.c-rail .sp { flex: 1; }
-.c-rail .rid { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 auto; }
-.c-rail .rid .ref { min-width: 0; }
 /* a very long book name (Options → Skin → "Long book names"): the Bible's name goes above it */
-.c-rail.stack .rid { flex-direction: column; align-items: flex-start; gap: 1px; }
-.c-rail.stack .rid .bib { order: -1; font-size: 10px; padding: 1px 7px; line-height: 1.3; }
-.c-rail.stack .rid { flex: 1 1 0; }
-.c-rail.stack .sp { display: none; }
-.c-rail.stack .rid .ref { font-size: 26px; line-height: 1.2; max-width: 100%; }
-.c-rail.stack .rid .ref span:last-child { line-height: 1.3; padding-bottom: 1px; }
-.b-big.stack { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding-bottom: 2px; }
-.b-big.stack [data-a="bible"] { order: -1; flex: 0 0 auto; max-width: 100%; font-size: 12px; padding: 1px 9px; min-height: 0; line-height: 1.35; }
-.b-big.stack [data-a="bible"] .ic { width: 12px; height: 12px; }
-.b-big.stack h2 { max-width: 100%; }
-.b-big.stack h2 span { line-height: 1.34; }
-.c-edge { position: fixed; width: 4px; height: 70px; border-radius: 2px; background: rgba(255,255,255,.16); top: 44%; z-index: 12; }
-html.sk-c.sk-light .c-edge { background: rgba(0,0,0,.16); }
-.c-dock { position: fixed; left: 50%; bottom: calc(30px + var(--safe-b)); transform: translateX(-50%); height: 64px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 24px; background: var(--p-glass); box-shadow: 0 14px 40px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.07) inset; z-index: 62; }
-.c-dock::before { content: ''; position: absolute; top: -14px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--p-grab); }
-.c-dock .grabzone { position: absolute; left: 30%; right: 30%; top: -26px; height: 24px; }
-.c-dock .pib { width: 52px; height: 48px; border-radius: 16px; }
-.c-dock .sep { width: 1px; height: 28px; background: var(--p-line); }
-html.sk-c.c-busy .c-dock { display: none; }
-.c-scrim { position: fixed; inset: 0; background: rgba(4,10,12,.55); z-index: 74; opacity: 0; pointer-events: none; transition: opacity .25s; }
-.c-scrim.on { opacity: 1; pointer-events: auto; }
-.c-drawer { position: fixed; top: 0; bottom: 0; width: min(340px, 86vw); background: var(--p-drawer); color: var(--p-ink); z-index: 76; box-shadow: 0 0 60px rgba(0,0,0,.55); padding: calc(var(--safe-t) + 22px) 18px 20px; overflow-y: auto; overscroll-behavior: contain; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
-.c-drawer.l { left: 0; border-radius: 0 28px 28px 0; transform: translateX(-105%); }
-.c-drawer.r { right: 0; border-radius: 28px 0 0 28px; padding-left: 74px; transform: translateX(105%); }
-.c-drawer.on { transform: none; }
+
 .dh { font: 600 22px Literata, serif; color: var(--p-ink); margin: 4px 0 14px; }
 .dh small { display: block; font: 600 11px var(--p-ui); letter-spacing: .18em; text-transform: uppercase; color: var(--p-acc2); margin-bottom: 6px; }
 .ptree .bk { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 10px 6px; font: 500 15px var(--p-ui); color: var(--p-ink); border: 0; border-bottom: 1px solid var(--p-line); background: transparent; text-align: left; }
@@ -163,20 +100,9 @@ html.sk-c.c-busy .c-dock { display: none; }
 .vt { position: absolute; left: 14px; top: calc(var(--safe-t) + 110px); display: flex; flex-direction: column; gap: 10px; }
 .vt .pib { width: 46px; height: 46px; border-radius: 15px; color: var(--p-muted); background: var(--p-tile); }
 .vt .pib.on { color: var(--p-acc); background: var(--p-accsoft); box-shadow: 0 0 0 1px var(--p-accline) inset; }
-.c-desk { position: fixed; left: 0; right: 0; bottom: 0; background: var(--p-bg2); z-index: 64; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 40px rgba(0,0,0,.4); transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; }
-.c-desk.on { transform: none; }
-.c-desk .dgrab { height: 26px; display: grid; place-items: center; touch-action: none; flex: none; }
-.c-desk .dgrab i { width: 44px; height: 5px; border-radius: 3px; background: var(--p-acc2); opacity: .7; }
-.c-desk .hd { display: flex; gap: 8px; padding: 0 18px 10px; overflow-x: auto; flex: none; scrollbar-width: none; } .c-desk .hd::-webkit-scrollbar { display: none; }
-.c-desk .hd .pchip.on { background: var(--p-on2); color: var(--p-acc2); }
-.c-desk .db { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px calc(20px + var(--safe-b)); overscroll-behavior: contain; }
-html.sk-c.c-deskbible .c-desk .db { display: none; }
-html.sk-c.c-deskbible .c-desk { background: transparent; box-shadow: none; pointer-events: none; }
-html.sk-c.c-deskbible .c-desk .dgrab, html.sk-c.c-deskbible .c-desk .hd { pointer-events: auto; background: var(--p-bg2); }
-html.sk-c.c-deskbible .c-desk .dgrab { border-radius: 24px 24px 0 0; }
-.c-pal, .c-cc { position: fixed; left: 14px; right: 14px; top: calc(var(--safe-t) + 62px); border-radius: 22px; background: var(--p-sheet); color: var(--p-ink); z-index: 90; box-shadow: 0 24px 60px rgba(0,0,0,.6), 0 0 0 1px var(--p-line) inset; padding: 14px; max-height: calc(100% - var(--safe-t) - 90px); overflow-y: auto; transform: translateY(-14px); opacity: 0; pointer-events: none; transition: transform .22s, opacity .22s; }
-.c-pal.on, .c-cc.on { transform: none; opacity: 1; pointer-events: auto; }
-.c-pal .pin { margin: 0; }
+
+ 
+
 .pg2 { font: 600 11px var(--p-ui); letter-spacing: .18em; text-transform: uppercase; color: var(--p-acc2); margin: 14px 6px 6px; display: flex; justify-content: space-between; }
 .pg2 em { font-style: normal; color: var(--p-muted); letter-spacing: 0; text-transform: none; font-weight: 500; }
 .pr { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 8px; border-radius: 12px; font: 500 14.5px var(--p-ui); color: var(--p-ink); border: 0; background: transparent; text-align: left; }
@@ -189,19 +115,13 @@ html.sk[data-theme="dark"] .qrow { box-shadow: 0 14px 34px rgba(0,0,0,.5); }
 .qrow .pib:active { background: var(--p-accsoft); color: var(--p-acc); }
 .qrow .pdot { width: 22px; height: 22px; margin: 0 4px; box-shadow: 0 0 0 2px var(--p-sheet), 0 0 0 3px var(--p-line); }
 .qrow .sep { width: 1px; height: 24px; background: var(--p-line); margin: 0 4px; }
-.c-player { position: fixed; left: 24px; right: 24px; bottom: calc(30px + var(--safe-b)); max-width: 420px; margin: 0 auto; border-radius: 26px; background: var(--p-glass); z-index: 63; box-shadow: 0 14px 40px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.07) inset; padding: 14px 16px; display: none; }
-html.sk-c.c-busy .c-player { display: block; }
-.c-player .row1 { display: flex; align-items: center; gap: 10px; font: 600 15px var(--p-ui); color: var(--p-ink); }
-.c-player .row1 .ic { color: var(--p-acc2); } .c-player .row1 small { color: var(--p-muted); font: 500 12.5px var(--p-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.c-player .wave { display: flex; align-items: center; gap: 3px; height: 22px; margin-left: auto; flex: none; }
-.c-player .wave i { width: 3px; border-radius: 2px; background: var(--p-acc2); animation: cwave 1.1s ease-in-out infinite; }
-.c-player.paused .wave i { animation-play-state: paused; }
+
+ 
+
 @keyframes cwave { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.35); } }
-.c-player .row2 { display: flex; align-items: center; gap: 4px; margin-top: 10px; }
-.c-player .row2 .pib { width: 46px; height: 44px; }
-.c-player .row2 .pl { background: var(--p-acc); color: var(--p-onacc); border-radius: 50%; }
-.c-player .row2 .pchip { margin-left: auto; } .c-player .row2 .pchip + .pchip { margin-left: 6px; }
-.c-pop { position: fixed; right: 20px; bottom: calc(160px + var(--safe-b)); width: 230px; border-radius: 18px; background: var(--p-sheet); box-shadow: 0 24px 60px rgba(0,0,0,.6), 0 0 0 1px var(--p-line) inset; padding: 8px; z-index: 92; }
+
+ 
+
 .ccg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .cct { aspect-ratio: 1; border-radius: 18px; background: var(--p-tile); border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; font: 500 11px/1.2 var(--p-ui); color: var(--p-muted); text-align: center; padding: 4px; }
 .cct.on { background: var(--p-on2); color: var(--p-acc2); }
@@ -209,7 +129,6 @@ html.sk-c.c-busy .c-player { display: block; }
 .slider input { flex: 1; accent-color: var(--p-acc2); }
 .links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 .links .pchip .ic { color: var(--p-acc); }
-html.sk-c .ppage { z-index: 1; }
 
 /* ===================== the picker ===================== */
 #skPick { position: fixed; inset: 0; z-index: 200; background: #0d0f13; color: #e9e4d8; display: grid; place-items: center; overflow-y: auto; transition: opacity .2s; font-family: Inter, Roboto, system-ui, sans-serif; }
@@ -246,25 +165,21 @@ html.mobile:not(.sk-boot-done) #skPick.skp-boot { display: grid; }
 .mp.b { background: #faf7f0; color: #1f1b16; } .mp.b .bar { position: absolute; left: 10px; right: 30px; top: 12px; height: 7px; border-radius: 3px; background: #1f1b16; opacity: .8; }
 .mp.b .tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid rgba(0,0,0,.12); } .mp.b .tabs em { width: 8px; height: 8px; border-radius: 4px; background: rgba(0,0,0,.25); } .mp.b .tabs em.on { background: #8a3a33; }
 .mp.c { background: #0f1b20; color: #e8efee; } .mp.c .bar { position: absolute; left: 8px; right: 8px; top: 8px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.15); } .mp.c .dock { position: absolute; left: 14px; right: 14px; bottom: 9px; height: 14px; border-radius: 8px; background: #26404a; } .mp.c .dr { position: absolute; left: 0; top: 0; bottom: 0; width: 22px; background: #132329; box-shadow: 1px 0 0 rgba(255,255,255,.1); } .mp.c .dr::after { content: ''; position: absolute; left: 4px; right: 4px; top: 30px; height: 10px; border-radius: 3px; background: #e0a07a; }
-html.sk-c.c-deskon:not(.psplitting) #workbench .dgroup.pactive { bottom: calc((100% - var(--sk-top)) * (1 - var(--sk-sp, .5))) !important; }
-html.sk-c.c-deskon .c-dock, html.sk-c.c-deskon .c-player { display: none; }
-.c-drawer .dtop { position: sticky; top: calc(-1 * (var(--safe-t) + 22px)); margin: calc(-1 * (var(--safe-t) + 22px)) -18px 0; padding: calc(var(--safe-t) + 22px) 18px 2px; background: var(--p-drawer); z-index: 3; }
 
 /* an old dialog (Options, a question, module properties) has the whole screen: no tab bar, capsule, dock or player over it */
-html.sk.sk-dlg .b-tabs, html.sk.sk-dlg .a-caps, html.sk.sk-dlg .c-dock, html.sk.sk-dlg .b-player, html.sk.sk-dlg .c-player, html.sk.sk-dlg .seltb, html.sk.sk-dlg .qrow, html.sk.sk-dlg .c-rail { display: none !important; }
+html.sk.sk-dlg .a-caps, html.sk.sk-dlg .seltb, html.sk.sk-dlg .qrow { display: none !important; }
 /* the bottom bar hides while the text is swiped or scrolled; a tap on the page brings it back */
-html.sk .b-tabs { transition: transform .22s ease, opacity .22s ease; }
-html.sk .a-caps, html.sk .c-dock { transition: transform .22s ease, opacity .22s ease; }
-html.sk.sk-baroff .b-tabs { transform: translateY(110%); opacity: 0; pointer-events: none; }
-html.sk.sk-baroff .a-caps, html.sk.sk-baroff .c-dock { transform: translate(-50%, 180%); opacity: 0; pointer-events: none; }
+
+html.sk .a-caps { transition: transform .22s ease, opacity .22s ease; }
+
+html.sk.sk-baroff .a-caps { transform: translate(-50%, 180%); opacity: 0; pointer-events: none; }
 html.sk.sk-baroff .a-fade { opacity: 0; }
 /* Screen B: when the tab bar is away, the Bible text and the pages use the space it covered */
-html.sk-b.sk-baroff { --sk-bot: 0px; --pg-bot: 0px; }
+
 /* the top buttons (view options, back/forward, text format) go away with the bottom bar and come back with it */
-html.sk .b-abar, html.sk .c-rail .pib, html.sk .sk-ttl .sk-aa { transition: opacity .22s ease, transform .22s ease; }
-html.sk.sk-baroff .b-abar { opacity: 0; transform: translateY(-12px); pointer-events: none; }
-html.sk.sk-baroff .c-rail .pib, html.sk.sk-baroff .sk-ttl .sk-aa { opacity: 0; pointer-events: none; }
-html.sk-b #workbench .dgroup, html.sk-b #pHost { transition: bottom .22s ease; }
+html.sk .sk-ttl .sk-aa { transition: opacity .22s ease, transform .22s ease; }
+
+html.sk.sk-baroff .sk-ttl .sk-aa { opacity: 0; pointer-events: none; }
 
 /* Quiet Reader: the place/Bible strip lines up with the label above it; the top bar is only a contents icon */
 /* Quiet Reader with two Bibles: the top label and the strip are the same row — the place, then the Bible, then (strip only) Sync */
@@ -300,18 +215,23 @@ html.sk.tw-edge { --safe-b: var(--nav-h, 0px); }
 html.sk.tw-edge .bv .bvtext { padding-bottom: calc(var(--rd-bot, 150px) + var(--nav-h, 0px)) !important; }
 
 /* text format (Aa) for each Bible when two are on screen: in each label row, in the strip, on the Study Desk rail and desk head */
-html.sk .bv .bvtext .sk-ttl .sk-aa, .pdiv .pd-aa, html.sk-c .c-rail [data-a="aa"] { display: none; }
+html.sk .bv .bvtext .sk-ttl .sk-aa, .pdiv .pd-aa { display: none; }
 html.sk-a.psplitting .dgroup.pbase .bv .bvtext .sk-ttl .sk-aa { display: grid; }
 html.sk .bv .bvtext .sk-ttl .sk-aa { place-items: center; width: 38px; height: 34px; margin: -8px 0 -8px auto; padding: 0; border: 0; border-radius: 17px; background: transparent; color: var(--p-ink2); box-shadow: 0 0 0 1px var(--p-line) inset; font: inherit; letter-spacing: 0; flex: none; order: 3; cursor: pointer; }
 html.sk .pdiv .pd-sync + .pd-aa { margin-left: 0; }
 html.sk .pdiv .pd-sync[style*="none"] + .pd-aa { margin-left: auto; }
 html.psplitting .pdiv .pd-aa { display: inline-flex; order: 3; width: 38px; height: 34px; padding: 0; align-items: center; justify-content: center; border-radius: 17px; flex: none; }
-html.sk-c.psplitting .c-rail [data-a="aa"] { display: inline-grid; }
+
 /* Study Desk with two Bibles: the strip between them names the lower Bible like the rail names the top one */
-html.sk-c .pdiv { padding: 4px 16px 0 30px; gap: 10px; }
-html.sk-c .pd-ref { font: 400 22px/1 Literata, Georgia, serif; letter-spacing: -.01em; text-align: left; }
 
 /* while something is read aloud the player stays: it does not slide away when the text is scrolled, nor under a page */
-html.sk.tts-on.sk-baroff .a-caps, html.sk.tts-on.sk-baroff .c-dock { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-html.sk.tts-on.sk-baroff .b-tabs { transform: none; opacity: 1; pointer-events: auto; }
+html.sk.tts-on.sk-baroff .a-caps { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+
 html.sk-a.tts-on.pg-open .a-caps { display: flex; }
+
+/* the one-time note after Clear Tabs or Study Desk was retired */
+#skNote { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.55); }
+#skNote .skn-box { max-width: 340px; width: 100%; background: var(--p-sheet, #17191e); color: var(--p-ink, #ece6d8); border: 1px solid var(--p-line, rgba(255,255,255,.15)); border-radius: 18px; padding: 20px 20px 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+#skNote h2 { margin: 0 0 10px; font: 600 18px var(--p-ui, sans-serif); }
+#skNote p { margin: 0 0 10px; font: 400 15px/1.45 var(--p-ui, sans-serif); }
+#skNote .skn-ok { float: right; border: 0; border-radius: 12px; padding: 10px 22px; background: var(--p-acc, #d8b46f); color: var(--p-onacc, #1a140a); font: 600 15px var(--p-ui, sans-serif); }

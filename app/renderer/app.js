@@ -89,7 +89,7 @@ async function init() {
   if (state.settings.apocryphaPlacement === 'end') { state.settings.apocryphaPlacement = 'file'; api.setSettings({ apocryphaPlacement: 'file' }).catch(() => {}); }
   try {
     if (/Android/i.test(navigator.userAgent) && state.settings.androidUi && !localStorage.getItem('tw.ui')) {
-      localStorage.setItem('tw.ui', state.settings.androidUi);
+      localStorage.setItem('tw.ui', /^[bc]$/.test(state.settings.androidUi) ? 'a' : state.settings.androidUi);   // Clear Tabs and Study Desk were retired (0.6.188): Quiet Reader
     }
   } catch (e) { /* no storage */ }   // "After Revelation" was removed (0.6.141)
   const dlgParam = new URLSearchParams(location.search).get('dlg');
@@ -123,6 +123,7 @@ async function init() {
   window.BOOK_ABBR = {}; for (const bk of await api.books()) window.BOOK_ABBR[bk.id] = bk.abbr;
   await refreshModules((await firstList) || undefined);
   if (window.TimotheosSkins && TimotheosSkins.onAppReady) TimotheosSkins.onAppReady();
+  if (window.TimotheosTour) TimotheosTour.auto().catch(() => {});   // first start: the tour; after an update: the tour of what is new (once, never when switched off)
   api.onMenu(cmd => runCommand(cmd));
   TimotheosTitlebar.init();
   TimotheosProps.init();
@@ -186,7 +187,8 @@ function runCommand(cmd) {
     undoLayout: () => { if (window.TimotheosOptions && TimotheosOptions.layoutWindowOpen()) TimotheosDock.undo(); }, redoLayout: () => { if (window.TimotheosOptions && TimotheosOptions.layoutWindowOpen()) TimotheosDock.redo(); },
     copyVerses: () => TimotheosStudy.copyDialog(), daily: () => TimotheosStudy.openStudy('plans'), keys: () => TimotheosStudy.showKeys(), print: () => window.print(),
     report: () => TimotheosReport.copy(), getModules, downloadModules: () => TimotheosDownload.open(), checkUpdates: () => TimotheosUpdates.check(), backupStudy: () => TimotheosStudy.backupStudy(), restoreStudy: () => TimotheosStudy.restoreStudy(),
-    guide: () => api.appCmd('guide', TimotheosOptions.appearance().skin)
+    guide: () => api.appCmd('guide', TimotheosOptions.appearance().skin),
+    tour: () => TimotheosTour.start('first')
   };
   if (local[cmd]) { window._twLastDlgCmd = cmd; return local[cmd](); }
   return api.appCmd(cmd);
@@ -1464,7 +1466,6 @@ function wireSwipe() {
     const el = e.target.closest && e.target.closest('.bv .bvtext');
     if (!el || e.touches.length !== 1 || !mobile()) { t0 = null; return; }
     const p = e.touches[0];
-    if (document.documentElement.classList.contains('sk-c') && (p.clientX < 24 || p.clientX > innerWidth - 24)) { t0 = null; return; }   // Study Desk: the edges open its drawers
     t0 = { x: p.clientX, y: p.clientY, t: Date.now(), el };
   }, { passive: true });
   document.addEventListener('touchcancel', () => { t0 = null; }, { passive: true });

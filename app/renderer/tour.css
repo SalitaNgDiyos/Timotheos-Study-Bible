@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+ * Copyright (C) 2026 Edmund P. Valdez */
+/* The spotlight tour (tour.js): the four blockers stop taps outside the glowing button, the hole itself stays open so the real button can be tapped. */
+#twTour { position: fixed; inset: 0; z-index: 100000; pointer-events: none; font-family: var(--p-ui, var(--font-ui, system-ui, sans-serif)); }
+#twTour.tt-full { background: rgba(0,0,0,.62); }
+#twTour .tt-bk { position: fixed; background: transparent; pointer-events: auto; }
+#twTour .tt-hole { display: none; position: fixed; border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 100vmax rgba(0,0,0,.62), 0 0 0 3px var(--p-acc, var(--accent, #d8b46f)), 0 0 18px 4px var(--p-acc, var(--accent, #d8b46f)); animation: ttPulse 1.6s ease-in-out infinite; transition: left .18s, top .18s, width .18s, height .18s; }
+@keyframes ttPulse { 50% { box-shadow: 0 0 0 100vmax rgba(0,0,0,.62), 0 0 0 3px var(--p-acc, var(--accent, #d8b46f)), 0 0 4px 0 var(--p-acc, var(--accent, #d8b46f)); } }
+@media (prefers-reduced-motion: reduce) { #twTour .tt-hole { animation: none; } }
+#twTour .tt-bub { pointer-events: auto; position: fixed; box-sizing: border-box; background: var(--p-sheet, var(--panel, #1f2228)); color: var(--p-ink, var(--text, #ece6d8)); border: 1px solid var(--p-line, var(--line, rgba(128,128,128,.4))); border-radius: 16px; padding: 14px 16px 10px; box-shadow: 0 12px 34px rgba(0,0,0,.5); }
+#twTour .tt-n { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .6; margin-bottom: 4px; }
+#twTour .tt-h { margin: 0 0 6px; font-size: 17px; font-weight: 650; line-height: 1.25; }
+#twTour .tt-x { margin: 0 0 12px; font-size: 14.5px; line-height: 1.45; opacity: .92; }
+#twTour .tt-bt { display: flex; align-items: center; gap: 8px; }
+#twTour .tt-gap { flex: 1; }
+#twTour .tt-bt button { border: 1px solid var(--p-line, var(--line, rgba(128,128,128,.4))); background: transparent; color: inherit; border-radius: 10px; padding: 9px 14px; font: 600 14px inherit; min-height: 40px; cursor: pointer; }
+#twTour .tt-bt .tt-go { background: var(--p-acc, var(--accent, #d8b46f)); color: var(--p-onacc, var(--accent-text, #1a140a)); border-color: transparent; }
+#twTour .tt-bt .tt-skip { border-color: transparent; opacity: .8; }
+#twTour .tt-off { display: block; margin: 8px auto 2px; border: 0; background: none; color: inherit; opacity: .6; font: 13px inherit; text-decoration: underline; padding: 6px 8px; cursor: pointer; }
