@@ -51,6 +51,15 @@ function readSync(fd, buf, off, len, pos) {
   buf.set(b, off); return b.length;
 }
 function closeSync(fd) { fds.delete(fd); }
-const promises = { copyFile: async (a, b) => copyFileSync(a, b) };
+const promises = {
+  copyFile: async (a, b) => copyFileSync(a, b),
+  mkdir: async (p, o) => mkdirSync(p, o),
+  writeFile: async (p, d, o) => writeFileSync(p, d, o),
+  readFile: async (p, o) => readFileSync(p, o),
+  rename: async (a, b) => renameSync(a, b),
+  unlink: async p => unlinkSync(p),
+  rm: async (p, o) => rmSync(p, o),
+  stat: async p => stat(p),
+};
 function watch() { return { close() {} }; }
 module.exports = { existsSync, statSync: stat, readFileSync, writeFileSync, mkdirSync, unlinkSync, rmSync, renameSync, copyFileSync, cpSync, readdirSync, accessSync, realpathSync, unzipToDirSync, mkdtempSync, openSync, readSync, closeSync, promises, watch, constants: { W_OK: 2, R_OK: 4, F_OK: 0 } };

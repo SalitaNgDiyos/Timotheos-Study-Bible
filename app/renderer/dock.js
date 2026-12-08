@@ -1469,8 +1469,14 @@
     if (maxed) maxed = ren(maxed);
     void n;   // the last panel element (bv<n-1>) is no longer in the layout; the app removes it next
   }
+  function flush() {
+    if (saveT) { clearTimeout(saveT); saveT = null; if (opts.onSave && L) opts.onSave(clone(L)); }
+    return L ? clone(L) : null;
+  }
   if (typeof window !== 'undefined') {
-    window.addEventListener('beforeunload', () => { if (saveT) { clearTimeout(saveT); saveT = null; if (opts.onSave && L) opts.onSave(clone(L)); } });
+    window.addEventListener('beforeunload', flush);
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
   }
 
 
@@ -1641,7 +1647,7 @@
     init, register, add, remove, retitle, render, show, askPlace, hide, activate, toggleFloat, toggleFocus, applyPreset, setLayout, isVisible, arrangeBible,
     setDetachMode, toggleDetachMode, getDetachMode, setSnapGrid, toggleSnapGrid, getSnapGrid,
     setNextRect, placeInSpace, startMenuDrag, clearAll, setBlueprintGrid, openLayoutDesigner, createBlueprintSlots,
-    undo, redo, canUndo, canRedo, closeBibleView, resetHistory: baseline,
+    undo, redo, canUndo, canRedo, closeBibleView, flush, resetHistory: baseline,
     rectOf: id => { const p = PANELS.get(id); const g = p && p.el.closest('.dgroup'); return g ? g.getBoundingClientRect() : null; },
     thumbnailSvg, findEmptySpaces: () => findEmptySpaces(L ? L.areas : []),
     findAvailableSpaces,

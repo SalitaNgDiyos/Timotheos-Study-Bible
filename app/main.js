@@ -565,6 +565,21 @@ app.whenReady().then(async () => {
     }
     return settings;
   });
+  handle('settings:flush', patch => {
+    if (patch && typeof patch === 'object') {
+      if (patch.appearance && settings.appearance) {
+        const mergedColors = Object.assign({}, settings.appearance.colors || {}, patch.appearance.colors || {});
+        const mergedZoom = Object.assign({}, settings.appearance.zoom || {}, patch.appearance.zoom || {});
+        patch = Object.assign({}, patch, { appearance: Object.assign({}, settings.appearance, patch.appearance, { colors: mergedColors, zoom: mergedZoom }) });
+      }
+      if (patch.show && settings.show) {
+        patch = Object.assign({}, patch, { show: Object.assign({}, settings.show, patch.show) });
+      }
+      Object.assign(settings, patch);
+    }
+    saveSettings(true);
+    return true;
+  });
   // Firefox themes installed in this user's Firefox: copied into the data folder and offered as skins
   const FXDIR = () => path.join(app.getPath('userData'), 'firefox-themes');
   handle('fx:import', () => { const fx = require('./lib/fxthemes'); const r = fx.importInstalled(require('os').homedir(), process.platform, process.env, FXDIR()); return Object.assign(r, { list: fx.list(FXDIR()) }); });

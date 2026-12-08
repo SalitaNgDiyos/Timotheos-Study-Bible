@@ -86,7 +86,12 @@ window.showLookup = showLookup;
 
 async function init() {
   state.settings = await api.getSettings();
-  if (state.settings.apocryphaPlacement === 'end') { state.settings.apocryphaPlacement = 'file'; api.setSettings({ apocryphaPlacement: 'file' }).catch(() => {}); }   // "After Revelation" was removed (0.6.141)
+  if (state.settings.apocryphaPlacement === 'end') { state.settings.apocryphaPlacement = 'file'; api.setSettings({ apocryphaPlacement: 'file' }).catch(() => {}); }
+  try {
+    if (/Android/i.test(navigator.userAgent) && state.settings.androidUi && !localStorage.getItem('tw.ui')) {
+      localStorage.setItem('tw.ui', state.settings.androidUi);
+    }
+  } catch (e) { /* no storage */ }   // "After Revelation" was removed (0.6.141)
   const dlgParam = new URLSearchParams(location.search).get('dlg');
   if (dlgParam) document.documentElement.classList.add('dlgwin');
   const popped = window.TimotheosPop && TimotheosPop.isPop();   // a window of its own for one panel (popwin.js)
@@ -351,6 +356,31 @@ function syncViewMenu() {
 }
 
 function save(patch) { Object.assign(state.settings, patch); api.setSettings(patch).then(() => { if (window.TimotheosOptions && TimotheosOptions.scheduleAutoSyncPush) TimotheosOptions.scheduleAutoSyncPush(); }).catch(() => {}); }
+function flushAppState() {
+  if (!state.settings) return;
+  const patch = {};
+  if (window.TimotheosDock && TimotheosDock.flush) {
+    const lay = TimotheosDock.flush();
+    if (lay) { state.settings.dock = lay; patch.dock = lay; }
+  }
+  if (state.settings.views) {
+    syncOpen();
+    patch.views = views();
+    patch.openBibles = state.settings.openBibles;
+    patch.activeView = state.active;
+  }
+  if (state.linkRef) patch.ref = state.linkRef;
+  try {
+    const ui = localStorage.getItem('tw.ui');
+    if (ui) { state.settings.androidUi = ui; patch.androidUi = ui; }
+  } catch (e) { /* no localStorage */ }
+  const fn = api.flushSettings || api.setSettings;
+  if (fn && Object.keys(patch).length) fn(patch).catch(() => {});
+}
+window.__twFlushState = flushAppState;
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushAppState(); });
+window.addEventListener('pagehide', flushAppState);
+window.addEventListener('beforeunload', flushAppState);
 
 /* ---------------- modules ---------------- */
 /** the lists the program shows: modules you took out of the lists stay in Options → Modules only */
@@ -2023,7 +2053,7 @@ function about() {
   const verse = l => `<b>${esc(ABOUT_VERSE[l].ref)}</b><br>“${esc(ABOUT_VERSE[l].text)}”`;
   const html = `<div class="about">
     <img class="abouticon" data-logo="384" src="${TimotheosLogo.src(384)}" alt="Timotheos icon" width="96" height="96" draggable="false">
-    <p><b>Timotheos ${esc(s.version || '0.6.183')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
+    <p><b>Timotheos ${esc(s.version || '0.6.184')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
     <table class="imp aboutt"><tr><th>License</th><td>GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later). Free to use, study, change and share, for any purpose; a changed version that you share must stay free software under the same licence.<br>Copyright © 2026 Edmund P. Valdez. There is no warranty.</td></tr>
     <tr><th>Source code</th><td>The complete source code of this version is free for anyone who has this program: <a class="link" data-href="https://github.com/SalitaNgDiyos/Timotheos">https://github.com/SalitaNgDiyos/Timotheos</a> (each release there is named with its build number and commit).</td></tr>
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
