@@ -114,10 +114,18 @@ async function load(file, bookMapOverride = {}) {
       return t;
     },
     close() { try { stmt.free(); db.close(); } catch (e) { /* closed */ } },
-    *allVerses() {
+    *allVerses(filter) {
       const r = db.exec(`select Book, Chapter, Verse, Scripture from "${bibleTable}" order by Book, Chapter, Verse`)[0];
       if (!r) return;
-      for (const [eb, ec, v, s] of r.values) { const [b, c] = esw.mapChapter(eb, ec, map, hasStandalone); yield [b, c, v, clean(str(s))]; }
+      const inRange = filter && filter.inRange;
+      const preFilter = filter && filter.preFilter;
+      for (const [eb, ec, v, s] of r.values) {
+        const [b, c] = esw.mapChapter(eb, ec, map, hasStandalone);
+        if (inRange && !inRange(b, c, v)) continue;
+        const raw = str(s);
+        if (preFilter && !preFilter(raw)) continue;
+        yield [b, c, v, clean(raw)];
+      }
     },
   };
 }

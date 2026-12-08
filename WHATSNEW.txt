@@ -1,3 +1,7 @@
+Timotheos 0.6.185
+
+- Greatly accelerated Bible word search across all Bibles, especially heavily tagged Strong's/morphology Bibles, e-Sword (.bbli/.bblx), MySword, and SWORD modules: added a sound raw-text prefilter before tag parsing and Unicode normalization, replaced O(N^2) segment-word mapping with a linear pass, added a fast ASCII normalization path, short-circuited AND queries, skipped RTF/HTML verse conversion on non-matching e-Sword/MySword verses, and optimized phone search result list rendering.
+
 Timotheos 0.6.184
 
 - Fixed saving app layout and settings on Android: implemented full async fs.promises support in the Android file layer so settings.json (panel layout, open Bible views, last verse, theme, and screen mode) actually writes atomically to disk instead of silently failing.
