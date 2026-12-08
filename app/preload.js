@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('api', {
   fxList: () => call('fx:list'),
   fxRemove: id => call('fx:remove', id),
   setSettings: p => call('settings:set', p),
+  flushSettings: p => call('settings:flush', p),
   listModules: () => call('modules:list'),
   rescan: () => call('modules:rescan'),
   addFolder: () => call('modules:addFolder'),

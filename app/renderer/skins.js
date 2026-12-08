@@ -103,7 +103,7 @@
     root.dataset.ui = k; colors();
     if (window.TimotheosSkinIcons) TimotheosSkinIcons.install(); fillStrip();
     SK[k].mod().mount(); PUI.decorateAll();
-    lsSet('tw.ui', k); try { sessionStorage.setItem('tw.ui', k); } catch (e) { /* */ }
+    lsSet('tw.ui', k); try { sessionStorage.setItem('tw.ui', k); } catch (e) { /* */ } if (typeof save === 'function' && state && state.settings) save({ androidUi: k });
     clearInterval(timer); timer = setInterval(refresh, 400);
     window.dispatchEvent(new Event('resize'));
   }
@@ -125,7 +125,7 @@
       const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
       d.classList.add('out'); setTimeout(() => d.remove(), 220);
       if (k === 'tablet') {
-        lsSet('tw.ui', 'tablet');
+        lsSet('tw.ui', 'tablet'); if (typeof save === 'function' && state && state.settings) save({ androidUi: 'tablet' });
         if (cur && SK[cur].mod()) SK[cur].mod().unmount();
         cur = null;
         root.classList.remove('mobile', 'phone', 'sk', 'sk-a', 'sk-b', 'sk-c', 'sk-selecting', 'pg-open', 'sk-baroff');

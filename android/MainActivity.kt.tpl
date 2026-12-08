@@ -70,6 +70,16 @@ class MainActivity : TauriActivity() {
     SpeechState.sink = { json -> runOnUiThread { web?.evaluateJavascript("window.__twTts && window.__twTts($json)", null) } }
   }
 
+  override fun onPause() {
+    try { web?.evaluateJavascript("window.__twFlushState && window.__twFlushState()", null) } catch (e: Exception) { /* closing */ }
+    super.onPause()
+  }
+
+  override fun onStop() {
+    try { web?.evaluateJavascript("window.__twFlushState && window.__twFlushState()", null) } catch (e: Exception) { /* closing */ }
+    super.onStop()
+  }
+
   override fun onDestroy() {
     SpeechState.sink = null
     super.onDestroy()

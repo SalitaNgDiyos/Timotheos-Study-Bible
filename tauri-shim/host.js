@@ -243,7 +243,7 @@ async function openPanelsWindow() {
 
 /* ---------- window.api (the former preload.js) ---------- */
 const api = {
-  getSettings: () => call('settings:get'), setSettings: p => call('settings:set', p),
+  getSettings: () => call('settings:get'), setSettings: p => call('settings:set', p), flushSettings: p => call('settings:flush', p),
   fxImport: () => call('fx:import'), fxList: () => call('fx:list'), fxRemove: id => call('fx:remove', id),
   listModules: () => call('modules:list'), rescan: () => call('modules:rescan'), addFolder: () => call('modules:addFolder'),
   removeFolder: p => call('modules:removeFolder', p),

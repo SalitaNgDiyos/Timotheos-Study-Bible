@@ -1,0 +1,5 @@
+Timotheos 0.6.184
+
+- Fixed saving app layout and settings on Android: implemented full async fs.promises support in the Android file layer so settings.json (panel layout, open Bible views, last verse, theme, and screen mode) actually writes atomically to disk instead of silently failing.
+- Added immediate state and layout flushing on exit/background: Timotheos now flushes the active dock layout, Bible views, last reference, and Android screen/tablet mode on visibilitychange, pagehide, beforeunload, and Android Activity onPause/onStop.
+- Kept portrait Android tablets in Tablet Workbench mode instead of switching to phone layout below 700px.
