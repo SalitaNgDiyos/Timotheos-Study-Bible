@@ -513,6 +513,43 @@ function buildPrefilter(node, o) {
     default: return null;
   }
 }
+function escLike(str) { return String(str).replace(/[\\%_]/g, '\\$&'); }
+/** Build a sound parameterized SQLite WHERE filter (col => { clause, params }) so SQLite-backed
+ *  Bibles (e-Sword .bbli/.bblx, MySword .bbl.mybible) filter in native SQLite before crossing IPC. */
+function buildSqlFilter(node, o) {
+  if (!node) return null;
+  switch (node.t) {
+    case 'term': {
+      const n = literalNeedle(node.v);
+      if (!n) return null;
+      const pat = '%' + escLike(n) + '%';
+      return col => ({ clause: `${col} LIKE ? ESCAPE '\\'`, params: [pat] });
+    }
+    case 'phrase': {
+      const words = String(node.v).split(/\s+/).map(literalNeedle).filter(Boolean);
+      if (!words.length) return null;
+      const pats = words.map(w => '%' + escLike(w) + '%');
+      return col => ({ clause: '(' + pats.map(() => `${col} LIKE ? ESCAPE '\\'`).join(' AND ') + ')', params: [...pats] });
+    }
+    case 'strong': {
+      const m = /^[GH]0*(\d+)/i.exec(node.v);
+      if (!m) return null;
+      const pat = '%' + escLike(m[1]) + '%';
+      return col => ({ clause: `${col} LIKE ? ESCAPE '\\'`, params: [pat] });
+    }
+    case 'AND': case 'NXT': case 'NEARW': case 'NEARG': case 'TR': {
+      const fa = buildSqlFilter(node.a, o), fb = buildSqlFilter(node.b, o);
+      if (fa && fb) return col => { const a = fa(col), b = fb(col); return { clause: `(${a.clause} AND ${b.clause})`, params: a.params.concat(b.params) }; };
+      return fa || fb;
+    }
+    case 'OR': {
+      const fa = buildSqlFilter(node.a, o), fb = buildSqlFilter(node.b, o);
+      if (fa && fb) return col => { const a = fa(col), b = fb(col); return { clause: `(${a.clause} OR ${b.clause})`, params: a.params.concat(b.params) }; };
+      return null;
+    }
+    default: return null;
+  }
+}
 let releaseTimer = null;
 function cacheFor(mod) {
   let e = modelCache.get(mod); if (!e) { e = { map: new Map(), used: 0 }; modelCache.set(mod, e); }
@@ -545,11 +582,13 @@ function run(mods, query, opts = {}) {
   const needNearV = tree && hasNearV(tree);
   const matcher = tree ? compile(tree, o) : null;
   const preFn = tree && !needNearV ? buildPrefilter(tree, o) : null;
+  const sqlFn = tree && !needNearV ? buildSqlFilter(tree, o) : null;
   const results = []; const perBook = {}; let total = 0; const stats = new Map(); const statsByWord = new Map();
   for (const { id, abbr, mod } of mods) {
     const cache = cacheFor(mod);
     const hasSearchRules = !!(mod.tagRules && mod.tagRules.length) || !!(mod.rules && mod.rules.some(r => r && r.onsearch));
     const usePre = preFn && !hasSearchRules ? (raw => preFn(raw, raw.toLowerCase())) : null;
+    const useSql = sqlFn && !hasSearchRules ? sqlFn : null;
     if (needNearV) {
       const allV = [];
       for (const [b, c, v, raw] of mod.allVerses({ inRange })) {
@@ -568,7 +607,7 @@ function run(mods, query, opts = {}) {
       }
       continue;
     }
-    for (const [b, c, v, raw] of mod.allVerses({ inRange, preFilter: usePre })) {
+    for (const [b, c, v, raw] of mod.allVerses({ inRange, preFilter: usePre, sqlFilter: useSql })) {
       if (!raw || !inRange(b, c, v)) continue;
       if (usePre && !usePre(raw)) continue;
       const k = `${b}.${c}.${v}`;

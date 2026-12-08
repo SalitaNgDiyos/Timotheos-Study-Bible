@@ -115,16 +115,32 @@ async function load(file, bookMapOverride = {}) {
     },
     close() { try { stmt.free(); db.close(); } catch (e) { /* closed */ } },
     *allVerses(filter) {
-      const r = db.exec(`select Book, Chapter, Verse, Scripture from "${bibleTable}" order by Book, Chapter, Verse`)[0];
-      if (!r) return;
+      const col = 'CAST(Scripture AS TEXT)';
+      const sf = filter && filter.sqlFilter ? filter.sqlFilter(col) : null;
+      let qStmt = null;
+      if (sf) {
+        try {
+          qStmt = db.prepare(`select Book, Chapter, Verse, Scripture from "${bibleTable}" where (${sf.clause}) or ${col} glob ('*[' || char(192) || '-' || char(255) || ']*') order by Book, Chapter, Verse`);
+          qStmt.bind(sf.params);
+        } catch (e) { if (qStmt) { try { qStmt.free(); } catch (_) {} } qStmt = null; }
+      }
+      if (!qStmt) {
+        qStmt = db.prepare(`select Book, Chapter, Verse, Scripture from "${bibleTable}" order by Book, Chapter, Verse`);
+        qStmt.bind([]);
+      }
       const inRange = filter && filter.inRange;
       const preFilter = filter && filter.preFilter;
-      for (const [eb, ec, v, s] of r.values) {
-        const [b, c] = esw.mapChapter(eb, ec, map, hasStandalone);
-        if (inRange && !inRange(b, c, v)) continue;
-        const raw = str(s);
-        if (preFilter && !preFilter(raw)) continue;
-        yield [b, c, v, clean(raw)];
+      try {
+        while (qStmt.step()) {
+          const [eb, ec, v, s] = qStmt.get();
+          const [b, c] = esw.mapChapter(eb, ec, map, hasStandalone);
+          if (inRange && !inRange(b, c, v)) continue;
+          const raw = str(s);
+          if (preFilter && !preFilter(raw)) continue;
+          yield [b, c, v, clean(raw)];
+        }
+      } finally {
+        try { qStmt.free(); } catch (e) { /* closed */ }
       }
     },
   };

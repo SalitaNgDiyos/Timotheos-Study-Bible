@@ -49,7 +49,10 @@ worker.onmessage = async ev => {
     catch (e) { worker.postMessage({ t: 'host-res', id: m.id, err: String(e && e.message || e) }); }
   }
 };
-worker.onerror = e => console.error('worker error', e.message, e.filename, e.lineno);
+worker.onerror = e => {
+  console.error('worker error', e.message, e.filename, e.lineno);
+  for (const [id, w] of waiting) { waiting.delete(id); w({ ok: false, error: (e && e.message) || 'Worker error' }); }
+};
 const infoP = invoke('host_info').then(i => { info = i; worker.postMessage({ t: 'init', info: i }); if (POP) started(); return i; });
 
 // Android: an export is written into the app's own "exports" folder (the worker asks for a place to save and gets a
