@@ -1,3 +1,8 @@
+Timotheos 0.6.183
+
+- Fixed Read aloud navigation sync: tapping a verse or navigating to another chapter, book, or Bible while reading aloud now immediately moves narration to that verse (or the first verse of the new chapter) on both desktop and Android.
+- Fixed continuous reading stopping early before the end of the Bible: reading aloud now follows the active Bible's own book and chapter list (skipping missing or empty chapters cleanly), queues 15 chapters ahead on Android with buffered startup appends, retries transient speech errors, holds standard media audio focus, and adds a desktop speech watchdog so reading continues uninterrupted to the end of the Bible.
+
 Timotheos 0.6.182
 
 - Added Tablet Workbench UI mode for Android tablets (auto-detected on screens 600dp and wider, and selectable in Change screen): brings the full multi-pane desktop workspace (Bible Views, Parallel Bibles, Search, Commentary, Library, My Study, and all desktop skins) with touch-friendly 40-44px buttons, larger icons and color swatches, wider finger-draggable panel splitters, tap-friendly dropdown menus, and long-press verse context menus.
