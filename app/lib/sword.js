@@ -406,10 +406,14 @@ function load(confFile, opts = {}) {
       return r.html ? '<_HTML_>' + r.html : null;
     },
     close() { files.forEach(f => f.close()); blockCache.clear(); preDone.clear(); },
-    *allVerses() {
+    *allVerses(filter) {
+      const inRange = filter && filter.inRange;
       for (const b of Object.keys(books).map(Number).sort((x, y) => x - y)) {
         const chs = books[b];
-        for (let c = 1; c <= chs.length; c++) for (let v = 1; v <= chs[c - 1]; v++) { const val = mod.getVerse(b, c, v); if (val != null) yield [b, c, v, val]; }
+        for (let c = 1; c <= chs.length; c++) for (let v = 1; v <= chs[c - 1]; v++) {
+          if (inRange && !inRange(b, c, v)) continue;
+          const val = mod.getVerse(b, c, v); if (val != null) yield [b, c, v, val];
+        }
       }
     },
   };

@@ -135,16 +135,22 @@ async function load(file, bookMapOverride = {}) {
       return html;
     },
     close() { try { stmt.free(); if (noteStmt) noteStmt.free(); db.close(); } catch (e) { /* closed */ } },
-    *allVerses() {
+    *allVerses(filter) {
       const r = db.exec(`select Book, Chapter, Verse, Scripture from ${bibleTable} order by Book, Chapter, Verse`)[0];
       if (!r) return;
+      const inRange = filter && filter.inRange;
+      const preFilter = filter && filter.preFilter;
       for (const [eb, ec, v, s] of r.values) {
         const [b, c] = toT(eb, ec);
-        const h = conv(eb, ec, v, str(s));
-        yield [b, c, v, h];
-        if (azariahLen > 0 && eb === danielEb && ec === 3 && v >= 24 && v < 24 + azariahLen) {
-          yield [74, 1, v - 23, h];
-        }
+        const hasAz = azariahLen > 0 && eb === danielEb && ec === 3 && v >= 24 && v < 24 + azariahLen;
+        const mainIn = !inRange || inRange(b, c, v);
+        const azIn = hasAz && (!inRange || inRange(74, 1, v - 23));
+        if (!mainIn && !azIn) continue;
+        const raw = str(s);
+        if (preFilter && !raw.includes("\\'") && !raw.includes("\\u") && !preFilter(raw)) continue;
+        const h = conv(eb, ec, v, raw);
+        if (mainIn) yield [b, c, v, h];
+        if (azIn) yield [74, 1, v - 23, h];
       }
     },
   };

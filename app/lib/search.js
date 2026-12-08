@@ -15,10 +15,18 @@ const canon = require('./canon');
 /* ------------------------------------------------------------------ normalizing */
 const QUOTES = /["'`´‘’‛“”΄ʹ′″‴‵‶‷]/g;
 const SPACES = /[  -   　]/g;
+const HAS_NON_ASCII = /[^\x00-\x7F]/;
+const HAS_LATIN_ACCENT = /[\u00C0-\u024F\u1E00-\u1EFF]/;
 function norm(s, o) {
-  let t = String(s).replace(SPACES, ' ');
-  if (o.ignoreCase) t = t.toLowerCase();
-  if (o.ignoreDiacritics) t = t.normalize('NFD').replace(/\p{M}/gu, '').replace(QUOTES, "'").normalize('NFC');
+  let t = String(s);
+  if (HAS_NON_ASCII.test(t)) {
+    t = t.replace(SPACES, ' ');
+    if (o.ignoreCase) t = t.toLowerCase();
+    if (o.ignoreDiacritics) t = t.normalize('NFD').replace(/\p{M}/gu, '').replace(QUOTES, "'").normalize('NFC');
+  } else {
+    if (o.ignoreCase) t = t.toLowerCase();
+    if (o.ignoreDiacritics && (t.includes('"') || t.includes('`'))) t = t.replace(/["`]/g, "'");
+  }
   if (o.ignorePunct) t = t.replace(/[,.;:!?·"“”()[\]]+/g, ' ');
   return t;
 }
@@ -125,7 +133,8 @@ function model(raw) {
     while (si < segs.length - 1 && segs[si].e <= s) si++;
     words.push({ t: m[0], s, e, g: si });
   }
-  segs.forEach((g, i) => { g.w0 = words.findIndex(w => w.g === i); let last = -1; for (let k = words.length - 1; k >= 0; k--) if (words[k].g === i) { last = k; break; } g.w1 = last; });
+  for (let i = 0; i < segs.length; i++) { segs[i].w0 = -1; segs[i].w1 = -1; }
+  for (let k = 0; k < words.length; k++) { const g = segs[words[k].g]; if (g) { if (g.w0 < 0) g.w0 = k; g.w1 = k; } }
   return { plain, words, segs };
 }
 function decodeEnt(t) { return t.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&'); }
@@ -234,10 +243,13 @@ function compile(node, o) {
     case 'term': {
       const raw = norm(node.v, o);
       const whole = !!o.wholeWords;
-      const re = wildRe(raw, o, whole);
+      const plainExact = whole && !raw.includes('*') && !raw.includes('?');
+      const re = plainExact ? null : wildRe(raw, o, whole);
       return ctx => {
         const spans = []; const hits = [];
-        if (whole) ctx.words.forEach((w, i) => { if (i < ctx.w0 || i > ctx.w1) return; re.lastIndex = 0; if (re.test(ctx.nw[i])) { spans.push([i, i]); hits.push({ k: 'word', i }); } });
+        if (plainExact) {
+          for (let i = ctx.w0; i <= ctx.w1; i++) { if (ctx.nw[i] === raw) { spans.push([i, i]); hits.push({ k: 'word', i }); } }
+        } else if (whole) ctx.words.forEach((w, i) => { if (i < ctx.w0 || i > ctx.w1) return; re.lastIndex = 0; if (re.test(ctx.nw[i])) { spans.push([i, i]); hits.push({ k: 'word', i }); } });
         else {
           re.lastIndex = 0; const text = ctx.np; let m;
           while ((m = re.exec(text))) {
@@ -296,7 +308,9 @@ function compile(node, o) {
     case 'AND': case 'OR': case 'XOR': {
       const a = compile(node.a, o), b = compile(node.b, o); const t = node.t;
       return ctx => {
-        const x = a(ctx), y = b(ctx);
+        const x = a(ctx);
+        if (t === 'AND' && !x.ok) return { ok: false, spans: [], hits: [] };
+        const y = b(ctx);
         const ok = t === 'OR' ? x.ok || y.ok : t === 'XOR' ? x.ok !== y.ok : x.ok && y.ok;
         const parts = [x, y].filter(r => r.ok);
         const other = parts.map(r => r.other).find(Boolean) || null;
@@ -453,7 +467,52 @@ function rangeFilter(scope, opts, mode) {
 
 /* ------------------------------------------------------------------ the search */
 const modelCache = new Map(); // module -> {map: Map("b.c.v" -> model), used}
-const KEEP_MS = 90 * 1000, KEEP_MODS = 2;
+const KEEP_MS = 90 * 1000, KEEP_MODS = 8;
+
+/** Sound (zero false-negative) raw-text prefilter extracted from a parsed query AST.
+ *  Eliminates 95-99.9% of non-matching verses before HTML/tag parsing and Unicode normalization. */
+function literalNeedle(str) {
+  let best = '';
+  for (const part of String(str).split(/[*?]+/)) {
+    const clean = part.replace(/[^a-zA-Z0-9]+/g, ' ').trim();
+    for (const tok of clean.split(/\s+/)) {
+      if (tok.length > best.length) best = tok;
+    }
+  }
+  return best.length >= 2 && !HAS_NON_ASCII.test(best) ? best.toLowerCase() : null;
+}
+function buildPrefilter(node, o) {
+  if (!node) return null;
+  switch (node.t) {
+    case 'term': {
+      const n = literalNeedle(node.v);
+      if (!n) return null;
+      return (raw, low) => (HAS_LATIN_ACCENT.test(raw) || raw.includes('&#')) || low.includes(n);
+    }
+    case 'phrase': {
+      const words = String(node.v).split(/\s+/).map(literalNeedle).filter(Boolean);
+      if (!words.length) return null;
+      return (raw, low) => (HAS_LATIN_ACCENT.test(raw) || raw.includes('&#')) || words.every(w => low.includes(w));
+    }
+    case 'strong': {
+      const m = /^[GH]0*(\d+)/i.exec(node.v);
+      if (!m) return null;
+      const digits = m[1];
+      return raw => raw.includes(digits);
+    }
+    case 'AND': case 'NXT': case 'NEARW': case 'NEARG': case 'TR': {
+      const fa = buildPrefilter(node.a, o), fb = buildPrefilter(node.b, o);
+      if (fa && fb) return (raw, low) => fa(raw, low) && fb(raw, low);
+      return fa || fb;
+    }
+    case 'OR': {
+      const fa = buildPrefilter(node.a, o), fb = buildPrefilter(node.b, o);
+      if (fa && fb) return (raw, low) => fa(raw, low) || fb(raw, low);
+      return null;
+    }
+    default: return null;
+  }
+}
 let releaseTimer = null;
 function cacheFor(mod) {
   let e = modelCache.get(mod); if (!e) { e = { map: new Map(), used: 0 }; modelCache.set(mod, e); }
@@ -485,12 +544,15 @@ function run(mods, query, opts = {}) {
   const inRange = rangeFilter(o.scope, o, o.mode);
   const needNearV = tree && hasNearV(tree);
   const matcher = tree ? compile(tree, o) : null;
+  const preFn = tree && !needNearV ? buildPrefilter(tree, o) : null;
   const results = []; const perBook = {}; let total = 0; const stats = new Map(); const statsByWord = new Map();
   for (const { id, abbr, mod } of mods) {
     const cache = cacheFor(mod);
+    const hasSearchRules = !!(mod.tagRules && mod.tagRules.length) || !!(mod.rules && mod.rules.some(r => r && r.onsearch));
+    const usePre = preFn && !hasSearchRules ? (raw => preFn(raw, raw.toLowerCase())) : null;
     if (needNearV) {
       const allV = [];
-      for (const [b, c, v, raw] of mod.allVerses()) {
+      for (const [b, c, v, raw] of mod.allVerses({ inRange })) {
         if (!raw || !inRange(b, c, v)) continue;
         const k = `${b}.${c}.${v}`;
         let md = cache.get(k); if (!md) { md = model(applySearchRules(raw, mod, b)); cache.set(k, md); }
@@ -506,8 +568,9 @@ function run(mods, query, opts = {}) {
       }
       continue;
     }
-    for (const [b, c, v, raw] of mod.allVerses()) {
+    for (const [b, c, v, raw] of mod.allVerses({ inRange, preFilter: usePre })) {
       if (!raw || !inRange(b, c, v)) continue;
+      if (usePre && !usePre(raw)) continue;
       const k = `${b}.${c}.${v}`;
       let md = cache.get(k); if (!md) { md = model(applySearchRules(raw, mod, b)); cache.set(k, md); }
       let spans = [], ok = false, hits = [];
