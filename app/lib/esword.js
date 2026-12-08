@@ -136,21 +136,37 @@ async function load(file, bookMapOverride = {}) {
     },
     close() { try { stmt.free(); if (noteStmt) noteStmt.free(); db.close(); } catch (e) { /* closed */ } },
     *allVerses(filter) {
-      const r = db.exec(`select Book, Chapter, Verse, Scripture from ${bibleTable} order by Book, Chapter, Verse`)[0];
-      if (!r) return;
+      const col = 'CAST(Scripture AS TEXT)';
+      const sf = filter && filter.sqlFilter ? filter.sqlFilter(col) : null;
+      let qStmt = null;
+      if (sf) {
+        try {
+          qStmt = db.prepare(`select Book, Chapter, Verse, Scripture from ${bibleTable} where (${sf.clause}) or ${col} glob ('*[' || char(192) || '-' || char(255) || ']*') order by Book, Chapter, Verse`);
+          qStmt.bind(sf.params);
+        } catch (e) { if (qStmt) { try { qStmt.free(); } catch (_) {} } qStmt = null; }
+      }
+      if (!qStmt) {
+        qStmt = db.prepare(`select Book, Chapter, Verse, Scripture from ${bibleTable} order by Book, Chapter, Verse`);
+        qStmt.bind([]);
+      }
       const inRange = filter && filter.inRange;
       const preFilter = filter && filter.preFilter;
-      for (const [eb, ec, v, s] of r.values) {
-        const [b, c] = toT(eb, ec);
-        const hasAz = azariahLen > 0 && eb === danielEb && ec === 3 && v >= 24 && v < 24 + azariahLen;
-        const mainIn = !inRange || inRange(b, c, v);
-        const azIn = hasAz && (!inRange || inRange(74, 1, v - 23));
-        if (!mainIn && !azIn) continue;
-        const raw = str(s);
-        if (preFilter && !raw.includes("\\'") && !raw.includes("\\u") && !preFilter(raw)) continue;
-        const h = conv(eb, ec, v, raw);
-        if (mainIn) yield [b, c, v, h];
-        if (azIn) yield [74, 1, v - 23, h];
+      try {
+        while (qStmt.step()) {
+          const [eb, ec, v, s] = qStmt.get();
+          const [b, c] = toT(eb, ec);
+          const hasAz = azariahLen > 0 && eb === danielEb && ec === 3 && v >= 24 && v < 24 + azariahLen;
+          const mainIn = !inRange || inRange(b, c, v);
+          const azIn = hasAz && (!inRange || inRange(74, 1, v - 23));
+          if (!mainIn && !azIn) continue;
+          const raw = str(s);
+          if (preFilter && !raw.includes("\\'") && !raw.includes("\\u") && !preFilter(raw)) continue;
+          const h = '<_HTML_>' + esw.eswordToHtml(raw, null, true);
+          if (mainIn) yield [b, c, v, h];
+          if (azIn) yield [74, 1, v - 23, h];
+        }
+      } finally {
+        try { qStmt.free(); } catch (e) { /* closed */ }
       }
     },
   };
