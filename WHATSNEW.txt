@@ -1,27 +1,2 @@
-Timotheos 0.6.187
+Timotheos 0.6.188
 
-- Fixed switching Bibles in Bible view so it always stays on and centers the current active verse instead of restoring an old scroll offset or a stale per-view saved verse.
-- Switching to a Bible that does not have the book being read (for example Wisdom of Solomon, then a Greek Bible without it) no longer jumps to Genesis at the same chapter and verse: the view stays where it was and a message says why.
-
-Timotheos 0.6.186
-
-- Fixed slow Bible word search on Android for e-Sword (.bbli/.bblx such as KJVA) and MySword (.bbl.mybible) Bibles: pushed word, phrase, and Strong's prefilters directly into a parameterized SQLite WHERE clause so filtering runs in native SQLite instead of transferring tens of thousands of rows over the Android bridge on every search, and skipped per-verse footnote queries during search.
-
-Timotheos 0.6.185
-
-- Greatly accelerated Bible word search across all Bibles, especially heavily tagged Strong's/morphology Bibles, e-Sword (.bbli/.bblx), MySword, and SWORD modules: added a sound raw-text prefilter before tag parsing and Unicode normalization, replaced O(N^2) segment-word mapping with a linear pass, added a fast ASCII normalization path, short-circuited AND queries, skipped RTF/HTML verse conversion on non-matching e-Sword/MySword verses, and optimized phone search result list rendering.
-
-Timotheos 0.6.184
-
-- Fixed saving app layout and settings on Android: implemented full async fs.promises support in the Android file layer so settings.json (panel layout, open Bible views, last verse, theme, and screen mode) actually writes atomically to disk instead of silently failing.
-- Added immediate state and layout flushing on exit/background: Timotheos now flushes the active dock layout, Bible views, last reference, and Android screen/tablet mode on visibilitychange, pagehide, beforeunload, and Android Activity onPause/onStop.
-- Kept portrait Android tablets in Tablet Workbench mode instead of switching to phone layout below 700px.
-
-Timotheos 0.6.183
-
-- Fixed Read aloud navigation sync: tapping a verse or navigating to another chapter, book, or Bible while reading aloud now immediately moves narration to that verse (or the first verse of the new chapter) on both desktop and Android.
-- Fixed continuous reading stopping early before the end of the Bible: reading aloud now follows the active Bible's own book and chapter list (skipping missing or empty chapters cleanly), queues 15 chapters ahead on Android with buffered startup appends, retries transient speech errors, holds standard media audio focus, and adds a desktop speech watchdog so reading continues uninterrupted to the end of the Bible.
-
-Timotheos 0.6.182
-
-- Added Tablet Workbench UI mode for Android tablets (auto-detected on screens 600dp and wider, and selectable in Change screen): brings the full multi-pane desktop workspace (Bible Views, Parallel Bibles, Search, Commentary, Library, My Study, and all desktop skins) with touch-friendly 40-44px buttons, larger icons and color swatches, wider finger-draggable panel splitters, tap-friendly dropdown menus, and long-press verse context menus.
