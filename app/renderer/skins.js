@@ -118,16 +118,36 @@
     const old = $('#skPick'); if (old) old.remove(); if (window.PUI) PUI.closeSheet();
     const last = lsGet('tw.ui');
     const d = document.createElement('div'); d.id = 'skPick';
-    d.innerHTML = `<div class="skp-in"><h1>Timotheos</h1><p class="skp-sub">Choose how the app looks and works. Timotheos remembers your choice.</p><div class="skp-cards">${['a', 'b', 'c'].map(k => `<button type="button" class="skp-card" data-k="${k}">${MINI[k]}<span class="skp-t">${SK[k].name}${last === k ? '<em>last time</em>' : ''}</span><span class="skp-d">${SK[k].line}</span></button>`).join('')}</div><p class="skp-foot">All three have every feature of Timotheos. You can change this later: More → Change screen.</p>${again ? '<button type="button" class="skp-x" data-k="">Keep the current screen</button>' : ''}</div>`;
+    const tabCard = `<button type="button" class="skp-card" data-k="tablet"><div class="mp c"><u class="bar"></u><i class="t"></i><i class="t"></i><s class="dr"></s></div><span class="skp-t">Tablet Workbench${last === 'tablet' ? '<em>last time</em>' : ''}</span><span class="skp-d">Full multi-pane desktop layout with touch-friendly buttons, icons, and menus.</span></button>`;
+    d.innerHTML = `<div class="skp-in"><h1>Timotheos</h1><p class="skp-sub">Choose how the app looks and works. Timotheos remembers your choice.</p><div class="skp-cards">${['a', 'b', 'c'].map(k => `<button type="button" class="skp-card" data-k="${k}">${MINI[k]}<span class="skp-t">${SK[k].name}${last === k ? '<em>last time</em>' : ''}</span><span class="skp-d">${SK[k].line}</span></button>`).join('')}${tabCard}</div><p class="skp-foot">All screens have every feature of Timotheos. You can change this later from Change screen.</p>${again ? '<button type="button" class="skp-x" data-k="">Keep the current screen</button>' : ''}</div>`;
     document.body.appendChild(d);
-    d.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; d.classList.add('out'); setTimeout(() => d.remove(), 220); if (k) apply(k); });
+    d.addEventListener('click', e => {
+      const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
+      d.classList.add('out'); setTimeout(() => d.remove(), 220);
+      if (k === 'tablet') {
+        lsSet('tw.ui', 'tablet');
+        if (cur && SK[cur].mod()) SK[cur].mod().unmount();
+        cur = null;
+        root.classList.remove('mobile', 'phone', 'sk', 'sk-a', 'sk-b', 'sk-c', 'sk-selecting', 'pg-open', 'sk-baroff');
+        root.classList.add('tablet', 'sk-boot-done');
+        bars();
+        window.dispatchEvent(new Event('resize'));
+      } else if (k) {
+        root.classList.remove('tablet');
+        root.classList.add('mobile');
+        apply(k);
+      }
+    });
     return d;
   }
   // Android: tell the system which colour to paint behind the status and navigation bars, and whether their icons are light or dark
   function bars() {
     if (!window.TwBars) return;
     try {
-      let c = root.classList.contains('sk') ? getComputedStyle(root).getPropertyValue('--p-bg').trim() : '';
+      const cs = getComputedStyle(root);
+      let c = root.classList.contains('sk')
+        ? cs.getPropertyValue('--p-bg').trim()
+        : (root.classList.contains('tablet') ? (cs.getPropertyValue('--bg').trim() || cs.getPropertyValue('--panel').trim()) : '');
       if (!/^#[0-9a-f]{6}$/i.test(c)) c = '#0d0f13';
       const n = parseInt(c.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
       window.TwBars.set(c, lum > 0.6);
@@ -232,12 +252,30 @@
     // the old two-Bible split (top and bottom) is no longer offered (0.6.126): a split left on is closed
     setTimeout(() => { try { if (root.classList.contains('mobile') && window.TimotheosPhone && TimotheosPhone.splitId()) parallel(false); } catch (e) { /* */ } }, 1200);
   }
+  function wireTabletTouch() {
+    let lp = null, sx = 0, sy = 0;
+    document.addEventListener('touchstart', e => {
+      if (!root.classList.contains('tablet') || e.touches.length !== 1) return;
+      const t = e.touches[0], tg = e.target;
+      if (!tg || !tg.closest || !tg.closest('.bv .bvtext, .parbody')) return;
+      sx = t.clientX; sy = t.clientY; clearTimeout(lp);
+      lp = setTimeout(() => {
+        try {
+          tg.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: sx, clientY: sy }));
+        } catch (err) { /* */ }
+      }, 480);
+    }, { capture: true, passive: true });
+    document.addEventListener('touchmove', e => { const t = e.touches[0]; if (t && (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10)) clearTimeout(lp); }, { capture: true, passive: true });
+    document.addEventListener('touchend', () => clearTimeout(lp), { capture: true, passive: true });
+    document.addEventListener('touchcancel', () => clearTimeout(lp), { capture: true, passive: true });
+  }
   function init() {
     wireDivider();
+    wireTabletTouch();
     if (root.classList.contains('mobile')) start();
     else { root.classList.add('sk-boot-done'); const boot = $('#skPick.skp-boot'); if (boot) boot.remove(); }
     bars();
-    new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   window.TimotheosSkins = { start, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'], b: ['#faf7f0', '#1f1b16', '#8a3a33'], c: ['#0f1b20', '#e8efee', '#e0a07a'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh };

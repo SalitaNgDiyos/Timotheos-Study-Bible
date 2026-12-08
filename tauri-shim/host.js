@@ -15,7 +15,11 @@ import { installAndroidSpeech } from './tts.js';
 let info = null;
 const isAndroid = /Android/i.test(navigator.userAgent);
 const isMobile = isAndroid || /iPhone|iPad/i.test(navigator.userAgent);
-document.documentElement.classList.toggle('mobile', isMobile);
+const savedUi = (() => { try { return localStorage.getItem('tw.ui') || ''; } catch (e) { return ''; } })();
+const isTabletAuto = isMobile && (Math.min(screen.width || innerWidth, screen.height || innerHeight) >= 600 || /iPad|Tablet/i.test(navigator.userAgent));
+const isTablet = isMobile && (savedUi === 'tablet' || (!savedUi && isTabletAuto));
+document.documentElement.classList.toggle('mobile', isMobile && !isTablet);
+document.documentElement.classList.toggle('tablet', isTablet);
 if (isAndroid) installAndroidSpeech();
 const win = getCurrentWindow();
 
@@ -332,7 +336,7 @@ const net = {
     return how;
   },
 };
-window.TimotheosHost = { isMobile, isAndroid, info: () => info, seedBundled, net, openPanelsWindow, pop: POP, openPopWindow, popClose: label => popCh && popCh.postMessage({ t: 'close', label }) };
+window.TimotheosHost = { isMobile, isAndroid, isTablet, info: () => info, seedBundled, net, openPanelsWindow, pop: POP, openPopWindow, popClose: label => popCh && popCh.postMessage({ t: 'close', label }) };
 
 /* ---------- window buttons, dragging, size memory (computer only) ---------- */
 function windowButtons() {
