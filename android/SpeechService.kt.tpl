@@ -46,7 +46,8 @@ object SpeechState {
 class SpeechService : Service() {
   companion object {
     @Volatile var instance: SpeechService? = null
-    var pendingStart: String? = null
+    @Volatile var pendingStart: String? = null
+    val pendingAppends = ArrayList<String>()
     const val CHANNEL = "timotheos_speech"
     const val NOTE_ID = 7420
     const val ACT_PAUSE = "org.timotheos.bible.SPEECH_PAUSE"
@@ -56,9 +57,18 @@ class SpeechService : Service() {
     const val ACT_BEGIN = "org.timotheos.bible.SPEECH_BEGIN"
 
     fun begin(ctx: Context, json: String) {
+      synchronized(pendingAppends) { pendingAppends.clear() }
       pendingStart = json
       val i = Intent(ctx, SpeechService::class.java).setAction(ACT_BEGIN)
       if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+    }
+
+    fun enqueueAppend(json: String) {
+      if (pendingStart != null || instance == null) {
+        synchronized(pendingAppends) { pendingAppends.add(json) }
+      } else {
+        instance?.append(json)
+      }
     }
   }
 
@@ -68,8 +78,11 @@ class SpeechService : Service() {
   private var failed = false
   private var whenReady: Runnable? = null
 
+  private val piecesLock = Any()
   private val pieces = ArrayList<JSONObject>()
   private var loop = false
+  private var hasMore = false
+  private var fillRetries = 0
   private var voiceId = ""
   private var lang = ""
   private var rate = 1f
@@ -184,17 +197,29 @@ class SpeechService : Service() {
     try {
       val o = JSONObject(json)
       val arr = o.getJSONArray("pieces")
-      pieces.clear()
-      for (k in 0 until arr.length()) pieces.add(arr.getJSONObject(k))
+      val extra = ArrayList<String>()
+      synchronized(pendingAppends) { extra.addAll(pendingAppends); pendingAppends.clear() }
+      synchronized(piecesLock) {
+        pieces.clear()
+        for (k in 0 until arr.length()) pieces.add(arr.getJSONObject(k))
+        for (ej in extra) {
+          try {
+            val ea = JSONArray(ej)
+            for (k in 0 until ea.length()) pieces.add(ea.getJSONObject(k))
+          } catch (e: Exception) { /* ignore malformed buffered append */ }
+        }
+      }
       loop = o.optBoolean("loop", false)
+      hasMore = o.optBoolean("hasMore", false)
       voiceId = o.optString("voice", ""); lang = o.optString("lang", "")
       rate = o.optDouble("rate", 1.0).toFloat(); pitch = o.optDouble("pitch", 1.0).toFloat(); volume = o.optDouble("volume", 1.0).toFloat()
       ctx = o.optString("ctx", ""); label = o.optString("label", "")
-      val start = o.optInt("start", 0)
+      val start = o.optInt("start", 0).coerceIn(0, (pieces.size - 1).coerceAtLeast(0))
       if (pieces.isEmpty()) { finish("stopped"); return }
-      playing = true; paused = false
+      playing = true; paused = false; fillRetries = 0
       acquire()
       refreshUi()
+      publish()
       withEngine { speakFrom(start) }
     } catch (e: Exception) { SpeechState.emit("{\"t\":\"err\",\"msg\":\"" + (e.message ?: "bad playlist").replace("\"", "'") + "\"}"); finish("error") }
   }
@@ -202,10 +227,32 @@ class SpeechService : Service() {
   fun append(json: String) {
     try {
       val arr = JSONArray(json)
-      for (k in 0 until arr.length()) pieces.add(arr.getJSONObject(k))
+      synchronized(piecesLock) {
+        for (k in 0 until arr.length()) pieces.add(arr.getJSONObject(k))
+      }
       publish()
       if (playing && !paused) fill()
     } catch (e: Exception) { /* keep what is queued */ }
+  }
+
+  fun setHasMore(more: Boolean) {
+    hasMore = more
+  }
+
+  fun seek(index: Int) {
+    if (!playing || pieces.isEmpty()) return
+    val i = index.coerceIn(0, pieces.size - 1)
+    val base = cur - (if (loop) cur % pieces.size else 0)
+    cur = base + i
+    val l = at(cur).optString("l", "")
+    if (l.isNotEmpty()) label = l
+    if (!paused) {
+      speakFrom(cur)
+    } else {
+      gen++
+      try { tts?.stop() } catch (e: Exception) { /* idle */ }
+    }
+    refreshUi(); publish(); emitState()
   }
 
   private fun withEngine(run: () -> Unit) {
@@ -275,12 +322,20 @@ class SpeechService : Service() {
 
   private fun fill() {
     val t = tts ?: return
+    val g = gen
     while (queued + 1 < total() && queued + 1 < cur + 3) {
       val n = queued + 1
       val p = at(n)
       val params = Bundle(); params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume)
-      val r = t.speak(p.optString("t", ""), TextToSpeech.QUEUE_ADD, params, "$gen:$n")
-      if (r != TextToSpeech.SUCCESS) break
+      val r = t.speak(p.optString("t", ""), TextToSpeech.QUEUE_ADD, params, "$g:$n")
+      if (r != TextToSpeech.SUCCESS) {
+        if (fillRetries < 4) {
+          fillRetries++
+          main.postDelayed({ if (playing && !paused && g == gen) fill() }, 400)
+        }
+        break
+      }
+      fillRetries = 0
       queued = n
     }
   }
@@ -293,13 +348,33 @@ class SpeechService : Service() {
     if (l.isNotEmpty() && l != label) { label = l; refreshUi() }
     publish()
     SpeechState.emit("{\"t\":\"piece\",\"i\":" + (if (loop) n % pieces.size else n) + "}")
+    if (!loop && hasMore && pieces.size - n <= 20) SpeechState.emit("{\"t\":\"need\"}")
   }
 
   private fun done(g: Int, n: Int) {
     if (g != gen) return
+    if (n > cur) cur = n
     if (!loop && n + 1 >= pieces.size) {
-      // the end of the playlist: the page may have a longer one waiting, so give it a moment before closing
-      main.postDelayed({ if (g == gen && !paused && cur == n && queued + 1 >= pieces.size) { SpeechState.emit("{\"t\":\"end\"}"); finish("ended") } }, 1500)
+      if (hasMore) {
+        // more chapters remain in the Bible: ask the page to top up and allow time for fetch/wake
+        SpeechState.emit("{\"t\":\"need\"}")
+        main.postDelayed({
+          if (g == gen && !paused && cur == n && queued + 1 >= pieces.size) SpeechState.emit("{\"t\":\"need\"}")
+        }, 2500)
+        main.postDelayed({
+          if (g == gen && !paused && cur == n && queued + 1 >= pieces.size) {
+            SpeechState.emit("{\"t\":\"end\"}")
+            finish("ended")
+          }
+        }, 8000)
+      } else {
+        main.postDelayed({
+          if (g == gen && !paused && cur == n && queued + 1 >= pieces.size) {
+            SpeechState.emit("{\"t\":\"end\"}")
+            finish("ended")
+          }
+        }, 500)
+      }
       return
     }
     fill()
@@ -368,14 +443,20 @@ class SpeechService : Service() {
     SpeechState.playing = playing; SpeechState.paused = paused
     SpeechState.index = if (pieces.isEmpty()) 0 else (if (loop) cur % pieces.size else Math.min(cur, pieces.size - 1))
     SpeechState.total = pieces.size
-    try {
+  }
+
+  fun buildSnapshot(): String {
+    return try {
       val o = JSONObject()
-      o.put("playing", playing); o.put("paused", paused); o.put("idx", SpeechState.index); o.put("loop", loop); o.put("ctx", ctx); o.put("label", label)
+      val idx = if (pieces.isEmpty()) 0 else (if (loop) cur % pieces.size else Math.min(cur, pieces.size - 1))
+      o.put("playing", playing); o.put("paused", paused); o.put("idx", idx); o.put("loop", loop); o.put("ctx", ctx); o.put("label", label)
       val a = JSONArray()
-      for (p in pieces) { val q = JSONObject(); q.put("g", p.optInt("g", 0)); q.put("l", p.optString("l", "")); q.put("r", p.optString("r", "")); a.put(q) }
+      synchronized(piecesLock) {
+        for (p in pieces) { val q = JSONObject(); q.put("g", p.optInt("g", 0)); q.put("l", p.optString("l", "")); q.put("r", p.optString("r", "")); a.put(q) }
+      }
       o.put("pieces", a)
-      SpeechState.snapshot = o.toString()
-    } catch (e: Exception) { /* the live state is still right */ }
+      o.toString()
+    } catch (e: Exception) { "{}" }
   }
 
   // ---- audio focus, wake lock ----
@@ -396,7 +477,7 @@ class SpeechService : Service() {
     val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
     val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
     return if (Build.VERSION.SDK_INT >= 26) {
-      if (focusReq == null) focusReq = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).setOnAudioFocusChangeListener(focusListener).build()
+      if (focusReq == null) focusReq = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs).setOnAudioFocusChangeListener(focusListener).build()
       am.requestAudioFocus(focusReq!!) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
     } else {
       legacyFocus(am)
@@ -405,7 +486,7 @@ class SpeechService : Service() {
 
   @Suppress("DEPRECATION")
   private fun legacyFocus(am: AudioManager): Boolean =
-    am.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    am.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
 
   @Suppress("DEPRECATION")
   private fun legacyAbandon(am: AudioManager) { am.abandonAudioFocus(focusListener) }

@@ -5,7 +5,7 @@
  * the open Library topic. The voices are the ones the system offers (Windows, Android) through the web engine.
  * Options → Read aloud: the language and voice, volume, pitch and tempo, and what happens at the end of a chapter:
  * read on to the end of the Bible, repeat the chapter, or repeat a verse range. */
-/* global state, save, esc, api, go, refName, TimotheosModules, TimotheosStudy, TimotheosOptions, TimotheosIcons, refOfView, views, paneTexts, setActiveView */
+/* global state, save, esc, api, go, refName, TimotheosModules, TimotheosStudy, TimotheosOptions, TimotheosIcons, refOfView, views, paneTexts, setActiveView, sameMove, TWRender */
 (function () {
   const LANG = { eng: 'en', en: 'en', tgl: 'fil', tl: 'fil', fil: 'fil', ceb: 'ceb', ilo: 'ilo', spa: 'es', es: 'es', por: 'pt', fre: 'fr', fra: 'fr', fr: 'fr', ger: 'de', deu: 'de', de: 'de', ita: 'it', dut: 'nl', nld: 'nl', grc: 'el', gre: 'el', ell: 'el', el: 'el', heb: 'he', hbo: 'he', he: 'he', rus: 'ru', chi: 'zh', zho: 'zh', kor: 'ko', jpn: 'ja', ind: 'id', may: 'ms', msa: 'ms', vie: 'vi', tha: 'th', ara: 'ar', lat: 'la' };
   const NAMES = { en: 'English', fil: 'Filipino / Tagalog', ceb: 'Cebuano', ilo: 'Ilocano', es: 'Spanish', pt: 'Portuguese', fr: 'French', de: 'German', it: 'Italian', nl: 'Dutch', el: 'Greek', he: 'Hebrew', ru: 'Russian', zh: 'Chinese', ko: 'Korean', ja: 'Japanese', id: 'Indonesian', ms: 'Malay', vi: 'Vietnamese', th: 'Thai', ar: 'Arabic', la: 'Latin' };
@@ -32,11 +32,17 @@
   }
 
   /* ---- one reading at a time: run is a ticket, stop() cancels it ---- */
-  let run = 0, busy = false, ctl = { paused: false, jump: 0 };
+  let run = 0, busy = false, ctl = { paused: false, jump: 0, target: null }, desk = null;
   const alive = my => my === run && busy;
   function marks(on) { if (!on) document.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); }
+  function scrollQuiet(el) {
+    if (!el || !el.isConnected) return;
+    const box = el.closest && el.closest('.bvtext');
+    if (box) box._prog = Date.now() + 900;
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
   function stop() {
-    run++; busy = false; ctl = { paused: false, jump: 0 };
+    run++; busy = false; desk = null; ctl = { paused: false, jump: 0, target: null };
     if (ns) { ns = null; nativeCall('stop'); }
     try { speechSynthesis.cancel(); } catch (e) { /* none */ }
     marks(false); document.querySelectorAll('.ttsbtn.on').forEach(e => e.classList.remove('on'));
@@ -48,9 +54,13 @@
   function emit(label) { if (label != null) lastLabel = label; document.documentElement.classList.toggle('tts-on', busy); window.dispatchEvent(new CustomEvent('tw-tts', { detail: { busy, paused: ctl.paused, label: lastLabel } })); }
   function sayOne(text, v) {
     return new Promise(res => {
+      let settled = false;
+      const done = () => { if (settled) return; settled = true; clearTimeout(wd); res(); };
       const c = cfg(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang;
       u.rate = c.rate || 1; u.pitch = c.pitch || 1; u.volume = c.volume == null ? 1 : c.volume;
-      u.onend = () => res(); u.onerror = () => res(); speechSynthesis.speak(u);
+      const limit = Math.max(15000, Math.min(90000, Math.round(text.length * 160 / (u.rate || 1))));
+      const wd = setTimeout(() => { try { speechSynthesis.cancel(); } catch (e) { /* none */ } done(); }, limit);
+      u.onend = done; u.onerror = done; speechSynthesis.speak(u);
     });
   }
   function chunks(t) {
@@ -97,17 +107,20 @@
       const p = pieces[k]; const t = String(p.text || '').replace(/\s+/g, ' ').trim();
       if (!t) { k++; continue; }
       marks(false);
-      if (p.els && p.els.length) { for (const x of p.els) x.classList.add('speaking'); p.els[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-      else if (p.el) { p.el.classList.add('speaking'); p.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      if (desk && p.ref) desk.cur = p.ref;
+      if (p.els && p.els.length) { for (const x of p.els) x.classList.add('speaking'); scrollQuiet(p.els[0]); }
+      else if (p.el) { p.el.classList.add('speaking'); scrollQuiet(p.el); }
       bar(p.label || label);
       ctl.jump = 0; const cs = chunks(t);
       for (let ci = 0; ci < cs.length;) {
-        if (!alive(my) || ctl.jump) break;
+        while (ctl.paused && alive(my) && !ctl.target) await sleep(150);
+        if (!alive(my) || ctl.jump || ctl.target) break;
         await sayOne(cs[ci], v);
-        while (ctl.paused && alive(my)) { await sleep(150); if (!ctl.paused) ci--; }   // after a pause the same piece is read again
+        while (ctl.paused && alive(my) && !ctl.target) { await sleep(150); if (!ctl.paused && !ctl.target) ci--; }   // after a pause the same piece is read again
         ci++;
       }
       if (!alive(my)) return false;
+      if (ctl.target) return 'target';
       if (ctl.jump) { k = Math.max(0, k + ctl.jump); ctl.jump = 0; continue; }
       k++;
     }
@@ -120,37 +133,73 @@
     return (c.textContent || '').replace(/\s+/g, ' ').trim();
   }
   const sameCh = (a, b) => a && b && a.b === b.b && a.c === b.c;
-  async function goRef(i, r) { setActiveView(i, true); await go({ b: r.b, c: r.c, v: r.v || 1 }, false); }
+  function bibleNav(bibleId) {
+    const all = state.nav || [];
+    if (!bibleId) return all;
+    const out = [];
+    for (const k of all) {
+      if (!k.has) { out.push(k); continue; }
+      const ch = k.has[bibleId];
+      if (!ch || !ch.length) continue;
+      out.push(ch.length === k.chapterList.length ? k : Object.assign(Object.create(k), { chapterList: ch, chapters: ch[ch.length - 1] }));
+    }
+    return out.length ? out : all;
+  }
+  function nextRef(r, bibleId) {
+    const L = bibleNav(bibleId);
+    if (!L.length || !r) return null;
+    const k = L.findIndex(x => x.id === r.b);
+    if (k >= 0) {
+      const bk = L[k];
+      const j = bk.chapterList.indexOf(r.c);
+      if (j >= 0 && j + 1 < bk.chapterList.length) return { b: bk.id, c: bk.chapterList[j + 1] };
+      if (j < 0) {
+        const after = bk.chapterList.find(ch => ch > r.c);
+        if (after != null) return { b: bk.id, c: after };
+      }
+      const n = L[k + 1];
+      return n ? { b: n.id, c: n.chapterList[0] } : null;
+    }
+    const all = state.nav || [];
+    const curOrd = all.findIndex(x => x.id === r.b);
+    const n = L.find(x => all.findIndex(y => y.id === x.id) > curOrd);
+    return n ? { b: n.id, c: n.chapterList[0] } : null;
+  }
+  async function goRef(i, r) { setActiveView(i, true); await go({ b: r.b, c: r.c, v: r.v || 1, fromSpeech: true }, false); }
   async function nextChapter(i) {
-    const r = refOfView(i); const k = state.nav.findIndex(x => x.id === r.b); if (k < 0) return false;
-    let bk = state.nav[k], j = bk.chapterList.indexOf(r.c) + 1, c;
-    if (j < bk.chapterList.length) c = bk.chapterList[j];
-    else { bk = state.nav[k + 1]; if (!bk) return false; c = bk.chapterList[0]; }          // the end of the Bible: nothing more to read
-    await goRef(i, { b: bk.id, c, v: 1 }); return true;
+    const r = refOfView(i);
+    const bibleId = (views()[i] || {}).bible;
+    const nx = nextRef(r, bibleId);
+    if (!nx) return false;                                                                    // the end of the Bible: nothing more to read
+    await goRef(i, { b: nx.b, c: nx.c, v: 1 }); return true;
   }
   /** a Bible view, as set in Options → Read aloud: on to the end of the Bible, the chapter again and again, or a verse range again and again */
   async function speakView(i, btn) {
     if (busy) { stop(); return; }
     if (!have()) return flash('Reading aloud is not available on this device');
     setActiveView(i, true);
-    const c = cfg(); const mode = c.mode;
+    const c = cfg(); let mode = c.mode;
     let range = null;
     if (mode === 'range') {
       range = c.from && c.to ? { from: c.from, to: c.to } : null;
       const ord = r => r && state.nav.findIndex(x => x.id === r.b) * 1e7 + r.c * 1e3 + r.v;
       if (!range || ord(range.from) > ord(range.to)) { flash('Set the verse range (From and To) in Options → Read aloud'); if (window.TimotheosOptions) TimotheosOptions.open('speech'); return; }
     }
-    const inf = state.infos.get((views()[i] || {}).bible) || {};
-    const lang = c.lang || langOf(inf.lang);
+    let bibleId = (views()[i] || {}).bible;
+    const inf = state.infos.get(bibleId) || {};
+    let lang = c.lang || langOf(inf.lang);
     if (nat()) return speakNative(i, mode, range, lang, btn);
-    const my = ++run; busy = true; ctl = { paused: false, jump: 0 };
+    const my = ++run; busy = true; ctl = { paused: false, jump: 0, target: null };
+    desk = { kind: 'view', i, mode, range, lang, btn, bibleId, cur: null };
     if (btn) btn.classList.add('on', 'ttsbtn');
     try {
       if (range) await goRef(i, range.from);
+      let startV = null;
       for (let first = true; alive(my); first = false) {
         const root = paneTexts()[i]; if (!root) break;
         const cur = refOfView(i); let lo = 1, hi = Infinity;
-        if (range) { if (sameCh(cur, range.from)) lo = range.from.v; if (sameCh(cur, range.to)) hi = range.to.v; }
+        if (startV != null) { lo = startV; startV = null; }
+        else if (range) { if (sameCh(cur, range.from)) lo = range.from.v; if (sameCh(cur, range.to)) hi = range.to.v; }
         else if (mode === 'bible' && first) lo = cur.v || 1;                                   // from the selected verse on
         const byV = new Map();
         for (const r of root.querySelectorAll('tr[data-v], .pv[data-v]')) {
@@ -164,10 +213,22 @@
           text: els.map(el => readable(el.querySelector('td[data-col]') || el)).filter(Boolean).join(' '),
           el: els[0],
           els,
+          ref: { b: cur.b, c: cur.c, v },
           label: refName({ b: cur.b, c: cur.c, v }),
         }));
-        const ok = await speakPieces(pieces, lang, my);
+        const ok = pieces.length ? await speakPieces(pieces, lang, my) : true;
         if (!ok) break;
+        if (ok === 'target') {
+          const tg = ctl.target; ctl.target = null;
+          if (!tg) continue;
+          bibleId = (views()[i] || {}).bible;
+          const ninf = state.infos.get(bibleId) || {};
+          lang = cfg().lang || langOf(ninf.lang);
+          if (range) { range = null; mode = 'bible'; }
+          if (desk) { desk.bibleId = bibleId; desk.lang = lang; desk.mode = mode; desk.range = range; desk.cur = null; }
+          startV = tg.v || 1;
+          continue;
+        }
         if (mode === 'chapter') continue;                                                      // the same chapter again
         if (range && sameCh(cur, range.to)) { await goRef(i, range.from); continue; }          // the range again
         if (!(await nextChapter(i))) break;                                                    // on into the next chapter, until the Bible ends
@@ -180,14 +241,8 @@
    * The page only marks the verse that is being read, turns to the next chapter with it, and keeps the playlist filled up. */
   const nat = () => !!(window.TwSpeech && typeof window.TwSpeech.start === 'function');
   const nativeCall = (fn, ...a) => { try { return window.TwSpeech[fn](...a); } catch (e) { return null; } };
-  const NAHEAD = 4;                 // chapters kept in the playlist after the one being read
-  let ns = null;                    // { kind, i, mode, loop, metas:[{b,c,v,lbl,el}], bibleId, last, starts, g, exhausted, want, cur, shown }
-  function nextRef(r) {
-    const k = state.nav.findIndex(x => x.id === r.b); if (k < 0) return null;
-    const bk = state.nav[k], j = bk.chapterList.indexOf(r.c) + 1;
-    if (j < bk.chapterList.length) return { b: bk.id, c: bk.chapterList[j] };
-    const n = state.nav[k + 1]; return n ? { b: n.id, c: n.chapterList[0] } : null;
-  }
+  const NAHEAD = 15;                // chapters kept in the playlist after the one being read
+  let ns = null;                    // { kind, i, mode, loop, metas:[{b,c,v,lbl,el}], bibleId, last, starts, g, exhausted, want, cur, shown, lang, btn, range }
   /** the readable verses of a chapter, from the Bible's own text (no pane has to show it) */
   async function chapPieces(bibleId, b, c, lo, hi) {
     const d = await api.chapter([bibleId], b, c);
@@ -209,8 +264,7 @@
   async function showPiece(m) {
     const s = ns; if (!s || !m) return;
     bar(m.lbl);
-    if (m.el) { marks(false); if (m.el.isConnected) { m.el.classList.add('speaking'); m.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } return; }
-    // the view turns to the chapter being read when the reading goes on into the next one; a reader who went elsewhere is left alone
+    if (m.el) { marks(false); if (m.el.isConnected) { m.el.classList.add('speaking'); scrollQuiet(m.el); } return; }
     if (!s.shown || s.shown.b !== m.b || s.shown.c !== m.c) {
       const cur = refOfView(s.i); s.shown = { b: m.b, c: m.c };
       if (cur.b !== m.b || cur.c !== m.c) await goRef(s.i, { b: m.b, c: m.c, v: m.v });
@@ -218,7 +272,7 @@
     }
     marks(false);
     const root = paneTexts()[s.i]; const els = root ? [...root.querySelectorAll(`tr[data-v="${m.v}"], .pv[data-v="${m.v}"]`)] : [];
-    if (els.length) { for (const el of els) el.classList.add('speaking'); els[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    if (els.length) { for (const el of els) el.classList.add('speaking'); scrollQuiet(els[0]); }
   }
   async function pump() {
     const s = ns; if (!s || s.pumping) return; s.pumping = true;
@@ -229,17 +283,25 @@
     s.topping = true;
     try {
       while (ns === s && !s.exhausted && s.starts.filter(x => x > s.cur).length < NAHEAD) {
-        const nx = nextRef(s.last); if (!nx) { s.exhausted = true; break; }
+        const nx = nextRef(s.last, s.bibleId);
+        if (!nx) { s.exhausted = true; nativeCall('setHasMore', false); break; }
         const ps = await chapPieces(s.bibleId, nx.b, nx.c, 1, Infinity);
         if (ns !== s) return;
-        const list = []; s.starts.push(s.metas.length); nAdd(s, list, ps, nx.b, nx.c); s.last = nx;
-        if (list.length) nativeCall('append', JSON.stringify(list));
+        s.last = nx;
+        const list = [];
+        const startIdx = s.metas.length;
+        nAdd(s, list, ps, nx.b, nx.c);
+        if (list.length) {
+          s.starts.push(startIdx);
+          nativeCall('append', JSON.stringify(list));
+        }
       }
     } catch (e) { /* what is queued goes on */ } finally { s.topping = false; }
   }
   function onNative(e) {
     const s = ns; if (!s || !e) return;
     if (e.t === 'piece') { s.cur = s.want = e.i; pump(); topUp(); }
+    else if (e.t === 'need') { topUp(); }
     else if (e.t === 'state') {
       if (!e.playing && !e.paused) { stop(); return; }
       ctl.paused = !!e.paused; const b = document.getElementById('ttsbar'); if (b) b.querySelector('[data-t="pause"]').innerHTML = ctl.paused ? SVG.play : SVG.pause; emit();
@@ -264,9 +326,10 @@
     const metas = snap.pieces.map(p => { const a = String(p.r || '').split('.').map(Number); return { b: a[0], c: a[1], v: a[2], lbl: p.l }; });
     const starts = []; metas.forEach((m, k) => { if (k === 0 || m.b !== metas[k - 1].b || m.c !== metas[k - 1].c) starts.push(k); });
     const last = metas[metas.length - 1];
-    run++; busy = true; ctl = { paused: !!snap.paused, jump: 0 };
+    const inf = state.infos.get(ctx.bibleId) || {};
+    run++; busy = true; ctl = { paused: !!snap.paused, jump: 0, target: null };
     ns = { kind: 'view', i: Math.min(ctx.i || 0, Math.max(0, views().length - 1)), mode: ctx.mode || 'bible', loop: !!snap.loop, metas, bibleId: ctx.bibleId, last: { b: last.b, c: last.c },
-      starts, g: snap.pieces.reduce((a, p) => Math.max(a, p.g || 0), 0), exhausted: false, want: snap.idx, cur: snap.idx, shown: null };
+      starts, g: snap.pieces.reduce((a, p) => Math.max(a, p.g || 0), 0), exhausted: false, want: snap.idx, cur: snap.idx, shown: null, lang: cfg().lang || langOf(inf.lang), btn: null, range: null };
     window.__twTts = onNative;
     const m = metas[snap.idx]; bar(m ? m.lbl : '');
     pump(); topUp();
@@ -280,31 +343,90 @@
     try { localStorage.setItem('tw-bgask', '1'); } catch (e) { /* fine */ }
     setTimeout(() => nativeCall('allowBackground'), 700);
   }
-  async function speakNative(i, mode, range, lang, btn) {
+  async function speakNative(i, mode, range, lang, btn, startRef) {
     const v = await voiceFor(lang);
     if (!v) return flash(`No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud`);
     const c = cfg(); const bibleId = (views()[i] || {}).bible;
     if (range) await goRef(i, range.from);
-    const cur = range ? range.from : refOfView(i);
-    run++; busy = true; ctl = { paused: false, jump: 0 };
+    const cur = startRef || (range ? range.from : refOfView(i));
+    run++; busy = true; ctl = { paused: false, jump: 0, target: null };
     if (btn) btn.classList.add('on', 'ttsbtn');
-    const s = ns = { kind: 'view', i, mode, loop: mode !== 'bible', metas: [], bibleId, last: { b: cur.b, c: cur.c }, starts: [], g: 0, exhausted: false, want: 0, cur: 0, shown: { b: cur.b, c: cur.c } };
+    const s = ns = { kind: 'view', i, mode, loop: mode !== 'bible', metas: [], bibleId, last: { b: cur.b, c: cur.c }, starts: [], g: 0, exhausted: false, want: 0, cur: 0, shown: { b: cur.b, c: cur.c }, lang, btn, range };
     const payload = [];
+    let startIdx = 0;
     try {
-      const addChap = async (b, c2, lo, hi) => { const ps = await chapPieces(bibleId, b, c2, lo, hi); s.starts.push(s.metas.length); nAdd(s, payload, ps, b, c2); };
+      const addChap = async (b, c2, lo, hi) => {
+        const ps = await chapPieces(bibleId, b, c2, lo, hi);
+        if (!ps.length) return false;
+        s.starts.push(s.metas.length);
+        nAdd(s, payload, ps, b, c2);
+        return true;
+      };
       if (range) {
         let r = { b: range.from.b, c: range.from.c };
-        for (let n = 0; n < 200 && r; n++) { await addChap(r.b, r.c, sameCh(r, range.from) ? range.from.v : 1, sameCh(r, range.to) ? range.to.v : Infinity); if (sameCh(r, range.to)) break; r = nextRef(r); }
-      } else if (mode === 'chapter') await addChap(cur.b, cur.c, 1, Infinity);
-      else await addChap(cur.b, cur.c, cur.v || 1, Infinity);
+        for (let n = 0; n < 200 && r; n++) { await addChap(r.b, r.c, sameCh(r, range.from) ? range.from.v : 1, sameCh(r, range.to) ? range.to.v : Infinity); if (sameCh(r, range.to)) break; r = nextRef(r, bibleId); }
+      } else if (mode === 'chapter') {
+        await addChap(cur.b, cur.c, 1, Infinity);
+        if (cur.v > 1) {
+          const idx = s.metas.findIndex(m => m.b === cur.b && m.c === cur.c && m.v >= cur.v);
+          if (idx >= 0) startIdx = idx;
+        }
+      } else {
+        await addChap(cur.b, cur.c, cur.v || 1, Infinity);
+        // preload up to 2 following non-empty chapters directly into the initial start payload
+        let preloaded = 0;
+        while (ns === s && preloaded < 2) {
+          const nx = nextRef(s.last, bibleId);
+          if (!nx) { s.exhausted = true; break; }
+          s.last = nx;
+          if (await addChap(nx.b, nx.c, 1, Infinity)) preloaded++;
+        }
+      }
       if (ns !== s) return;                                   // stopped while the text was being fetched
       if (!payload.length) { flash('Nothing to read here'); stop(); return; }
+      s.cur = s.want = startIdx;
       window.__twTts = onNative;
-      nativeCall('start', JSON.stringify({ pieces: payload, loop: s.loop, voice: v.voiceURI, lang: v.lang, rate: c.rate || 1, pitch: c.pitch || 1, volume: c.volume == null ? 1 : c.volume,
-        label: s.metas[0].lbl, start: 0, ctx: JSON.stringify({ kind: 'view', mode, i, bibleId }) }));
-      bar(s.metas[0].lbl); pump(); askBackground();
+      nativeCall('start', JSON.stringify({ pieces: payload, loop: s.loop, hasMore: mode === 'bible' && !s.exhausted, voice: v.voiceURI, lang: v.lang, rate: c.rate || 1, pitch: c.pitch || 1, volume: c.volume == null ? 1 : c.volume,
+        label: s.metas[startIdx].lbl, start: startIdx, ctx: JSON.stringify({ kind: 'view', mode, i, bibleId }) }));
+      bar(s.metas[startIdx].lbl); pump(); askBackground();
       topUp();
     } catch (e) { flash('Could not start reading aloud'); if (ns === s) stop(); }
+  }
+  /** when the user taps a verse or navigates to another chapter/book while reading aloud, follow them immediately */
+  function onUserNavigate(paneIdx, ref) {
+    if (!busy || !ref || ref.b == null || ref.c == null) return;
+    const v = ref.v || 1;
+    if (nat()) {
+      const s = ns;
+      if (!s || s.kind !== 'view') return;
+      if (paneIdx !== s.i && (typeof sameMove !== 'function' || !sameMove(paneIdx, s.i))) return;
+      const curBibleId = (views()[s.i] || {}).bible;
+      const curM = s.metas[s.cur];
+      if (curBibleId === s.bibleId && curM && curM.b === ref.b && curM.c === ref.c && curM.v === v) return;
+      if (curBibleId === s.bibleId && (s.mode === 'bible' || (s.mode === 'chapter' && curM && curM.b === ref.b && curM.c === ref.c))) {
+        const idx = s.metas.findIndex(m => m.b === ref.b && m.c === ref.c && m.v >= v);
+        if (idx >= 0) {
+          s.cur = s.want = idx;
+          s.shown = { b: ref.b, c: ref.c };
+          nativeCall('seek', idx);
+          bar(s.metas[idx].lbl);
+          pump();
+          topUp();
+          return;
+        }
+      }
+      const nextInf = state.infos.get(curBibleId) || {};
+      const nextLang = cfg().lang || langOf(nextInf.lang);
+      const nextMode = s.mode === 'range' ? 'bible' : s.mode;
+      speakNative(s.i, nextMode, null, nextLang, s.btn, { b: ref.b, c: ref.c, v });
+      return;
+    }
+    if (!desk || desk.kind !== 'view') return;
+    if (paneIdx !== desk.i && (typeof sameMove !== 'function' || !sameMove(paneIdx, desk.i))) return;
+    const curBibleId = (views()[desk.i] || {}).bible;
+    if (desk.cur && desk.cur.b === ref.b && desk.cur.c === ref.c && desk.cur.v === v && desk.bibleId === curBibleId) return;
+    ctl.target = { b: ref.b, c: ref.c, v, bibleId: curBibleId };
+    try { speechSynthesis.cancel(); } catch (e) { /* none */ }
   }
   async function speakTopicNative(pieces, lang, title, btn) {
     const v = await voiceFor(lang);
@@ -409,5 +531,5 @@
   /** the player's buttons, for the phone screens' own players: 'prev' | 'pause' | 'next' | 'stop' */
   function control(t) { const b = document.getElementById('ttsbar'); const x = b && b.querySelector(`[data-t="${t}"]`); if (x) x.click(); else if (t === 'stop') stop(); }
   function setCfg(k, v) { const n = cfg(); n[k] = v; store(n); emit(); }
-  window.TimotheosSpeech = { askBackground, speakView, speakTopic, voicesDialog, fillOptions, stop, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
+  window.TimotheosSpeech = { askBackground, speakView, speakTopic, voicesDialog, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
 })();

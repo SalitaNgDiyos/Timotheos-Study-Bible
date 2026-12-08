@@ -199,14 +199,16 @@ class MainActivity : TauriActivity() {
         } catch (e: Exception) { SpeechState.emit("{\"t\":\"err\",\"msg\":\"Could not start the reading service\"}") }
       }
     }
-    @JavascriptInterface fun append(json: String) { runOnUiThread { SpeechService.instance?.append(json) } }
+    @JavascriptInterface fun append(json: String) { runOnUiThread { SpeechService.enqueueAppend(json) } }
+    @JavascriptInterface fun seek(index: Int) { runOnUiThread { SpeechService.instance?.seek(index) } }
+    @JavascriptInterface fun setHasMore(more: Boolean) { runOnUiThread { SpeechService.instance?.setHasMore(more) } }
     @JavascriptInterface fun pause() { runOnUiThread { SpeechService.instance?.pause() } }
     @JavascriptInterface fun resume() { runOnUiThread { SpeechService.instance?.resume() } }
     @JavascriptInterface fun stop() { SpeechService.instance?.stopNow() }
     @JavascriptInterface fun next() { runOnUiThread { SpeechService.instance?.skip(1) } }
     @JavascriptInterface fun prev() { runOnUiThread { SpeechService.instance?.skip(-1) } }
     @JavascriptInterface fun state(): String = "{\"playing\":" + SpeechState.playing + ",\"paused\":" + SpeechState.paused + ",\"idx\":" + SpeechState.index + ",\"total\":" + SpeechState.total + "}"
-    @JavascriptInterface fun snapshot(): String = SpeechState.snapshot
+    @JavascriptInterface fun snapshot(): String = SpeechService.instance?.buildSnapshot() ?: SpeechState.snapshot
     @JavascriptInterface
     fun batteryOk(): Boolean = try { (getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName) } catch (e: Exception) { true }
     @JavascriptInterface
