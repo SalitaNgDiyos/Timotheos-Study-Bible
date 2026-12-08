@@ -4,7 +4,7 @@
   "license": "AGPL-3.0-or-later",
   "author": "Edmund P. Valdez",
   "repository": "https://github.com/SalitaNgDiyos/Timotheos",
-  "version": "0.6.181",
+  "version": "0.6.182",
   "description": "Timotheos - offline Bible study for theWord, e-Sword, USFM, MySword, and SWORD modules (Electron Desktop + Tauri 2 Android)",
   "scripts": {
     "build:web": "node scripts/build-web.mjs",

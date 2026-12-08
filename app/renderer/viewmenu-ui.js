@@ -51,7 +51,7 @@
   /* ---------------- Bible chooser: opens on click or hover, stays while the mouse travels to it ---------------- */
   let openFor = null, leaveTimer = null;
   const keepOpen = () => clearTimeout(leaveTimer);
-  function armClose(m) { clearTimeout(leaveTimer); leaveTimer = setTimeout(() => { const f = m.querySelector('input:focus'); if (!f) { m.remove(); openFor = null; } }, 0); }   // goes the moment the mouse is off it (the menu sits right under the label: no gap to cross)
+  function armClose(m) { if (document.documentElement.classList.contains('tablet')) return; clearTimeout(leaveTimer); leaveTimer = setTimeout(() => { const f = m.querySelector('input:focus'); if (!f) { m.remove(); openFor = null; } }, 0); }   // goes the moment the mouse is off it (the menu sits right under the label: no gap to cross)
   function bibleMenu(btn, i) {
     const v = views()[i]; if (!v) return;
     const abbrOf = b => { const inf = state.infos.get(b.id); return String((inf ? inf.abbr : b.abbr) || ''); };

@@ -1,0 +1,290 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+ * Copyright (C) 2026 Edmund P. Valdez */
+/* Android Tablet Workbench: full multi-pane desktop layout with touch-friendly 40-44px targets,
+ * scaled icons, finger-draggable splitters, and generous menu/dialog spacing. */
+
+html.tablet {
+  --ui-size: 14px;
+  --tab-hit: 40px;
+}
+
+/* Hide desktop window chrome controls and non-Android items */
+html.tablet .tb-winctrls,
+html.tablet .nophone,
+html.tablet .menu kbd,
+html.tablet #ctxMenu kbd,
+html.tablet .tmdrop kbd {
+  display: none !important;
+}
+
+/* Touch-friendly top titlebar & File / View / Help menus */
+html.tablet #titlebar,
+html.tablet .titlebar {
+  height: 44px !important;
+  min-height: 44px;
+  padding: 0 10px;
+  gap: 4px;
+}
+html.tablet #titlebar .brand {
+  font-size: 15px;
+  margin-right: 10px;
+}
+html.tablet #titlebar button,
+html.tablet #titlebar .tmenu,
+html.tablet .titlebar button,
+html.tablet .titlebar .tmenu {
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0 14px !important;
+  font-size: 14.5px !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Touch-friendly panel caption bars & tabs */
+html.tablet .dcap {
+  min-height: 40px !important;
+  height: auto !important;
+  padding: 2px 6px;
+  gap: 4px;
+}
+html.tablet .dtab {
+  min-height: 36px;
+  padding: 6px 14px !important;
+  font-size: 13.5px !important;
+  gap: 7px;
+}
+html.tablet .dcap .dbtns {
+  gap: 4px;
+}
+html.tablet .dcap .dbtn,
+html.tablet .dcap .dbtns button {
+  min-width: 38px !important;
+  min-height: 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+}
+html.tablet .dcap .dbtn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Touch-friendly Bible View header bar (verse picker pill + prev/next arrows) */
+html.tablet .navhdr1 {
+  min-height: 46px;
+  padding: 4px 8px;
+  gap: 6px;
+}
+html.tablet .navhdr1 .navpill {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 14.5px;
+  border-radius: 10px;
+}
+html.tablet .navhdr1 .navic {
+  min-width: 38px;
+  min-height: 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+}
+html.tablet .navhdr1 .navic svg {
+  width: 18px;
+  height: 18px;
+}
+html.tablet .bvbible {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+
+/* Touch-friendly vertical Bible View tool rail */
+html.tablet .bvside {
+  width: 46px !important;
+  min-width: 46px !important;
+  padding: 6px 3px;
+  gap: 5px;
+}
+html.tablet .bvside button {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  font-size: 14px;
+  border-radius: 9px;
+}
+html.tablet .bvside button svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* Touch-friendly Parallel Bibles bar & column controls */
+html.tablet .parbar {
+  min-height: 46px;
+  padding: 5px 8px;
+  gap: 6px;
+}
+html.tablet .parbar button,
+html.tablet .parbar select {
+  min-height: 38px;
+  font-size: 14px;
+  padding: 0 11px;
+}
+html.tablet .parth .parmv,
+html.tablet .parth .parbib {
+  min-width: 34px;
+  min-height: 34px;
+}
+
+/* Touch-friendly Search, Library, Commentary & My Study controls */
+html.tablet #tab-search #srchModeSeg button,
+html.tablet #tab-search #srchTargetSeg button,
+html.tablet #tab-search .srch-syn-btn,
+html.tablet #tab-search .srch-opts-btn,
+html.tablet #tab-search button,
+html.tablet .seg button,
+html.tablet .toolbar button,
+html.tablet .libbar button,
+html.tablet .studybar button {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 13.5px;
+}
+html.tablet input[type="text"],
+html.tablet input[type="search"],
+html.tablet input[type="number"],
+html.tablet select {
+  min-height: 38px;
+  font-size: 14.5px;
+  padding: 6px 10px;
+}
+html.tablet input[type="checkbox"],
+html.tablet input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+}
+
+/* Wider finger-draggable splitters between docked panels */
+html.tablet .dsplit {
+  position: relative;
+  touch-action: none;
+}
+html.tablet .dsplit.h {
+  width: 10px !important;
+  min-width: 10px !important;
+}
+html.tablet .dsplit.v {
+  height: 10px !important;
+  min-height: 10px !important;
+}
+html.tablet .dsplit::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+  pointer-events: none;
+}
+html.tablet .dsplit.h::after {
+  width: 4px;
+  height: 36px;
+}
+html.tablet .dsplit.v::after {
+  width: 36px;
+  height: 4px;
+}
+
+/* Touch-friendly dropdown menus, context menus & color swatches */
+html.tablet .menu,
+html.tablet .tmdrop,
+html.tablet .tmsub,
+html.tablet .bvmenu,
+html.tablet #ctxMenu {
+  padding: 6px;
+  border-radius: 12px;
+}
+html.tablet .menu button:not(.swc),
+html.tablet .tmdrop button,
+html.tablet .tmsub button,
+html.tablet .bvmenu > button,
+html.tablet .bvmenu .bvlist button,
+html.tablet #ctxMenu button {
+  min-height: 42px;
+  padding: 8px 14px !important;
+  font-size: 14.5px;
+  border-radius: 8px;
+}
+html.tablet .bvmenu label,
+html.tablet .menu label {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 14.5px;
+  gap: 10px;
+}
+html.tablet .swgrid {
+  grid-template-columns: repeat(12, 26px);
+  gap: 5px;
+  padding: 8px 10px;
+}
+html.tablet .swc {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 6px;
+}
+html.tablet .hlgrid .swc {
+  width: 32px !important;
+  height: 32px !important;
+}
+
+/* Larger Verse Picker (#navPop) for finger taps */
+html.tablet #navPop {
+  max-width: min(720px, calc(100vw - 24px));
+  border-radius: 14px;
+}
+html.tablet #navPop .npstep,
+html.tablet #navPop .nptog,
+html.tablet #navPop .npgo,
+html.tablet #navPop .cpx {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+html.tablet #navPop .npb-tile {
+  min-height: 40px;
+  min-width: 54px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+html.tablet #navPop .npb-row {
+  min-height: 42px;
+  font-size: 14.5px;
+}
+html.tablet #navPop .npgrid button {
+  min-height: 42px;
+  min-width: 44px;
+  font-size: 14.5px;
+  border-radius: 8px;
+}
+
+/* Touch-friendly Options & Modal dialogs */
+html.tablet .optnav button {
+  min-height: 42px;
+  font-size: 14.5px;
+  padding: 8px 14px;
+}
+html.tablet .modal .box button,
+html.tablet #modalButtons button,
+html.tablet .btns button {
+  min-height: 40px;
+  padding: 6px 16px;
+  font-size: 14.5px;
+  border-radius: 9px;
+}
+html.tablet .statusbar {
+  min-height: 28px;
+  font-size: 12.5px;
+  padding: 2px 10px;
+}
