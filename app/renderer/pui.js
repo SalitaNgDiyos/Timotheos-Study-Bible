@@ -428,158 +428,8 @@
     });
   }
 
-  /* ================================================================ word correction dialog -> TBM .ibpatch + PNG + email */
+  /* ================================================================ word correction dialog -> email */
   const CORR_EMAIL = 'malayangbiblia@gmail.com';
-  function versePlainOf(x) {
-    const src = (x && (x.cell || x.row)); if (!src) return '';
-    const c = src.cloneNode(true);
-    c.querySelectorAll('.vno, td.vn, sup.fn, sup.xref, .xrs, .unote, .noteicon, .st, .mr, .strong, .morph, .lemma, .sup').forEach(z => z.remove());
-    return (c.textContent || '').replace(/\s+/g, ' ').trim();
-  }
-  function replaceTargetWord(srcText, target, replacement) {
-    if (!srcText || !target) return srcText || replacement || '';
-    const idx = srcText.indexOf(target);
-    if (idx >= 0) return srcText.slice(0, idx) + replacement + srcText.slice(idx + target.length);
-    const re = new RegExp(target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    return re.test(srcText) ? srcText.replace(re, replacement) : srcText;
-  }
-  function escapeTbmField(val) {
-    return String(val == null ? '' : val).replace(/\t/g, ' ').replace(/\r\n/g, '<crlf/>').replace(/\n/g, '<lf/>').replace(/\r/g, '');
-  }
-  function buildTbmPatch(ref, srcText, dstText, meta) {
-    const refId = `${ref.b},${ref.c},${ref.v}`;
-    const commentLines = [
-      `Bible: ${meta.bAbbr || ''}`,
-      `Verse: ${meta.verseLabel || refId}`,
-      `Target word(s): ${meta.target}`,
-      `New word(s): ${meta.newWord}`,
-      `Reason: ${meta.reason || '(none)'}`,
-      `Lemma (TGBEL/GBL): ${meta.lemmaSummary || '(none)'}`,
-      `Morph (PMAD/RMAC): ${meta.morphSummary || '(none)'}`,
-      `Created: ${meta.dateStr}`
-    ];
-    return [refId, escapeTbmField(srcText), escapeTbmField(dstText), '', escapeTbmField(commentLines.join('\n')), '0'].join('\t') + '\n';
-  }
-  function renderCorrectionShot(d) {
-    const cs = getComputedStyle(document.documentElement);
-    const bg = (cs.getPropertyValue('--p-sheet') || cs.getPropertyValue('--p-bg') || '#171a21').trim() || '#171a21';
-    const card = (cs.getPropertyValue('--p-card') || cs.getPropertyValue('--p-surf') || '#222631').trim() || '#222631';
-    const ink = (cs.getPropertyValue('--p-ink') || '#eef1f6').trim() || '#eef1f6';
-    const ink2 = (cs.getPropertyValue('--p-ink2') || ink).trim() || ink;
-    const muted = (cs.getPropertyValue('--p-muted') || '#9aa3b2').trim() || '#9aa3b2';
-    const acc = (cs.getPropertyValue('--p-acc') || '#c9a66b').trim() || '#c9a66b';
-    const line = (cs.getPropertyValue('--p-line') || 'rgba(128,128,128,0.28)').trim() || 'rgba(128,128,128,0.28)';
-
-    const W = 1080, pad = 44, cPad = 26, cw = W - pad * 2, innerW = cw - cPad * 2;
-    const m = document.createElement('canvas').getContext('2d');
-    const wrap = (str, font, maxW) => {
-      m.font = font;
-      const out = [];
-      for (const para of String(str || '').split(/\r?\n/)) {
-        const words = para.split(/\s+/).filter(Boolean);
-        if (!words.length) { out.push(''); continue; }
-        let cur = '';
-        for (const w of words) {
-          const test = cur ? cur + ' ' + w : w;
-          if (m.measureText(test).width <= maxW) cur = test;
-          else {
-            if (cur) out.push(cur);
-            cur = w;
-          }
-        }
-        if (cur) out.push(cur);
-      }
-      return out.length ? out : ['—'];
-    };
-
-    const fLbl = '600 22px Inter, Roboto, sans-serif';
-    const fBody = '400 27px Inter, Roboto, sans-serif';
-    const fVal = '600 30px Inter, Roboto, sans-serif';
-    const fSmall = '500 21px Inter, Roboto, sans-serif';
-    const lhBody = 38, lhVal = 40;
-
-    const lemmaLines = wrap(d.lemmaText, fBody, innerW).slice(0, 12);
-    const morphLines = wrap(d.morphText, fBody, innerW).slice(0, 8);
-    const targetLines = wrap(d.target, fVal, innerW);
-    const newLines = wrap(d.newWord, fVal, innerW);
-    const reasonLines = wrap(d.reason || '(no reason provided)', fBody, innerW).slice(0, 12);
-
-    const hLemma = cPad * 2 + 34 + lemmaLines.length * lhBody;
-    const hMorph = cPad * 2 + 34 + morphLines.length * lhBody;
-    const hWords = cPad * 2 + 34 + targetLines.length * lhVal + 24 + 34 + newLines.length * lhVal;
-    const hReason = cPad * 2 + 34 + reasonLines.length * lhBody;
-    const headerH = 112, footerH = 74, gap = 22;
-    const H = pad + headerH + hLemma + gap + hMorph + gap + hWords + gap + hReason + footerH + pad;
-
-    const cv = document.createElement('canvas');
-    cv.width = W; cv.height = H;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-
-    const rrect = (x, y, w, h, r) => {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-    };
-    const drawCard = (y, h, title, badge) => {
-      rrect(pad, y, cw, h, 22);
-      ctx.fillStyle = card; ctx.fill();
-      ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.stroke();
-      ctx.font = fLbl; ctx.fillStyle = acc;
-      ctx.fillText(title.toUpperCase(), pad + cPad, y + cPad + 20);
-      if (badge) {
-        ctx.font = fSmall; ctx.fillStyle = muted;
-        const bw = ctx.measureText(badge).width;
-        ctx.fillText(badge, pad + cw - cPad - bw, y + cPad + 20);
-      }
-    };
-
-    // Header
-    ctx.font = '600 22px Inter, Roboto, sans-serif'; ctx.fillStyle = acc;
-    ctx.fillText('TIMOTHEOS · WORD CORRECTION', pad, pad + 24);
-    ctx.font = '700 40px Inter, Roboto, sans-serif'; ctx.fillStyle = ink;
-    ctx.fillText(`${d.verseLabel}${d.bAbbr ? '  ·  ' + d.bAbbr : ''}`, pad, pad + 74);
-    ctx.font = fSmall; ctx.fillStyle = muted;
-    const dw = ctx.measureText(d.dateStr).width;
-    ctx.fillText(d.dateStr, W - pad - dw, pad + 72);
-
-    let y = pad + headerH;
-    // Card 1: Lemma Definition (TGBEL / GBL)
-    drawCard(y, hLemma, 'Lemma Definition · TGBEL (GBL)', d.lemmaBadge || '');
-    ctx.font = fBody; ctx.fillStyle = ink2;
-    lemmaLines.forEach((ln, idx) => ctx.fillText(ln, pad + cPad, y + cPad + 62 + idx * lhBody));
-    y += hLemma + gap;
-
-    // Card 2: Morph Code (PMAD / RMAC)
-    drawCard(y, hMorph, 'Morph Code · PMAD / RMAC', d.morphBadge || '');
-    ctx.font = fBody; ctx.fillStyle = ink2;
-    morphLines.forEach((ln, idx) => ctx.fillText(ln, pad + cPad, y + cPad + 62 + idx * lhBody));
-    y += hMorph + gap;
-
-    // Card 3: Selected word(s) -> New word(s)
-    drawCard(y, hWords, 'Selected Word(s) to Revise', '');
-    ctx.font = fVal; ctx.fillStyle = ink;
-    targetLines.forEach((ln, idx) => ctx.fillText(ln, pad + cPad, y + cPad + 64 + idx * lhVal));
-    const ny = y + cPad + 34 + targetLines.length * lhVal + 24;
-    ctx.font = fLbl; ctx.fillStyle = acc;
-    ctx.fillText('NEW WORD(S)', pad + cPad, ny + 18);
-    ctx.font = fVal; ctx.fillStyle = ink;
-    newLines.forEach((ln, idx) => ctx.fillText(ln, pad + cPad, ny + 56 + idx * lhVal));
-    y += hWords + gap;
-
-    // Card 4: Reason
-    drawCard(y, hReason, 'Reason for the Change', '');
-    ctx.font = fBody; ctx.fillStyle = ink2;
-    reasonLines.forEach((ln, idx) => ctx.fillText(ln, pad + cPad, y + cPad + 62 + idx * lhBody));
-    y += hReason;
-
-    // Footer
-    ctx.font = fSmall; ctx.fillStyle = muted;
-    ctx.fillText(`Patch: ${d.patchName}   ·   To: ${CORR_EMAIL}`, pad, y + 48);
-
-    return cv.toDataURL('image/png').split(',')[1] || '';
-  }
   async function lookupCorrectionTags(w, bid) {
     const dicts = (state.modules.dicts || (state.modules.books || []).filter(b => b.kind === 'dictionary')).filter(d => !d.locked);
     const matchMods = re => dicts.filter(d => re.test(`${d.abbr || ''} ${d.title || ''} ${d.name || ''} ${d.id || ''}`));
@@ -640,7 +490,6 @@
     const bAbbr = bibleAbbr(bid);
     const verseLabel = rn(x.ref) || `${x.ref.b}:${x.ref.c}:${x.ref.v}`;
     const initTarget = (w && w.word) || copyWordNow || '';
-    const srcText = versePlainOf(x);
     let tagState = { lemmaText: 'Looking up TGBEL (GBL)…', lemmaBadge: '', morphText: 'Looking up PMAD / RMAC…', morphBadge: '' };
 
     const s = sheet(`<div class="pcorr">
@@ -676,24 +525,7 @@
 
       btn.disabled = true;
       try {
-        const now = new Date();
-        const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        const verseSlug = verseLabel.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || `B${x.ref.b}_${x.ref.c}_${x.ref.v}`;
-        const baseName = `${verseSlug}_${dateStr}`;
-        const patchName = `${baseName}.ibpatch`;
-        const pngName = `${baseName}.png`;
-        const dstText = replaceTargetWord(srcText, target, newWord);
-        const patchPlain = buildTbmPatch(x.ref, srcText, dstText, {
-          bAbbr, verseLabel, target, newWord, reason,
-          lemmaSummary: tagState.lemmaText, morphSummary: tagState.morphText, dateStr
-        });
-        const pngBase64 = renderCorrectionShot({
-          verseLabel, bAbbr, dateStr,
-          lemmaText: tagState.lemmaText, lemmaBadge: tagState.lemmaBadge,
-          morphText: tagState.morphText, morphBadge: tagState.morphBadge,
-          target, newWord, reason, srcText, patchName
-        });
-        const subject = `[${verseLabel}: “${target}” correction patch file for TBM]`;
+        const subject = `[${verseLabel}: “${target}” word correction]`;
         const body = [
           `Verse: ${verseLabel}${bAbbr ? ' (' + bAbbr + ')' : ''}`,
           `Selected word(s): ${target}`,
@@ -704,40 +536,24 @@
           tagState.lemmaText,
           '',
           `Morph Code (PMAD/RMAC):`,
-          tagState.morphText,
-          '',
-          `Attachments: ${patchName}, ${pngName}`
+          tagState.morphText
         ].join('\n');
 
         if (window.TwFiles && typeof window.TwFiles.sendCorrectionEmail === 'function') {
           window.__twEmailSent = how => {
             window.__twEmailSent = null;
-            if (how === 'started') { closeSheet(); flash('Opening email with patch and screenshot…'); }
+            if (how === 'started') { closeSheet(); flash('Opening email…'); }
             else { btn.disabled = false; flash('Could not open email app'); }
           };
-          window.TwFiles.sendCorrectionEmail(CORR_EMAIL, subject, body, patchName, patchPlain, pngName, pngBase64);
+          window.TwFiles.sendCorrectionEmail(CORR_EMAIL, subject, body);
         } else {
-          // Desktop / browser fallback: download both files and open mailto
-          const dl = (blob, name) => { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); };
-          let patchBlob;
-          if (typeof CompressionStream === 'function') {
-            const cs = new CompressionStream('deflate');
-            const wr = cs.writable.getWriter(); wr.write(new TextEncoder().encode(patchPlain)); wr.close();
-            patchBlob = new Blob([await new Response(cs.readable).arrayBuffer()], { type: 'application/octet-stream' });
-          } else {
-            patchBlob = new Blob([patchPlain], { type: 'application/octet-stream' });
-          }
-          dl(patchBlob, patchName);
-          const bin = atob(pngBase64), arr = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-          dl(new Blob([arr], { type: 'image/png' }), pngName);
           window.location.href = `mailto:${CORR_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
           closeSheet();
-          flash(`Saved ${patchName} and ${pngName}`);
+          flash('Opening email…');
         }
       } catch (e) {
         btn.disabled = false;
-        flash('Could not prepare correction patch');
+        flash('Could not open email');
       }
     };
   }

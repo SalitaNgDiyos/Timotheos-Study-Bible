@@ -4,7 +4,6 @@ package __PKG__
 
 import android.app.Activity
 import android.Manifest
-import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -21,10 +20,7 @@ import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import android.util.Base64
 import java.io.File
-import java.io.FileOutputStream
-import java.util.zip.DeflaterOutputStream
 
 // Android 15 draws every app under the status bar and the navigation bar. The web view is kept between them:
 // the content view gets the size of the bars (and of the keyboard) as padding, and the page tells us which colour
@@ -149,47 +145,29 @@ class MainActivity : TauriActivity() {
     }
 
     @JavascriptInterface
-    fun sendCorrectionEmail(
-      to: String,
-      subject: String,
-      body: String,
-      patchName: String,
-      patchPlainText: String,
-      pngName: String,
-      pngBase64: String
-    ) {
+    fun sendCorrectionEmail(to: String, subject: String, body: String) {
       runOnUiThread {
         try {
-          val dir = File(cacheDir, "patches")
-          dir.mkdirs()
-          val safePatch = patchName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-          val safePng = pngName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-          val patchFile = File(dir, safePatch)
-          DeflaterOutputStream(FileOutputStream(patchFile)).use { dos ->
-            dos.write(patchPlainText.toByteArray(Charsets.UTF_8))
-          }
-          val pngFile = File(dir, safePng)
-          FileOutputStream(pngFile).use { fos ->
-            fos.write(Base64.decode(pngBase64, Base64.DEFAULT))
-          }
-          val patchUri = FileProvider.getUriForFile(this@MainActivity, "$packageName.updates", patchFile)
-          val pngUri = FileProvider.getUriForFile(this@MainActivity, "$packageName.updates", pngFile)
-          val uris = arrayListOf(patchUri, pngUri)
-          val i = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-            type = "*/*"
+          val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
             putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
             putExtra(Intent.EXTRA_SUBJECT, subject)
             putExtra(Intent.EXTRA_TEXT, body)
-            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            val clip = ClipData.newRawUri("attachments", patchUri)
-            clip.addItem(ClipData.Item(pngUri))
-            clipData = clip
           }
           startActivity(Intent.createChooser(i, "Send correction email"))
           web?.evaluateJavascript("window.__twEmailSent && window.__twEmailSent('started')", null)
         } catch (e: Exception) {
-          web?.evaluateJavascript("window.__twEmailSent && window.__twEmailSent('failed')", null)
+          try {
+            val fallback = Intent(Intent.ACTION_SEND).apply {
+              type = "text/plain"
+              putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
+              putExtra(Intent.EXTRA_SUBJECT, subject)
+              putExtra(Intent.EXTRA_TEXT, body)
+            }
+            startActivity(Intent.createChooser(fallback, "Send correction email"))
+            web?.evaluateJavascript("window.__twEmailSent && window.__twEmailSent('started')", null)
+          } catch (ex: Exception) {
+            web?.evaluateJavascript("window.__twEmailSent && window.__twEmailSent('failed')", null)
+          }
         }
       }
     }

@@ -315,7 +315,7 @@ html.sk #ctxMenu .msw.on > .mflyout { display: block; }
 html.sk #ctxMenu .msw > button.msub, html.sk #ctxMenu .mflyout > button { min-height: 40px; align-items: center; }
 html.sk #ctxMenu .msw.on > button.msub .car { transform: rotate(90deg); }
 
-/* word correction dialog (phone tap-and-hold -> TBM .ibpatch + PNG + email) */
+/* word correction dialog (phone tap-and-hold -> email) */
 .psheetwrap.corr .psheet { max-height: 92vh; }
 .pcorr { display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; }
 .pcorr-tag { background: var(--p-card); border-radius: 14px; padding: 12px 14px; box-shadow: 0 0 0 1px var(--p-line) inset; }
