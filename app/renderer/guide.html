@@ -89,6 +89,7 @@
       <li><b>Options → Modules → Add folder…</b> (<kbd>Ctrl+O</kbd>) reads modules where they already are, in any folder you choose, without copying them. Sub-folders across nested levels (including OS links, Windows <code>.lnk</code> shortcuts and <code>.timotheos-link</code> folder links) are searched too, and sub-folders or links whose name or target starts with <code>-</code> or <code>.</code> are skipped (a folder meant to be ignored).</li>
     </ul></li>
   <li>Each Bible is read in a <b>Bible view</b> of its own. Click the Bible's name at the top of a view to choose another Bible; <b>Panels → Bible View</b> opens one more view.</li>
+  <li>The <b>tour</b> (0.6.188) shows the main buttons the first time you start: the screen dims, the real button glows and a bubble explains it (reading and switching Bibles, getting modules, Search, My Study and My Topical Verses). You can click the glowing button, go <i>Back</i> or <i>Next</i>, or press <b>Skip</b> at any time. <i>Don't show tours again</i> turns tours off, and so does the switch in <i>Options → Skin</i> (<i>Tours</i>). <i>Help → Start the Tour</i> plays it again. After an update, a short tour shows what is new in that version.</li>
 </ol>
 </section>
 
@@ -198,7 +199,9 @@
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
 <h3>New in 0.6.188</h3>
-<ul><li><b>Phone: Word Search results show again (0.6.188).</b> On the Search page, after you tapped Find, nothing appeared below the search box: the line with the number of verses and the verses themselves were squeezed to no height. They now show below the search box, and the page scrolls through them. Tested in the phone layout on Linux only, not on a real phone.</li>
+<ul><li><b>Interactive tour (0.6.188).</b> A spotlight tour: the screen dims, the real button glows, a bubble explains it, and you can tap the real button. It shows on the first start (reading and switching Bibles, getting modules, Search, My Study and My Topical Verses) and, after an update, a short tour of what is new. Every step has <b>Skip</b> and <i>Don't show tours again</i>; <i>Options → Skin → Tours</i> switches both tours on or off; <i>Help → Start the Tour</i> (phone: <i>More → Start the tour</i>) plays the first tour again. Each new feature that has a place on the screen gets its own step in the tour of its version.</li>
+<li><b>Phone: only Quiet Reader and Tablet Workbench (0.6.188).</b> Clear Tabs and Study Desk were retired. A phone that used one opens in Quiet Reader and is told once; phones start in Quiet Reader and tablets in the Tablet Workbench with no choice screen; <i>More → Change screen</i> still switches between the two.</li>
+<li><b>Phone: a smaller Next chapter card (0.6.188).</b> The card at the end of a chapter is about half its former size.</li><li><b>Phone: Word Search results show again (0.6.188).</b> On the Search page, after you tapped Find, nothing appeared below the search box: the line with the number of verses and the verses themselves were squeezed to no height. They now show below the search box, and the page scrolls through them. Tested in the phone layout on Linux only, not on a real phone.</li>
 <li><b>Check for updates asks GitHub every time (0.6.188).</b> It no longer answers from a copy saved at an earlier check, which could say <i>You have the newest version</i> while today's build was already out. Under the answer it now lists what GitHub gave (for example <i>0.6.187 · build 477, 0.6.188 · build 478 (today's build)</i>). If GitHub refuses because too many checks came from your internet address, the window says so and when to try again.</li></ul>
 <h3>New in 0.6.187</h3>
 <ul><li><b>Switching to a Bible that lacks the book you are reading (0.6.187).</b> If you switch Bibles while reading a book the other Bible does not have (for example Wisdom of Solomon, then a Greek Bible without it), the view now stays on the Bible and verse you were reading and a message says which Bible has no such book. Before, it jumped to Genesis with the same chapter and verse number. Tested on Linux only.</li></ul>
@@ -952,12 +955,8 @@
 
 <section id="p-start"><h2>Getting started</h2>
 <ol>
-  <li>Timotheos comes with one Bible, <i>Ang Malayang Biblia</i> (New Testament), so there is something to read at once (and it updates itself quietly whenever a newer edition is published). The first time, choose one of three screens; Timotheos then starts in that screen. You can change it later with <i>Change screen</i> (in <i>More</i>, in <i>Help</i> or in the command bar):
-    <ul>
-      <li><b>Quiet Reader</b>: only the text and one floating capsule.</li>
-      <li><b>Clear Tabs</b>: tabs at the bottom for Bible, Library, Search, Notes and More.</li>
-      <li><b>Study Desk</b>: the text with drawers on the left and right and a dock at the bottom.</li>
-    </ul></li>
+  <li>Timotheos comes with one Bible, <i>Ang Malayang Biblia</i> (New Testament), so there is something to read at once (and it updates itself quietly whenever a newer edition is published). Phones start in <b>Quiet Reader</b>: only the text and one floating button, with the tools a tap, a hold or a swipe away. Tablets start in the <b>Tablet Workbench</b>, the computer's panels with touch-friendly buttons. <i>Change screen</i> (in <i>More</i> or in <i>Help</i>) switches between the two. Clear Tabs and Study Desk were retired (0.6.188): a phone that used one now opens in Quiet Reader and is told so once.</li>
+  <li>The <b>tour</b> shows the main buttons the first time you start: the screen dims, the real button glows and a bubble explains it. You can tap the glowing button, go <i>Back</i> or <i>Next</i>, or <b>Skip</b> at any time. <i>Don't show tours again</i> turns tours off, and so does the switch in <i>Options</i>. <i>More → Start the tour</i> plays it again. After an update a short tour shows what is new.</li>
   <li>Bring in your modules with <i>Modules → Import</i>: choose theWord or e-Sword files on your phone. Timotheos checks each file, keeps a copy of the ones it can use, and tells you why any file was not imported. <code>.zip</code> and <code>.twzip</code> files are unpacked.</li>
   <li>Tap the Bible's short name (for example <b>KJV</b>) to choose another Bible.</li>
 </ol>
@@ -983,26 +982,6 @@
   <li>The big title at the top of the chapter works the same way. Its <b>Aa</b> button opens the reading view settings.</li>
   <li>The <b>capsule</b> at the bottom: previous and next chapter, the reference (tap it for Book → Chapter → Verse) and read aloud. While a chapter is read aloud, it becomes a player.</li>
   <li><b>More</b>: a search box for verses, books and commands, then Library, Bible search, Book search, Commentary, My Study, Parallel Bibles, Copy verses, Daily readings, Read aloud, Modules, Options and Help.</li>
-</ul>
-</section>
-
-<section id="p-b"><h2>Clear Tabs</h2>
-<ul>
-  <li>The top bar: Back, Forward, <b>Aa</b> (reading view) and read aloud.</li>
-  <li>Under it: the place (tap it for the list of books and chapters), and the Bible chip (tap it for the list of your Bibles). Several Bibles verse by verse: <b>Parallel Bibles</b> under <i>More</i> and in the Layout menu.</li>
-  <li><b>Tap a verse</b>: a small toolbar to copy, highlight, underline or write a note. <i>More</i> adds read aloud, compare, cross-references, commentary, dictionary and bookmark. Hold a verse for all its tools.</li>
-  <li>The tabs: <b>Bible</b>, <b>Library</b>, <b>Search</b>, <b>Notes</b> and <b>More</b>. More holds read aloud, appearance, layout, verse numbers, reading view, modules, copy verses, clipboard monitor, daily readings, fonts, all options, the guide and About.</li>
-</ul>
-</section>
-
-<section id="p-c"><h2>Study Desk</h2>
-<ul>
-  <li>The rail at the top: Back, the reference (it opens the Navigator), the Bible's short name (the list of your Bibles drops from under the rail), <b>Aa</b> and Forward.</li>
-  <li><b>From the left edge</b>: the Navigator, with books and chapters, history and bookmarks. <b>From the right edge</b>: the study drawer, with commentary, dictionary, cross-references, note and library, following the verse. Drag a drawer back to its edge to close it.</li>
-  <li><b>Pull down</b> from the top, or tap the small handle under the rail: quick settings. Push them back up to close them.</li>
-  <li>The <b>dock</b>: Books &amp; chapters, the command bar, read aloud and the study drawer. <b>Pull up</b> from the dock: the split desk with Parallel (opens Parallel Bibles), Commentary, Library and Search.</li>
-  <li><b>Command bar</b>: type a reference, a book, a word or a command.</li>
-  <li><b>Hold a verse</b>: a quick row (copy, underline, note, read aloud, three highlight colours, more).</li>
 </ul>
 </section>
 
@@ -1087,7 +1066,7 @@
 <h3>Clean dark splash &amp; post-update startup (0.6.88)</h3>
 <p>On Android, Timotheos now opens directly onto the dark <i>Timotheos</i> splash screen without flashing a white screen first, and waits cleanly for the app to finish starting after an update instead of freezing on an empty screen.</p>
 <h3>Bible view tap on the phone (0.6.87)</h3>
-<p>Tapping a word in the Bible view no longer opens a word lookup popup on any phone screen (<i>Quiet Reader</i>, <i>Clear Tabs</i>, <i>Study Desk</i>, or <i>Classic</i>). Press and hold a verse whenever you want the verse menu (Copy, Highlight, Note, Dictionary, Cross-references).</p>
+<p>Tapping a word in the Bible view no longer opens a word lookup popup on any phone screen. Press and hold a verse whenever you want the verse menu (Copy, Highlight, Note, Dictionary, Cross-references).</p>
 <h3>Parallel Bibles on the phone (0.6.142)</h3>
 <p>The top of Parallel Bibles is made for the thumb: one large bar with the chapter arrows ‹ › on either side of the verse (tap the verse to choose any book, chapter and verse). Under it are the set (tap it to choose another set), the recent passages and More (⋯), which holds Columns or Stacked, Differences, Follow, Auto save and the Show switches. The verse arrows ˄ ˅ float at the bottom right of the screen. Pinch the text with two fingers to make it bigger or smaller; the size is remembered.</p>
 <h3>Back and forward (0.6.142)</h3>
@@ -1130,7 +1109,7 @@
 
 <section id="p-notes"><h2>Notes and My Topical Verses</h2>
 <ol>
-  <li>Hold a verse (or tap it, in Clear Tabs) and tap <b>Note</b>: a plain note that stays in My Study. Or tap <b>Add to My Topical Verses</b> in the same menu: it opens your topics one under the other (tap a topic to open it, then <b>Add here</b>, a subtopic or <b>Add subtopic…</b>; <b>New topic…</b> is at the bottom) and brings you to the window with the topic, subtopic and verse filled in.</li>
+  <li>Hold a verse and tap <b>Note</b>: a plain note that stays in My Study. Or tap <b>Add to My Topical Verses</b> in the same menu: it opens your topics one under the other (tap a topic to open it, then <b>Add here</b>, a subtopic or <b>Add subtopic…</b>; <b>New topic…</b> is at the bottom) and brings you to the window with the topic, subtopic and verse filled in.</li>
   <li><b>Topic</b>: the main subject, up to 4 words. Topics you used before show as chips under the box and as suggestions: tap one to use it.</li>
   <li><b>Subtopic</b>: a short heading, up to 5 words. Tap <b>Add a subtopic</b> (lower right) for up to 4 in one note; the <b>×</b> removes one. Subtopics you used under this topic before are suggested. The list in front of the box puts the subtopic <i>Under the topic</i> or <i>Inside:</i> another subtopic, as deep as you like.</li>
   <li><b>Explanation</b>: what you learned from the verse. Then <b>Save</b>. In a plain note the Topic and Subtopic are optional; for My Topical Verses they are required.</li>

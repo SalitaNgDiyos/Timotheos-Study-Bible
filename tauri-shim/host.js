@@ -15,7 +15,8 @@ import { installAndroidSpeech } from './tts.js';
 let info = null;
 const isAndroid = /Android/i.test(navigator.userAgent);
 const isMobile = isAndroid || /iPhone|iPad/i.test(navigator.userAgent);
-const savedUi = (() => { try { return localStorage.getItem('tw.ui') || ''; } catch (e) { return ''; } })();
+// Clear Tabs ('b') and Study Desk ('c') were retired (0.6.188): a phone that used one opens in Quiet Reader ('a') and is told once (skins.js)
+const savedUi = (() => { try { let u = localStorage.getItem('tw.ui') || ''; if (u === 'b' || u === 'c') { u = 'a'; localStorage.setItem('tw.ui', 'a'); localStorage.setItem('tw.retiredNote', '1'); } return u; } catch (e) { return ''; } })();
 const isTabletAuto = isMobile && (Math.min(screen.width || innerWidth, screen.height || innerHeight) >= 600 || /iPad|Tablet/i.test(navigator.userAgent));
 const isTablet = isMobile && (savedUi === 'tablet' || (!savedUi && isTabletAuto));
 document.documentElement.classList.toggle('mobile', isMobile && !isTablet);

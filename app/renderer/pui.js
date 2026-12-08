@@ -203,7 +203,7 @@
       else if (a === 'bars') { if (window.PUI_bars) window.PUI_bars(!barsHidden); }
       else if (a === 'view') setTimeout(() => readingSheet(), 60);
       else if (a === 'bible') setTimeout(() => chooseBible(), 60);
-      else if (a === 'go') setTimeout(() => (root.classList.contains('sk-b') ? goSheetList() : goSheetGrid()), 60);
+      else if (a === 'go') setTimeout(() => goSheetGrid(), 60);
       else if (a === 'search') setTimeout(() => search(), 60);
       else if (a === 'opts') runCommand('options');
       else if (a === 'resetpos') { save({ navPillPos: null }); placePill(); }
@@ -1257,7 +1257,7 @@
   document.addEventListener('click', e => { if (!e.target.closest('[data-exit]')) return; closeSheet(); if (typeof runCommand === 'function') runCommand('quit'); });
   /* ================================================================ help, modules, options */
   function helpSheet() {
-    const s = sheet(`<div class="rows"><button type="button" class="prr" data-c="guide">${ic('book', 20)}<span>User guide</span></button><button type="button" class="prr" data-c="about">${ic('info', 20)}<span>About Timotheos</span></button><button type="button" class="prr" data-c="checkUpdates">${ic('refresh', 20)}<span>Check for updates</span><small>asks GitHub, only now</small></button><button type="button" class="prr" data-c="report">${ic('copy', 20)}<span>Copy problem report</span><small>to paste when you report a problem</small></button></div>`, { title: 'Help' });
+    const s = sheet(`<div class="rows"><button type="button" class="prr" data-c="guide">${ic('book', 20)}<span>User guide</span></button><button type="button" class="prr" data-c="tour">${ic('guide', 20)}<span>Start the tour</span><small>shows the main buttons, step by step</small></button><button type="button" class="prr" data-c="about">${ic('info', 20)}<span>About Timotheos</span></button><button type="button" class="prr" data-c="checkUpdates">${ic('refresh', 20)}<span>Check for updates</span><small>asks GitHub, only now</small></button><button type="button" class="prr" data-c="report">${ic('copy', 20)}<span>Copy problem report</span><small>to paste when you report a problem</small></button></div>`, { title: 'Help' });
     s.onclick = e => { const b = e.target.closest('[data-c]'); if (b) { closeSheet(); runCommand(b.dataset.c); } };
   }
   function modulesSheet() {
@@ -1368,7 +1368,7 @@
     const over = () => {
       pend = false; if (!root.classList.contains('sk')) { root.classList.remove('sk-dlg'); return; }
       const dlg = ['modal', 'optionsDlg', 'propsDlg'].some(i => { const d = document.getElementById(i); return d && !d.classList.contains('hidden'); })
-        || !!document.getElementById('pSheet') || !!document.querySelector('.c-cc.on, .c-pal.on');
+        || !!document.getElementById('pSheet');
       if (dlg && !was) off(false);
       was = dlg; root.classList.toggle('sk-dlg', dlg);
       if (root.classList.contains('pg-open')) off(false);
@@ -1482,7 +1482,7 @@
 
   /* the place labels show the whole book name: a name too long for its space gets a smaller font (down to a floor), never cut */
   // [what to fit, smallest size, the bar that can put the Bible's name above the book's (Options → Skin → Long book names)]
-  const FIT = [['.a-chrome .lab span', 16], ['.b-big h2 span', 18, '.b-big'], ['.c-rail .ref span:last-child', 18, '.c-rail'], ['.pdiv .pd-ref span', 13]];
+  const FIT = [['.a-chrome .lab span', 16], ['.pdiv .pd-ref span', 13]];
   function fitLabels() {
     const stackOk = (typeof state !== 'undefined' && state.settings ? state.settings.stackName : undefined) !== false;
     const fit = (e, min) => {
@@ -1497,7 +1497,6 @@
       if (!e.getClientRects().length) return;
       fit(e, min);
       if (box && stackOk && e.scrollWidth > e.clientWidth + 1) { box.classList.add('stack'); fit(e, min); }          // still too long: the Bible's name goes above
-      if (s === '.b-big h2 span' && e.scrollWidth > e.clientWidth + 1) e.classList.add('wrap2');   // still too long at the smallest size: two lines, nothing cut off
     });
     // the top strip: the Bible's name gives way to the book's full name (it is left out when only a sliver would be left)
     document.querySelectorAll('.a-chrome .lab').forEach(l => {
