@@ -799,6 +799,17 @@ async function switchPaneBible(i, bible, fromNav = false, targetRef = null) {
     const prevInf = state.infos.get(prevBible);
     const prevRef = { ...refOfView(i) };
     const inf = await ensureInfo(bible);
+    // 0.6.188: a Bible that does not have the book being read (e.g. Wisdom of Solomon in a 66-book Greek module) is not opened: before, the view
+    // silently jumped to the first book it has (Genesis) with the same chapter and verse number. The reader stays where it is and is told why.
+    if (!targetRef && inf && inf.books && Object.keys(inf.books).length) {
+      const cur = i === state.active && state.ref ? state.ref : refOfView(i);
+      if (cur && cur.b && !inf.books[cur.b]) {
+        const bk = state.nav.find(x => x.id === cur.b);
+        flashMsg(`${inf.abbr || inf.title || 'That Bible'} has no ${bk ? (bk.name || bk.abbr) : 'such book'}, so you stay in ${(prevInf && (prevInf.abbr || prevInf.title)) || 'this Bible'} at ${refName(cur)}.`);
+        renderModuleList(); statusMods(); syncNavControls();
+        return;
+      }
+    }
     delete v.label; // a name you gave belongs to the Bible it was given for
     v.bible = bible;
     syncOpen();

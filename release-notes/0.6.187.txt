@@ -1,3 +1,4 @@
 Timotheos 0.6.187
 
 - Fixed switching Bibles in Bible view so it always stays on and centers the current active verse instead of restoring an old scroll offset or a stale per-view saved verse.
+- Switching to a Bible that does not have the book being read (for example Wisdom of Solomon, then a Greek Bible without it) no longer jumps to Genesis at the same chapter and verse: the view stays where it was and a message says why.
