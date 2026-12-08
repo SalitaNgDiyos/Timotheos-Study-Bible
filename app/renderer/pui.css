@@ -167,6 +167,11 @@ label.pfield, .pfield { display: flex; align-items: center; gap: 10px; backgroun
 .fullpanel .pgbody > #tab-par { display: flex !important; flex-direction: column; flex: 1 1 auto; min-height: 0; height: auto !important; }
 .fullpanel .pgbody > #tab-par > .parmain { flex: 1 1 auto; min-height: 0; }
 .fullpanel #studyBody, .fullpanel #tab-search, .fullpanel #tab-bsearch { color: var(--p-ink); background: transparent; font-family: var(--p-ui); }
+/* 0.6.188: the Search page on the phone. The desktop search fills its panel with a column of flex boxes that clip (0.6.179);
+   on a phone page that grows with its content they collapsed to no height, so after Find the status line and the verses were not shown. */
+.fullpanel #tab-search { overflow: visible; }
+.fullpanel #tab-search #srchModeWord, .fullpanel #tab-search #srchModeVerse, .fullpanel #tab-search .searchout, .fullpanel #tab-search #srchBibleOut, .fullpanel #tab-search #srchBookOut,
+.fullpanel #tab-search .results, .fullpanel #tab-search .bsresults, .fullpanel #tab-search #searchBooks, .fullpanel #tab-search #searchStats { flex: none; height: auto; min-height: 0; max-height: none; overflow: visible; }
 .ppage #libFeed { overflow: visible; height: auto; background: transparent; color: var(--p-ink); }
 /* search */
 .sres .hit { display: block; width: 100%; text-align: left; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--p-line); background: transparent; color: var(--p-ink); }

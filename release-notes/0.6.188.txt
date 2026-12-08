@@ -1,0 +1,3 @@
+Timotheos 0.6.188
+
+- Phone: Word Search shows its results again. After Find, the status line and the verses found were hidden (squeezed to no height) under the search box; they now show below it.
