@@ -133,7 +133,7 @@ contextBridge.exposeInMainWorld('TimotheosHost', {
     env: { TIMOTHEOS_REPOS: process.env.TIMOTHEOS_REPOS || '' },
   }),
   net: {
-    text: url => call('net:text', url),
+    text: (url, o) => call('net:text', url, o),
     get: async (url, filename, onProgress, handle) => {
       const reqId = 'dl_' + (++dlSeq);
       if (typeof onProgress === 'function') progressListeners.set(reqId, p => {

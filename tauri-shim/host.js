@@ -321,9 +321,9 @@ const net = {
     try { await invoke('net_get', { url, dest, max: net.MAX }); } catch (e) { throw new Error(String(e && e.message || e)); } finally { if (t) clearInterval(t); }
     return dest;
   },
-  async text(url) {
+  async text(url, o) {
     await infoP;
-    try { return await invoke('net_text', { url }); }
+    try { return await invoke('net_text', { url, fresh: !!(o && o.fresh) }); }
     catch (e) { throw new Error(String(e && e.message || e)); }
   },
   stop: dest => invoke('net_stop', { dest: dest || null }),

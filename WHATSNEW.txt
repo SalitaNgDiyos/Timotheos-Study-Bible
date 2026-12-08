@@ -1,3 +1,4 @@
 Timotheos 0.6.188
 
 - Phone: Word Search shows its results again. After Find, the status line and the verses found were hidden (squeezed to no height) under the search box; they now show below it.
+- Check for updates always asks GitHub itself now. Before, a copy saved from an earlier check could be shown instead, so the window said "You have the newest version" while today's build was already out. If GitHub refuses (its limit of checks per internet address), the window now says so instead of answering from the old copy, and it lists the versions GitHub gave.

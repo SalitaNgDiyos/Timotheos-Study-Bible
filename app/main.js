@@ -949,18 +949,18 @@ app.whenReady().then(async () => {
   const activeDownloads = new Map();
   const netHeaders = () => ({ 'User-Agent': `Timotheos/${app.getVersion()} (Electron; ${process.platform})`, 'Accept': 'application/vnd.github+json, */*' });
   const etagCache = new Map();
-  handle('net:text', async url => {
+  handle('net:text', async (url, o) => {   // o.fresh: never answer with a saved copy when GitHub refuses (the update check)
     const u = String(url || '');
     if (!/^https?:\/\//i.test(u)) throw new Error('Only http(s) URLs are allowed.');
     const headers = netHeaders();
-    const cached = etagCache.get(u);
+    const cached = o && o.fresh ? null : etagCache.get(u);   // the update check always asks GitHub itself
     if (cached && cached.etag) headers['If-None-Match'] = cached.etag;
     const res = await fetch(u, { headers, redirect: 'follow', signal: AbortSignal.timeout(15000) });
     if (res.status === 304 && cached) return cached.body;
     if (!res.ok) {
-      if (res.status === 403 && cached) return cached.body;
+      if ((res.status === 403 || res.status === 429) && cached && !(o && o.fresh)) return cached.body;
       const rem = res.headers.get('x-ratelimit-remaining');
-      if (res.status === 403 && rem === '0') throw new Error('GitHub hourly check limit reached on this network (HTTP 403)');
+      if ((res.status === 403 || res.status === 429) && rem === '0') { const reset = +res.headers.get('x-ratelimit-reset') || 0; const mins = reset ? Math.max(1, Math.ceil((reset * 1000 - Date.now()) / 60000)) : 60; throw new Error(`GitHub's limit of checks from this internet address was reached (error ${res.status}). It opens again in about ${mins} minute${mins === 1 ? '' : 's'}. A VPN shares its address with many people, so turning it off for the check usually helps.`); }
       throw new Error(`HTTP error ${res.status}`);
     }
     const body = await res.text();
