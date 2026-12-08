@@ -95,6 +95,7 @@ const TimotheosUpdates = (() => {
   const myBuild = () => (window.TIMOTHEOS_BUILD && +TIMOTHEOS_BUILD.n) || 0;
   const here = () => String((state.settings && state.settings.version) || '') + '.' + myBuild();
   const daily = () => !(state.settings && state.settings.updDaily === false);   // today's builds are offered unless turned off
+  let seen = [];   // what GitHub listed on the last check, shown in the window (0.6.188)
   async function ask(withTest) {
     const n = net(); if (!n) throw new Error('This build of Timotheos cannot go on the internet.');
     const ch = channel();
@@ -102,7 +103,7 @@ const TimotheosUpdates = (() => {
     let err = null;
     const tryFetch = async (url, isTest) => {
       try {
-        const r = read(await n.text(url));
+        const r = read(await n.text(url, { fresh: true }));
         if (isTest) r.test = true;
         candidates.push(r);
       } catch (e) {
@@ -114,7 +115,7 @@ const TimotheosUpdates = (() => {
     let listOk = false;
     if (listUrl !== place()) {
       try {
-        const arr = JSON.parse(await n.text(listUrl));
+        const arr = JSON.parse(await n.text(listUrl, { fresh: true }));
         if (Array.isArray(arr) && arr.length) {
           listOk = true;
           for (const item of arr) {
@@ -133,6 +134,7 @@ const TimotheosUpdates = (() => {
       await tryFetch(place(), false);
       if (withTest) await tryFetch(testPlace(), true);
     }
+    seen = candidates.map(r => shown(keyOf(r)) + (r.test ? " (today's build)" : '')).filter((x, i, a) => a.indexOf(x) === i);
     const matching = candidates.filter(r => fileFor(r, ch));
     const pool = matching.length ? matching : candidates;
     let best = null;
@@ -157,6 +159,7 @@ const TimotheosUpdates = (() => {
       } else if (compare(keyOf(result), me) > 0 && !devFile) {
         html = `<p id="upState" class="upok">You have the newest version for this device (latest release ${E(shown(keyOf(result)))} is for other platforms only).</p>`;
       } else html = `<p id="upState" class="upok">You have the newest version (the newest is ${E(shown(keyOf(result)))}).</p>`;
+      if (seen.length) html += `<p class="small">GitHub lists just now: ${E(seen.join(', '))}.</p>`;
     } catch (e) {
       html = e.none ? `<p id="upState">No release has been published yet, so there is nothing newer to offer. Releases are listed at <a class="link" data-href="${PAGE}">${PAGE}</a>.</p>`
         : `<p id="upState" class="uperr">Could not check: ${E(e.message)}</p><p><button type="button" class="pill" id="upGet" data-href="${PAGE}">Open the download page</button></p>`;

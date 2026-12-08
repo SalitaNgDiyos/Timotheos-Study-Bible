@@ -646,10 +646,12 @@ fn make_net_agent<R: ureq::Resolver + 'static>(r: R) -> ureq::Agent {
         .user_agent(concat!("Timotheos/", env!("CARGO_PKG_VERSION")))
         .build()
 }
-fn net_fetch_text(cache_file: Option<&Path>, url: &str) -> Result<String, String> {
+/// `fresh`: the update check wants GitHub's own answer, never a saved one when GitHub refuses (0.6.188: a saved answer said "newest" while a newer build was out)
+fn net_fetch_text(cache_file: Option<&Path>, url: &str, fresh: bool) -> Result<String, String> {
     if !net_url_ok(url) { return Err("Only https addresses can be downloaded.".into()); }
     let cache_lock = load_http_cache(cache_file);
-    let cached = cache_lock.lock().ok().and_then(|m| m.get(url).cloned());
+    // the update check (fresh) never uses the saved copy: no "not changed since" question, no saved answer when GitHub refuses
+    let cached = if fresh { None } else { cache_lock.lock().ok().and_then(|m| m.get(url).cloned()) };
     let etag = cached.as_ref().map(|c| c.etag.as_str()).filter(|s| !s.is_empty());
     let first_try = apply_net_headers(make_net_agent(NetResolver).get(url), url, etag).call();
     let res = match first_try {
@@ -679,9 +681,11 @@ fn net_fetch_text(cache_file: Option<&Path>, url: &str) -> Result<String, String
         }
         Err(ureq::Error::Status(c, resp)) => {
             if matches!(c, 403 | 429) && is_github_api(url) {
-                if let Some(c_hit) = cached { return Ok(c_hit.body); }
+                if !fresh { if let Some(c_hit) = cached { return Ok(c_hit.body); } }
                 if resp.header("X-RateLimit-Remaining") == Some("0") {
-                    return Err(format!("GitHub API rate limit exceeded (error {c})."));
+                    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+                    let mins = resp.header("X-RateLimit-Reset").and_then(|r| r.parse::<u64>().ok()).map(|r| (r.saturating_sub(now) + 59) / 60).unwrap_or(60).max(1);
+                    return Err(format!("GitHub's limit of checks from this internet address was reached (error {c}). It opens again in about {mins} minute{}. A VPN shares its address with many people, so turning it off for the check usually helps.", if mins == 1 { "" } else { "s" }));
                 }
             }
             Err(format!("The site answered with error {c}."))
@@ -787,9 +791,9 @@ fn net_fetch_once(url: &str, dest: &Path, max: u64, job: &NetJob) -> Result<u64,
 }
 /// fetch small text (catalogs, release lists, JSON) directly with GitHub ETag caching without touching download-* temp folders
 #[tauri::command(async)]
-fn net_text(app: tauri::AppHandle, url: String) -> Result<String, String> {
+fn net_text(app: tauri::AppHandle, url: String, fresh: Option<bool>) -> Result<String, String> {
     let cache_file = temp_dir_of(&app).join("timotheos-http-cache.json");
-    net_fetch_text(Some(&cache_file), &url)
+    net_fetch_text(Some(&cache_file), &url, fresh.unwrap_or(false))
 }
 /// fetch one file into the temporary folder of Timotheos (nowhere else), for the "Download modules" window
 #[tauri::command(async)]
