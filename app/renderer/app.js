@@ -814,7 +814,13 @@ async function switchPaneBible(i, bible, fromNav = false, targetRef = null) {
       }
       window.dispatchEvent(new CustomEvent('timotheos-bible-switch', { detail: { i, from: prevBible, to: bible, ref: prevRef } }));
     }
-    const wantRef = targetRef || refOfView(i);
+    const wantRef = targetRef || (i === state.active && state.ref ? { ...state.ref } : { ...refOfView(i) });
+    if (i === state.active) {
+      state.ref = { b: wantRef.b, c: wantRef.c, v: wantRef.v || 1 };
+      if (!v.linked) v.ref = { ...state.ref }; else state.linkRef = { ...state.ref };
+    } else if (!v.linked && targetRef) {
+      v.ref = { b: wantRef.b, c: wantRef.c, v: wantRef.v || 1 };
+    }
     const hasWantChap = !inf || (wantRef.c === 0
       ? !!(inf.chapter0 && inf.chapter0[wantRef.b] > 0)
       : !!(inf.books && inf.books[wantRef.b] && inf.books[wantRef.b][wantRef.c - 1] > 0));
@@ -828,7 +834,7 @@ async function switchPaneBible(i, bible, fromNav = false, targetRef = null) {
       return;
     }
     renderModuleList(); statusMods();
-    await renderChapter(false, [i]);
+    await renderChapter('center', [i]);
     storeViews();
     if (navChanged) {
       await rebuildNav();
@@ -1577,9 +1583,14 @@ async function renderPane(i, scroll, seq) {
   if (i === state.active && window.TimotheosNav) TimotheosNav.syncAll(rows);
   if (scroll) {
     const el = t.querySelector(`[data-v="${vv}"]`);
-    if (el && centerOn()) { centerVerse(t, vv, false); if (vv > 1) el.classList.add('flash'); }
-    else if (el && vv > 1) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); } else t.scrollTop = 0;
-  } else t.scrollTop = keep;
+    t._prog = Date.now() + 900;
+    if (el && centerOn()) { centerVerse(t, vv, false); if (scroll === true && vv > 1) el.classList.add('flash'); }
+    else if (el && vv > 1) { el.scrollIntoView({ block: 'center' }); if (scroll === true) el.classList.add('flash'); }
+    else t.scrollTop = 0;
+  } else {
+    t._prog = Date.now() + 400;
+    t.scrollTop = keep;
+  }
   snapshotPaneSoon(i, id, b, c, t);
 }
 
@@ -2053,7 +2064,7 @@ function about() {
   const verse = l => `<b>${esc(ABOUT_VERSE[l].ref)}</b><br>“${esc(ABOUT_VERSE[l].text)}”`;
   const html = `<div class="about">
     <img class="abouticon" data-logo="384" src="${TimotheosLogo.src(384)}" alt="Timotheos icon" width="96" height="96" draggable="false">
-    <p><b>Timotheos ${esc(s.version || '0.6.186')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
+    <p><b>Timotheos ${esc(s.version || '0.6.187')}${window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' · build ' + TIMOTHEOS_BUILD.n : ''}</b> – an offline Bible study program that reads and creates <b>theWord</b> and <b>e-Sword</b> modules, and reads <b>MySword</b> modules (Bibles with the Apocrypha, commentaries, dictionaries, books, devotionals, maps, cross-references, verse lists and reading plans). Timotheos is an independent program: it is not made by, or affiliated with, theWord or e-Sword.</p>
     <table class="imp aboutt"><tr><th>License</th><td>GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later). Free to use, study, change and share, for any purpose; a changed version that you share must stay free software under the same licence.<br>Copyright © 2026 Edmund P. Valdez. There is no warranty.</td></tr>
     <tr><th>Source code</th><td>The complete source code of this version is free for anyone who has this program: <a class="link" data-href="https://github.com/SalitaNgDiyos/Timotheos">https://github.com/SalitaNgDiyos/Timotheos</a> (each release there is named with its build number and commit).</td></tr>
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
