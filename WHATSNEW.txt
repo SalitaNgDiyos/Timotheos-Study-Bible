@@ -1,3 +1,7 @@
+Timotheos 0.6.187
+
+- Fixed switching Bibles in Bible view so it always stays on and centers the current active verse instead of restoring an old scroll offset or a stale per-view saved verse.
+
 Timotheos 0.6.186
 
 - Fixed slow Bible word search on Android for e-Sword (.bbli/.bblx such as KJVA) and MySword (.bbl.mybible) Bibles: pushed word, phrase, and Strong's prefilters directly into a parameterized SQLite WHERE clause so filtering runs in native SQLite instead of transferring tens of thousands of rows over the Android bridge on every search, and skipped per-verse footnote queries during search.
