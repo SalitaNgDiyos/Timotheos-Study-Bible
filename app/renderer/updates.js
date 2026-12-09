@@ -110,8 +110,8 @@ const TimotheosUpdates = (() => {
         if (!/error 404/.test(e.message) && !err) err = e;
       }
     };
-    // Fetch the two active releases (test + latest public) in one single GitHub API call to avoid 60/hr rate limits
-    const listUrl = place().replace(/\/releases\/latest$/, '/releases?per_page=6');
+    // Fetch the active releases in one GitHub API call to avoid 60/hr rate limits
+    const listUrl = place().replace(/\/releases\/latest$/, '/releases?per_page=10');
     let listOk = false;
     if (listUrl !== place()) {
       try {
@@ -119,7 +119,7 @@ const TimotheosUpdates = (() => {
         if (Array.isArray(arr) && arr.length) {
           listOk = true;
           for (const item of arr) {
-            if (item && (/^tablet-s$/i.test(String(item.tag_name || '')) || /^timotheos\s+tablet\s+s\b/i.test(String(item.name || '')))) continue;
+            if (item && (/^(tablet-s|pc-experimental)$/i.test(String(item.tag_name || '')) || /^timotheos\s+(tablet\s+s|pc\s+experimental)\b/i.test(String(item.name || '')))) continue;
             const isT = item.tag_name === 'test' || !!item.prerelease;
             if (isT && !withTest) continue;
             const r = read(JSON.stringify(item));
