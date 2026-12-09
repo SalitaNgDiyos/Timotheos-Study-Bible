@@ -1,5 +1,6 @@
 Timotheos Tablet S 0.6.189
 
+- Parallel Bibles: the missing-Bible notice ("Not installed: ...") now renders in a compact UI bar instead of oversized Bible text, separates hidden modules from uninstalled ones, adds one-click "Remove from set" and dismiss buttons (plus Change/Delete or Single Bible actions when all Bibles in a set are gone), and automatically cleans uninstalled Bibles out of parallel sets when deleted from Manage Modules.
 - Dedicated Tablet-S branch release track ("Timotheos Tablet S"): Tablet S builds now install from and check updates strictly against the tablet-s release tag without mixing with regular Neon PC/phone builds.
 - Bible View Parallel side-panel button: placed a matching Parallel icon button directly in each Bible view's left side panel to switch inline between a single Bible and any Parallel Bible set.
 - Fixed Books & chapters Tree & Tiles loading issue by moving the auto-collapse helpers to top-level scope in nav-ui.js.
