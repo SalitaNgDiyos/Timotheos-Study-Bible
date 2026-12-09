@@ -1,11 +1,2 @@
 Timotheos 0.6.189
 
-- Tablet Workbench: added View -> Change Screen... so tablet users can switch directly between Tablet Workbench and Quiet Reader.
-- Added words (italics): added a colour picker and an option under Options -> Skin & colours ("Show italicized (added) words in the normal text colour") so added words can match the surrounding Bible text instead of greying out.
-- Fixed tw:// links inside modules: modules can now be targeted by their internal module ID (e.g. tw://cmt.<id>?t=b.c.v), verse-keyed commentary links open directly to the matching verse, prefix-free module links work cleanly, [self] links keep context, and TotheWord -0.0.0 / chapter-0 links preview and jump to verse 1 properly.
-- Bible View title bar: added a Parallel Sets dropdown right next to the Bible dropdown so any Bible view can switch inline between a single Bible and any Parallel Bible set without opening a separate window.
-- Click word lookup: fixed clicking any word in a Bible view to open a matching dictionary topic in Library (works across Desktop and Tablet Workbench when Library is docked).
-- Layout tab strip: added a configurable layout tab strip (Left vertical by default when shown, or Top / Bottom horizontal, or Hidden) with + / - buttons to switch, save, or remove layouts in one click (View -> Layout Tab Strip or Options -> Layout & toolbar).
-- Bible tree auto-collapse: added an accordion toggle button (and matching setting in Options -> Layout & toolbar) so expanding one book in Tree mode automatically collapses other open books.
-- Offline-by-default & Internet access toggle: all Internet activity (startup app update checks, online module downloads, live AMB updates, cloud sync) is now disabled by default, prompted on first run with a security warning for users in restricted countries, and toggleable anytime in Options -> Internet & Privacy.
-

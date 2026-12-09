@@ -125,7 +125,7 @@
   ];
 
   const DEFAULTS = {
-    skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true, addedSameColor: false,
+    skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true,
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
     tbMode: 'both', density: 'comfy', showStatus: true
@@ -262,8 +262,6 @@
     else delete root.dataset.fx;
     const c = a.colors;
     if (c.woj) root.style.setProperty('--woj', c.woj);
-    if (a.addedSameColor) root.style.setProperty('--added', 'inherit');
-    else if (c.added) root.style.setProperty('--added', c.added);
     if (c.strong) { root.style.setProperty('--strong', c.strong); root.style.setProperty('--fn', c.strong); }
     if (c.sel) root.style.setProperty('--sel', c.sel);
     root.style.setProperty('--vnum', c.vnum || sk.v.accent);
@@ -487,111 +485,25 @@
       });
     });
     body.querySelector('[data-act="detach"]').onclick = () => { TimotheosDock.toggleDetachMode(); syncDockToggles(); fillPanelsMenu(); };
-    body.querySelector('[data-act="reset"]').onclick = () => { if (state && state.settings) save({ activeLayoutKey: 'preset:classic' }); window.runCommand('resetLayout'); renderLayoutStrip(); fillPanelsMenu(); };
+    body.querySelector('[data-act="reset"]').onclick = () => { window.runCommand('resetLayout'); fillPanelsMenu(); };
     body.querySelector('[data-act="clearall"]').onclick = () => { TimotheosDock.clearAll(); fillPanelsMenu(); };
-    body.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { usePresetLayout(b.dataset.preset); fillPanelsMenu(); });
-    body.querySelectorAll('[data-saved]').forEach(b => b.onclick = () => { useSavedLayout(b.dataset.saved); fillPanelsMenu(); });
+    body.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { TimotheosDock.applyPreset(b.dataset.preset); fillPanelsMenu(); });
+    body.querySelectorAll('[data-saved]').forEach(b => b.onclick = () => { TimotheosDock.setLayout(state.settings.savedLayouts[b.dataset.saved]); fillPanelsMenu(); });
     body.querySelector('[data-act="save"]').onclick = () => { saveLayoutAs(); };
-  }
-  function usePresetLayout(id) {
-    if (!window.TimotheosDock) return;
-    TimotheosDock.applyPreset(id);
-    save({ activeLayoutKey: 'preset:' + id });
-    renderLayoutStrip();
-  }
-  function useSavedLayout(name) {
-    const all = (state && state.settings && state.settings.savedLayouts) || {};
-    if (!window.TimotheosDock || !all[name]) return;
-    TimotheosDock.setLayout(all[name]);
-    save({ activeLayoutKey: 'saved:' + name });
-    renderLayoutStrip();
-  }
-  async function deleteSavedLayout(name) {
-    const all = (state && state.settings && state.settings.savedLayouts) || {};
-    if (!all[name]) return false;
-    const ok = await TimotheosModules.confirmBox('Remove layout', `Remove the saved layout “${esc(name)}”?`);
-    if (!ok) return false;
-    const next = Object.assign({}, all);
-    delete next[name];
-    const patch = { savedLayouts: next };
-    if (state.settings.activeLayoutKey === 'saved:' + name) patch.activeLayoutKey = '';
-    save(patch);
-    renderSavedLayouts();
-    renderLayoutStrip();
-    return true;
   }
   async function saveLayoutAs() {
     const name = await TimotheosModules.modal('Save layout', '<label class="field">Name of this layout <input id="layName" type="text" placeholder="e.g. Sermon preparation"></label>',
       [{ label: 'Cancel', value: null }, { label: 'Save', value: 'ok', primary: true }]).then(v => v && document.getElementById('layName').value.trim());
     if (!name) return;
     const all = Object.assign({}, state.settings.savedLayouts || {}); all[name] = TimotheosDock.state();
-    save({ savedLayouts: all, activeLayoutKey: 'saved:' + name });
-    renderSavedLayouts();
-    renderLayoutStrip();
+    save({ savedLayouts: all }); renderSavedLayouts();
   }
   function renderSavedLayouts() {
-    const ul = $('#savedLayouts'); if (!ul) return;
-    const all = state.settings.savedLayouts || {};
+    const ul = $('#savedLayouts'); const all = state.settings.savedLayouts || {};
     const thumb = lay => TimotheosDock.thumbnailSvg ? TimotheosDock.thumbnailSvg(lay, { width: 56, height: 42 }) : '';
     ul.innerHTML = Object.keys(all).map(n => `<li>${thumb(all[n])}<span class="saved-name">${esc(n)}</span><button data-use="${esc(n)}">Use</button><button data-del="${esc(n)}" title="Delete this layout">×</button></li>`).join('');
-    ul.querySelectorAll('[data-use]').forEach(b => b.onclick = () => useSavedLayout(b.dataset.use));
-    ul.querySelectorAll('[data-del]').forEach(b => b.onclick = () => deleteSavedLayout(b.dataset.del));
-  }
-  function layoutStripPos() {
-    const p = state && state.settings && state.settings.layoutStripPos;
-    return ['off', 'left', 'top', 'bottom'].includes(p) ? p : 'off';
-  }
-  function setLayoutStripPos(pos) {
-    const valid = ['off', 'left', 'top', 'bottom'].includes(pos) ? pos : 'off';
-    if (state && state.settings) save({ layoutStripPos: valid });
-    const sel = $('#optLayoutStripPos'); if (sel) sel.value = valid;
-    renderLayoutStrip();
-    window.dispatchEvent(new Event('resize'));
-  }
-  function renderLayoutStrip() {
-    const wrap = $('#wbWrap'), strip = $('#layoutStrip');
-    if (!wrap || !strip) return;
-    const pos = layoutStripPos();
-    wrap.dataset.strip = pos;
-    strip.classList.toggle('hidden', pos === 'off');
-    if (pos === 'off') { strip.innerHTML = ''; return; }
-    const presets = (window.TimotheosDock && TimotheosDock.PRESETS) || {};
-    const savedObj = (state && state.settings && state.settings.savedLayouts) || {};
-    const actKey = (state && state.settings && state.settings.activeLayoutKey) || '';
-    const presetTabs = Object.entries(presets).map(([id, p]) => {
-      const [ttl] = presetParts(p.label);
-      const key = 'preset:' + id;
-      return `<button type="button" class="laytab${actKey === key ? ' on' : ''}" data-lkey="${esc(key)}" data-preset="${esc(id)}" title="Preset layout: ${esc(p.label)}">${esc(ttl)}</button>`;
-    });
-    const savedNames = Object.keys(savedObj);
-    const savedTabs = savedNames.map(name => {
-      const key = 'saved:' + name;
-      return `<button type="button" class="laytab${actKey === key ? ' on' : ''}" data-lkey="${esc(key)}" data-saved="${esc(name)}" title="Saved layout: ${esc(name)}">${esc(name)}</button>`;
-    });
-    const activeSavedName = actKey.startsWith('saved:') ? actKey.slice(6) : '';
-    const canRemove = savedNames.length > 0;
-    const posLabels = { left: 'Move strip to Top', top: 'Move strip to Bottom', bottom: 'Move strip to Left' };
-    const nextPos = { left: 'top', top: 'bottom', bottom: 'left' }[pos] || 'left';
-    strip.innerHTML = `<div class="laystrip-tabs" role="tablist" aria-label="Layouts">${presetTabs.concat(savedTabs).join('')}</div>
-      <div class="laystrip-acts">
-        <button type="button" class="laybtn" data-lact="add" title="Save current layout as a new tab (+)" aria-label="Add layout">+</button>
-        <button type="button" class="laybtn" data-lact="del" title="${activeSavedName ? `Remove “${esc(activeSavedName)}”` : (canRemove ? 'Remove a saved layout (−)' : 'No saved custom layouts to remove')}" aria-label="Remove layout"${canRemove ? '' : ' disabled'}>−</button>
-        <button type="button" class="laybtn" data-lact="pos" title="${esc(posLabels[pos] || 'Move layout strip')} (right-click for options)" aria-label="Move layout strip">⇄</button>
-      </div>`;
-    strip.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => usePresetLayout(b.dataset.preset));
-    strip.querySelectorAll('[data-saved]').forEach(b => b.onclick = () => useSavedLayout(b.dataset.saved));
-    strip.querySelector('[data-lact="add"]').onclick = () => saveLayoutAs();
-    strip.querySelector('[data-lact="pos"]').onclick = () => setLayoutStripPos(nextPos);
-    strip.querySelector('[data-lact="del"]').onclick = async () => {
-      if (activeSavedName && savedObj[activeSavedName]) return deleteSavedLayout(activeSavedName);
-      if (savedNames.length === 1) return deleteSavedLayout(savedNames[0]);
-      if (savedNames.length > 1) {
-        const html = `<label class="field">Which saved layout do you want to remove?<select id="layDelPick">${savedNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label>`;
-        const ok = await TimotheosModules.modal('Remove layout', html, [{ label: 'Cancel', value: null }, { label: 'Remove', value: 'ok', primary: true }]);
-        const pick = document.getElementById('layDelPick');
-        if (ok === 'ok' && pick && pick.value) await deleteSavedLayout(pick.value);
-      }
-    };
+    ul.querySelectorAll('[data-use]').forEach(b => b.onclick = () => TimotheosDock.setLayout(all[b.dataset.use]));
+    ul.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const c = Object.assign({}, all); delete c[b.dataset.del]; save({ savedLayouts: c }); renderSavedLayouts(); });
   }
 
   function closeMenus() { document.querySelectorAll('#skinMenu, #viewMenu').forEach(m => m.classList.add('hidden')); }
@@ -724,8 +636,6 @@
     $('#bgTexture').value = a.texture;
     if ($('#paneTexture')) $('#paneTexture').value = a.paneTexture || 'none';
     $('#colWoj').value = a.colors.woj || sk.woj; $('#colVnum').value = a.colors.vnum || sk.accent;
-    if ($('#colAdded')) { $('#colAdded').value = a.colors.added || sk.added || sk.text; $('#colAdded').disabled = !!a.addedSameColor; }
-    if ($('#optAddedSameColor')) $('#optAddedSameColor').checked = !!a.addedSameColor;
     $('#colStrong').value = a.colors.strong || sk.strong; $('#colSel').value = a.colors.sel || sk.sel;
     $('#optCapColor').checked = a.capColor;
     $('#fontSize').value = state.settings.fontSize || 17; $('#fontSizeV').textContent = (state.settings.fontSize || 17) + ' px';
@@ -741,9 +651,6 @@
     $('#density').value = a.density; $('#showStatus').checked = a.showStatus;
     if ($('#uiLang')) $('#uiLang').value = state.settings.lang || 'en';
     if ($('#uiStyleSel')) $('#uiStyleSel').value = a.uiStyle || 'classic';
-    if ($('#optLayoutStripPos')) $('#optLayoutStripPos').value = layoutStripPos();
-    if ($('#optTreeAutoCollapse')) $('#optTreeAutoCollapse').checked = !!(state.settings && state.settings.treeAutoCollapse);
-    if (window.TimotheosNet && TimotheosNet.syncUi) TimotheosNet.syncUi();
     if ($('#skinGrid').children.length) fillSkinGrid();
     renderShortcutsEditor();
   }
@@ -756,8 +663,7 @@
     $('#bgTexture').onchange = () => set({ texture: $('#bgTexture').value });
     if ($('#paneTexture')) $('#paneTexture').onchange = () => set({ paneTexture: $('#paneTexture').value });
     const col = (id, k) => { $(id).oninput = () => { A().colors[k] = $(id).value; set({}); }; };
-    col('#colWoj', 'woj'); if ($('#colAdded')) col('#colAdded', 'added'); col('#colVnum', 'vnum'); col('#colStrong', 'strong'); col('#colSel', 'sel');
-    if ($('#optAddedSameColor')) $('#optAddedSameColor').onchange = () => set({ addedSameColor: $('#optAddedSameColor').checked });
+    col('#colWoj', 'woj'); col('#colVnum', 'vnum'); col('#colStrong', 'strong'); col('#colSel', 'sel');
     document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => { delete A().colors[b.dataset.reset]; set({}); });
     $('#optCapColor').onchange = () => set({ capColor: $('#optCapColor').checked });
     if ($('#uiStyleSel')) $('#uiStyleSel').onchange = () => set({ uiStyle: $('#uiStyleSel').value });
@@ -796,30 +702,6 @@
     if (optDet) optDet.onchange = () => { if (window.TimotheosDock) TimotheosDock.setDetachMode(optDet.checked); syncDockToggles(); };
     const optSnap = $('#optSnapGrid');
     if (optSnap) optSnap.onchange = () => { if (window.TimotheosDock) TimotheosDock.setSnapGrid(optSnap.checked); save({ snapGrid: optSnap.checked }); syncDockToggles(); };
-    const optLayPos = $('#optLayoutStripPos');
-    if (optLayPos) optLayPos.onchange = () => setLayoutStripPos(optLayPos.value);
-    const optTac = $('#optTreeAutoCollapse');
-    if (optTac) optTac.onchange = () => {
-      save({ treeAutoCollapse: optTac.checked });
-      if (state && state.settings) state.settings.treeAutoCollapse = optTac.checked;
-      if (window.TimotheosNav && TimotheosNav.syncTreeAutoCollapse) TimotheosNav.syncTreeAutoCollapse();
-    };
-    const optNet = $('#optInternetEnabled');
-    if (optNet) optNet.onchange = async () => {
-      if (optNet.checked) {
-        const ok = window.TimotheosNet && TimotheosNet.confirmEnable ? await TimotheosNet.confirmEnable() : true;
-        if (!ok) { optNet.checked = false; if (window.TimotheosNet) TimotheosNet.syncUi(); return; }
-        if (window.TimotheosNet) await TimotheosNet.setEnabled(true, { prompted: true });
-        else save({ internetEnabled: true, internetPrompted: true });
-      } else {
-        if (window.TimotheosNet) await TimotheosNet.setEnabled(false, { prompted: true });
-        else save({ internetEnabled: false, internetPrompted: true });
-      }
-    };
-    const optUpd = $('#optUpdAuto');
-    if (optUpd) optUpd.onchange = () => save({ updAuto: optUpd.checked });
-    const optAmb = $('#optAmbAuto');
-    if (optAmb) optAmb.onchange = () => save({ ambAutoUpdate: optAmb.checked });
     $('#optNav').querySelectorAll('button').forEach(b => b.onclick = () => page(b.dataset.o));
     const close = () => $('#optionsDlg').classList.add('hidden');
     $('#optClose').onclick = close; $('#optDone').onclick = close;
@@ -835,8 +717,8 @@
   }
   function page(o) {
     $('#optNav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.o === o));
-    // "Reset appearance" belongs to the pages about the look: not to Modules, Shortcuts, Internet or Sync
-    const rs = $('#optReset'); if (rs) rs.style.visibility = (o === 'mods' || o === 'keys' || o === 'internet' || o === 'sync') ? 'hidden' : '';
+    // "Reset appearance" belongs to the pages about the look: not to Modules or Shortcuts
+    const rs = $('#optReset'); if (rs) rs.style.visibility = (o === 'mods' || o === 'keys') ? 'hidden' : '';
     document.querySelectorAll('.optpage').forEach(p => p.classList.toggle('hidden', p.dataset.o !== o));
     if (o === 'speech' && window.TimotheosSpeech) TimotheosSpeech.fillOptions(document.getElementById('ttsOpt'));
   }
@@ -848,7 +730,7 @@
       const [ttl, sub] = presetParts(p.label);
       return `<button data-preset="${id}" class="presetbtn presetcard">${thumb(p.layout)}<span class="preset-txt"><b>${esc(ttl)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
     }).join('');
-    $('#layoutPresets').querySelectorAll('[data-preset]').forEach(b => b.onclick = () => usePresetLayout(b.dataset.preset));
+    $('#layoutPresets').querySelectorAll('[data-preset]').forEach(b => b.onclick = () => TimotheosDock.applyPreset(b.dataset.preset));
     wireSyncPage(); loadSyncPage();
     page(pg || 'look');
     $('#optionsDlg').classList.remove('hidden');
@@ -872,10 +754,9 @@
       if (!m || m.classList.contains('hidden') || document.body.classList.contains('dragging')) return;
       fillPanelsMenu();
     };
-    window.addEventListener('timotheos:dock-change', () => { refreshOpenPanelsDlg(); broadcastPanelsState(); renderLayoutStrip(); });
+    window.addEventListener('timotheos:dock-change', () => { refreshOpenPanelsDlg(); broadcastPanelsState(); });
     window.addEventListener('resize', () => { const m = $('#panelsMenu'); if (m && !m.classList.contains('hidden')) { clampPanelsDlg(m); refreshOpenPanelsDlg(); } });
     syncDockToggles();
-    renderLayoutStrip();
   }
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -980,9 +861,6 @@
       await persist();
     };
     $('#syncSignInBtn').onclick = async () => {
-      if (window.TimotheosNet && !TimotheosNet.isAllowed(state.settings)) {
-        if (!(await TimotheosNet.requireOnline('PC Cloud Sync'))) return;
-      }
       const msg = $('#syncStatusMsg');
       try {
         await persist();
@@ -997,9 +875,6 @@
       loadSyncPage();
     };
     const run = async dir => {
-      if (window.TimotheosNet && !TimotheosNet.isAllowed(state.settings)) {
-        if (!(await TimotheosNet.requireOnline('PC Cloud Sync'))) return;
-      }
       const msg = $('#syncStatusMsg');
       if (msg) msg.textContent = 'Syncing…';
       try {
@@ -1015,7 +890,6 @@
     $('#syncPullBtn').onclick = () => run('pull');
   }
   async function startupAutoSync() {
-    if (window.TimotheosNet && !TimotheosNet.isAllowed(typeof state !== 'undefined' ? state.settings : null)) return;
     if (document.documentElement.classList.contains('mobile') || !window.api || !api.syncStatus) return;
     try {
       const st = await api.syncStatus();
@@ -1025,7 +899,6 @@
     } catch (e) { /* quiet startup sync */ }
   }
   function scheduleAutoSyncPush() {
-    if (window.TimotheosNet && !TimotheosNet.isAllowed(typeof state !== 'undefined' ? state.settings : null)) return;
     if (document.documentElement.classList.contains('mobile') || !window.api || !api.syncStatus) return;
     clearTimeout(autoPushTimer);
     autoPushTimer = setTimeout(async () => {
@@ -1100,5 +973,5 @@
     else if (m) fillPanelsMenu();
   }
 
-  window.TimotheosOptions = { layoutWindowOpen, syncLayoutHistory, setLayoutStripPos, renderLayoutStrip, init, apply, importMyFx, loadMyFx, open, openPanelsDialog, togglePanelsDialog, toggleDetachEdges, stepUiSize, syncDockToggles, startupAutoSync, scheduleAutoSyncPush, SKINS, DEFAULTS, DEFAULT_SHORTCUTS, shortcuts, setSkin, appearance: () => A(), fonts: () => [...new Set([...BUNDLED, ...COMMON, ...(installed || [])])].filter(f => BUNDLED.includes(f) || hasFont(f)) };
+  window.TimotheosOptions = { layoutWindowOpen, syncLayoutHistory, init, apply, importMyFx, loadMyFx, open, openPanelsDialog, togglePanelsDialog, toggleDetachEdges, stepUiSize, syncDockToggles, startupAutoSync, scheduleAutoSyncPush, SKINS, DEFAULTS, DEFAULT_SHORTCUTS, shortcuts, setSkin, appearance: () => A(), fonts: () => [...new Set([...BUNDLED, ...COMMON, ...(installed || [])])].filter(f => BUNDLED.includes(f) || hasFont(f)) };
 })();

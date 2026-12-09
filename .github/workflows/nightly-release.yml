@@ -84,8 +84,8 @@ jobs:
           def ver(r):
               m = re.search(r"(\d+)\.(\d+)\.(\d+)", r.get("name") or r.get("tag_name") or "")
               return tuple(map(int, m.groups())) if m else (0, 0, 0)
-          public_rels = sorted([r for r in rels if r.get("tag_name") not in ("test", "electron", "neon")], key=lambda r: (ver(r), r.get("created_at") or ""), reverse=True)
-          keep = {r["id"] for r in rels if r.get("tag_name") == "test"}
+          public_rels = sorted([r for r in rels if r.get("tag_name") not in ("test", "electron", "neon", "tablet-s")], key=lambda r: (ver(r), r.get("created_at") or ""), reverse=True)
+          keep = {r["id"] for r in rels if r.get("tag_name") in ("test", "tablet-s")}
           if public_rels:
               keep.add(public_rels[0]["id"])
           for r in rels:

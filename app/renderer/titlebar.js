@@ -11,7 +11,6 @@
   const sc = id => (window.TimotheosOptions && TimotheosOptions.shortcuts ? TimotheosOptions.shortcuts()[id] || '' : '');
 
   function getMenus() {
-    const isAndroid = /Android/i.test(navigator.userAgent) || document.documentElement.classList.contains('tablet') || !!(window.TimotheosHost && TimotheosHost.info && TimotheosHost.info().platform === 'android');
     return [
       ['File', 'f', [
         // Items of one kind sit together in a submenu (▸), and the submenu name is not repeated in its items.
@@ -51,13 +50,6 @@
         '-',
         ['Skins…', '', 'skins', 'palette'],
         ['Layout & Panels…', '', 'panels', 'layout'],   // Edit Layout and Reset Layout are inside that window
-        ['Layout Tab Strip', '', null, 'layout', [
-          ['Hidden', '', 'layoutStrip:off'],
-          ['Left (Vertical)', '', 'layoutStrip:left'],
-          ['Top (Horizontal)', '', 'layoutStrip:top'],
-          ['Bottom (Horizontal)', '', 'layoutStrip:bottom'],
-        ]],
-        ...(isAndroid ? [['Change Screen…', '', 'changeScreen', 'layout']] : []),
         '-',
         ['Developer Tools', sc('devtools'), 'devtools'],
       ]],

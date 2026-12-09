@@ -115,7 +115,7 @@
     const last = lsGet('tw.ui');
     const d = document.createElement('div'); d.id = 'skPick';
     const tabCard = `<button type="button" class="skp-card" data-k="tablet"><div class="mp c"><u class="bar"></u><i class="t"></i><i class="t"></i><s class="dr"></s></div><span class="skp-t">Tablet Workbench${last === 'tablet' ? '<em>last time</em>' : ''}</span><span class="skp-d">Full multi-pane desktop layout with touch-friendly buttons, icons, and menus.</span></button>`;
-    d.innerHTML = `<div class="skp-in"><h1>Timotheos</h1><p class="skp-sub">Choose the screen. Timotheos remembers your choice.</p><div class="skp-cards">${['a'].map(k => `<button type="button" class="skp-card" data-k="${k}">${MINI[k]}<span class="skp-t">${SK[k].name}${last === k ? '<em>last time</em>' : ''}</span><span class="skp-d">${SK[k].line}</span></button>`).join('')}${tabCard}</div><p class="skp-foot">Both screens have every feature of Timotheos. You can change this later from More → Change screen (or View → Change Screen… in Tablet Workbench).</p>${again ? '<button type="button" class="skp-x" data-k="">Keep the current screen</button>' : ''}</div>`;
+    d.innerHTML = `<div class="skp-in"><h1>Timotheos</h1><p class="skp-sub">Choose the screen. Timotheos remembers your choice.</p><div class="skp-cards">${['a'].map(k => `<button type="button" class="skp-card" data-k="${k}">${MINI[k]}<span class="skp-t">${SK[k].name}${last === k ? '<em>last time</em>' : ''}</span><span class="skp-d">${SK[k].line}</span></button>`).join('')}${tabCard}</div><p class="skp-foot">Both screens have every feature of Timotheos. You can change this later from More → Change screen.</p>${again ? '<button type="button" class="skp-x" data-k="">Keep the current screen</button>' : ''}</div>`;
     document.body.appendChild(d);
     d.addEventListener('click', e => {
       const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
@@ -127,7 +127,6 @@
         root.classList.remove('mobile', 'phone', 'sk', 'sk-a', 'sk-selecting', 'pg-open', 'sk-baroff');
         root.classList.add('tablet', 'sk-boot-done');
         bars();
-        if (window.TimotheosTitlebar && TimotheosTitlebar.rebuild) TimotheosTitlebar.rebuild();
         window.dispatchEvent(new Event('resize'));
       } else if (k) {
         root.classList.remove('tablet');
