@@ -63,7 +63,8 @@ function readRel(rel) {
     T(opened.modId === 'explanatory-notes-on-the-bible-wesley', 'bookInfo exposes config.id as modId after open');
 
     const resolved = await lib.bookLookup(entry.id, '23.49.3');
-    T(!!resolved && /Wesley on Isaiah 49:3/.test(resolved.html), 'bookLookup resolves verse-key 23.49.3 via forVerse()');
+    T(!!resolved && resolved.id === 1 && /Wesley on/.test(resolved.html) && /Isaiah 49:3/.test(resolved.html),
+      'bookLookup resolves verse-key 23.49.3 via forVerse()');
 
     // Verify cached modId persists without reopening module
     const lib2 = new Library({ moduleFolders: [tmp] }, { extraFolders: [] });
