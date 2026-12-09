@@ -92,11 +92,17 @@ html.tablet .navhdr1 .navic svg {
   width: 18px;
   height: 18px;
 }
-html.tablet .bvbible {
+html.tablet .bvbible,
+html.tablet .dcap .bvpar,
+html.tablet .bvpar {
   min-height: 36px;
   padding: 4px 10px;
   font-size: 14px;
 }
+html.tablet .wb-wrap[data-strip="left"] .laystrip { width: 40px; }
+html.tablet .wb-wrap[data-strip="top"] .laystrip,
+html.tablet .wb-wrap[data-strip="bottom"] .laystrip { height: 38px; }
+html.tablet .laybtn { width: 32px; height: 32px; font-size: 16px; }
 
 /* Touch-friendly vertical Bible View tool rail */
 html.tablet .bvside {

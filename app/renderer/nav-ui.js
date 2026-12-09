@@ -97,6 +97,7 @@
     wireHeaderBar();
     wireStripBar();
     wireTreeToolbar();
+    syncTreeAutoCollapse();
   }
 
   /* ======================================================================= Navigation Mode Switcher (1 | 2 | 3 | All) */
@@ -647,6 +648,18 @@
         }
       };
     }
+  const isTreeAutoCollapse = () => !!(state.settings && state.settings.treeAutoCollapse);
+  function syncTreeAutoCollapse() {
+    const on = isTreeAutoCollapse();
+    const btn = $('#treeAutoCollapseBtn');
+    if (btn) { btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    const cb = $('#optTreeAutoCollapse');
+    if (cb) cb.checked = on;
+  }
+  function collapseOtherTreeBooks(keepEl) {
+    const box = $('#bibleTree'); if (!box) return;
+    box.querySelectorAll('details.tbook[open]').forEach(d => { if (d !== keepEl) d.open = false; });
+  }
     document.querySelectorAll('#treeToolbar [data-tmode]').forEach(bt => {
       bt.onclick = () => {
         const m = bt.dataset.tmode;
@@ -656,6 +669,29 @@
         renderEnhancedTree(true);
       };
     });
+    const acBtn = $('#treeAutoCollapseBtn');
+    if (acBtn) {
+      acBtn.onclick = () => {
+        const next = !isTreeAutoCollapse();
+        state.settings.treeAutoCollapse = next;
+        save({ treeAutoCollapse: next });
+        syncTreeAutoCollapse();
+        if (next) {
+          const box = $('#bibleTree');
+          const activeEl = (box && (box.querySelector(`details.tbook[data-b="${state.ref.b}"][open]`) || box.querySelector('details.tbook[open]'))) || null;
+          collapseOtherTreeBooks(activeEl);
+        }
+      };
+    }
+    const treeBox = $('#bibleTree');
+    if (treeBox && !treeBox.dataset.acWired) {
+      treeBox.dataset.acWired = '1';
+      treeBox.addEventListener('toggle', e => {
+        if (!isTreeAutoCollapse()) return;
+        const d = e.target;
+        if (d && d.matches && d.matches('details.tbook') && d.open) collapseOtherTreeBooks(d);
+      }, true);
+    }
   }
 
   let lastTreeKey = '';
@@ -862,6 +898,7 @@
   window.TimotheosNav = {
     init,
     syncAll,
+    syncTreeAutoCollapse,
     renderEnhancedTree,
     openNavPopover,
     closeNavPopover,

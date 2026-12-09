@@ -198,6 +198,16 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.189</h3>
+<ul>
+  <li><b>Offline mode by default &amp; Internet access toggle (0.6.189).</b> All Internet activity (startup app update checks, online module downloads, live module updates, and PC Cloud Sync) is disabled by default on fresh installs. A first-run notice and <i>Options → Internet &amp; Privacy</i> let you keep Timotheos completely offline or turn Internet access on, with a security warning for users in restricted countries.</li>
+  <li><b>Bible view Parallel Sets dropdown (0.6.189).</b> Every Bible view header now includes a <i>Parallel</i> dropdown right beside the Bible selector so you can switch that same view between a single Bible and any Parallel Bible set without opening a second panel.</li>
+  <li><b>Layout tab strip (0.6.189).</b> Under <i>View → Layout Tab Strip</i> or <i>Options → Layout &amp; toolbar</i>, display a compact tab strip along the left edge (vertical), top, or bottom (or keep it hidden) with <b>+</b> and <b>−</b> buttons to switch, save, or remove layouts with one click.</li>
+  <li><b>Bible tree auto-collapse (0.6.189).</b> A toggle button on the <i>Books &amp; chapters</i> tree bar (and in <i>Options → Layout &amp; toolbar</i>) collapses other expanded books whenever you open a new book in Tree mode.</li>
+  <li><b>Added words (italics) normal colour option (0.6.189).</b> In <i>Options → Skin &amp; colours → Colours in the text</i>, tick <i>Show italicized (added) words in the normal text colour</i> (or pick a custom colour).</li>
+  <li><b>Click a word to open its dictionary topic (0.6.189).</b> Clicking a word in a Bible view now opens a matching dictionary topic in the docked Library panel (when enabled in Options).</li>
+  <li><b>Module <code>tw://</code> links &amp; tablet screen switching (0.6.189).</b> Fixed <code>tw://</code> hyperlinks targeting commentary/book IDs, verse keys, whole-chapter links, and <code>-0.0.0</code> suffixes, and added <i>View → Change Screen…</i> in Android Tablet Workbench.</li>
+</ul>
 <h3>New in 0.6.188</h3>
 <ul><li><b>Interactive tour (0.6.188).</b> A spotlight tour: the screen dims, the real button glows, a bubble explains it, and you can tap the real button. It shows on the first start (reading and switching Bibles, getting modules, Search, My Study and My Topical Verses) and, after an update, a short tour of what is new. Every step has <b>Skip</b> and <i>Don't show tours again</i>; <i>Options → Skin → Tours</i> switches both tours on or off; <i>Help → Start the Tour</i> (phone: <i>More → Start the tour</i>) plays the first tour again. Each new feature that has a place on the screen gets its own step in the tour of its version.</li>
 <li><b>Phone: only Quiet Reader and Tablet Workbench (0.6.188).</b> Clear Tabs and Study Desk were retired. A phone that used one opens in Quiet Reader and is told once; phones start in Quiet Reader and tablets in the Tablet Workbench with no choice screen; <i>More → Change screen</i> still switches between the two.</li>
@@ -1026,7 +1036,13 @@
 </section>
 
 <section id="p-updates"><h2>Updates</h2>
-<p>A new version number of Timotheos is released once a day, at 12 am Manila time, on days with changes. Fixes made during the day come at once as <b>builds</b> of the same version (for example <i>0.6.130 · build 812</i>): the card at start-up and <i>More → Help → Check for updates</i> offer them, so you can update whenever you choose. Untick <i>Include today's builds</i> there to get only the daily releases.</p></section>
+<p>By default all Internet activity is turned off (<i>Options → Internet &amp; Privacy</i>). When Internet access is enabled, a new version number of Timotheos is released once a day, at 12 am Manila time, on days with changes. Fixes made during the day come at once as <b>builds</b> of the same version (for example <i>0.6.189 · build 812</i>): the card at start-up and <i>More → Help → Check for updates</i> offer them, so you can update whenever you choose. Untick <i>Include today's builds</i> there to get only the daily releases.</p>
+<h3>New in 0.6.189</h3>
+<ul>
+  <li><b>Offline by default:</b> Timotheos starts offline with no automatic Internet checks and warns users in restricted countries before enabling Internet access in the first-run prompt or <i>Options → Internet &amp; Privacy</i>.</li>
+  <li><b>Tablet screen switching:</b> In Tablet Workbench, open <i>View → Change Screen…</i> to switch between Tablet Workbench and Quiet Reader.</li>
+  <li><b>Italics colour, word lookup, module links, Parallel view selector, Layout tab strip &amp; tree auto-collapse:</b> Italicized added words can match the normal text colour in <i>Options → Skin &amp; colours</i>; module <code>tw://</code> links (by module ID, verse key, or <code>-0.0.0</code> Bible links) open cleanly; and Tablet Workbench gains inline Parallel Set switching in Bible views, Bible word click lookup to Library, the optional vertical/horizontal layout tab strip, and Bible tree single-book auto-collapse.</li>
+</ul></section>
 <section id="p-modules"><h2>Modules</h2>
 <h3>Archives on the phone</h3>
 <p>The same archives open on the phone: <code>.zip</code>, <code>.7z</code>, <code>.rar</code>, <code>.tar</code>, <code>.tar.gz</code>/<code>.tgz</code>, <code>.tar.bz2</code>, <code>.tar.xz</code>, <code>.tar.zst</code> and single <code>.gz</code>, <code>.bz2</code>, <code>.xz</code>, <code>.zst</code> files. In <i>Modules → Import modules</i> choose the archive in Android's file chooser (if the chooser greys it out, switch it to show all files). Standard <code>.zip</code> and <code>.twzip</code> archives stream directly to storage using very little memory, so large dictionaries unpack cleanly on a phone; other archive formats still unpack in memory. A protected archive asks for its password in a box. The password is not saved.</p>
