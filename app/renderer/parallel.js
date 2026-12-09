@@ -18,17 +18,60 @@
   const curSet = () => getSet(S().parSetId);
   const installed = () => (state.modules && state.modules.bibles) || [];
   const bibleOf = id => installed().find(b => b.id === id);
-  const abbrOf = id => { const i = state.infos.get(id); const b = bibleOf(id); return (i && i.abbr) || (b && b.abbr) || String(id).replace(/^\w+:/, ''); };
+  const allInstalled = () => (state.allModules && state.allModules.bibles) || installed();
+  const isHiddenBible = id => !!(!bibleOf(id) && allInstalled().find(b => b.id === id));
+  const abbrOf = id => { const i = state.infos.get(id); const b = bibleOf(id) || allInstalled().find(x => x.id === id); return (i && i.abbr) || (b && b.abbr) || String(id).replace(/^\w+:/, ''); };
   const titleOf = id => { const i = state.infos.get(id); const b = bibleOf(id); return (i && i.title) || (b && (b.title || b.name)) || ''; };
+  const setSummary = s => { const list = (s && s.bibles) || []; const vis = list.filter(bibleOf); return (vis.length ? vis : list).map(abbrOf).join(' · '); };
   const layoutMode = () => { const l = S().parLayout || {}; return l[isPhone() ? 'phone' : 'pc'] || (isPhone() ? 'stack' : 'cols'); };
   const follow = () => S().parFollow !== false;
   const visible = () => !!(root && root.isConnected && root.offsetParent !== null && root.clientWidth > 0);
   const ic = (n, s = 15) => (window.TimotheosIcons ? TimotheosIcons.icon(n, s) : '');
   /* Bibles of the current set: the saved ones, or (Auto save off) the temporary change that the Save icon keeps */
   let draft = null;   // { id, bibles }
+  const dismissedWarn = new Map();
   const autoSave = () => S().parAutoSave !== false;
   const effBibles = st => (st ? (draft && draft.id === st.id ? draft.bibles : st.bibles) : []);
   const unsaved = () => { const st = curSet(); return !!(st && draft && draft.id === st.id && JSON.stringify(draft.bibles) !== JSON.stringify(st.bibles)); };
+  function missingBannerHtml(set, gone) {
+    if (!set || !gone || !gone.length) return '';
+    if (dismissedWarn.get(set.id) === gone.join('|')) return '';
+    const missingGone = gone.filter(id => !isHiddenBible(id));
+    const hiddenGone = gone.filter(isHiddenBible);
+    const parts = [];
+    if (missingGone.length) parts.push(`Not installed: ${missingGone.map(x => String(x).replace(/^\w+:/, '')).join(', ')}`);
+    if (hiddenGone.length) parts.push(`Hidden in Manage Modules: ${hiddenGone.map(abbrOf).join(', ')}`);
+    return `<div class="parwarn" role="status" data-set-id="${esc(set.id)}"><span class="parwarn-txt">${esc(parts.join(' · '))}</span><button type="button" data-parwarn="prune" title="Remove unavailable Bibles from this parallel set">Remove from set</button><button type="button" class="parwarn-x" data-parwarn="dismiss" title="Hide this notice for now" aria-label="Dismiss">×</button></div>`;
+  }
+  function pruneMissing(setId) {
+    const st = sets().find(s => s.id === setId) || curSet(); if (!st) return false;
+    const before = st.bibles || []; const kept = before.filter(bibleOf);
+    if (kept.length === before.length) return false;
+    st.bibles = kept;
+    if (kept.length && !kept.includes(st.base)) st.base = kept[0];
+    if (draft && draft.id === st.id) draft.bibles = draft.bibles.filter(bibleOf);
+    dismissedWarn.delete(st.id);
+    saveSets([...sets()]);
+    const n = before.length - kept.length;
+    flash(`Removed ${n} unavailable Bible${n === 1 ? '' : 's'} from “${setName(st)}”.`);
+    return true;
+  }
+  function pruneBible(bibleId) {
+    if (!bibleId) return false;
+    const list = sets(); let changed = false;
+    for (const s of list) {
+      if (!Array.isArray(s.bibles) || !s.bibles.includes(bibleId)) continue;
+      s.bibles = s.bibles.filter(x => x !== bibleId);
+      if (s.base === bibleId && s.bibles.length) s.base = s.bibles[0];
+      dismissedWarn.delete(s.id);
+      changed = true;
+    }
+    if (draft && Array.isArray(draft.bibles) && draft.bibles.includes(bibleId)) {
+      draft.bibles = draft.bibles.filter(x => x !== bibleId);
+    }
+    if (changed) saveSets([...list]);
+    return changed;
+  }
   function changeBibles(list) {
     const st = curSet(); if (!st) return;
     list = list.filter((x, i) => x && list.indexOf(x) === i);
@@ -41,7 +84,7 @@
     const st = curSet(); if (!st || !unsaved()) return;
     st.bibles = [...draft.bibles]; if (!st.bibles.includes(st.base)) st.base = st.bibles[0]; draft = null; saveSets([...sets()]); drawBar(); flash(`Saved in “${setName(st)}”.`);
   }
-  const setName = s => (s && s.name) || (s ? s.bibles.map(abbrOf).join(' · ') : '');
+  const setName = s => (s && s.name) || setSummary(s);
   const newId = () => 'ps' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   function saveSets(list, extra) { draft = null; save(Object.assign({ parSets: list }, extra || {})); }
   function ref() { return follow() || !S().parRef ? { ...state.ref } : { ...S().parRef }; }
@@ -286,7 +329,7 @@
     document.querySelectorAll('.parmenu').forEach(m => m.remove());
     const m = document.createElement('div'); m.className = 'parmenu';
     const cur = curSet();
-    m.innerHTML = (sets().length ? `<div class="mh">Parallel sets</div>` + sets().map(s => `<button type="button" data-set="${esc(s.id)}" class="${cur && s.id === cur.id ? 'on' : ''}">${ic(cur && s.id === cur.id ? 'check' : 'star', 14)}<span><b>${esc(setName(s))}</b><small>${esc(s.bibles.map(abbrOf).join(' · '))}</small></span></button>`).join('') + '<div class="msep"></div>' : '')
+    m.innerHTML = (sets().length ? `<div class="mh">Parallel sets</div>` + sets().map(s => `<button type="button" data-set="${esc(s.id)}" class="${cur && s.id === cur.id ? 'on' : ''}">${ic(cur && s.id === cur.id ? 'check' : 'star', 14)}<span><b>${esc(setName(s))}</b><small>${esc(setSummary(s))}</small></span></button>`).join('') + '<div class="msep"></div>' : '')
       + `<button type="button" data-m="new">${ic('plus', 14)}New parallel set…</button>`
       + (cur ? `<button type="button" data-m="edit">${ic('edit', 14)}Change this set…</button><button type="button" data-m="del">${ic('close', 14)}Delete this set</button>` : '');
     document.body.appendChild(m);
@@ -301,12 +344,14 @@
       if (s) { draft = null; save({ parSetId: s.dataset.set }); drawBar(); return render(true); }
       if (k.dataset.m === 'new') return setupDialog(null);
       if (k.dataset.m === 'edit') return setupDialog(curSet());
-      if (k.dataset.m === 'del') {
-        const ok = await TimotheosModules.confirmBox('Delete parallel set', `Delete the set “${esc(setName(cur))}”? The Bibles themselves are not touched.`);
-        if (!ok) return;
-        const rest = sets().filter(x => x.id !== cur.id); saveSets(rest, { parSetId: rest[0] ? rest[0].id : null }); drawBar(); render(true);
-      }
+      if (k.dataset.m === 'del') return deleteSet(cur);
     };
+  }
+  async function deleteSet(cur) {
+    if (!cur) return;
+    const ok = await TimotheosModules.confirmBox('Delete parallel set', `Delete the set “${esc(setName(cur))}”? The Bibles themselves are not touched.`);
+    if (!ok) return;
+    const rest = sets().filter(x => x.id !== cur.id); saveSets(rest, { parSetId: rest[0] ? rest[0].id : null }); drawBar(); render(true);
   }
 
   /* ---------------------------------------------------------------- dialogs */
@@ -366,7 +411,7 @@
   /** two or more saved sets: which one to open */
   async function chooseSetDialog() {
     const cur = curSet() || sets()[0];
-    const html = `<p class="hint">Which parallel set do you want to open?</p><div class="parchoose">${sets().map(s => `<label class="ppr${s === cur ? ' on' : ''}"><input type="radio" name="parPickSet" value="${esc(s.id)}" ${s === cur ? 'checked' : ''}><span><b>${esc(setName(s))}</b><small>${esc(s.bibles.map(abbrOf).join(' · '))}</small></span></label>`).join('')}</div>`;
+    const html = `<p class="hint">Which parallel set do you want to open?</p><div class="parchoose">${sets().map(s => `<label class="ppr${s === cur ? ' on' : ''}"><input type="radio" name="parPickSet" value="${esc(s.id)}" ${s === cur ? 'checked' : ''}><span><b>${esc(setName(s))}</b><small>${esc(setSummary(s))}</small></span></label>`).join('')}</div>`;
     const v = await TimotheosModules.modal('Parallel Bibles', html, [{ label: 'New set…', value: 'new' }, { label: 'Open', value: 'open', primary: true }]);
     const sel = document.querySelector('input[name="parPickSet"]:checked');
     if (v === 'new') return setupDialog(null);
@@ -397,7 +442,7 @@
     const cellHtml = (c, k, v) => c.h == null ? `<div class="pcell pmiss" data-v="${v === 0 ? '¶' : v}">${isPhone() ? '—' : 'not in this Bible'}</div>`
       : `<div class="pcell${infos[k].rtl ? ' rtl' : ''}" data-v="${v === 0 ? '¶' : v}" data-bid="${esc(ids[k])}"${c.plain ? ' data-plain="1"' : ''}${infos[k].rtl ? ' dir="rtl"' : ''}>${c.h}${c.pct != null ? ` <span class="diffpct" title="share of words that differ from ${esc(abbrOf(ids[base]))}">${c.pct}%</span>` : ''}</div>`;
     let html = '';
-    if (gone.length) html += `<p class="hint parwarn">Not installed any more: ${esc(gone.map(x => x.replace(/^\w+:/, '')).join(', '))}</p>`;
+    html += missingBannerHtml(set, gone);
     if (!rows.length) html += `<p class="hint">${esc(bkName)} ${r.c} is in none of these Bibles.</p>`;
     else if (mode === 'cols') {
       html += `<div class="ptable${diff ? ' diffon' : ''}" style="--n:${ids.length}"><div class="phd">${ids.map((id, k) => `<div class="pth${k === base && diff ? ' base' : ''}" data-chip="${esc(id)}" title="${esc(titleOf(id))} · click: compare the others with this Bible (★ for Differences)"><div class="pthr"><b>${k === base && diff ? '★ ' : ''}${esc(abbrOf(id))}</b><button type="button" class="pthb" data-pcol="drop" data-k="${k}" title="Choose another Bible for this column" aria-label="Choose another Bible">${ic('down', 12)}</button><span class="pthgrow"></span><button type="button" class="pthb" data-pcol="left" data-k="${k}"${k ? '' : ' disabled'} title="Move this Bible to the left" aria-label="Move left">${ic('prev', 13)}</button><button type="button" class="pthb" data-pcol="right" data-k="${k}"${k < ids.length - 1 ? '' : ' disabled'} title="Move this Bible to the right" aria-label="Move right">${ic('next', 13)}</button></div><small>${esc(titleOf(id))}</small></div>`).join('')}</div>`;
@@ -427,7 +472,7 @@
     if (!set) { body.innerHTML = `<div class="parnone"><p>No parallel set yet.</p><button type="button" class="primary" data-a2="new">${ic('plus', 15)}Set up parallel Bibles</button></div>`; return; }
     const ids = effBibles(set).filter(bibleOf).slice(0, MAX);
     const gone = effBibles(set).filter(id => !bibleOf(id));
-    if (!ids.length) { body.innerHTML = '<div class="parnone"><p>The Bibles of this set are not installed any more.</p></div>'; return; }
+    if (!ids.length) { body.innerHTML = '<div class="parnone"><p>The Bibles of this set are not installed any more.</p><div class="parnone-acts"><button type="button" class="primary" data-a2="edit">Change this set…</button><button type="button" data-a2="del">Delete this set</button></div></div>'; return; }
     if (!body.querySelector('.pvrow, .parnone')) body.innerHTML = '<p class="hint parload">Loading…</p>';   // the first opening reads the Bibles
     await Promise.all(ids.map(id => ensureInfo(id)));
     mk('info');
@@ -498,8 +543,28 @@
   }
 
   /* ---------------------------------------------------------------- verses, words */
+  function handleParWarnAction(pw, onPruned) {
+    const wrap = pw.closest('.parwarn');
+    const sid = (wrap && wrap.dataset.setId) || (curSet() && curSet().id);
+    if (pw.dataset.parwarn === 'prune') {
+      if (pruneMissing(sid) && onPruned) return onPruned();
+    } else if (pw.dataset.parwarn === 'dismiss') {
+      const st = getSet(sid) || curSet();
+      const gone = st ? effBibles(st).filter(id => !bibleOf(id)) : [];
+      if (sid) dismissedWarn.set(sid, gone.join('|'));
+      if (wrap) wrap.remove();
+    }
+  }
+
   function onBody(e) {
+    const pw = e.target.closest('[data-parwarn]');
+    if (pw) {
+      e.stopPropagation();
+      return handleParWarnAction(pw, () => { drawBar(); render(false); });
+    }
     if (e.target.closest('[data-a2="new"]')) return setupDialog(null, !sets().length);
+    if (e.target.closest('[data-a2="edit"]')) return curSet() && setupDialog(curSet());
+    if (e.target.closest('[data-a2="del"]')) return deleteSet(curSet());
     // a column title (or the name in Stacked) makes that Bible the ★ one the others are compared with (the chips are gone, 0.6.127)
     const pc = e.target.closest('[data-pcol]');
     if (pc) { e.stopPropagation(); return colAction(pc); }
@@ -783,6 +848,28 @@
       const vs = typeof views === 'function' ? views() : [];
       const vw = vs[idx]; if (!vw) return;
       const st = getSet(vw.parSetId);
+      const pw = e.target.closest('[data-parwarn]');
+      if (pw) {
+        e.stopPropagation();
+        await handleParWarnAction(pw, async () => {
+          if (typeof ensurePanes === 'function') ensurePanes();
+          if (typeof renderChapter === 'function') await renderChapter(false, [idx]);
+        });
+        return;
+      }
+      if (e.target.closest('[data-a2="edit"]') && st) {
+        await setupDialog(st, false);
+        if (typeof ensurePanes === 'function') ensurePanes();
+        if (typeof renderChapter === 'function') await renderChapter(false, [idx]);
+        return;
+      }
+      if (e.target.closest('[data-a2="single"]')) {
+        delete vw.parSetId;
+        if (typeof storeViews === 'function') storeViews();
+        if (typeof ensurePanes === 'function') ensurePanes();
+        if (typeof renderChapter === 'function') await renderChapter(true, [idx]);
+        return;
+      }
       const pba = e.target.closest('[data-pba]');
       if (pba) {
         e.stopPropagation();
@@ -842,7 +929,7 @@
     const vnPos = (v && v.vnPos) || ap.vnPos || 'inline';
     paneBody.classList.toggle('novn', vnPos === 'hidden');
     if (!ids.length) {
-      paneBody.innerHTML = '<div class="parnone"><p>The Bibles of this parallel set are not installed any more.</p></div>';
+      paneBody.innerHTML = '<div class="parnone"><p>The Bibles of this parallel set are not installed any more.</p><div class="parnone-acts"><button type="button" class="primary" data-a2="edit">Change this set…</button><button type="button" data-a2="single">Single Bible</button></div></div>';
       return true;
     }
     if (!paneBody.querySelector('.pvrow')) paneBody.innerHTML = '<p class="hint parload">Loading parallel Bibles…</p>';
@@ -882,5 +969,5 @@
     return true;
   }
 
-  window.TimotheosParallel = { showSnapshot, sets, getSet, setName, openPaneSetMenu, renderIntoPane, setBibles: () => { const st = curSet(); return st ? effBibles(st).filter(bibleOf) : []; }, visible, syncSide, shownRef: () => (shown ? { ...shown } : { ...ref() }), following: follow, init, render, onRef, onModulesChanged, setupDialog, chooseSetDialog, wake, wordPopupAllowed: shift => !!(shift || S().parWpop), zoom, MAX };
+  window.TimotheosParallel = { showSnapshot, sets, getSet, setName, openPaneSetMenu, renderIntoPane, setBibles: () => { const st = curSet(); return st ? effBibles(st).filter(bibleOf) : []; }, visible, syncSide, shownRef: () => (shown ? { ...shown } : { ...ref() }), following: follow, init, render, onRef, onModulesChanged, setupDialog, chooseSetDialog, wake, wordPopupAllowed: shift => !!(shift || S().parWpop), zoom, MAX, pruneBible, pruneMissing, _missingBannerHtml: missingBannerHtml };
 })();
