@@ -92,9 +92,7 @@ html.tablet .navhdr1 .navic svg {
   width: 18px;
   height: 18px;
 }
-html.tablet .bvbible,
-html.tablet .dcap .bvpar,
-html.tablet .bvpar {
+html.tablet .bvbible {
   min-height: 36px;
   padding: 4px 10px;
   font-size: 14px;

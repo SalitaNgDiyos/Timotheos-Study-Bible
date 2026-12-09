@@ -5,6 +5,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const vm = require('vm');
 const { DatabaseSync } = require('node:sqlite');
 
 const netgate = require('../../app/renderer/netgate');
@@ -124,8 +125,8 @@ function readRel(rel) {
   const dockSrc = readRel('app/renderer/dock.js');
   const parallelSrc = readRel('app/renderer/parallel.js');
   const appSrc = readRel('app/renderer/app.js');
-  T(/class="bvpickers"/.test(dockSrc) && /class="bvpar"/.test(dockSrc),
-    'Item #4: Bible view caption includes both Bible dropdown and Parallel dropdown');
+  T(/class="bvparbtn"/.test(appSrc) && /icon\('parallel'/.test(appSrc) && !/class="bvpickers"/.test(dockSrc),
+    'Task #1 / Item #4: Bible view places matching Parallel icon button inside .bvside');
   T(/function openPaneSetMenu/.test(parallelSrc) && /function renderIntoPane/.test(parallelSrc) && /syncPanePickerState/.test(appSrc),
     'Item #4: inline parallel set switching & rendering wired into Bible view');
 
@@ -138,14 +139,56 @@ function readRel(rel) {
   T(/treeAutoCollapse/.test(navSrc) && /collapseOtherTreeBooks/.test(navSrc) && /id="treeAutoCollapseBtn"/.test(htmlSrc) && /id="optTreeAutoCollapse"/.test(htmlSrc),
     'Item #7: Bible tree accordion auto-collapse option wired');
 
+  // Task #2: Real VM load check for nav-ui.js so window.TimotheosNav cannot fail with a ReferenceError
+  {
+    const navCtx = {
+      window: {},
+      document: { addEventListener() {}, querySelectorAll: () => [], documentElement: { dataset: {} } },
+      state: { settings: {}, nav: [], ref: { b: 43, c: 1, v: 1 } },
+      save: () => {},
+      navigator: { userAgent: '' },
+      TimotheosIcons: { icon: () => '' },
+      api: { parseRef: async () => null },
+    };
+    navCtx.window = navCtx;
+    vm.runInNewContext(navSrc, navCtx, { filename: 'nav-ui.js' });
+    T(navCtx.TimotheosNav && typeof navCtx.TimotheosNav.init === 'function'
+      && typeof navCtx.TimotheosNav.syncAll === 'function'
+      && typeof navCtx.TimotheosNav.syncTreeAutoCollapse === 'function'
+      && typeof navCtx.TimotheosNav.renderEnhancedTree === 'function',
+      'Task #2: nav-ui.js loads cleanly and exports TimotheosNav + syncTreeAutoCollapse');
+  }
+
   const updSrc = readRel('app/renderer/updates.js');
   const dlSrc = readRel('app/renderer/download.js');
+  const buildWebSrc = readRel('scripts/build-web.mjs');
   T(/TimotheosNet\.isAllowed/.test(updSrc) && /TimotheosNet\.requireOnline/.test(updSrc),
     'Item #8: updates.js enforces offline-by-default gate');
   T(/TimotheosNet\.isAllowed/.test(dlSrc) && /TimotheosNet\.requireOnline/.test(dlSrc),
     'Item #8: download.js enforces offline-by-default gate');
   T(/TimotheosNet\.promptFirstRun/.test(appSrc) && /TimotheosNet\.isAllowed/.test(optionsSrc),
     'Item #8: app startup prompt and Options/Sync offline gates wired');
+  T(/TIMOTHEOS_RELEASE_TRACK/.test(buildWebSrc) && /TABLET_S_TAG/.test(updSrc) && /Timotheos Tablet S/.test(updSrc),
+    'Task #3: build-web.mjs and updates.js configure isolated tablet-s release track');
+
+  // Task #3: Real VM check of updates.js track isolation
+  {
+    const updCtx = {
+      window: {},
+      navigator: { userAgent: 'Mozilla/5.0', platform: 'Linux' },
+      document: { querySelector: () => null, getElementById: () => null },
+      state: { settings: { version: '0.6.189' } },
+      TIMOTHEOS_BUILD: { n: 484, sha: 'abc1234', flavor: 'pinoy', track: 'tablet-s' },
+      TimotheosHost: { info: () => ({ platform: 'android', env: {} }), net: { text: async () => '' } },
+    };
+    updCtx.window = updCtx;
+    vm.runInNewContext(updSrc, updCtx, { filename: 'updates.js' });
+    T(updCtx.TimotheosUpdates.isTabletS() === true, 'Task #3: isTabletS() is true when TIMOTHEOS_BUILD.track === tablet-s');
+    T(updCtx.TimotheosUpdates.isTabletSRelease({ tag_name: 'tablet-s', name: 'Timotheos Tablet S 0.6.189 build 484' }) === true,
+      'Task #3: isTabletSRelease detects tablet-s release');
+    T(updCtx.TimotheosUpdates.isTabletSRelease({ tag_name: 'test', name: 'Timotheos_0.6.189 build 483' }) === false,
+      'Task #3: isTabletSRelease returns false for regular Neon releases');
+  }
 
   console.log(`steve_improvements: ${ok} ok, ${bad} failed`);
   process.exit(bad ? 1 : 0);

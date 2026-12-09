@@ -712,8 +712,9 @@
       + `<button type="button" data-m="new">${ic('plus', 14)}<span><b>New parallel set…</b></span></button>`;
     document.body.appendChild(m);
     const r = btn.getBoundingClientRect();
-    m.style.left = Math.max(4, Math.min(r.left, innerWidth - m.offsetWidth - 4)) + 'px';
-    m.style.top = Math.max(4, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 4)) + 'px';
+    const sideAnchor = !!(btn.closest && btn.closest('.bvside'));
+    m.style.left = Math.max(4, Math.min(sideAnchor ? r.right + 4 : r.left, innerWidth - m.offsetWidth - 4)) + 'px';
+    m.style.top = Math.max(4, Math.min(sideAnchor ? r.top : r.bottom + 4, innerHeight - m.offsetHeight - 4)) + 'px';
     const close = () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
     const out = e => { if (!m.contains(e.target)) close(); };
     if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, btn, close);

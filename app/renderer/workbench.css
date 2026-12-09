@@ -1040,19 +1040,11 @@ body.grabbing, body.grabbing * { cursor: grabbing !important; user-select: none 
 .modupd-list .mu-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .modupd-list .mu-meta { font-size: 11.5px; color: var(--muted); }
 
-/* Desktop Bible View header swap (0.6.102): Translation Name + Parallel Sets dropdown in top .dcap bar, Verse Picker + Nav tools in .bvcap below */
-.dcap .bvpickers { display: inline-flex; align-items: center; gap: 3px; flex: 0 1 auto; min-width: 0; max-width: 100%; margin-right: auto; }
-.dcap .bvbible { color: var(--captext); font-weight: 700; flex: 0 1 auto; min-width: 0; max-width: 100%; padding: 1px 6px; line-height: 1.2; }
-.dcap .bvbible.dim { opacity: .68; font-weight: 500; }
+/* Desktop Bible View header swap (0.6.102): Translation Name in top .dcap bar, Verse Picker + Nav tools in .bvcap below */
+.dcap .bvbible { color: var(--captext); font-weight: 700; flex: 0 1 auto; min-width: 0; max-width: 100%; margin-right: auto; padding: 1px 6px; line-height: 1.2; }
 .dcap .bvbible:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
-.dcap .bvpar { color: var(--captext); border: 1px solid color-mix(in srgb, currentColor 24%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); border-radius: 5px; font: 600 calc(var(--ui-size, 13px) - 1.5px)/1.2 var(--font-ui); padding: 1px 6px; white-space: nowrap; flex: none; cursor: pointer; opacity: .9; }
-.dcap .bvpar:hover { background: color-mix(in srgb, currentColor 20%, transparent); opacity: 1; }
-.dcap .bvpar.on { background: color-mix(in srgb, var(--accent) 42%, var(--captext) 18%); border-color: currentColor; opacity: 1; font-weight: 700; }
-:root[data-caps="plain"] .dcap .bvbible,
-:root[data-caps="plain"] .dcap .bvpar { color: var(--text); }
-.dgroup.isbv:not(.solo) .dcap .bvpickers { display: none; }
-.bvpar { margin-left: 4px; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 5px; padding: 2px 7px; font: 600 calc(var(--ui-size, 13px) - 1px) var(--font-ui); cursor: pointer; }
-.bvpar.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.dgroup.isbv:not(.solo) .dcap .bvbible { display: none; }
+.bvside .bvparbtn.on { color: var(--accent); background: color-mix(in srgb, var(--cap-bible) 22%, transparent); }
 .bv-parallel .bvparbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px; margin-bottom: 6px; background: var(--panel); border-bottom: 1px solid var(--line); border-radius: 6px; font: var(--ui-size, 13px) var(--font-ui); }
 .bv-parallel .bvparbar .bvpar-name { font-size: calc(var(--ui-size, 13px) - 0.5px); margin-right: 4px; }
 .bv-parallel .bvparbar button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 5px; padding: 2px 8px; font-size: calc(var(--ui-size, 13px) - 1px); cursor: pointer; }
