@@ -1,3 +1,4 @@
 Timotheos 0.6.189
 
+- RichView books & commentaries: fixed bullet/numbered list nesting (including hanging indents, hollow/solid bullet markers `•` / `○` / `▪`, and paragraph spacing) so `.twm` modules match theWord formatting.
 - Parallel Bibles: the missing-Bible notice ("Not installed: ...") now renders in a compact UI bar instead of oversized Bible text, separates hidden modules from uninstalled ones, adds one-click "Remove from set" and dismiss buttons (plus Change/Delete actions when all Bibles in a set are gone), and automatically cleans uninstalled Bibles out of parallel sets when deleted from Manage Modules.
