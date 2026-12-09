@@ -516,7 +516,12 @@ function wireModuleManager() {
         ? await TimotheosModules.confirmBox('Uninstall the module', `Uninstall <b>${esc(r.name || id)}</b>?<br><span class="small">Its file is deleted from this device. To get it back, import it again.</span>`)
         : await TimotheosModules.confirmBox('Delete the module file', `Permanently delete <b>${esc(r.name || id)}</b> from your hard drive?<br><span class="small">This cannot be undone. The file (or module folder) is removed from Timotheos and deleted from disk.</span>`);
       if (!ok) return;
-      try { await refreshModules(await api.deleteModuleFile(id)); flashMsg((mob ? 'Uninstalled: ' : 'Deleted from hard drive: ') + (r.name || id)); }
+      try {
+        const nextList = await api.deleteModuleFile(id);
+        if (window.TimotheosParallel && TimotheosParallel.pruneBible) TimotheosParallel.pruneBible(id);
+        await refreshModules(nextList);
+        flashMsg((mob ? 'Uninstalled: ' : 'Deleted from hard drive: ') + (r.name || id));
+      }
       catch (err) { TimotheosModules.messageBox('Could not delete', esc(err.message)); }
     }
   });
