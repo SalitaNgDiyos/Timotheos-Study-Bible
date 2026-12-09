@@ -766,10 +766,14 @@
       const p = PANELS.get(id);
       return `<button class="dtab${id === act0 ? ' on' : ''}" data-id="${id}" style="--tc: var(--cap-${p.cap})" title="${esc(p.title)}">${ic(p.icon, 15)}<span>${esc(p.title)}</span></button>`;
     }).join('');
+    const hasBv = ids.some(isBible);
+    const bvId = hasBv ? (isBible(act0) ? act0 : ids.find(isBible)) : null;
+    const bvIdx = bvId ? +bvId.slice(2) : -1;
+    const isMob = typeof document !== 'undefined' && document.documentElement.classList.contains('mobile');
     div.innerHTML = `<header class="dcap${detachMode ? ' movable' : ''}">
         ${detachMode ? `<span class="dgrip">${ic('grip', 14)}</span>` : ''}
         <div class="dtabs">${tabs}</div>
-        ${ids.some(isBible) ? ((typeof document !== 'undefined' && document.documentElement.classList.contains('mobile')) ? (window.TimotheosNav ? `<span class="dnav">${TimotheosNav.barHtml()}</span>` : '') : `<button type="button" class="bvbible" data-a="bible" data-bv-idx="${isBible(act0) ? +act0.slice(2) : +ids.find(isBible).slice(2)}" title="Click to choose another Bible for this view · double-click to rename this view">${esc(PANELS.get(isBible(act0) ? act0 : ids.find(isBible)).title)}</button>`) : ''}
+        ${hasBv ? (isMob ? (window.TimotheosNav ? `<span class="dnav">${TimotheosNav.barHtml()}</span>` : '') : `<button type="button" class="bvbible" data-a="bible" data-bv-idx="${bvIdx}" title="Click to choose another Bible for this view · double-click to rename this view">${esc(PANELS.get(bvId).title)}</button>`) : ''}
         <span class="dbtns">
           <button class="dbtn" data-act="skin" title="This panel's own fonts and colours">${ic('palette', 14)}</button>
           <button class="dbtn dzoom" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">${ic('textDown', 15)}</button>

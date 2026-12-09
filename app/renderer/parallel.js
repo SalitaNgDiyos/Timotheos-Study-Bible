@@ -14,7 +14,8 @@
   const S = () => state.settings;
   const isPhone = () => document.documentElement.classList.contains('mobile');
   const sets = () => (Array.isArray(S().parSets) ? S().parSets : []);
-  const curSet = () => sets().find(s => s.id === S().parSetId) || null;
+  const getSet = id => sets().find(s => s.id === id) || null;
+  const curSet = () => getSet(S().parSetId);
   const installed = () => (state.modules && state.modules.bibles) || [];
   const bibleOf = id => installed().find(b => b.id === id);
   const allInstalled = () => (state.allModules && state.allModules.bibles) || installed();
@@ -417,6 +418,47 @@
     save({ parSetId: (sel && sel.value) || cur.id });
   }
 
+  /* ---------------------------------------------------------------- shared grid HTML builder */
+  function buildParallelHtml(set, ids, gone, rows, data, r, bkName, curV, showOpts, mode) {
+    const show = Object.assign({}, S().show || {}, { lemma: false, columns: false, tags: false, xrefs: false }, showOpts || {});
+    const infos = ids.map(id => state.infos.get(id) || EMPTY_MOD);
+    const ctxs = ids.map(() => ({ fn: { n: 0 }, b: r.b, carry: null }));
+    const base = ids.includes(set.base) ? ids.indexOf(set.base) : 0;
+    const diff = !!S().parDiff && ids.length >= 2;
+    const cellsOf = row => {
+      const html = row.cells.map((raw, k) => raw == null ? null : TWRender.render(raw, infos[k], show, ctxs[k]));
+      if (!diff || html[base] == null) return html.map(h => ({ h, pct: null }));
+      const plain = html.map(h => h == null ? null : plainOf(h));
+      const bw = words(plain[base]); const baseMark = new Set();
+      const out = html.map((h, k) => {
+        if (h == null || k === base) return { h, pct: null };
+        const ow = words(plain[k]); const { ia, ib, common } = lcs(bw, ow);
+        if (ids.length === 2) bw.forEach((_, j) => { if (!ia.has(j)) baseMark.add(j); });
+        return { h: ow.map((w, j) => ib.has(j) ? esc(w) : `<mark class="dif">${esc(w)}</mark>`).join(' '), pct: Math.round(100 * (1 - (2 * common) / Math.max(1, bw.length + ow.length))), plain: true };
+      });
+      out[base] = { h: bw.map((w, j) => baseMark.has(j) ? `<mark class="dif">${esc(w)}</mark>` : esc(w)).join(' '), pct: null, plain: true };
+      return out;
+    };
+    const cellHtml = (c, k, v) => c.h == null ? `<div class="pcell pmiss" data-v="${v === 0 ? '¶' : v}">${isPhone() ? '—' : 'not in this Bible'}</div>`
+      : `<div class="pcell${infos[k].rtl ? ' rtl' : ''}" data-v="${v === 0 ? '¶' : v}" data-bid="${esc(ids[k])}"${c.plain ? ' data-plain="1"' : ''}${infos[k].rtl ? ' dir="rtl"' : ''}>${c.h}${c.pct != null ? ` <span class="diffpct" title="share of words that differ from ${esc(abbrOf(ids[base]))}">${c.pct}%</span>` : ''}</div>`;
+    let html = '';
+    html += missingBannerHtml(set, gone);
+    if (!rows.length) html += `<p class="hint">${esc(bkName)} ${r.c} is in none of these Bibles.</p>`;
+    else if (mode === 'cols') {
+      html += `<div class="ptable${diff ? ' diffon' : ''}" style="--n:${ids.length}"><div class="phd">${ids.map((id, k) => `<div class="pth${k === base && diff ? ' base' : ''}" data-chip="${esc(id)}" title="${esc(titleOf(id))} · click: compare the others with this Bible (★ for Differences)"><div class="pthr"><b>${k === base && diff ? '★ ' : ''}${esc(abbrOf(id))}</b><button type="button" class="pthb" data-pcol="drop" data-k="${k}" title="Choose another Bible for this column" aria-label="Choose another Bible">${ic('down', 12)}</button><span class="pthgrow"></span><button type="button" class="pthb" data-pcol="left" data-k="${k}"${k ? '' : ' disabled'} title="Move this Bible to the left" aria-label="Move left">${ic('prev', 13)}</button><button type="button" class="pthb" data-pcol="right" data-k="${k}"${k < ids.length - 1 ? '' : ' disabled'} title="Move this Bible to the right" aria-label="Move right">${ic('next', 13)}</button></div><small>${esc(titleOf(id))}</small></div>`).join('')}</div>`;
+      for (const row of rows) html += `<div class="pvrow${row.v === curV ? ' cur' : ''}" data-pv="${row.v}">${cellsOf(row).map((c, k) => cellHtml(c, k, row.v)).join('')}</div>`;
+      html += '</div>';
+    } else {
+      html += `<div class="pstack${diff ? ' diffon' : ''}">`;
+      for (const row of rows) {
+        const cs = cellsOf(row);
+        html += `<div class="psv pvrow${row.v === curV ? ' cur' : ''}" data-pv="${row.v}">${cs.map((c, k) => `<div class="psl${k === base && diff ? ' base' : ''}"><span class="plb" data-chip="${esc(ids[k])}" title="${esc(titleOf(ids[k]))} · click: compare the others with this Bible (★ for Differences)">${k === base && diff ? '★' : ''}${esc(abbrOf(ids[k]))}</span>${cellHtml(c, k, row.v)}</div>`).join('')}</div>`;
+      }
+      html += '</div>';
+    }
+    return html;
+  }
+
   /* ---------------------------------------------------------------- drawing */
   let wantScroll = false;
   let chCache = null;   // the last chapter read: a change of layout or of Differences draws it again without reading the Bibles again
@@ -442,47 +484,13 @@
     mk('chapter');
     shown = { b: r.b, c: r.c };
     const ps = pshow();
-    const show = Object.assign({}, S().show || {}, { lemma: false, columns: false, tags: false, xrefs: false },
-      { woj: !!ps.woj, headings: !!ps.headings, added: !!ps.added, footnotes: !!ps.footnotes, strongs: !!ps.strongs, morph: !!ps.morph });
     if (body) body.classList.toggle('novn', !ps.vnums);
-    const infos = ids.map(id => state.infos.get(id) || EMPTY_MOD);
-    const ctxs = ids.map(() => ({ fn: { n: 0 }, b: r.b, carry: null }));
     const rows = data.rows.filter(row => row.cells.some(x => x != null));
-    const base = ids.includes(set.base) ? ids.indexOf(set.base) : 0;
-    const diff = !!S().parDiff && ids.length >= 2;
     const bkName = (data.book && data.book.name) || '';
-    const cellsOf = row => {
-      const html = row.cells.map((raw, k) => raw == null ? null : TWRender.render(raw, infos[k], show, ctxs[k]));
-      if (!diff || html[base] == null) return html.map(h => ({ h, pct: null }));
-      const plain = html.map(h => h == null ? null : plainOf(h));
-      const bw = words(plain[base]); const baseMark = new Set();
-      const out = html.map((h, k) => {
-        if (h == null || k === base) return { h, pct: null };
-        const ow = words(plain[k]); const { ia, ib, common } = lcs(bw, ow);
-        if (ids.length === 2) bw.forEach((_, j) => { if (!ia.has(j)) baseMark.add(j); });
-        return { h: ow.map((w, j) => ib.has(j) ? esc(w) : `<mark class="dif">${esc(w)}</mark>`).join(' '), pct: Math.round(100 * (1 - (2 * common) / Math.max(1, bw.length + ow.length))), plain: true };
-      });
-      out[base] = { h: bw.map((w, j) => baseMark.has(j) ? `<mark class="dif">${esc(w)}</mark>` : esc(w)).join(' '), pct: null, plain: true };
-      return out;
-    };
-    const cellHtml = (c, k, v) => c.h == null ? `<div class="pcell pmiss" data-v="${v === 0 ? '¶' : v}">${isPhone() ? '—' : 'not in this Bible'}</div>`
-      : `<div class="pcell${infos[k].rtl ? ' rtl' : ''}" data-v="${v === 0 ? '¶' : v}" data-bid="${esc(ids[k])}"${c.plain ? ' data-plain="1"' : ''}${infos[k].rtl ? ' dir="rtl"' : ''}>${c.h}${c.pct != null ? ` <span class="diffpct" title="share of words that differ from ${esc(abbrOf(ids[base]))}">${c.pct}%</span>` : ''}</div>`;
     const curV = (r.b === state.ref.b && r.c === state.ref.c) || !follow() ? r.v : 0;
-    let html = '';
-    html += missingBannerHtml(set, gone);
-    if (!rows.length) html += `<p class="hint">${esc(bkName)} ${r.c} is in none of these Bibles.</p>`;
-    else if (layoutMode() === 'cols') {
-      html += `<div class="ptable${diff ? ' diffon' : ''}" style="--n:${ids.length}"><div class="phd">${ids.map((id, k) => `<div class="pth${k === base && diff ? ' base' : ''}" data-chip="${esc(id)}" title="${esc(titleOf(id))} · click: compare the others with this Bible (★ for Differences)"><div class="pthr"><b>${k === base && diff ? '★ ' : ''}${esc(abbrOf(id))}</b><button type="button" class="pthb" data-pcol="drop" data-k="${k}" title="Choose another Bible for this column" aria-label="Choose another Bible">${ic('down', 12)}</button><span class="pthgrow"></span><button type="button" class="pthb" data-pcol="left" data-k="${k}"${k ? '' : ' disabled'} title="Move this Bible to the left" aria-label="Move left">${ic('prev', 13)}</button><button type="button" class="pthb" data-pcol="right" data-k="${k}"${k < ids.length - 1 ? '' : ' disabled'} title="Move this Bible to the right" aria-label="Move right">${ic('next', 13)}</button></div><small>${esc(titleOf(id))}</small></div>`).join('')}</div>`;
-      for (const row of rows) html += `<div class="pvrow${row.v === curV ? ' cur' : ''}" data-pv="${row.v}">${cellsOf(row).map((c, k) => cellHtml(c, k, row.v)).join('')}</div>`;
-      html += '</div>';
-    } else {
-      html += `<div class="pstack${diff ? ' diffon' : ''}">`;
-      for (const row of rows) {
-        const cs = cellsOf(row);
-        html += `<div class="psv pvrow${row.v === curV ? ' cur' : ''}" data-pv="${row.v}">${cs.map((c, k) => `<div class="psl${k === base && diff ? ' base' : ''}"><span class="plb" data-chip="${esc(ids[k])}" title="${esc(titleOf(ids[k]))} · click: compare the others with this Bible (★ for Differences)">${k === base && diff ? '★' : ''}${esc(abbrOf(ids[k]))}</span>${cellHtml(c, k, row.v)}</div>`).join('')}</div>`;
-      }
-      html += '</div>';
-    }
+    const html = buildParallelHtml(set, ids, gone, rows, data, r, bkName, curV, {
+      woj: !!ps.woj, headings: !!ps.headings, added: !!ps.added, footnotes: !!ps.footnotes, strongs: !!ps.strongs, morph: !!ps.morph
+    }, layoutMode());
     mk('build');
     const keep = body.scrollTop, keepX = body.scrollLeft;
     body.innerHTML = html; mk('innerHTML'); body.classList.remove('parsnap');
@@ -535,20 +543,24 @@
   }
 
   /* ---------------------------------------------------------------- verses, words */
+  function handleParWarnAction(pw, onPruned) {
+    const wrap = pw.closest('.parwarn');
+    const sid = (wrap && wrap.dataset.setId) || (curSet() && curSet().id);
+    if (pw.dataset.parwarn === 'prune') {
+      if (pruneMissing(sid) && onPruned) return onPruned();
+    } else if (pw.dataset.parwarn === 'dismiss') {
+      const st = getSet(sid) || curSet();
+      const gone = st ? effBibles(st).filter(id => !bibleOf(id)) : [];
+      if (sid) dismissedWarn.set(sid, gone.join('|'));
+      if (wrap) wrap.remove();
+    }
+  }
+
   function onBody(e) {
     const pw = e.target.closest('[data-parwarn]');
     if (pw) {
       e.stopPropagation();
-      const wrap = pw.closest('.parwarn');
-      const sid = (wrap && wrap.dataset.setId) || (curSet() && curSet().id);
-      if (pw.dataset.parwarn === 'prune') { if (pruneMissing(sid)) { drawBar(); render(false); } }
-      else if (pw.dataset.parwarn === 'dismiss') {
-        const st = sets().find(s => s.id === sid) || curSet();
-        const gone = st ? effBibles(st).filter(id => !bibleOf(id)) : [];
-        if (sid) dismissedWarn.set(sid, gone.join('|'));
-        if (wrap) wrap.remove();
-      }
-      return;
+      return handleParWarnAction(pw, () => { drawBar(); render(false); });
     }
     if (e.target.closest('[data-a2="new"]')) return setupDialog(null, !sets().length);
     if (e.target.closest('[data-a2="edit"]')) return curSet() && setupDialog(curSet());
@@ -735,7 +747,227 @@
     if (!shown || shown.b !== state.ref.b || shown.c !== state.ref.c) return render(true);
     const el = boxOf(mark(state.ref.v)); if (el) el.scrollIntoView({ block: 'nearest' });
   }
-  function onModulesChanged() { if (curSet()) { drawBar(); render(false); } }
+  function onModulesChanged() {
+    if (curSet()) { drawBar(); render(false); }
+    const vs = (typeof views === 'function' ? views() : []) || [];
+    vs.forEach((v, idx) => {
+      if (v && v.parSetId && typeof renderChapter === 'function') renderChapter(false, [idx]);
+    });
+  }
 
-  window.TimotheosParallel = { showSnapshot, setBibles: () => { const st = curSet(); return st ? effBibles(st).filter(bibleOf) : []; }, visible, syncSide, shownRef: () => (shown ? { ...shown } : { ...ref() }), following: follow, init, render, onRef, onModulesChanged, setupDialog, chooseSetDialog, wake, wordPopupAllowed: shift => !!(shift || S().parWpop), zoom, MAX, pruneBible, pruneMissing, _missingBannerHtml: missingBannerHtml };
+  /* ---------------------------------------------------------------- inline Bible view pane support */
+  function openPaneSetMenu(btn, paneIdx) {
+    document.querySelectorAll('.parmenu').forEach(m => m.remove());
+    const vs = typeof views === 'function' ? views() : [];
+    const v = vs[paneIdx]; if (!v) return;
+    const curId = v.parSetId || null;
+    const cur = getSet(curId);
+    const mode = layoutMode();
+    const diff = !!S().parDiff;
+    const m = document.createElement('div'); m.className = 'parmenu';
+    m.innerHTML =
+      (cur ? `<button type="button" data-m="single">${ic('bible', 14)}<span><b>Single Bible (${esc(typeof viewName === 'function' ? viewName(paneIdx) : 'View')})</b><small>Return this view to one Bible</small></span></button><div class="msep"></div>` : '')
+      + (sets().length ? `<div class="mh">Parallel Bible sets</div>` + sets().map(s => `<button type="button" data-set="${esc(s.id)}" class="${curId === s.id ? 'on' : ''}">${ic(curId === s.id ? 'check' : 'star', 14)}<span><b>${esc(setName(s))}</b><small>${esc(s.bibles.map(abbrOf).join(' · '))}</small></span></button>`).join('') + '<div class="msep"></div>' : '<div class="mh">Parallel Bible sets</div><div class="small" style="padding:4px 8px">No parallel sets yet.</div><div class="msep"></div>')
+      + (cur ? `<div class="mh">Parallel display</div>
+        <button type="button" data-m="cols" class="${mode === 'cols' ? 'on' : ''}">${ic(mode === 'cols' ? 'check' : 'parallel', 14)}<span><b>Columns</b><small>Bibles side by side</small></span></button>
+        <button type="button" data-m="stack" class="${mode === 'stack' ? 'on' : ''}">${ic(mode === 'stack' ? 'check' : 'parallel', 14)}<span><b>Stacked</b><small>Each verse with every Bible under it</small></span></button>
+        <button type="button" data-m="diff" class="${diff ? 'on' : ''}">${ic(diff ? 'check' : 'edit', 14)}<span><b>≠ Differences</b><small>Compare other Bibles against the ★ Bible</small></span></button>
+        <button type="button" data-m="edit">${ic('edit', 14)}<span><b>Edit this set…</b></span></button>
+        <div class="msep"></div>` : '')
+      + `<button type="button" data-m="new">${ic('plus', 14)}<span><b>New parallel set…</b></span></button>`;
+    document.body.appendChild(m);
+    const r = btn.getBoundingClientRect();
+    const sideAnchor = !!(btn.closest && btn.closest('.bvside'));
+    m.style.left = Math.max(4, Math.min(sideAnchor ? r.right + 4 : r.left, innerWidth - m.offsetWidth - 4)) + 'px';
+    m.style.top = Math.max(4, Math.min(sideAnchor ? r.top : r.bottom + 4, innerHeight - m.offsetHeight - 4)) + 'px';
+    const close = () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
+    const out = e => { if (!m.contains(e.target)) close(); };
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, btn, close);
+    setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
+    m.onclick = async e => {
+      const s = e.target.closest('[data-set]'), k = e.target.closest('[data-m]');
+      if (!s && !k) return;
+      close();
+      if (s) {
+        v.parSetId = s.dataset.set;
+        if (typeof storeViews === 'function') storeViews();
+        if (typeof ensurePanes === 'function') ensurePanes();
+        if (typeof renderChapter === 'function') await renderChapter(true, [paneIdx]);
+        return;
+      }
+      const act = k.dataset.m;
+      if (act === 'single') {
+        delete v.parSetId;
+        if (typeof storeViews === 'function') storeViews();
+        if (typeof ensurePanes === 'function') ensurePanes();
+        if (typeof renderChapter === 'function') await renderChapter(true, [paneIdx]);
+      } else if (act === 'cols' || act === 'stack') {
+        save({ parLayout: Object.assign({}, S().parLayout || {}, { pc: act }) });
+        if (typeof renderChapter === 'function') await renderChapter(false, [paneIdx]);
+      } else if (act === 'diff') {
+        save({ parDiff: !S().parDiff });
+        if (typeof renderChapter === 'function') await renderChapter(false, [paneIdx]);
+      } else if (act === 'edit' && cur) {
+        await setupDialog(cur, false);
+        if (typeof ensurePanes === 'function') ensurePanes();
+        if (typeof renderChapter === 'function') await renderChapter(false, [paneIdx]);
+      } else if (act === 'new') {
+        const created = await setupDialog(null, !sets().length);
+        if (created) {
+          v.parSetId = created.id;
+          if (typeof storeViews === 'function') storeViews();
+          if (typeof ensurePanes === 'function') ensurePanes();
+          if (typeof renderChapter === 'function') await renderChapter(true, [paneIdx]);
+        }
+      }
+    };
+  }
+
+  function wireInlinePane(sec, paneIdx) {
+    if (sec.dataset.parWired === '1') return;
+    sec.dataset.parWired = '1';
+    const paneBody = sec.querySelector('.bvtext');
+    let paneLit = '';
+    const lightPaneStrong = keys => {
+      const k = keys ? keys.join(' ') : '';
+      if (k === paneLit) return; paneLit = k;
+      paneBody.querySelectorAll('.phl').forEach(x => x.classList.remove('phl'));
+      if (!keys || !keys.length) return;
+      const want = new Set(keys);
+      paneBody.querySelectorAll('[data-strong]').forEach(x => { if (x.dataset.strong.split(/\s+/).some(s => want.has(strongKey(s)))) x.classList.add('phl'); });
+    };
+    paneBody.addEventListener('mouseover', e => {
+      if (!sec.classList.contains('bv-parallel')) return;
+      const w = e.target.closest('[data-strong]');
+      lightPaneStrong(w ? w.dataset.strong.split(/\s+/).filter(Boolean).map(strongKey) : null);
+    });
+    paneBody.addEventListener('mouseleave', () => { if (paneLit) lightPaneStrong(null); });
+    paneBody.addEventListener('click', async e => {
+      if (!sec.classList.contains('bv-parallel')) return;
+      const idx = +sec.dataset.i;
+      const vs = typeof views === 'function' ? views() : [];
+      const vw = vs[idx]; if (!vw) return;
+      const st = getSet(vw.parSetId);
+      const pw = e.target.closest('[data-parwarn]');
+      if (pw) {
+        e.stopPropagation();
+        await handleParWarnAction(pw, async () => {
+          if (typeof ensurePanes === 'function') ensurePanes();
+          if (typeof renderChapter === 'function') await renderChapter(false, [idx]);
+        });
+        return;
+      }
+      if (e.target.closest('[data-a2="edit"]') && st) {
+        await setupDialog(st, false);
+        if (typeof ensurePanes === 'function') ensurePanes();
+        if (typeof renderChapter === 'function') await renderChapter(false, [idx]);
+        return;
+      }
+      if (e.target.closest('[data-a2="single"]')) {
+        delete vw.parSetId;
+        if (typeof storeViews === 'function') storeViews();
+        if (typeof ensurePanes === 'function') ensurePanes();
+        if (typeof renderChapter === 'function') await renderChapter(true, [idx]);
+        return;
+      }
+      const pba = e.target.closest('[data-pba]');
+      if (pba) {
+        e.stopPropagation();
+        const a = pba.dataset.pba;
+        if (a === 'cols' || a === 'stack') {
+          save({ parLayout: Object.assign({}, S().parLayout || {}, { pc: a }) });
+          if (typeof renderChapter === 'function') await renderChapter(false, [idx]);
+        } else if (a === 'diff') {
+          save({ parDiff: !S().parDiff });
+          if (typeof renderChapter === 'function') await renderChapter(false, [idx]);
+        } else if (a === 'edit' && st) {
+          await setupDialog(st, false);
+          if (typeof ensurePanes === 'function') ensurePanes();
+          if (typeof renderChapter === 'function') await renderChapter(false, [idx]);
+        } else if (a === 'single') {
+          delete vw.parSetId;
+          if (typeof storeViews === 'function') storeViews();
+          if (typeof ensurePanes === 'function') ensurePanes();
+          if (typeof renderChapter === 'function') await renderChapter(true, [idx]);
+        }
+        return;
+      }
+      const ch = e.target.closest('[data-chip]');
+      if (ch && st && st.base !== ch.dataset.chip) {
+        st.base = ch.dataset.chip;
+        saveSets([...sets()]);
+        if (typeof renderChapter === 'function') await renderChapter(false, [idx]);
+        return;
+      }
+      if (e.target.closest('a, [data-href], sup.fn, sup.xref, button')) return;
+      const row = e.target.closest('.pvrow[data-pv]');
+      if (row && +row.dataset.pv) {
+        if (typeof setActive === 'function') setActive(idx);
+        if (typeof selectVerse === 'function') selectVerse(+row.dataset.pv, false, idx);
+      }
+    });
+  }
+
+  async function renderIntoPane(sec, paneIdx, v, r, scroll, isCurrent) {
+    const set = getSet(v && v.parSetId);
+    if (!set) {
+      if (v && v.parSetId) { delete v.parSetId; if (typeof storeViews === 'function') storeViews(); }
+      sec.classList.remove('bv-parallel');
+      const pb = sec.querySelector('.bvtext'); if (pb) pb.classList.remove('parbody');
+      return false;
+    }
+    wireInlinePane(sec, paneIdx);
+    const paneBody = sec.querySelector('.bvtext');
+    const ids = (set.bibles || []).filter(bibleOf).slice(0, MAX);
+    const gone = (set.bibles || []).filter(id => !bibleOf(id));
+    sec.classList.add('bv-parallel');
+    paneBody.classList.add('parbody');
+    const vs = typeof views === 'function' ? views() : [];
+    const showObj = typeof viewShow === 'function' ? viewShow(paneIdx) : (S().show || {});
+    const vshow = Object.assign({}, showObj, { footnotes: !!showObj.footnotes, strongs: !!showObj.strongs, morph: !!showObj.morph });
+    const ap = window.TimotheosOptions ? TimotheosOptions.appearance() : {};
+    const vnPos = (v && v.vnPos) || ap.vnPos || 'inline';
+    paneBody.classList.toggle('novn', vnPos === 'hidden');
+    if (!ids.length) {
+      paneBody.innerHTML = '<div class="parnone"><p>The Bibles of this parallel set are not installed any more.</p><div class="parnone-acts"><button type="button" class="primary" data-a2="edit">Change this set…</button><button type="button" data-a2="single">Single Bible</button></div></div>';
+      return true;
+    }
+    if (!paneBody.querySelector('.pvrow')) paneBody.innerHTML = '<p class="hint parload">Loading parallel Bibles…</p>';
+    await Promise.all(ids.map(id => ensureInfo(id)));
+    if (isCurrent && !isCurrent()) return true;
+    const data = await api.chapter(ids, r.b, r.c);
+    if (isCurrent && !isCurrent()) return true;
+    const rows = data.rows.filter(row => row.cells.some(x => x != null));
+    const bkName = (data.book && data.book.name) || '';
+    const refEl = sec.querySelector('.bvref');
+    if (refEl) refEl.textContent = v.linked ? '' : `${bkName} ${typeof chapLabel === 'function' ? chapLabel(r.b, r.c) : r.c}`;
+    sec.dataset.ref = `${r.b}.${r.c}`;
+    const mode = layoutMode();
+    const diff = !!S().parDiff && ids.length >= 2;
+    const topBar = `<div class="bvparbar"><b class="bvpar-name">${esc(setName(set))}</b><span class="parseg" role="group" aria-label="Layout"><button type="button" data-pba="cols" class="${mode === 'cols' ? 'on' : ''}" title="Side by side columns">Columns</button><button type="button" data-pba="stack" class="${mode === 'stack' ? 'on' : ''}" title="Each verse stacked">Stacked</button></span><button type="button" data-pba="diff" class="tog${diff ? ' on' : ''}" title="Highlight words that differ from the ★ Bible">≠ Diff</button><button type="button" data-pba="edit" title="Edit this parallel set">Edit…</button><button type="button" data-pba="single" title="Switch back to single Bible view">Single Bible</button></div>`;
+    const gridHtml = buildParallelHtml(set, ids, gone, rows, data, r, bkName, r.v || 1, vshow, mode);
+    const foot = (rows.length && typeof chapterFoot === 'function') ? chapterFoot(paneIdx, r.b, r.c) : '';
+    const keep = paneBody.scrollTop;
+    paneBody.innerHTML = topBar + gridHtml + foot;
+    if (typeof applyPaneLook === 'function') applyPaneLook(sec, paneIdx);
+    if (typeof markGlosses === 'function') try { markGlosses(paneBody); } catch (e) { /* */ }
+    if (window.TimotheosStudy && TimotheosStudy.paintHighlights && (S().show || {}).highlights !== false) {
+      paneBody.querySelectorAll('.pcell[data-bid]:not([data-plain])').forEach(cell => {
+        const row = cell.closest('[data-pv]'); if (row && +row.dataset.pv) try { TimotheosStudy.paintHighlights(cell, cell.dataset.bid, r.b, r.c, +row.dataset.pv); } catch (e) { /* */ }
+      });
+    }
+    if (paneIdx === state.active && window.TimotheosNav) TimotheosNav.syncAll(rows);
+    if (scroll) {
+      const el = boxOf(paneBody.querySelector(`.pvrow[data-pv="${r.v || 1}"]`));
+      paneBody._prog = Date.now() + 900;
+      if (el && (r.v || 1) > 1) el.scrollIntoView({ block: 'center' });
+      else paneBody.scrollTop = 0;
+    } else {
+      paneBody._prog = Date.now() + 400;
+      paneBody.scrollTop = keep;
+    }
+    return true;
+  }
+
+  window.TimotheosParallel = { showSnapshot, sets, getSet, setName, openPaneSetMenu, renderIntoPane, setBibles: () => { const st = curSet(); return st ? effBibles(st).filter(bibleOf) : []; }, visible, syncSide, shownRef: () => (shown ? { ...shown } : { ...ref() }), following: follow, init, render, onRef, onModulesChanged, setupDialog, chooseSetDialog, wake, wordPopupAllowed: shift => !!(shift || S().parWpop), zoom, MAX, pruneBible, pruneMissing, _missingBannerHtml: missingBannerHtml };
 })();

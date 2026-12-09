@@ -123,12 +123,15 @@ async function init() {
   window.BOOK_ABBR = {}; for (const bk of await api.books()) window.BOOK_ABBR[bk.id] = bk.abbr;
   await refreshModules((await firstList) || undefined);
   if (window.TimotheosSkins && TimotheosSkins.onAppReady) TimotheosSkins.onAppReady();
-  if (window.TimotheosTour) TimotheosTour.auto().catch(() => {});   // first start: the tour; after an update: the tour of what is new (once, never when switched off)
   api.onMenu(cmd => runCommand(cmd));
   TimotheosTitlebar.init();
   TimotheosProps.init();
   if (window.TimotheosI18n) TimotheosI18n.apply(state.settings.lang || 'en');
   if (dlgParam) { openStandaloneDialog(dlgParam, new URLSearchParams(location.search).get('arg') || ''); return; }
+  if (!popped && window.TimotheosNet && TimotheosNet.promptFirstRun) {
+    try { await TimotheosNet.promptFirstRun(); } catch (_) {}
+  }
+  if (window.TimotheosTour) TimotheosTour.auto().catch(() => {});   // first start: the tour; after an update: the tour of what is new (once, never when switched off)
   if (api.onSettingsChanged) api.onSettingsChanged(s => {
     if (!s) return;
     state.settings = Object.assign({}, state.settings, s);
@@ -136,9 +139,10 @@ async function init() {
     try { applyZoom(); renderFolders(); } catch (_) {}
   });
   if (popped) { TimotheosPop.afterInit(); return; }   // the start-up checks run in the main window only
-  setTimeout(() => { try { if (window.TimotheosOptions && TimotheosOptions.startupAutoSync) TimotheosOptions.startupAutoSync(); } catch (e) {} }, 3000);
-  setTimeout(() => { try { TimotheosUpdates.startup(); } catch (e) { /* the quiet look at start-up never gets in the way */ } }, 5000);
-  setTimeout(() => { try { if (window.TimotheosDownload && TimotheosDownload.checkModuleUpdatesStartup) TimotheosDownload.checkModuleUpdatesStartup(); } catch (e) {} }, 7500);
+  const netAllowed = () => !window.TimotheosNet || TimotheosNet.isAllowed(state.settings);
+  setTimeout(() => { try { if (netAllowed() && window.TimotheosOptions && TimotheosOptions.startupAutoSync) TimotheosOptions.startupAutoSync(); } catch (e) {} }, 3000);
+  setTimeout(() => { try { if (netAllowed()) TimotheosUpdates.startup(); } catch (e) { /* the quiet look at start-up never gets in the way */ } }, 5000);
+  setTimeout(() => { try { if (netAllowed() && window.TimotheosDownload && TimotheosDownload.checkModuleUpdatesStartup) TimotheosDownload.checkModuleUpdatesStartup(); } catch (e) {} }, 7500);
   if (api.onExternalSync) api.onExternalSync(handleExternalSync);
   setTimeout(() => { try { if (window.TimotheosPop) TimotheosPop.restore(); } catch (e) {} }, 1200);   // the popped-out windows of last time
 }
@@ -183,6 +187,7 @@ function runCommand(cmd) {
     printTopic: () => TimotheosTools.printTopic(), clipmon: () => TimotheosTools.setClipmon(!TimotheosTools.clipOn()),
     voices: () => TimotheosSpeech.voicesDialog(), goto: () => { const p = document.querySelector('.dgroup.isbv .navpill') || document.querySelector('.navpill'); if (p && window.TimotheosNav) TimotheosNav.openNavPopover('book', p); }, about,
     options: () => TimotheosOptions.open(), skins: () => TimotheosOptions.open('look'), panels: () => TimotheosOptions.togglePanelsDialog(), detachEdges: () => TimotheosOptions.toggleDetachEdges(), resetLayout: () => { TimotheosDock.applyPreset('classic'); flashMsg('Panel layout reset'); },
+    changeScreen: () => { if (window.TimotheosSkins && TimotheosSkins.picker) TimotheosSkins.picker(true); },
     // undo / redo of the layout: only while the Layout & Panels window is open (its arrows, or Ctrl+Alt+Z / Ctrl+Alt+Y)
     undoLayout: () => { if (window.TimotheosOptions && TimotheosOptions.layoutWindowOpen()) TimotheosDock.undo(); }, redoLayout: () => { if (window.TimotheosOptions && TimotheosOptions.layoutWindowOpen()) TimotheosDock.redo(); },
     copyVerses: () => TimotheosStudy.copyDialog(), daily: () => TimotheosStudy.openStudy('plans'), keys: () => TimotheosStudy.showKeys(), print: () => window.print(),
@@ -190,6 +195,11 @@ function runCommand(cmd) {
     guide: () => api.appCmd('guide', TimotheosOptions.appearance().skin),
     tour: () => TimotheosTour.start('first')
   };
+  if (typeof cmd === 'string' && cmd.startsWith('layoutStrip:')) {
+    const pos = cmd.slice('layoutStrip:'.length);
+    if (window.TimotheosOptions && TimotheosOptions.setLayoutStripPos) TimotheosOptions.setLayoutStripPos(pos);
+    return;
+  }
   if (local[cmd]) { window._twLastDlgCmd = cmd; return local[cmd](); }
   return api.appCmd(cmd);
 }
@@ -215,7 +225,7 @@ function initDock() {
     onModeChange: () => { if (window.TimotheosOptions && TimotheosOptions.syncDockToggles) TimotheosOptions.syncDockToggles(); },
     zoomable: id => !!ZOOM_TARGETS[id],
     onZoom: (id, d) => zoomPanel(id, d),
-    onRender: () => { if (window.TimotheosPanelSkin) TimotheosPanelSkin.applyAll(); if (window.TimotheosNav) TimotheosNav.syncAll(); },
+    onRender: () => { if (window.TimotheosPanelSkin) TimotheosPanelSkin.applyAll(); if (window.TimotheosNav) TimotheosNav.syncAll(); paneEls.forEach((sec, i) => syncPanePickerState(sec, i)); },
     onClose: id => { if (/^bv\d+$/.test(id)) { closeView(+id.slice(2)); return true; } return false; },
     onSkin: (id, btn) => TimotheosPanelSkin.menu(id, btn),
     onActivate: id => { if (/^bv\d+$/.test(id)) { const k = +id.slice(2); if (views()[k] && k !== state.active) setActive(k); return; } if (id === 'search') TimotheosSearch.onOpen(false); if (id === 'study') TimotheosStudy.onOpen(); }
@@ -794,7 +804,9 @@ function booksSig(inf) {
 async function switchPaneBible(i, bible, fromNav = false, targetRef = null) {
   const vs = views(); const v = vs[i];
   if (!v) return addView(bible);
-  if (v.bible === bible) {
+  const wasPar = !!v.parSetId;
+  if (wasPar) delete v.parSetId;
+  if (v.bible === bible && !wasPar) {
     if (targetRef && (targetRef.b !== state.ref.b || targetRef.c !== state.ref.c || (targetRef.v || 1) !== state.ref.v)) {
       await go({ ...targetRef, history: false, keepFwd: true }, false);
     }
@@ -819,7 +831,9 @@ async function switchPaneBible(i, bible, fromNav = false, targetRef = null) {
     }
     delete v.label; // a name you gave belongs to the Bible it was given for
     v.bible = bible;
+    delete v.parSetId;
     syncOpen();
+    if (wasPar && typeof ensurePanes === 'function') ensurePanes();
     if (!fromNav && prevBible && prevBible !== bible) {
       if (i === state.active) {
         const last = state.back[state.back.length - 1];
@@ -895,7 +909,24 @@ function setActive(i, quiet) {
 window.setActiveView = setActive;
 window.addView = addView; window.closeView = closeView;
 window.setViewLayout = l => { save({ layout: l }); if (window.TimotheosDock) TimotheosDock.arrangeBible(l); renderChapter(); };
-function refreshPaneNames() { paneEls.forEach((_, i) => { const lbl = paneLabel(i); if (window.TimotheosDock) TimotheosDock.retitle('bv' + i, lbl); const b = paneEls[i].querySelector('.bvbible'); if (b && views()[i]) b.textContent = lbl; document.querySelectorAll(`.dcap .bvbible[data-bv-idx="${i}"]`).forEach(x => { x.textContent = lbl; }); }); }
+function syncPanePickerState(sec, i) {
+  const v = views()[i]; if (!v) return;
+  const parSet = v.parSetId && window.TimotheosParallel && TimotheosParallel.getSet ? TimotheosParallel.getSet(v.parSetId) : null;
+  if (v.parSetId && !parSet) delete v.parSetId;
+  const isPar = !!parSet;
+  if (sec) {
+    sec.classList.toggle('bv-parallel', isPar);
+    const pb = sec.querySelector('.bvside .bvparbtn');
+    if (pb) {
+      pb.classList.toggle('on', isPar);
+      pb.setAttribute('aria-pressed', isPar ? 'true' : 'false');
+      pb.title = isPar
+        ? `Parallel Bibles active: ${TimotheosParallel.setName(parSet)} — click to switch set or return to single Bible`
+        : 'Parallel Bible sets: switch this view between a single Bible and a Parallel set';
+    }
+  }
+}
+function refreshPaneNames() { paneEls.forEach((sec, i) => { const lbl = paneLabel(i); if (window.TimotheosDock) TimotheosDock.retitle('bv' + i, lbl); const b = sec.querySelector('.bvbible'); if (b && views()[i]) b.textContent = lbl; document.querySelectorAll(`.dcap .bvbible[data-bv-idx="${i}"]`).forEach(x => { x.textContent = lbl; }); syncPanePickerState(sec, i); }); }
 window.refreshPaneNames = refreshPaneNames;
 window.refreshPaneLooks = () => panes().forEach((sec, i) => { if (views()[i]) applyPaneLook(sec, i); });
 function toggleViewShow(i, key, on) {
@@ -946,6 +977,7 @@ function paneHtml() {
         <button data-a="speak" class="bvspeak" title="Read aloud from the active verse (press again to stop). Voice, speed, repeat: Options → Read aloud">${TimotheosIcons.icon('speaker', 15)}</button>
         <button data-a="info" title="Bible info: about this module">${TimotheosIcons.icon('info', 15)}</button>
         <button data-a="link" class="bvlink" title="Sync: move together with the other Bible views (click to let this view read on by itself)">${TimotheosIcons.icon('link', 15)}</button>
+        <button data-a="parset" class="bvparbtn" title="Parallel Bible sets: switch this view between a single Bible and a Parallel set" aria-pressed="false">${TimotheosIcons.icon('parallel', 15)}</button>
         <button data-a="grab" class="bvgrab" data-grab="v" title="Drag to scroll: when on, hold the left mouse button on this view's text and drag to scroll it (Shift+drag selects text; the middle button always drags)" aria-pressed="false">${TimotheosIcons.icon('hand', 15)}</button>
         <button data-a="wpop" class="bvwpop" title="" aria-pressed="false"><span class="wpglyph">Ωא</span></button>
         <button data-a="zin" title="Font up (Ctrl + mouse wheel up)">${TimotheosIcons.icon('textUp', 15)}</button>
@@ -985,6 +1017,7 @@ function ensurePanes() {
     const sb = sec.querySelector('.bvbible'); if (sb) { sb.textContent = lbl; sb.title = btitle; }
     if (window.TimotheosDock) TimotheosDock.retitle('bv' + i, lbl);
     document.querySelectorAll(`.dcap .bvbible[data-bv-idx="${i}"]`).forEach(x => { x.textContent = lbl; x.title = btitle; });
+    syncPanePickerState(sec, i);
     sec.querySelector('.bvlink').classList.toggle('on', !!v.linked);
     { const wb = sec.querySelector('.bvwpop'); if (wb) { wb.classList.toggle('on', !!v.wpop); wb.setAttribute('aria-pressed', v.wpop ? 'true' : 'false');
       wb.title = v.wpop ? 'Word pop-ups: ON. The dictionary and morphology pop-up opens when you rest the mouse on a tagged word. Click to turn it off (then hold Shift and point at a word to see it).'
@@ -1127,6 +1160,7 @@ function wireViews() {
     if (act === 'speak') return window.TimotheosSpeech && TimotheosSpeech.speakView(i, a);
     if (act === 'opts') return viewOptions(i, a);
     if (act === 'bible') return TimotheosViewUI.bibleMenu(a, i, false);
+    if (act === 'parset') return window.TimotheosParallel && TimotheosParallel.openPaneSetMenu && TimotheosParallel.openPaneSetMenu(a, i);
     if (act === 'menu') return TimotheosViewUI.mainMenu(a, i);
     if (act === 'info') return TimotheosProps.open(v.bible);
     if (act === 'fcolor') return TimotheosViewUI.colorMenu(a, 'Font colour of this view', v.color, c => { if (c) v.color = c; else delete v.color; storeViews(); ensurePanes(); });
@@ -1435,6 +1469,8 @@ function selectVerse(v, scroll = true, skipPane = -1) {
     const t = texts[i];
     t.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
     t.querySelectorAll(`[data-v="${v}"]`).forEach(x => { if (x.matches('tr, .pv')) x.classList.add('sel'); });
+    t.querySelectorAll('.pvrow.cur').forEach(x => x.classList.remove('cur'));
+    t.querySelectorAll(`.pvrow[data-pv="${v}"]`).forEach(x => x.classList.add('cur'));
   }
   state.ref.v = v; commitRef();
   syncNavControls();
@@ -1556,6 +1592,13 @@ document.addEventListener('click', e => {
 });
 async function renderPane(i, scroll, seq) {
   const v = views()[i]; const sec = panes()[i]; if (!v || !sec) return;
+  if (v.parSetId && window.TimotheosParallel && TimotheosParallel.renderIntoPane) {
+    const ok = await TimotheosParallel.renderIntoPane(sec, i, v, refOfView(i), scroll, () => seq === paneSeq[i]);
+    if (ok) return;
+  } else {
+    sec.classList.remove('bv-parallel');
+    const pb = sec.querySelector('.bvtext'); if (pb) { pb.classList.remove('parbody', 'novn'); }
+  }
   const id = v.bible; const { b, c } = refOfView(i); const vv = refOfView(i).v;
   const data = await api.chapter([id], b, c);
   if (seq !== paneSeq[i]) return;
@@ -1889,8 +1932,9 @@ function fitPopup() {
 /** "Click a word to look it up" (Options, on by default): a click in the Bible text looks the word up only while a Library panel is open; with no Library panel a click does nothing
  *  (right-click → Look up still works and asks where to put the Library). The phone screens keep their taps. */
 function clickLooksUp() {
-  const h = document.documentElement.classList; if (h.contains('sk') || h.contains('mobile')) return true;
-  return !(state.settings && state.settings.clickLookup === false) && !!(window.TimotheosDock && TimotheosDock.isVisible('lib'));
+  const h = document.documentElement.classList; if (h.contains('sk')) return true;
+  if (state.settings && state.settings.clickLookup === false) return false;
+  return !!(window.TimotheosDock && (TimotheosDock.isVisible('lib') || (TimotheosDock.located && TimotheosDock.located('lib') && !TimotheosDock.located('lib').hidden)));
 }
 const inBibleText = el => !!(el && el.closest && el.closest('.bv, .parpanel .parbody'));
 window.TimotheosClickLookup = { on: clickLooksUp, inBibleText };
@@ -1999,7 +2043,9 @@ async function followLink(href, linkText, linkEl) {
   if (!href) return;
   if (href === 'cmd:getModules') return getModules();
   if (/^https?:/i.test(href)) return api.openExternal(href);
-  if (/^tw:\/\/(dct|bk|cmt|map|dev)\.|^tw:\/\/\[self\]/i.test(href)) {
+  const isBookLink = (window.TimotheosModules && TimotheosModules.isTwBookHref && TimotheosModules.isTwBookHref(href))
+    || /^tw:\/\/(dct|bk|cmt|map|dev)\.|^tw:\/\/\[self\]/i.test(href);
+  if (isBookLink) {
     const PB = window.TimotheosPopupBibles;
     const legacyRef = linkEl ? legacyDeuteroForLink(linkEl) : (PB ? PB.parseLegacyDeuteroLink(href, linkText) : null);
     const apSelected = PB ? PB.normalizePopupIds(state.settings && state.settings.popupAP, (state.modules.bibles || []).map(x => x.id)) : [];
@@ -2018,13 +2064,17 @@ async function followLink(href, linkText, linkEl) {
       return go({ b: legacyRef.b, c: legacyRef.c, v: legacyRef.v1 });
     };
     if (legacyRef && apSelected.length) return openLegacy();
-    if (await TimotheosModules.followBookLink(href)) return;
+    if (await TimotheosModules.followBookLink(href, linkEl)) return;
     if (legacyRef) return openLegacy();
+    const tgtM = /^tw:\/\/(?:(?:dct|bk|cmt|map|dev)\.)?([^?#[]+)/i.exec(href);
+    const modName = tgtM ? decodeURIComponent(tgtM[1]) : href;
+    flashMsg(`Module “${modName}” is not installed (or the linked topic was not found).`);
+    return;
   }
   const bm = /^tw:\/\/bible\.([^?#]*)/i.exec(href);
   const id = /[?&|]id=(\d+)\.(\d+)(?:\.(\d+))?/.exec(href) || /^tw:\/\/bible[^?]*\?(\d+)\.(\d+)(?:\.(\d+))?/.exec(href);
   if (/^tw:\/\/bible/i.test(href) && id) {
-    const b = +id[1], c = +id[2], v = id[3] ? +id[3] : 1;
+    const b = +id[1], c = +id[2], v = (id[3] && +id[3] > 0) ? +id[3] : 1;
     const modSpec = bm ? bm[1] : '';
     if (document.documentElement.classList.contains('sk')) return phoneVerse(b, c, v, modSpec);
     // [B4] Honor target-specific Bible if installed and has book b; otherwise switch to an open or preferred/installed Bible that has book b
