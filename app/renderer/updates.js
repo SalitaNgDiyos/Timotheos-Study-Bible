@@ -147,6 +147,9 @@ const TimotheosUpdates = (() => {
   }
   const notes = t => t ? `<h4>What is new</h4><pre class="upnotes">${E(t.length > 1800 ? t.slice(0, 1800) + '…' : t)}</pre>` : '';
   async function check() {
+    if (window.TimotheosNet && !TimotheosNet.isAllowed(state.settings)) {
+      if (!(await TimotheosNet.requireOnline('Check for updates'))) return;
+    }
     if (!net()) return TimotheosModules.messageBox('Check for updates', '<p>This build of Timotheos cannot go on the internet. Look for a newer version at <a class="link" data-href="' + PAGE + '">' + PAGE + '</a>.</p>');
     const me = here(); const withTest = daily(); let result, html, btns = [{ label: 'Close', value: null, primary: true }];
     const shell = h => `<div class="updates"><p>Installed: <b>Timotheos ${E(shown(me))}</b></p>${h}<p><label><input type="checkbox" id="upTest"${withTest ? ' checked' : ''}> Include today's builds <span class="small">(fixes made since the last release; the release is made at 12 am Manila time)</span></label></p><p><label><input type="checkbox" id="upAuto"${(state.settings && state.settings.updAuto === false) ? '' : ' checked'}> Look for a new version when Timotheos starts</label></p><p class="small">Timotheos goes on the internet here only to read the newest release on GitHub: when you ask, and when it starts unless you turn that off. Nothing is installed or sent. (If this device cannot look up GitHub's address, Timotheos asks a public DNS service, Cloudflare 1.1.1.1 or Google 8.8.8.8, for it: only the site's name is sent.)</p></div>`;
@@ -202,6 +205,7 @@ const TimotheosUpdates = (() => {
   }
   async function startup() {
     const s = state.settings || {};
+    if (window.TimotheosNet && !TimotheosNet.isAllowed(s)) return;
     if (s.updAuto === false || !net() || quiet()) return;
     let r; try { r = await ask(false); } catch (e) { return; }   // only the official release here: today's builds come only through Check for Updates (0.6.141)
     if (compare(keyOf(r), here()) <= 0) return;
