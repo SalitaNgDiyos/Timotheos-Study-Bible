@@ -448,10 +448,12 @@ a.findlink { font: 11px var(--font-ui); color: var(--strong); cursor: pointer; m
 .mslist { max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 8px 0; }
 #tab-bsearch { display: flex; flex-direction: column; min-height: 0; }
 /* RichView entries (0.4.6) */
-.lookup p.rvp, .lookup p.rtfp, p.rvp, p.rtfp { margin: 0 0 .28em; line-height: 1.55; }
+.lookup p.rvp, p.rvp { margin: 0; line-height: 1.38; }
+.lookup p.rtfp, p.rtfp { margin: 0 0 .28em; line-height: 1.5; }
+.lookup p.rvp.rvli, p.rvp.rvli { text-indent: 0; }
 .lookup p.rtf-blank, .lookup p.rvf-blank, p.rtf-blank, p.rvf-blank { margin: 0; min-height: .85em; line-height: .85; }
 .rtftab { display: inline-block; min-width: 1.5em; }
-.rvlist-mk { font-weight: 600; margin-right: 2px; } table.rvtable { border-collapse: collapse; margin: 6px 0; } table.rvtable td { border: 1px solid var(--line); padding: 2px 6px; vertical-align: top; } table.rvtable p.rvp { margin: 0; }
+.rvlist-mk { display: inline-block; box-sizing: border-box; font-weight: 400; padding-right: 6px; vertical-align: baseline; } table.rvtable { border-collapse: collapse; margin: 6px 0; } table.rvtable td { border: 1px solid var(--line); padding: 2px 6px; vertical-align: top; } table.rvtable p.rvp { margin: 0; }
 .lookup img.rtfimg { max-width: 100%; height: auto; }
 /* footnote list, lemmas, intralinear view (0.4.7) */
 .fnlist { margin: 24px 14px 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: .85em; }

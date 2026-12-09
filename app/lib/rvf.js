@@ -201,7 +201,7 @@ function mapParaStyles(items) {
     left: typeof p.LeftIndent === "number" ? p.LeftIndent : 0,
     right: typeof p.RightIndent === "number" ? p.RightIndent : 0,
     before: typeof p.SpaceBefore === "number" ? p.SpaceBefore : 0,
-    after: typeof p.SpaceAfter === "number" ? p.SpaceAfter : null,
+    after: typeof p.SpaceAfter === "number" ? p.SpaceAfter : 0,
     lineSpacing: typeof p.LineSpacing === "number" ? p.LineSpacing : null,
     lineSpacingType: String(p.LineSpacingType || ""),
   }));
@@ -211,14 +211,64 @@ function mapListStyles(items) {
   return items.map((p) => {
     const levels = Array.isArray(p.Levels) ? p.Levels.map((lv, idx) => ({
       listType: String(lv.ListType || ""),
+      hasLeft: typeof lv.LeftIndent === "number",
       left: typeof lv.LeftIndent === "number" ? lv.LeftIndent : (idx + 1) * 24,
+      hasFirst: typeof lv.FirstIndent === "number",
       first: typeof lv.FirstIndent === "number" ? lv.FirstIndent : 0,
+      hasMarker: typeof lv.MarkerIndent === "number",
       markerIndent: typeof lv.MarkerIndent === "number" ? lv.MarkerIndent : 0,
       formatStr: typeof lv.FormatString === "string" ? lv.FormatString : "",
+      formatStrCodeW: typeof lv.FormatStringCodeW === "string" ? lv.FormatStringCodeW : "",
+      fontName: typeof lv["Font.Name"] === "string" ? lv["Font.Name"] : "",
+      bold: Array.isArray(lv["Font.Style"]) && lv["Font.Style"].includes("fsBold"),
+      color: colorOf(lv["Font.Color"]),
       startFrom: typeof lv.StartFrom === "number" ? lv.StartFrom : 1,
     })) : [];
     return { levels };
   });
+}
+
+function decodeCodeW(hex) {
+  if (!hex || typeof hex !== "string" || hex.length % 4 !== 0 || !/^[0-9a-f]+$/i.test(hex)) return "";
+  let s = "";
+  for (let k = 0; k < hex.length; k += 4) s += String.fromCharCode(parseInt(hex.slice(k, k + 4), 16));
+  return s;
+}
+
+function toRoman(n, upper) {
+  if (!(n >= 1 && n < 4000)) return String(n);
+  const vals = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
+  let out = "", rem = n;
+  for (const [v, r] of vals) while (rem >= v) { out += r; rem -= v; }
+  return upper ? out.toUpperCase() : out;
+}
+
+function normalizeBulletGlyph(raw, fontName, level) {
+  const sym = { "\u00b7": "•", "·": "•", "l": "•", "\uF0B7": "•", "o": "○", "\uF06F": "○", "\u00a7": "▪", "§": "▪", "n": "▪", "\uF0A7": "▪" };
+  const wing = { "\u00a7": "▪", "n": "▪", "l": "▪", "q": "□", "o": "□", "p": "□", "\u00d8": "➢", "\u00fc": "✓", "\uF0A7": "▪", "\uF071": "□", "\uF0D8": "➢", "\uF0FC": "✓" };
+  const pua = { "\uF0B7": "•", "\uF06F": "○", "\uF0A7": "▪", "\uF071": "□", "\uF0D8": "➢", "\uF0FC": "✓" };
+  if (/symbol/i.test(fontName || "") && sym[raw]) return sym[raw];
+  if (/wingdings/i.test(fontName || "") && wing[raw]) return wing[raw];
+  if (/courier/i.test(fontName || "") && raw === "o") return "○";
+  if (pua[raw]) return pua[raw];
+  if (raw && raw.charCodeAt(0) >= 32) return raw;
+  return ["•", "○", "▪"][level % 3];
+}
+
+function formatListMarker(ls, level, num) {
+  const ltype = ls ? ls.listType : "";
+  const rawFmt = (ls && ls.formatStrCodeW ? decodeCodeW(ls.formatStrCodeW) : "") || (ls && ls.formatStr ? ls.formatStr : "");
+  if (/Decimal|Arab|Alpha|Roman/i.test(ltype)) {
+    let tok = String(num);
+    if (/DecimalLeadingZero/i.test(ltype)) tok = num < 10 ? "0" + num : String(num);
+    else if (/LowerAlpha/i.test(ltype)) tok = String.fromCharCode(96 + ((num - 1) % 26) + 1);
+    else if (/UpperAlpha/i.test(ltype)) tok = String.fromCharCode(64 + ((num - 1) % 26) + 1);
+    else if (/LowerRoman/i.test(ltype)) tok = toRoman(num, false);
+    else if (/UpperRoman/i.test(ltype)) tok = toRoman(num, true);
+    if (/%\d+:s|%s/.test(rawFmt)) return rawFmt.replace(/%\d+:s|%s/g, tok);
+    return `${tok}.`;
+  }
+  return normalizeBulletGlyph(rawFmt.trim(), ls ? ls.fontName : "", level);
 }
 
 function parseStyleBlock(b, hintKind, styles) {
@@ -302,20 +352,27 @@ function rvfToHtml(b, inherited, opts = {}) {
     atLineStart = true;
   };
 
-  const startPara = (p, extraIndentPx = 0) => {
+  const startPara = (p, listSpec = null) => {
     closePara();
     const ps = styles.para[p] || {};
     const css = [];
     if (ps.align && ps.align !== "left") css.push("text-align:" + ps.align);
-    let leftPx = (ps.left || 0) + extraIndentPx;
-    const firstPx = ps.first || 0;
-    if (leftPx + firstPx < 0) leftPx = -firstPx;
-    if (leftPx) css.push(`margin-left:${leftPx}px`);
+    if (listSpec) {
+      if (listSpec.textLeft) css.push(`padding-left:${listSpec.textLeft}px`);
+    } else {
+      let leftPx = ps.left || 0;
+      const firstPx = ps.first || 0;
+      if (leftPx + firstPx < 0) leftPx = -firstPx;
+      if (leftPx) css.push(`margin-left:${leftPx}px`);
+      if (firstPx) css.push(`text-indent:${firstPx}px`);
+    }
     if (ps.right) css.push(`margin-right:${ps.right}px`);
-    if (firstPx) css.push(`text-indent:${firstPx}px`);
-    if (ps.before) css.push(`margin-top:${ps.before}px`);
+    if (ps.before > 0) css.push(`margin-top:${ps.before}px`);
     if (ps.after != null && ps.after > 0) css.push(`margin-bottom:${ps.after}px`);
-    out += `<p class="rvp"${css.length ? ` style="${css.join(";")}"` : ""}>`;
+    if (ps.lineSpacing && ps.lineSpacing !== 100 && ps.lineSpacing >= 50 && ps.lineSpacing <= 400 && (!ps.lineSpacingType || /Percent/i.test(ps.lineSpacingType))) {
+      css.push(`line-height:${(1.38 * ps.lineSpacing / 100).toFixed(2)}`);
+    }
+    out += `<p class="rvp${listSpec ? " rvli" : ""}"${css.length ? ` style="${css.join(";")}"` : ""}>`;
     open = true;
     paraHasContent = false;
     atLineStart = true;
@@ -416,25 +473,35 @@ function rvfToHtml(b, inherited, opts = {}) {
       continue;
     }
     if (type === -11) {
-      // rvsListMarker: bulleted or numbered list item
-      const listNo = +restParts[0] || 0;
-      const level = +restParts[1] || 0;
-      const startFrom = +restParts[2] || 1;
-      const useStart = +restParts[3] || 0;
+      // rvsListMarker: bulleted or numbered list item (RVF 1.3+ prepends an item tag before ListNo Level StartFrom UseStart)
+      let numPart = rest.trim();
+      if (numPart.startsWith('"')) numPart = numPart.replace(/^"(?:[^"]|"")*"\s*/, "");
+      else if (restParts.length >= 5) numPart = restParts.slice(1).join(" ");
+      const nums = numPart ? numPart.split(/\s+/).map(x => parseInt(x, 10)) : [];
+      const listNo = nums[0] || 0;
+      const level = Math.max(0, nums[1] || 0);
+      const startFrom = nums[2] != null && !isNaN(nums[2]) ? nums[2] : 1;
+      const useStart = nums[3] || 0;
       const ls = (styles.list && styles.list[listNo] && styles.list[listNo].levels && styles.list[listNo].levels[level]) || null;
-      const extraIndent = ls ? ls.left : (level + 1) * 24;
-      startPara(Math.max(0, para), extraIndent);
+      const ps = styles.para[Math.max(0, para)] || {};
+      const textLeft = Math.max(16, (ls && ls.hasLeft) ? ls.left : (ps.left || (level + 1) * 24));
+      const markerLeft = (ls && ls.hasMarker) ? ls.markerIndent : Math.max(0, textLeft - 24);
+      const gap = Math.max(14, textLeft - Math.min(markerLeft, textLeft - 14));
+      startPara(Math.max(0, para), { textLeft });
+      for (const k of Object.keys(listCounters)) {
+        const km = /^(\d+):(\d+)$/.exec(k);
+        if (km && +km[1] === listNo && +km[2] > level) delete listCounters[k];
+      }
       const ck = `${listNo}:${level}`;
       if (useStart) listCounters[ck] = startFrom;
       else listCounters[ck] = (listCounters[ck] || (ls ? ls.startFrom : 1));
       const num = listCounters[ck]++;
-      const ltype = ls ? ls.listType : "";
-      let marker = "• ";
-      if (/Decimal|Arab/i.test(ltype)) marker = `${num}. `;
-      else if (/LowerAlpha/i.test(ltype)) marker = `${String.fromCharCode(96 + ((num - 1) % 26) + 1)}. `;
-      else if (/UpperAlpha/i.test(ltype)) marker = `${String.fromCharCode(64 + ((num - 1) % 26) + 1)}. `;
-      else if (/LowerRoman/i.test(ltype)) marker = `(${num}) `;
-      out += `<span class="rvlist-mk">${esc(marker)}</span>`;
+      const marker = formatListMarker(ls, level, num);
+      const mkCss = [`margin-left:-${gap}px`, `min-width:${gap}px`];
+      if (ls && ls.bold) mkCss.push("font-weight:bold");
+      if (ls && ls.color && ls.color !== "#000" && ls.color !== "inherit") mkCss.push(`color:${ls.color}`);
+      if (ls && ls.first > 0) mkCss.push(`margin-right:${ls.first}px`);
+      out += `<span class="rvlist-mk" style="${mkCss.join(";")}">${esc(marker)}</span>`;
       paraHasContent = true;
       atLineStart = false;
       continue;
