@@ -766,14 +766,10 @@
       const p = PANELS.get(id);
       return `<button class="dtab${id === act0 ? ' on' : ''}" data-id="${id}" style="--tc: var(--cap-${p.cap})" title="${esc(p.title)}">${ic(p.icon, 15)}<span>${esc(p.title)}</span></button>`;
     }).join('');
-    const hasBv = ids.some(isBible);
-    const bvId = hasBv ? (isBible(act0) ? act0 : ids.find(isBible)) : null;
-    const bvIdx = bvId ? +bvId.slice(2) : -1;
-    const isMob = typeof document !== 'undefined' && document.documentElement.classList.contains('mobile');
     div.innerHTML = `<header class="dcap${detachMode ? ' movable' : ''}">
         ${detachMode ? `<span class="dgrip">${ic('grip', 14)}</span>` : ''}
         <div class="dtabs">${tabs}</div>
-        ${hasBv ? (isMob ? (window.TimotheosNav ? `<span class="dnav">${TimotheosNav.barHtml()}</span>` : '') : `<span class="bvpickers" data-bv-idx="${bvIdx}"><button type="button" class="bvbible" data-a="bible" data-bv-idx="${bvIdx}" title="Click to choose another Bible for this view · double-click to rename this view">${esc(PANELS.get(bvId).title)}</button><button type="button" class="bvpar" data-a="parset" data-bv-idx="${bvIdx}" title="Switch this Bible view to a Parallel Bible set (or manage parallel sets)">Parallel ▾</button></span>`) : ''}
+        ${ids.some(isBible) ? ((typeof document !== 'undefined' && document.documentElement.classList.contains('mobile')) ? (window.TimotheosNav ? `<span class="dnav">${TimotheosNav.barHtml()}</span>` : '') : `<button type="button" class="bvbible" data-a="bible" data-bv-idx="${isBible(act0) ? +act0.slice(2) : +ids.find(isBible).slice(2)}" title="Click to choose another Bible for this view · double-click to rename this view">${esc(PANELS.get(isBible(act0) ? act0 : ids.find(isBible)).title)}</button>`) : ''}
         <span class="dbtns">
           <button class="dbtn" data-act="skin" title="This panel's own fonts and colours">${ic('palette', 14)}</button>
           <button class="dbtn dzoom" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">${ic('textDown', 15)}</button>
@@ -787,7 +783,7 @@
     const body = div.querySelector('.dbody');
     for (const id of ids) { const p = PANELS.get(id); body.appendChild(p.el); p.el.classList.toggle('hidden', id !== act0); }
     div.querySelector('.dcap').addEventListener('pointerdown', e => { if (detachMode || div.classList.contains('dfloat')) startDrag(e, div, g); });   // docked panels move only while Edit Layout is on; a floating window always moves by its title bar
-    div.querySelector('.dcap').addEventListener('dblclick', e => { if (!e.target.closest('.dbtn, .bvbible, .bvpar, .bvrename')) toggleFloat(g.active); });
+    div.querySelector('.dcap').addEventListener('dblclick', e => { if (!e.target.closest('.dbtn, .bvbible, .bvrename')) toggleFloat(g.active); });
     div.querySelectorAll('.dtab').forEach(b => b.addEventListener('click', () => activate(b.dataset.id)));
     div.querySelectorAll('.dbtn').forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.act;
@@ -1226,14 +1222,7 @@
       grpEl.classList.toggle('zoomable', !!(opts.zoomable && opts.zoomable(id)));
       grpEl.classList.toggle('isbv', isBible(id));
       const bvb = grpEl.querySelector('.dcap .bvbible');
-      const bvp = grpEl.querySelector('.dcap .bvpar');
-      const bvk = grpEl.querySelector('.dcap .bvpickers');
-      if (bvb && isBible(id)) {
-        const idx = String(+id.slice(2));
-        if (bvk) bvk.dataset.bvIdx = idx;
-        bvb.dataset.bvIdx = idx; bvb.textContent = PANELS.get(id).title;
-        if (bvp) bvp.dataset.bvIdx = idx;
-      }
+      if (bvb && isBible(id)) { bvb.dataset.bvIdx = String(+id.slice(2)); bvb.textContent = PANELS.get(id).title; }
     } else render();
     saveSoon();
     if (opts.onActivate) opts.onActivate(id);

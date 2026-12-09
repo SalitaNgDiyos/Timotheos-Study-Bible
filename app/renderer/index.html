@@ -94,16 +94,13 @@
       </div>
       <div id="navPop" class="navpop hidden" role="dialog" aria-label="Choose Book, Chapter and Verse"></div>
 </main>
-<div id="wbWrap" class="wb-wrap" data-strip="off">
-  <aside id="layoutStrip" class="laystrip hidden" aria-label="Layout tabs"></aside>
-  <div id="workbench">
-    <div id="grid"></div>
-    <div id="empty" class="empty hidden">
-      <h2>No Bible modules yet</h2>
-      <p class="nophone">Click <b>Import</b> (or drop module files onto this window) to bring in theWord or e-Sword modules, or open <b>Options → Modules</b> to read them from a folder where they already are.</p>
-      <p class="phoneonly">Timotheos reads theWord and e-Sword modules. Tap <b>Import modules</b> and choose the module files on your phone (for example in Downloads). Timotheos keeps its own copy of each one.</p>
-      <button type="button" id="emptyImport">Import modules…</button> <button type="button" id="emptyGet" class="ghostbtn">Where to get modules</button>
-    </div>
+<div id="workbench">
+  <div id="grid"></div>
+  <div id="empty" class="empty hidden">
+    <h2>No Bible modules yet</h2>
+    <p class="nophone">Click <b>Import</b> (or drop module files onto this window) to bring in theWord or e-Sword modules, or open <b>Options → Modules</b> to read them from a folder where they already are.</p>
+    <p class="phoneonly">Timotheos reads theWord and e-Sword modules. Tap <b>Import modules</b> and choose the module files on your phone (for example in Downloads). Timotheos keeps its own copy of each one.</p>
+    <button type="button" id="emptyImport">Import modules…</button> <button type="button" id="emptyGet" class="ghostbtn">Where to get modules</button>
   </div>
 </div>
 <footer id="statusbar" class="statusbar"><span id="stRef"></span><span class="grow"></span><span id="stMods"></span></footer>
@@ -113,7 +110,6 @@
   <div class="tab pane" id="pane-tree">
     <div id="treeToolbar" class="treetb">
       <input id="treeFilter" type="search" placeholder="Find book or ref (e.g. Gen, Tob, Jn 3:16)…" spellcheck="false" autocomplete="off">
-      <button id="treeAutoCollapseBtn" type="button" class="treecollapse" title="Auto-collapse other books: keep only one book expanded at a time in Tree mode" aria-pressed="false">⇕</button>
       <div class="treemodes" title="Switch between expandable Canon Tree and compact Book Tile Matrix">
         <button id="treeModeList" class="on" data-tmode="tree" title="List Tree with Canon Division Icons &amp; Inline Chapter/Verse Grids">☰ Tree</button>
         <button id="treeModeGrid" data-tmode="tiles" title="Compact 66/88-Book Tile Matrix with Pinned Chapter &amp; Verse Grids">⊞ Tiles</button>
@@ -323,7 +319,6 @@
         <button data-o="speech" data-icon="speaker">Read aloud</button>
         <button data-o="mods" data-icon="puzzle">Modules</button>
         <button data-o="keys" data-icon="keyboard">Shortcuts</button>
-        <button data-o="internet" data-icon="link">Internet &amp; Privacy</button>
         <button data-o="sync" class="nophone" data-icon="refresh">Sync (PC)</button>
       </nav>
       <div class="optpages">
@@ -362,12 +357,10 @@
           <h4>Colours in the text</h4>
           <div class="ogrid">
             <label>Words of Jesus <span><input type="color" id="colWoj"> <button class="link0" data-reset="woj">skin</button></span></label>
-            <label>Added words (italics) <span><input type="color" id="colAdded"> <button class="link0" data-reset="added">skin</button></span></label>
             <label>Verse numbers <span><input type="color" id="colVnum"> <button class="link0" data-reset="vnum">skin</button></span></label>
             <label>Strong's numbers <span><input type="color" id="colStrong"> <button class="link0" data-reset="strong">skin</button></span></label>
             <label>Selected verse <span><input type="color" id="colSel"> <button class="link0" data-reset="sel">skin</button></span></label>
           </div>
-          <div class="orow"><label><input type="checkbox" id="optAddedSameColor"> Show italicized (added) words in the normal text colour</label></div>
           <div class="orow"><label><input type="checkbox" id="optCapColor"> Coloured panel captions</label></div>
           <div class="orow nophone"><span class="olbl">Panels have their own fonts and colours (palette button in each panel's caption)</span><button id="resetPanelSkins">Reset all panels</button></div>
         </section>
@@ -412,15 +405,6 @@
           <div id="layoutPresets" class="presetgrid"></div>
           <div class="orow"><button id="saveLayoutBtn">Save current layout as…</button></div>
           <ul id="savedLayouts" class="savedl"></ul>
-          <div class="orow">
-            <span class="olbl">Layout tab strip</span>
-            <select id="optLayoutStripPos">
-              <option value="off">Hidden</option>
-              <option value="left">Left side (vertical)</option>
-              <option value="top">Top (horizontal)</option>
-              <option value="bottom">Bottom (horizontal)</option>
-            </select>
-          </div>
           <h4>Toolbar</h4>
           <div class="ocol">
             <label><input type="radio" name="tbMode" value="both"> Icons and words</label>
@@ -431,9 +415,8 @@
           <div class="orow nophone"><label title="Hold the left mouse button on the text and drag to scroll it. Shift+drag selects text; the middle button always drags."><input type="checkbox" data-grabopt="search"> Drag to scroll: Bible search results</label></div>
           <div class="orow nophone"><label><input type="checkbox" data-grabopt="bsearch"> Drag to scroll: Book search results</label></div>
           <div class="orow nophone"><label><input type="checkbox" data-grabopt="study"> Drag to scroll: My Study</label></div>
-          <div class="orow"><label title="On: while Library is docked, clicking a word in a Bible view opens a dictionary topic for that word in Library (right-click → Look up always works). Off: a click never looks anything up."><input type="checkbox" id="clickLookup" checked> Click a word in a Bible view to open its dictionary topic in Library <span class="small">(right-click → Look up always works)</span></label></div>
+          <div class="orow"><label title="On: while a Library panel is open, a click on a word, a Strong's word, a footnote or a cross-reference mark shows it in that Library. With no Library panel open a click does nothing; right-click → Look up asks where to put one. Off: a click never looks anything up."><input type="checkbox" id="clickLookup" checked> Click a word to look it up in the open Library <span class="small">(right-click → Look up always works)</span></label></div>
           <div class="orow"><label title="The active verse is lit and kept in the vertical middle of every Bible view that moves together; scrolling a view makes the verse in its middle the active verse"><input type="checkbox" id="centerActive"> Keep the active verse in the middle of the Bible views</label></div>
-          <div class="orow"><label title="When on, expanding a book in the Bible tree automatically collapses any other expanded books so only one book is open at a time"><input type="checkbox" id="optTreeAutoCollapse"> Bible tree: collapse other books when opening a book</label></div>
         </section>
         <section class="optpage hidden" data-o="mods">
           <h4>Order of Old Testament Books</h4>
@@ -475,18 +458,6 @@
           <p class="small">Click any shortcut button below and press the new key or key combination. Press <kbd>Backspace</kbd> to clear a shortcut or <kbd>Esc</kbd> to cancel.</p>
           <div class="orow"><button id="resetShortcutsBtn">Reset all shortcuts to default</button></div>
           <div id="optKeysList"></div>
-        </section>
-        <section class="optpage hidden" data-o="internet">
-          <h4>Internet access &amp; offline mode</h4>
-          <p id="optInternetStatus" class="small">Currently OFFLINE (all Internet activity is disabled)</p>
-          <div class="orow"><label><input type="checkbox" id="optInternetEnabled"> Enable Internet access (app updates, online module downloads, and cloud sync)</label></div>
-          <div class="pm-warn" role="alert">
-            <div class="pm-warn-title">Security warning for restricted countries</div>
-            <p class="pm-warn-sub" style="margin-top:4px;color:var(--text)">By default, all Internet activity in Timotheos is disabled. Enabling Internet access allows Timotheos to contact external servers (such as GitHub, module repositories, cloud storage providers, and public DNS). If you are in a country or network where Bible software or Christian downloads are restricted or monitored, leave Internet access OFF and import modules from local files, or use a trusted VPN.</p>
-          </div>
-          <h4>Automatic checks when Internet access is enabled</h4>
-          <div class="orow"><label><input type="checkbox" id="optUpdAuto" checked> Check for app updates when Timotheos starts</label></div>
-          <div class="orow"><label><input type="checkbox" id="optAmbAuto" checked> Check for live <i>Ang Malayang Biblia</i> updates when online</label></div>
         </section>
         <section class="optpage hidden nophone" data-o="sync">
           <h4>Multi-device PC Config Sync</h4>
@@ -558,7 +529,6 @@
 <div id="modal" class="modal hidden"><div class="box"><h3 id="modalTitle"></h3><div id="modalBody"></div><div id="modalBtns" class="row end"></div></div></div>
 <div id="dropzone" class="dropzone hidden"><div>Drop theWord or e-Sword modules to import them</div></div>
 <script src="report.js"></script>
-<script src="netgate.js"></script>
 <script src="download.js"></script>
 <script src="buildinfo.js"></script>
 <script src="updates.js"></script>
