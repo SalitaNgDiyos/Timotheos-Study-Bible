@@ -1,8 +1,8 @@
-Timotheos 0.6.188
+Timotheos 0.6.130
 
-- Phone: Word Correction submit now sends a clean plain-text email without capturing an auto-screenshot or creating/attaching a TBM .ibpatch file.
-- Phone: Word Search shows its results again. After Find, the status line and the verses found were hidden (squeezed to no height) under the search box; they now show below it.
-- Check for updates always asks GitHub itself now. Before, a copy saved from an earlier check could be shown instead, so the window said "You have the newest version" while today's build was already out. If GitHub refuses (its limit of checks per internet address), the window now says so instead of answering from the old copy, and it lists the versions GitHub gave.
-- New: an interactive tour. The screen dims, the real button glows and a bubble explains it; you can tap the glowing button, go Back or Next, or Skip at any time. It shows on the first start (reading and switching Bibles, getting modules, Search, My Study and My Topical Verses) and, after an update, a short tour of what is new. "Don't show tours again" is on every step, and Options, Skin, Tours switches both tours on or off. Help, Start the Tour (phone: More, Start the tour) plays it again.
-- Android: only two screens remain, Quiet Reader (phones) and Tablet Workbench (tablets). Clear Tabs and Study Desk were retired. A phone that used one opens in Quiet Reader and is told once. There is no choice screen at the first start any more (a device 600 dp wide or more gets the Tablet Workbench); More, Change screen still switches between the two.
-- Phone: the Next chapter card at the end of a chapter is half its former size.
+- Closing a panel (also a Bible view) never makes another panel grow, whether Edit Layout is on or off: its place stays an empty space.
+- Releases: a new version number is released once a day at 12 am Manila time, only on days with changes. Fixes made during the day are built at once as builds of the same version (for example 0.6.130 · build 812), and Check for updates and the start-up card offer them right away.
+- Check for updates: "Include today's builds" is on by default; About shows the build number.
+- Linux (.deb): a build of the same version installs over the one you have.
+
+
