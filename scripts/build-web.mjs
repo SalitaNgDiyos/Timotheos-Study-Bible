@@ -52,9 +52,11 @@ if (apkFlavor === 'pinoy') {
 if (bundledFiles.length) {
   fs.writeFileSync(path.join(distBundled, 'manifest.json'), JSON.stringify(bundledFiles));
 }
-// the build number and flavor of a GitHub build (Check for updates offers a newer build of the same version and flavor)
-{ const n = parseInt(process.env.GITHUB_RUN_NUMBER || '0', 10) || 0, sha = String(process.env.GITHUB_SHA || '').slice(0, 7).replace(/[^0-9a-f]/g, '');
-  fs.writeFileSync(path.join(dist, 'buildinfo.js'), `/* SPDX-License-Identifier: AGPL-3.0-or-later */\nwindow.TIMOTHEOS_BUILD = { n: ${n}, sha: '${sha}', flavor: '${apkFlavor}' };\n`); }
+// the build number, release track, and flavor of a GitHub build (Check for updates offers a newer build of the same version, track, and flavor)
+{ const n = parseInt(process.env.GITHUB_RUN_NUMBER || '0', 10) || 0,
+    sha = String(process.env.GITHUB_SHA || '').slice(0, 7).replace(/[^0-9a-f]/g, ''),
+    track = String(process.env.TIMOTHEOS_RELEASE_TRACK || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+  fs.writeFileSync(path.join(dist, 'buildinfo.js'), `/* SPDX-License-Identifier: AGPL-3.0-or-later\n * Copyright (C) 2026 Edmund P. Valdez */\nwindow.TIMOTHEOS_BUILD = { n: ${n}, sha: '${sha}', flavor: '${apkFlavor}'${track ? `, track: '${track}'` : ''} };\n`); }
 // the archive reader: 7-Zip as WebAssembly (lib/archive.js fetches it next to worker.js)
 fs.copyFileSync(path.join(root, 'node_modules', '7z-wasm', '7zz.wasm'), path.join(dist, '7zz.wasm'));
 // the licence texts travel with the program (AGPL-3.0-or-later; shown in About → Legal)

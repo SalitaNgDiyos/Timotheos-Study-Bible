@@ -909,14 +909,17 @@ function syncPanePickerState(sec, i) {
   const parSet = v.parSetId && window.TimotheosParallel && TimotheosParallel.getSet ? TimotheosParallel.getSet(v.parSetId) : null;
   if (v.parSetId && !parSet) delete v.parSetId;
   const isPar = !!parSet;
-  const parLbl = (isPar ? TimotheosParallel.setName(parSet) : 'Parallel') + ' ▾';
   if (sec) {
     sec.classList.toggle('bv-parallel', isPar);
-    const sb = sec.querySelector('.bvbible'); if (sb) sb.classList.toggle('dim', isPar);
-    const sp = sec.querySelector('.bvpar'); if (sp) { sp.classList.toggle('on', isPar); sp.textContent = parLbl; }
+    const pb = sec.querySelector('.bvside .bvparbtn');
+    if (pb) {
+      pb.classList.toggle('on', isPar);
+      pb.setAttribute('aria-pressed', isPar ? 'true' : 'false');
+      pb.title = isPar
+        ? `Parallel Bibles active: ${TimotheosParallel.setName(parSet)} — click to switch set or return to single Bible`
+        : 'Parallel Bible sets: switch this view between a single Bible and a Parallel set';
+    }
   }
-  document.querySelectorAll(`.dcap .bvbible[data-bv-idx="${i}"]`).forEach(x => x.classList.toggle('dim', isPar));
-  document.querySelectorAll(`.dcap .bvpar[data-bv-idx="${i}"]`).forEach(x => { x.classList.toggle('on', isPar); x.textContent = parLbl; });
 }
 function refreshPaneNames() { paneEls.forEach((sec, i) => { const lbl = paneLabel(i); if (window.TimotheosDock) TimotheosDock.retitle('bv' + i, lbl); const b = sec.querySelector('.bvbible'); if (b && views()[i]) b.textContent = lbl; document.querySelectorAll(`.dcap .bvbible[data-bv-idx="${i}"]`).forEach(x => { x.textContent = lbl; }); syncPanePickerState(sec, i); }); }
 window.refreshPaneNames = refreshPaneNames;
@@ -959,7 +962,7 @@ function applyPaneLook(sec, i) {
 function paneHtml() {
   const mob = document.documentElement.classList.contains('mobile');
   const capInner = mob
-    ? `<button class="bvbible" data-a="bible" title="Choose the Bible of this view (double-click to rename this view)"></button><button type="button" class="bvpar" data-a="parset" title="Switch this view to a Parallel Bible set">Parallel ▾</button><span class="bvref"></span><span class="grow"></span>`
+    ? `<button class="bvbible" data-a="bible" title="Choose the Bible of this view (double-click to rename this view)"></button><span class="bvref"></span><span class="grow"></span>`
     : `<span class="dnav">${window.TimotheosNav ? TimotheosNav.barHtml() : ''}</span><span class="bvref"></span>`;
   return `<header class="bvcap">${capInner}</header>
       <div class="bvbody"><nav class="bvside" aria-label="Settings of this view">
@@ -969,6 +972,7 @@ function paneHtml() {
         <button data-a="speak" class="bvspeak" title="Read aloud from the active verse (press again to stop). Voice, speed, repeat: Options → Read aloud">${TimotheosIcons.icon('speaker', 15)}</button>
         <button data-a="info" title="Bible info: about this module">${TimotheosIcons.icon('info', 15)}</button>
         <button data-a="link" class="bvlink" title="Sync: move together with the other Bible views (click to let this view read on by itself)">${TimotheosIcons.icon('link', 15)}</button>
+        <button data-a="parset" class="bvparbtn" title="Parallel Bible sets: switch this view between a single Bible and a Parallel set" aria-pressed="false">${TimotheosIcons.icon('parallel', 15)}</button>
         <button data-a="grab" class="bvgrab" data-grab="v" title="Drag to scroll: when on, hold the left mouse button on this view's text and drag to scroll it (Shift+drag selects text; the middle button always drags)" aria-pressed="false">${TimotheosIcons.icon('hand', 15)}</button>
         <button data-a="wpop" class="bvwpop" title="" aria-pressed="false"><span class="wpglyph">Ωא</span></button>
         <button data-a="zin" title="Font up (Ctrl + mouse wheel up)">${TimotheosIcons.icon('textUp', 15)}</button>
@@ -1110,8 +1114,6 @@ function wireViews() {
   host.addEventListener('click', e => {
     const topB = e.target.closest('.dcap .bvbible');
     if (topB) { const idx = bvIdxOf(topB); if (idx >= 0) { setActive(idx); TimotheosViewUI.bibleMenu(topB, idx); } return; }
-    const topP = e.target.closest('.dcap .bvpar');
-    if (topP) { const idx = bvIdxOf(topP); if (idx >= 0) { setActive(idx); if (window.TimotheosParallel && TimotheosParallel.openPaneSetMenu) TimotheosParallel.openPaneSetMenu(topP, idx); } return; }
     const sec = e.target.closest('.bv'); if (!sec) return; const i = +sec.dataset.i; const v = views()[i];
     const refSpan = e.target.closest('.bvref');
     if (refSpan && refSpan.textContent && window.TimotheosNav) { setActive(i); TimotheosNav.openNavPopover('book', refSpan, i); return; }

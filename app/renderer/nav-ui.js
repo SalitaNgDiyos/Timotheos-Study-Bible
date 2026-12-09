@@ -624,6 +624,18 @@
   }
 
   /* ======================================================================= Design 3: Enhanced Sidebar Bible Tree & Tile Matrix */
+  const isTreeAutoCollapse = () => !!(state.settings && state.settings.treeAutoCollapse);
+  function syncTreeAutoCollapse() {
+    const on = isTreeAutoCollapse();
+    const btn = $('#treeAutoCollapseBtn');
+    if (btn) { btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    const cb = $('#optTreeAutoCollapse');
+    if (cb) cb.checked = on;
+  }
+  function collapseOtherTreeBooks(keepEl) {
+    const box = $('#bibleTree'); if (!box) return;
+    box.querySelectorAll('details.tbook[open]').forEach(d => { if (d !== keepEl) d.open = false; });
+  }
   function wireTreeToolbar() {
     const fi = $('#treeFilter');
     if (fi) {
@@ -648,18 +660,6 @@
         }
       };
     }
-  const isTreeAutoCollapse = () => !!(state.settings && state.settings.treeAutoCollapse);
-  function syncTreeAutoCollapse() {
-    const on = isTreeAutoCollapse();
-    const btn = $('#treeAutoCollapseBtn');
-    if (btn) { btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-    const cb = $('#optTreeAutoCollapse');
-    if (cb) cb.checked = on;
-  }
-  function collapseOtherTreeBooks(keepEl) {
-    const box = $('#bibleTree'); if (!box) return;
-    box.querySelectorAll('details.tbook[open]').forEach(d => { if (d !== keepEl) d.open = false; });
-  }
     document.querySelectorAll('#treeToolbar [data-tmode]').forEach(bt => {
       bt.onclick = () => {
         const m = bt.dataset.tmode;
