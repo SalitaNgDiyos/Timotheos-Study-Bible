@@ -1,5 +1,6 @@
 Timotheos PC Experimental 0.6.189
 
+- RichView books & commentaries: fixed bullet/numbered list nesting (including hanging indents, hollow/solid bullet markers `•` / `○` / `▪`, and paragraph spacing) so `.twm` modules match theWord formatting.
 - Dedicated PC-Experimental branch release track ("Timotheos PC Experimental"): builds Linux (.deb + .tar.gz) and Windows (.exe) desktop installers and checks updates strictly against the pc-experimental release tag without mixing with Neon or Tablet-S releases.
 - Parallel Bibles: compact UI bar for missing or hidden Bibles with "Remove from set" and dismiss actions, Change/Delete or Single Bible actions when no Bibles in a set remain installed, and automatic cleanup when deleting modules in Manage Modules.
 - Bible View Parallel side-panel button: matching Parallel icon button in each Bible view's left side panel to switch inline between a single Bible and any Parallel Bible set.
