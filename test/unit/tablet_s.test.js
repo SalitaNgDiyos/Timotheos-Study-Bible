@@ -34,7 +34,7 @@ function readRel(rel) {
     'netgate warning text and HTML warn about restricted countries');
 
   // 2. tw:// commentary config.id matching, verse-key lookup, -0.0.0 & chapter 0 Bible links (Item #3)
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-steve-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-tablet-s-'));
   try {
     const cmtPath = path.join(tmp, 'WesleyNotes.cmt.twm');
     const db = new DatabaseSync(cmtPath);
@@ -190,6 +190,6 @@ function readRel(rel) {
       'Task #3: isTabletSRelease returns false for regular Neon releases');
   }
 
-  console.log(`steve_improvements: ${ok} ok, ${bad} failed`);
+  console.log(`tablet_s: ${ok} ok, ${bad} failed`);
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
