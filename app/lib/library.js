@@ -198,6 +198,7 @@ class Library {
     const m = b.mod; if (!m) return;
     this.cache[this.cacheKey(b.file)] = {
       kind: m.kind, format: m.format, title: m.title, abbr: m.abbr, locked: !!m.locked, reason: m.reason || '',
+      modId: m.cfg ? String(m.cfg.id || '') : (m.modId ? String(m.modId) : ''),
       isStrong: !!m.isStrong, isMorph: !!m.isMorph, greek: !!m.greek, hebrew: !!m.hebrew,
       user: !!m.user, hasVerseSync: !!m.hasVerseSync, totalTopics: m.totalTopics || 0,
     };
@@ -397,6 +398,7 @@ class Library {
     const m = b.mod || this.cache[this.cacheKey(b.file)];
     return {
       id: b.id, name: b.name, file: b.file, format: m ? m.format : b.format, kind: m ? m.kind : b.kind,
+      modId: m && m.cfg ? String(m.cfg.id || '') : (m && m.modId ? String(m.modId) : ''),
       title: m ? m.title : b.name, abbr: m ? m.abbr : b.name.replace(/\..*$/, ''), opened: !!m, loaded: !!b.mod,
       locked: m ? !!m.locked : false, reason: m ? m.reason || '' : '',
       isStrong: m ? !!m.isStrong : null, isMorph: m ? !!m.isMorph : null, greek: m ? !!m.greek : null, hebrew: m ? !!m.hebrew : null,

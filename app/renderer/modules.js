@@ -1180,51 +1180,83 @@ function extractBookmarkSlice(html, hash) {
   return rest;
 }
 
+function parseTwBibleRef(href) {
+  const s = String(href || '');
+  const bm = /^tw:\/\/bible\.([^?#]*)/i.exec(s);
+  const m = /[?&|]id=(\d+)\.(\d+)(?:\.(\d+))?(?:-\d+\.\d+\.(\d+))?/.exec(s) || /^tw:\/\/bible[^?]*\?(\d+)\.(\d+)(?:\.(\d+))?(?:-\d+\.\d+\.(\d+))?/.exec(s);
+  if (!m) return null;
+  const v1 = (m[3] && +m[3] > 0) ? +m[3] : 1;
+  const v2 = (m[4] && +m[4] > 0 && +m[4] >= v1) ? +m[4] : v1;
+  return { b: +m[1], c: +m[2], v1, v2, modSpec: bm ? bm[1] : '*' };
+}
+function isTwBookHref(href) {
+  const s = String(href || '').trim();
+  if (!/^tw:\/\//i.test(s)) return false;
+  return !/^tw:\/\/(?:bible(?:\.|[?#]|$)|\[(?:strong|morph)\])/i.test(s);
+}
+const KIND_FOR_PREFIX = { dct: 'dictionary', bk: 'book', cmt: 'commentary', map: 'map', dev: 'devotional' };
+
 async function resolveBookLinkTarget(href, contextEl) {
   // tw://[type.]module[?parameters][#start_bkm[-end_bkm]][|annotation]
   const rawHref = String(href || '').split('|')[0];
+  if (!isTwBookHref(rawHref)) return null;
   const hashMatch = /#([^|]+)$/.exec(rawHref);
-  const hash = hashMatch ? decodeURIComponent(hashMatch[1]) : null;
+  let hash = hashMatch ? decodeURIComponent(hashMatch[1]) : null;
   const popupMatch = /[?&]popup=(\d)/i.exec(rawHref);
   const popupMode = popupMatch ? +popupMatch[1] : null;
-  const m = /^tw:\/\/(?:(dct|bk|cmt|map|dev)\.([^?#]+)|\[(self)\])(?:\?([^#]*))?/i.exec(rawHref);
+  const m = /^tw:\/\/(?:(dct|bk|cmt|map|dev)\.([^?#]+)|\[(self)\]|([^?#/[\]]+))(?:\?([^#]*))?/i.exec(rawHref);
   if (!m) return null;
   const books = state.modules.books || [];
   let id = null;
+  let want = '';
   if (m[3]) {
     const ebody = contextEl && contextEl.closest && contextEl.closest('.ebody[data-amod]');
     id = (ebody && ebody.dataset.amod) || lib.cur;
   } else {
-    const want = decodeURIComponent(m[2]).toLowerCase();
-    for (const b of books) {
-      if ((b.abbr || '').toLowerCase() === want || (b.name || '').toLowerCase().startsWith(want) || b.id.toLowerCase() === 'bm:' + want) { id = b.id; break; }
+    want = decodeURIComponent(m[2] || m[4] || '').trim().toLowerCase();
+    const wantKind = m[1] ? KIND_FOR_PREFIX[m[1].toLowerCase()] : null;
+    const stemOf = n => String(n || '').replace(/\.(dct|cmt|gbk|dev|map|top|ref|lex|har|bbl)?\.(twm|mybible|dctx|dcti|cmtx|cmti|topx|topi|refx|refi|devx|devi|mapx|mapi)$/i, '').toLowerCase();
+    const matchBook = b => {
+      if ((b.modId || '').toLowerCase() === want) return true;
+      if ((b.abbr || '').toLowerCase() === want) return true;
+      if (b.id.toLowerCase() === 'bm:' + want) return true;
+      if (stemOf(b.name) === want) return true;
+      if ((b.name || '').toLowerCase().startsWith(want)) return true;
+      return false;
+    };
+    const pool = wantKind ? [...books.filter(b => b.kind === wantKind), ...books.filter(b => b.kind !== wantKind)] : books;
+    for (const b of pool) {
+      if (matchBook(b)) { id = b.id; break; }
     }
     if (!id) {
-      for (const b of books) {
+      for (const b of pool) {
         const i = await api.bookOpen(b.id).catch(() => null);
-        if (i && ((i.abbr || '').toLowerCase() === want)) { id = b.id; break; }
+        if (i && ((i.modId || '').toLowerCase() === want || (i.abbr || '').toLowerCase() === want)) { id = b.id; break; }
       }
     }
   }
   if (!id) return null;
-  const q = m[4] || '';
+  const q = m[5] || '';
   const tidM = /(?:^|&)tid=(\d+)/i.exec(q);
   const tM = /(?:^|&)t=([^&]*)/i.exec(q);
+  const idM = /(?:^|&)id=([^&]*)/i.exec(q);
   let tid = tidM ? +tidM[1] : null;
-  if (tid == null && tM) {
-    const r = await api.bookLookup(id, decodeURIComponent(tM[1] || ''));
-    if (r) tid = r.id;
+  if (tid == null && (tM || idM)) {
+    const r = await api.bookLookup(id, decodeURIComponent((tM ? tM[1] : idM[1]) || ''));
+    if (r) { tid = r.id; if (!hash && r.anchor) hash = r.anchor; }
   }
   if (tid == null && m[3]) {
     const ebody = contextEl && contextEl.closest && contextEl.closest('.ebody[data-atid]');
     if (ebody && ebody.dataset.atid) tid = isNaN(+ebody.dataset.atid) ? ebody.dataset.atid : +ebody.dataset.atid;
   }
-  return { id, tid, hash, popupMode };
+  const openModuleOnly = tid == null && !m[3] && !tidM && !tM && !idM;
+  return { id, tid, hash, popupMode, openModuleOnly, want };
 }
 
-async function followBookLink(href) {
-  const tgt = await resolveBookLinkTarget(href, null);
-  if (!tgt || tgt.tid == null) return false;
+async function followBookLink(href, contextEl) {
+  const tgt = await resolveBookLinkTarget(href, contextEl || null);
+  if (!tgt) return false;
+  if (tgt.tid == null && !tgt.openModuleOnly) return false;
   await openBookModule(tgt.id, tgt.tid, true, tgt.hash);
   return true;
 }
@@ -1256,9 +1288,9 @@ function wireModules() {
   }, true);
   $('#libSpeak').onclick = () => TimotheosSpeech.speakTopic($('#libSpeak'));
   $('#workbench').addEventListener('click', e => {
-    if (document.documentElement.classList.contains('mobile') || document.documentElement.classList.contains('sk')) return;
-    if (e.target.closest('a, sup, [data-strong], [data-morph], .xrs')) return;
-    if (!e.target.closest('.bv td') || String(window.getSelection())) return;
+    if (document.documentElement.classList.contains('sk')) return;
+    if (e.target.closest('a, button, sup, [data-strong], [data-morph], .xrs, .vnum, .nextch, .fnlist, .bvcap, .bvside, .bvparbar')) return;
+    if (!e.target.closest('.bv .pv, .bv td, .bv .pcell, .parpanel .pcell') || String(window.getSelection() || '').trim()) return;
     if (!window.TimotheosClickLookup.on()) return;   // off by default: right-click → Look up
     const w = wordAt(e); if (w) lookupWord(w);
   });
@@ -1276,19 +1308,16 @@ function wireModules() {
     if (popupMode === 2 && !e.ctrlKey) return;
 
     if (/^tw:\/\/bible/i.test(href)) {
-      const bm = /^tw:\/\/bible\.([^?#]*)/i.exec(href);
-      const modSpec = bm ? bm[1] : '*';
-      const m = /[?&|]id=(\d+)\.(\d+)(?:\.(\d+))?(?:-\d+\.\d+\.(\d+))?/.exec(href);
-      if (!m) return;
+      const ref = parseTwBibleRef(href);
+      if (!ref) return;
       await new Promise(r => setTimeout(r, 320));
       if (!a.matches(':hover')) return;
-      const v = m[3] ? +m[3] : 1;
-      const html = await versePreview(+m[1], +m[2], v, m[4] ? +m[4] : v, modSpec);
+      const html = await versePreview(ref.b, ref.c, ref.v1, ref.v2, ref.modSpec);
       if (a.matches(':hover') && html) window.showPopupHtml(a, html, { fit: true });
       return;
     }
 
-    if (/^tw:\/\/(dct|bk|cmt|map|dev)\.|^tw:\/\/\[self\]/i.test(href)) {
+    if (isTwBookHref(href)) {
       await new Promise(r => setTimeout(r, 320));
       if (!a.matches(':hover')) return;
       const legacyRef = window.legacyDeuteroForLink ? window.legacyDeuteroForLink(a) : (window.TimotheosPopupBibles ? TimotheosPopupBibles.parseLegacyDeuteroLink(href, a.textContent) : null);
@@ -1318,4 +1347,4 @@ function wireModules() {
   });
 }
 
-window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
+window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, parseTwBibleRef, isTwBookHref, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };

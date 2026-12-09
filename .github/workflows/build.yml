@@ -1,109 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Edmund P. Valdez
-# Builds Timotheos (Tauri 2) on GitHub's machines: Linux (.deb, .AppImage), Windows (installer) and Android (APK).
-# Automatically skips Android when changes are PC-only, and skips Linux/Windows when changes are Android-only.
-# Commit messages may also include [pc-only] or [android-only] to override platform selection.
-name: Build Timotheos
+# Builds Timotheos PC Experimental (Linux & Windows) from the PC-Experimental branch with its own pc-experimental release track.
+name: Build Timotheos PC Experimental
 on:
   workflow_dispatch:
-    inputs:
-      build_desktop:
-        description: "Build Linux and Windows desktop installers"
-        type: boolean
-        default: true
-      build_android:
-        description: "Build Android APK"
-        type: boolean
-        default: true
   push:
-    branches: ["**"]
-    paths-ignore: ["release-notes/**", "WHATSNEW.txt"]   # correcting notes alone does not rebuild (fix-notes.yml does that)
+    branches: ["PC-Experimental"]
+    paths-ignore: ["release-notes/**", "WHATSNEW.txt"]
 
 jobs:
-  changes:
-    runs-on: ubuntu-24.04
-    outputs:
-      desktop: ${{ steps.detect.outputs.desktop }}
-      android: ${{ steps.detect.outputs.android }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - id: detect
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          INPUT_DESKTOP: ${{ inputs.build_desktop }}
-          INPUT_ANDROID: ${{ inputs.build_android }}
-        run: |
-          python3 - <<'PY'
-          import os, subprocess
-
-          out = os.environ["GITHUB_OUTPUT"]
-          ev = os.environ.get("EVENT_NAME", "")
-
-          def write_out(desk, andr, reason):
-              print(f"Platform decision: desktop={desk}, android={andr} ({reason})")
-              with open(out, "a") as f:
-                  f.write(f"desktop={'true' if desk else 'false'}\n")
-                  f.write(f"android={'true' if andr else 'false'}\n")
-
-          if ev == "workflow_dispatch":
-              d = os.environ.get("INPUT_DESKTOP", "true").lower() == "true"
-              a = os.environ.get("INPUT_ANDROID", "true").lower() == "true"
-              write_out(d, a, "workflow_dispatch inputs")
-              raise SystemExit(0)
-
-          msg = subprocess.check_output(["git", "log", "-1", "--pretty=%B"], text=True).lower()
-          if "[pc-only]" in msg or "[desktop-only]" in msg or "[no-android]" in msg:
-              write_out(True, False, "commit tag [pc-only]")
-              raise SystemExit(0)
-          if "[android-only]" in msg or "[phone-only]" in msg or "[no-pc]" in msg:
-              write_out(False, True, "commit tag [android-only]")
-              raise SystemExit(0)
-
-          try:
-              diff = subprocess.check_output(["git", "diff", "--name-only", "HEAD~1", "HEAD"], text=True).splitlines()
-          except Exception:
-              write_out(True, True, "no parent commit; building all")
-              raise SystemExit(0)
-
-          meta_exact = {
-              "package.json", "package-lock.json",
-              "src-tauri/tauri.conf.json", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock",
-              "WHATSNEW.txt", "app/renderer/guide.html",
-          }
-          def is_meta(p):
-              return p in meta_exact or p.startswith("release-notes/") or p.startswith("test/") or p.startswith(".github/")
-
-          android_exact = {
-              "app/renderer/pui.js", "app/renderer/pui.css", "app/renderer/phone.js",
-              "app/renderer/skins.js", "app/renderer/skins.css",
-              "app/renderer/skin-a.js",
-          }
-          pc_exact = {
-              "app/renderer/dock.js", "app/renderer/workbench.css", "app/renderer/titlebar.js",
-              "app/renderer/panelskin-ui.js", "app/renderer/viewmenu-ui.js",
-          }
-
-          code = [p for p in diff if p and not is_meta(p)]
-          if not code:
-              write_out(True, True, "metadata-only change; building all")
-              raise SystemExit(0)
-
-          only_android = all(p.startswith("android/") or p in android_exact for p in code)
-          only_pc = all(p in pc_exact for p in code)
-
-          if only_android:
-              write_out(False, True, f"android-only files: {code}")
-          elif only_pc:
-              write_out(True, False, f"pc-only files: {code}")
-          else:
-              write_out(True, True, f"shared files changed: {code}")
-          PY
-
   linux:
-    needs: [changes]
-    if: ${{ needs.changes.outputs.desktop == 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -111,15 +17,15 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
       - name: Unit tests and licence check
-        run: node --check app/main.js app/preload.js build.js && node test/unit/subfolders.test.js && node test/unit/archivescan.test.js && node test/unit/dock.test.js && node test/unit/bigzip.test.js && node test/unit/sync.test.js && node test/unit/download.test.js && node test/unit/usfmstrong.test.js && node test/unit/arrange.test.js && node test/unit/tbm_lxx.test.js && node test/unit/paragraph_tags.test.js && node test/unit/ref_parser.test.js && node test/unit/search_scopes.test.js && node test/unit/parallel_missing.test.js && node scripts/check-licence.mjs
+        run: node --check app/main.js app/preload.js build.js && node test/unit/subfolders.test.js && node test/unit/archivescan.test.js && node test/unit/dock.test.js && node test/unit/bigzip.test.js && node test/unit/sync.test.js && node test/unit/download.test.js && node test/unit/usfmstrong.test.js && node test/unit/arrange.test.js && node test/unit/tbm_lxx.test.js && node test/unit/paragraph_tags.test.js && node test/unit/ref_parser.test.js && node test/unit/search_scopes.test.js && node test/unit/pc_experimental.test.js && node test/unit/parallel_missing.test.js && node scripts/check-licence.mjs
       - name: Package Electron Linux x64 (.deb and portable .tar.gz)
         run: |
           set -euo pipefail
           VER=$(node -p "require('./package.json').version")
-          printf '/* SPDX-License-Identifier: AGPL-3.0-or-later\n * Copyright (C) 2026 Edmund P. Valdez */\nwindow.TIMOTHEOS_BUILD = { n: %s, sha: "%s" };\n' "${GITHUB_RUN_NUMBER:-0}" "${GITHUB_SHA:-}" > app/renderer/buildinfo.js
+          printf '/* SPDX-License-Identifier: AGPL-3.0-or-later\n * Copyright (C) 2026 Edmund P. Valdez */\nwindow.TIMOTHEOS_BUILD = { n: %s, sha: "%s", track: "pc-experimental" };\n' "${GITHUB_RUN_NUMBER:-0}" "${GITHUB_SHA:-}" > app/renderer/buildinfo.js
           npm run build:electron:linux
           mkdir -p out-linux
-          tar -czf "out-linux/Timotheos_${VER}_Linux_x64.tar.gz" -C dist "Timotheos-linux-x64"
+          tar -czf "out-linux/Timotheos_PC_Experimental_${VER}_Linux_x64.tar.gz" -C dist "Timotheos-linux-x64"
 
           PKG_DIR="deb_stage"
           rm -rf "$PKG_DIR"
@@ -136,25 +42,23 @@ jobs:
           cp src-tauri/icons/icon.png "$PKG_DIR/usr/share/pixmaps/timotheos.png"
           chmod 644 "$PKG_DIR/usr/share/icons/hicolor/32x32/apps/timotheos.png" "$PKG_DIR/usr/share/icons/hicolor/128x128/apps/timotheos.png" "$PKG_DIR/usr/share/icons/hicolor/256x256/apps/timotheos.png" "$PKG_DIR/usr/share/icons/hicolor/512x512/apps/timotheos.png" "$PKG_DIR/usr/share/pixmaps/timotheos.png"
 
-          printf '[Desktop Entry]\nName=Timotheos\nComment=Offline Bible study for theWord, e-Sword, USFM, MySword, and SWORD modules\nExec=/opt/timotheos/Timotheos --no-sandbox %%U\nIcon=timotheos\nTerminal=false\nType=Application\nCategories=Education;Office;Literature;\nStartupWMClass=timotheos\n' > "$PKG_DIR/usr/share/applications/timotheos.desktop"
+          printf '[Desktop Entry]\nName=Timotheos PC Experimental\nComment=Offline Bible study for theWord, e-Sword, USFM, MySword, and SWORD modules\nExec=/opt/timotheos/Timotheos --no-sandbox %%U\nIcon=timotheos\nTerminal=false\nType=Application\nCategories=Education;Office;Literature;\nStartupWMClass=timotheos\n' > "$PKG_DIR/usr/share/applications/timotheos.desktop"
           chmod 644 "$PKG_DIR/usr/share/applications/timotheos.desktop"
           printf '#!/bin/sh\nset -e\nupdate-desktop-database -q /usr/share/applications 2>/dev/null || true\ngtk-update-icon-cache -q -t -f /usr/share/icons/hicolor 2>/dev/null || true\nxdg-icon-resource forceupdate --theme hicolor 2>/dev/null || true\n' > "$PKG_DIR/DEBIAN/postinst"
           chmod 755 "$PKG_DIR/DEBIAN/postinst"
           INSTALLED_KB=$(du -sk "$PKG_DIR/opt" | awk '{print $1}')
-          printf 'Package: timotheos\nVersion: %s\nSection: education\nPriority: optional\nArchitecture: amd64\nInstalled-Size: %s\nDepends: libgtk-3-0, libnss3, libasound2t64 | libasound2, libxss1, libxtst6, libgbm1\nMaintainer: Edmund P. Valdez <46296587+SalitaNgDiyos@users.noreply.github.com>\nDescription: Timotheos Bible Study (Electron desktop)\n Offline Bible study application licensed under AGPL-3.0-or-later.\n' "$VER" "$INSTALLED_KB" > "$PKG_DIR/DEBIAN/control"
+          printf 'Package: timotheos\nVersion: %s\nSection: education\nPriority: optional\nArchitecture: amd64\nInstalled-Size: %s\nDepends: libgtk-3-0, libnss3, libasound2t64 | libasound2, libxss1, libxtst6, libgbm1\nMaintainer: Edmund P. Valdez <46296587+SalitaNgDiyos@users.noreply.github.com>\nDescription: Timotheos PC Experimental (Electron desktop)\n Offline Bible study application licensed under AGPL-3.0-or-later.\n' "$VER" "$INSTALLED_KB" > "$PKG_DIR/DEBIAN/control"
 
-          dpkg-deb --root-owner-group --build "$PKG_DIR" "out-linux/Timotheos_${VER}_Linux_amd64.deb"
+          dpkg-deb --root-owner-group --build "$PKG_DIR" "out-linux/Timotheos_PC_Experimental_${VER}_Linux_amd64.deb"
           ls -lh out-linux/
       - uses: actions/upload-artifact@v4
         with:
-          name: timotheos-linux
+          name: timotheos-pc-exp-linux
           path: |
             out-linux/*.deb
             out-linux/*.tar.gz
 
   windows:
-    needs: [changes]
-    if: ${{ needs.changes.outputs.desktop == 'true' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -171,214 +75,55 @@ jobs:
           $env:TIMOTHEOS_ARCH = "x64"
           $runNum = if ($env:GITHUB_RUN_NUMBER) { $env:GITHUB_RUN_NUMBER } else { '0' }
           $sha = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { '' }
-          Set-Content -Encoding utf8 app/renderer/buildinfo.js "/* SPDX-License-Identifier: AGPL-3.0-or-later`n * Copyright (C) 2026 Edmund P. Valdez */`nwindow.TIMOTHEOS_BUILD = { n: $runNum, sha: '$sha' };"
+          Set-Content -Encoding utf8 app/renderer/buildinfo.js "/* SPDX-License-Identifier: AGPL-3.0-or-later`n * Copyright (C) 2026 Edmund P. Valdez */`nwindow.TIMOTHEOS_BUILD = { n: $runNum, sha: '$sha', track: 'pc-experimental' };"
           node build.js
           $ver = node -p "require('./package.json').version"
           New-Item -ItemType Directory -Force -Path out-win | Out-Null
           $makensis = (Get-Command makensis -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
           if (-not $makensis) { $makensis = "C:\Program Files (x86)\NSIS\makensis.exe" }
           if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress; $makensis = "C:\Program Files (x86)\NSIS\makensis.exe" }
-          & $makensis "/DVERSION=$ver" "/DSRC_DIR=..\dist\Timotheos-win32-x64" "/DOUT_FILE=..\out-win\Timotheos_${ver}_Windows_x64-setup.exe" "installer\timotheos.nsi"
+          & $makensis "/DVERSION=$ver" "/DSRC_DIR=..\dist\Timotheos-win32-x64" "/DOUT_FILE=..\out-win\Timotheos_PC_Experimental_${ver}_Windows_x64-setup.exe" "installer\timotheos.nsi"
           if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
           Get-ChildItem out-win
       - uses: actions/upload-artifact@v4
         with:
-          name: timotheos-windows
+          name: timotheos-pc-exp-windows
           path: out-win/*.exe
 
-  android:
-    needs: [changes]
-    if: ${{ needs.changes.outputs.android == 'true' }}
-    # GitHub's Ubuntu machines come with the Android SDK and NDK installed (ANDROID_HOME, ANDROID_NDK_LATEST_HOME)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 17 }
-      - uses: dtolnay/rust-toolchain@stable
-        with: { targets: "aarch64-linux-android,armv7-linux-androideabi" }
-      - uses: swatinem/rust-cache@v2
-        with: { workspaces: src-tauri }
-      - run: npm install --no-audit --no-fund
-      - name: Build the release APK (small) and sign it with the test key
-        run: |
-          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          echo "Android SDK: $ANDROID_HOME, NDK: $NDK_HOME"
-          npx tauri android init --ci
-          # the app's own launcher icon (src-tauri/icons/android) over the generated one
-          RES=src-tauri/gen/android/app/src/main/res; cp -r src-tauri/icons/android/. "$RES"/; ls "$RES"/mipmap-xxxhdpi
-          # keep the page between the status bar and the navigation bar (Android 15 draws apps under them)
-          MA=$(find src-tauri/gen/android -name MainActivity.kt | head -1)
-          echo "MainActivity: $MA"
-          sed 's/__PKG__/org.timotheos.bible/' android/MainActivity.kt.tpl > "$MA"
-          sed 's/__PKG__/org.timotheos.bible/' android/SpeechService.kt.tpl > "$(dirname "$MA")/SpeechService.kt"
-          # "Download modules" needs the permission to use the internet (the generated manifest has it; this makes sure)
-          MF=src-tauri/gen/android/app/src/main/AndroidManifest.xml
-          grep -q 'android.permission.INTERNET' "$MF" || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET" />\n    <application#' "$MF"
-          grep -n 'INTERNET' "$MF"
-          # "Download and install" an update: permission to ask Android to install an APK, and a file provider for the app's cache folder
-          grep -q 'REQUEST_INSTALL_PACKAGES' "$MF" || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application#' "$MF"
-          sed -i 's#</application>#    <provider android:name="org.timotheos.bible.UpdateFileProvider" android:authorities="${applicationId}.updates" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" /></provider>\n    </application>#' "$MF"
-          mkdir -p "$RES/xml"; printf '<?xml version="1.0" encoding="utf-8"?>\n<paths><cache-path name="updates" path="." /></paths>\n' > "$RES/xml/update_paths.xml"
-          # reading aloud with the screen off: a media foreground service, notification buttons, a wake lock, and the question about battery optimisation
-          for P in FOREGROUND_SERVICE FOREGROUND_SERVICE_MEDIA_PLAYBACK POST_NOTIFICATIONS WAKE_LOCK REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; do
-            grep -q "android.permission.$P\"" "$MF" || sed -i "s#<application#<uses-permission android:name=\"android.permission.$P\" />\n    <application#" "$MF"
-          done
-          sed -i 's#</application>#    <service android:name="org.timotheos.bible.SpeechService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>#' "$MF"
-          grep -n 'SpeechService\|FOREGROUND_SERVICE\|WAKE_LOCK\|IGNORE_BATTERY\|POST_NOTIFICATIONS' "$MF"
-          grep -n 'REQUEST_INSTALL_PACKAGES\|UpdateFileProvider' "$MF"
-          G=src-tauri/gen/android/app/build.gradle.kts
-          sed -i '0,/^dependencies {/s//dependencies {\n    implementation("androidx.core:core-ktx:1.13.1")/' "$G"
-          grep -n -A2 "^dependencies {" "$G"
-          # Fetch latest eBible.org Brenton LXX (most recent UpdateDate: eng-Brenton) and English Majority Text Version (engemtv) for the LXX+Byz APK
-          mkdir -p bundled-lxxbyz signed
-          curl -4 -fL "https://ebible.org/Scriptures/eng-Brenton_usfm.zip" -o bundled-lxxbyz/eng-Brenton_usfm.zip
-          curl -4 -fL "https://ebible.org/Scriptures/engemtv_usfm.zip" -o bundled-lxxbyz/engemtv_usfm.zip
-          ls -lh bundled-lxxbyz
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          VC=$((100000 + GITHUB_RUN_NUMBER))
-          build_flavor() {
-            local FLAVOR="$1" OUTNAME="$2"
-            echo "=== Building Android APK flavor: $FLAVOR -> $OUTNAME ==="
-            rm -f src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk 2>/dev/null || true
-            TIMOTHEOS_APK_FLAVOR="$FLAVOR" npx tauri android build --apk --target aarch64 --target armv7 --config "{\"bundle\":{\"android\":{\"versionCode\":$VC}}}"
-            local APK
-            APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
-            echo "built ($FLAVOR): $APK"
-            "$BT/zipalign" -p -f 4 "$APK" "signed/aligned-${FLAVOR}.apk"
-            "$BT/apksigner" sign --ks .github/test-signing.jks --ks-pass pass:timotheos --key-pass pass:timotheos --out "signed/${OUTNAME}" "signed/aligned-${FLAVOR}.apk"
-            "$BT/apksigner" verify "signed/${OUTNAME}"
-            rm -f "signed/aligned-${FLAVOR}.apk"
-          }
-          build_flavor clean "Timotheos-android.apk"
-          build_flavor pinoy "Timotheos-android-PinoyPackage.apk"
-          build_flavor lxx-byz "Timotheos-android-LXX+Byz.apk"
-          ls -lh signed
-      - uses: actions/upload-artifact@v4
-        with:
-          name: timotheos-android
-          path: signed/Timotheos-android*.apk
-
   draft:
-    # puts the built files in the pre-release "test" (today's build) whenever at least one platform succeeded and none failed.
-    # The public release Timotheos_<version> is made once a day at 12 am Manila time by nightly-release.yml.
-    if: ${{ always() && !cancelled() && github.event_name != 'release' && needs.linux.result != 'failure' && needs.windows.result != 'failure' && needs.android.result != 'failure' && (needs.linux.result == 'success' || needs.windows.result == 'success' || needs.android.result == 'success') }}
-    needs: [changes, linux, windows, android]
-    runs-on: ubuntu-latest
+    if: ${{ always() && !cancelled() && github.event_name != 'release' && needs.linux.result == 'success' && needs.windows.result == 'success' && (github.ref_name == 'PC-Experimental' || github.event_name == 'workflow_dispatch') }}
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: dl }
-      - name: Put the files in today's build (the pre-release "test", what Check for updates offers)
-        if: ${{ github.ref_name == 'Neon' || github.ref_name == 'timotheos-tauri' || github.event_name == 'workflow_dispatch' }}
+      - name: Publish Timotheos PC Experimental release (tag pc-experimental)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir -p out dl
           V=$(node -p "require('./package.json').version")
-          for f in $(find dl -type f \( -name '*.deb' -o -name '*.AppImage' -o -name '*.tar.gz' \)); do
-            bn=$(basename "$f")
-            case "$bn" in
-              *_Linux_*|*Linux*) cp "$f" "out/$bn" ;;
-              *) cp "$f" "out/$(echo "$bn" | sed -E 's/_(amd64|x86_64|arm64|aarch64)\./_Linux_\1./; t; s/\.(deb|AppImage)$/_Linux.\1/')" ;;
-            esac
-          done
-          for f in $(find dl -type f \( -name '*.exe' -o -name '*.zip' \)); do
-            bn=$(basename "$f")
-            case "$bn" in
-              *_Windows_*|*Windows*) cp "$f" "out/$bn" ;;
-              *) cp "$f" "out/$(echo "$bn" | sed -E 's/_(x64-setup|x64|x86)\./_Windows_\1./; t; s/\.exe$/_Windows.exe/')" ;;
-            esac
-          done
-          for a in $(find dl -name '*.apk'); do
-            bn=$(basename "$a")
-            case "$bn" in
-              *PinoyPackage*) cp "$a" "out/Timotheos_${V}_Android_PinoyPackage.apk" ;;
-              *LXX+Byz*)      cp "$a" "out/Timotheos_${V}_Android_LXX+Byz.apk" ;;
-              *)              cp "$a" "out/Timotheos_${V}_Android.apk" ;;
-            esac
-          done
-          # AGPL: the complete source of exactly this build travels with its files
-          git archive --format=zip --prefix="timotheos-${GITHUB_SHA::7}/" -o "out/timotheos-source-${GITHUB_SHA::7}.zip" "$GITHUB_SHA"
-          # every installer carries its build number (the app compares version and build, so fixes of the same day are offered too)
           N=${GITHUB_RUN_NUMBER}
-          for f in out/Timotheos_${V}_*; do [ -e "$f" ] || continue; b=$(basename "$f"); mv "$f" "out/Timotheos_${V}_b${N}_${b#Timotheos_${V}_}"; done
-          # a platform not built this time keeps only its single latest file from the build before
-          mkdir -p prev
-          gh release download test -R "$GITHUB_REPOSITORY" -D prev -p '*.apk' -p '*_Linux_amd64.deb' -p '*_Linux_x64.tar.gz' -p '*_Windows_x64-setup.exe' 2>/dev/null || true
-          for pat in '*_Android.apk' '*_Android_PinoyPackage.apk' '*_Android_LXX+Byz.apk' '*_Linux_amd64.deb' '*_Linux_x64.tar.gz' '*_Windows_x64-setup.exe'; do
-            ls out/$pat >/dev/null 2>&1 && continue
-            latest=$(ls -1 prev/$pat 2>/dev/null | sort -V | tail -1)
-            [ -n "$latest" ] && [ -e "$latest" ] && cp "$latest" out/ && echo "kept latest from the build before: $(basename "$latest")"
+          for f in $(find dl -type f \( -name '*.deb' -o -name '*.tar.gz' -o -name '*.exe' \)); do
+            bn=$(basename "$f")
+            case "$bn" in
+              *_Linux_amd64.deb)         cp "$f" "out/Timotheos_PC_Experimental_${V}_b${N}_Linux_amd64.deb" ;;
+              *_Linux_x64.tar.gz)        cp "$f" "out/Timotheos_PC_Experimental_${V}_b${N}_Linux_x64.tar.gz" ;;
+              *_Windows_x64-setup.exe)   cp "$f" "out/Timotheos_PC_Experimental_${V}_b${N}_Windows_x64-setup.exe" ;;
+              *)                         cp "$f" "out/$bn" ;;
+            esac
           done
+          git archive --format=zip --prefix="timotheos-pc-experimental-${GITHUB_SHA::7}/" -o "out/timotheos-pc-experimental-source-${GITHUB_SHA::7}.zip" "$GITHUB_SHA"
           ls -la out
-          head -1 WHATSNEW.txt | grep -q "Timotheos $V" || { echo "WHATSNEW.txt must begin with: Timotheos $V"; exit 1; }
-          { cat WHATSNEW.txt; echo; echo "Build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
-          gh release delete neon -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
-          gh release delete electron -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
-          gh release delete test -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
-          gh release create test -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Timotheos_$V build $N" --notes-file notes.txt out/*
-      - name: Keep only two release pages (test + latest public) and latest files per platform
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp | python3 -c '
-          import json, os, re, subprocess, sys
-          repo = os.environ["GITHUB_REPOSITORY"]
-          rels = [r for page in json.load(sys.stdin) for r in page]
-          def ver(r):
-              m = re.search(r"(\d+)\.(\d+)\.(\d+)", r.get("name") or r.get("tag_name") or "")
-              return tuple(map(int, m.groups())) if m else (0, 0, 0)
-          public_rels = [r for r in rels if r.get("tag_name") not in ("test", "electron", "neon", "tablet-s", "pc-experimental")]
-          public_rels.sort(key=lambda r: (ver(r), r.get("created_at") or ""), reverse=True)
-          keep = {r["id"] for r in rels if r.get("tag_name") in ("test", "tablet-s", "pc-experimental")}
-          if public_rels:
-              keep.add(public_rels[0]["id"])
-          for r in rels:
-              if r["id"] in keep: continue
-              rid, tag = r["id"], r.get("tag_name") or ""
-              subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/{rid}"], check=False)
-              if tag and tag != "test":
-                  subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/tags/{tag}"], stderr=subprocess.DEVNULL, check=False)
-              print("Pruned release:", r.get("name"), f"({tag})")
-          # Clean stale/duplicate assets on the kept releases (keep 1 newest per platform)
-          def asset_key(a):
-              name = a.get("name") or ""
-              vm = re.search(r"(\d+)\.(\d+)\.(\d+)", name)
-              bm = re.search(r"_b(\d+)_", name)
-              v = tuple(map(int, vm.groups())) if vm else (0, 0, 0)
-              b = int(bm.group(1)) if bm else 0
-              return (v, b, a.get("updated_at") or a.get("created_at") or "", a.get("id") or 0)
-          def bucket(name):
-              low = name.lower()
-              if low.endswith("_android_pinoypackage.apk"): return "apk-pinoy"
-              if low.endswith("_android_lxx+byz.apk"): return "apk-lxxbyz"
-              if low.endswith(".apk"): return "apk-clean"
-              if low.endswith("_linux_amd64.deb") or low.endswith(".deb"): return "deb"
-              if low.endswith("_linux_x64.tar.gz") or low.endswith(".tar.gz"): return "targz"
-              if low.endswith("_windows_x64-setup.exe") or low.endswith(".exe"): return "winexe"
-              if low.startswith("timotheos-source-") and low.endswith(".zip"): return "src"
-              if low.endswith("_windows_x64.zip") or low.endswith(".appimage"): return "obsolete"
-              return None
-          for r in rels:
-              if r["id"] not in keep: continue
-              tag = r.get("tag_name") or ""
-              groups = {}
-              for a in (r.get("assets") or []):
-                  b = bucket(a.get("name") or "")
-                  if b == "obsolete":
-                      subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/assets/{a["id"]}"], check=False)
-                      print("Removed obsolete asset from", tag, ":", a.get("name"))
-                  elif b:
-                      groups.setdefault(b, []).append(a)
-              for b, items in groups.items():
-                  if len(items) <= 1: continue
-                  items.sort(key=asset_key, reverse=True)
-                  for old in items[1:]:
-                      subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/assets/{old["id"]}"], check=False)
-                      print("Removed older asset from", tag, ":", old.get("name"), "(kept", items[0].get("name"), ")")
-          '
+          head -1 WHATSNEW.txt | grep -q "Timotheos" || { echo "WHATSNEW.txt header missing"; exit 1; }
+          { cat WHATSNEW.txt; echo; echo "Timotheos PC Experimental build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
+          gh release delete pc-experimental -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
+          sleep 2
+          gh release create pc-experimental -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Timotheos PC Experimental ${V} build ${N}" --notes-file notes.txt out/* || {
+            sleep 5
+            gh release create pc-experimental -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Timotheos PC Experimental ${V} build ${N}" --notes-file notes.txt out/*
+          }

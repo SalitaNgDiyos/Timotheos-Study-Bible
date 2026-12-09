@@ -1,3 +1,13 @@
-Timotheos 0.6.189
+Timotheos PC Experimental 0.6.189
 
-- Parallel Bibles: the missing-Bible notice ("Not installed: ...") now renders in a compact UI bar instead of oversized Bible text, separates hidden modules from uninstalled ones, adds one-click "Remove from set" and dismiss buttons (plus Change/Delete actions when all Bibles in a set are gone), and automatically cleans uninstalled Bibles out of parallel sets when deleted from Manage Modules.
+- Dedicated PC-Experimental branch release track ("Timotheos PC Experimental"): builds Linux (.deb + .tar.gz) and Windows (.exe) desktop installers and checks updates strictly against the pc-experimental release tag without mixing with Neon or Tablet-S releases.
+- Parallel Bibles: compact UI bar for missing or hidden Bibles with "Remove from set" and dismiss actions, Change/Delete or Single Bible actions when no Bibles in a set remain installed, and automatic cleanup when deleting modules in Manage Modules.
+- Bible View Parallel side-panel button: matching Parallel icon button in each Bible view's left side panel to switch inline between a single Bible and any Parallel Bible set.
+- Fixed Books & chapters Tree & Tiles loading issue by moving the auto-collapse helpers to top-level scope in nav-ui.js.
+- Tablet / screen mode toggle: added View -> Change Screen... so users can switch directly between Tablet Workbench and Quiet Reader when needed.
+- Added words (italics): added a colour picker and an option under Options -> Skin & colours ("Show italicized (added) words in the normal text colour") so added words can match the surrounding Bible text instead of greying out.
+- Fixed tw:// links inside modules: modules can now be targeted by their internal module ID (e.g. tw://cmt.<id>?t=b.c.v), verse-keyed commentary links open directly to the matching verse, prefix-free module links work cleanly, [self] links keep context, and TotheWord -0.0.0 / chapter-0 links preview and jump to verse 1 properly.
+- Click word lookup: fixed clicking any word in a Bible view to open a matching dictionary topic in Library.
+- Layout tab strip: added a configurable layout tab strip (Left vertical by default when shown, or Top / Bottom horizontal, or Hidden) with + / - buttons to switch, save, or remove layouts in one click (View -> Layout Tab Strip or Options -> Layout & toolbar).
+- Bible tree auto-collapse: added an accordion toggle button (and matching setting in Options -> Layout & toolbar) so expanding one book in Tree mode automatically collapses other open books.
+- Offline-by-default & Internet access toggle: all Internet activity (startup app update checks, online module downloads, live AMB updates, cloud sync) is disabled by default, prompted on first run with a security warning for users in restricted countries, and toggleable anytime in Options -> Internet & Privacy.
