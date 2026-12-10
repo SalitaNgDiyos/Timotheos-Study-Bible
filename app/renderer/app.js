@@ -135,7 +135,9 @@ async function init() {
   if (window.TimotheosTour) TimotheosTour.auto().catch(() => {});   // first start: the tour; after an update: the tour of what is new (once, never when switched off)
   if (api.onSettingsChanged) api.onSettingsChanged(s => {
     if (!s) return;
-    state.settings = Object.assign({}, state.settings, s);
+    state.settings = (window.TimotheosPop && TimotheosPop.isPop && TimotheosPop.isPop() && TimotheosPop.mergeRemoteSettings)
+      ? TimotheosPop.mergeRemoteSettings(state.settings, s)
+      : Object.assign({}, state.settings, s);
     try { if (window.TimotheosOptions && TimotheosOptions.apply) TimotheosOptions.apply(); } catch (_) {}
     try { applyZoom(); renderFolders(); } catch (_) {}
   });
@@ -381,9 +383,17 @@ function syncViewMenu() {
   if (sec) { const sh = viewShow(state.active); sec.querySelectorAll('.bvside [data-k]').forEach(b => b.classList.toggle('on', !!sh[b.dataset.k])); }
 }
 
-function save(patch) { Object.assign(state.settings, patch); api.setSettings(patch).then(() => { if (window.TimotheosOptions && TimotheosOptions.scheduleAutoSyncPush) TimotheosOptions.scheduleAutoSyncPush(); }).catch(() => {}); }
+function save(patch) {
+  Object.assign(state.settings, patch);
+  const out = (window.TimotheosPop && TimotheosPop.isPop && TimotheosPop.isPop() && TimotheosPop.stripLocalPatch)
+    ? TimotheosPop.stripLocalPatch(patch)
+    : patch;
+  if (!out) return;
+  api.setSettings(out).then(() => { if (window.TimotheosOptions && TimotheosOptions.scheduleAutoSyncPush) TimotheosOptions.scheduleAutoSyncPush(); }).catch(() => {});
+}
 function flushAppState() {
   if (!state.settings) return;
+  if (window.TimotheosPop && TimotheosPop.isPop && TimotheosPop.isPop()) return;
   const patch = {};
   if (window.TimotheosDock && TimotheosDock.flush) {
     const lay = TimotheosDock.flush();
