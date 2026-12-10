@@ -67,7 +67,7 @@ function wStyleIdentArray(names) {
   return Buffer.concat(parts);
 }
 const textColReal = Buffer.concat([
-  Buffer.from([14, 1]), wSstr('FontName'), wVal('Arial'), wSstr('Size'), wVal(11), Buffer.from([0]),
+  Buffer.from([14, 1]), wSstr('FontName'), wVal('Arial'), wSstr('Size'), wVal(10), Buffer.from([0]),
   Buffer.from([1]), wSstr('FontName'), wVal('Arial'), wSstr('Size'), wVal(11), wSstr('Style'), wStyleIdentArray(['fsBold']), Buffer.from([0]),
   Buffer.from([0]),
 ]);
