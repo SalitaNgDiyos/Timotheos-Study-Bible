@@ -129,6 +129,7 @@ contextBridge.exposeInMainWorld('TimotheosHost', {
     platform: process.platform,
     arch: process.arch,
     appImage: !!process.env.APPIMAGE,
+    portable: process.env.TIMOTHEOS_IS_PORTABLE === '1',
     isElectron: true,
     env: { TIMOTHEOS_REPOS: process.env.TIMOTHEOS_REPOS || '' },
   }),
