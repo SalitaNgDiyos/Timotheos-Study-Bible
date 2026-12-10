@@ -443,11 +443,12 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) nativeSync(); });
   if (nat()) setTimeout(nativeSync, 3500);
 
-  /** the open Library topic */
-  async function speakTopic(btn) {
-    const body = document.querySelector('#libBody'); if (!body || !body.textContent.trim()) return flash('Open a topic first');
+  /** the open Library or Book Module topic */
+  async function speakTopic(btn, bodyEl, modId) {
+    const body = bodyEl || document.querySelector('#libBody'); if (!body || !body.textContent.trim()) return flash('Open a topic first');
     if (busy) { stop(); return; }
-    const m = (state.modules.books || []).find(b => b.id === TimotheosModules.lib.cur) || {};
+    const targetId = modId || TimotheosModules.lib.cur;
+    const m = (state.modules.books || []).find(b => b.id === targetId) || {};
     const blocks = [...body.querySelectorAll('h4, p, li, td')].filter(e => !e.querySelector('p, li, td') && readable(e));
     const pieces = blocks.length ? blocks.map(el => ({ text: readable(el), el })) : readable(body).split(/(?<=[.!?])\s+/).map(text => ({ text }));
     if (nat()) return speakTopicNative(pieces, cfg().lang || langOf(m.lang), m.title || '', btn);

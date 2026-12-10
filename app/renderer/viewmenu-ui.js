@@ -184,6 +184,7 @@
     state.pen = pen || null;
     if (window.refreshPaneLooks) window.refreshPaneLooks();
     if (window.TimotheosParallel && TimotheosParallel.syncSide) TimotheosParallel.syncSide();
+    if (window.TimotheosBookViews && TimotheosBookViews.syncLooks) TimotheosBookViews.syncLooks();
     const mob = document.documentElement.classList.contains('mobile') || document.documentElement.classList.contains('sk');
     flashMsg(pen ? `${pen.kind === 'ul' ? 'Underline' : 'Highlighter'}: ${pen.label} – select text to mark it${mob ? '' : ' (Esc: stop)'}` : 'Highlighter off');
   }
@@ -221,6 +222,10 @@
           const row = pc.closest('[data-pv]'); const r = TimotheosParallel.shownRef();
           const t2 = row && TimotheosStudy.cellTarget(pc, { bid: pc.dataset.bid, b: r.b, c: r.c, v: +row.dataset.pv });
           if (t2 && t2.partial) TimotheosStudy.highlight(t2, state.pen.style);
+          return;
+        }
+        if (el && el.closest && el.closest('.bmbody .ebody[data-amod]')) {
+          if (window.TimotheosTools && TimotheosTools.markSelection) TimotheosTools.markSelection(state.pen.style);
           return;
         }
         if (!el || !el.closest || !el.closest('.bv .bvtext')) return;

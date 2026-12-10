@@ -1049,10 +1049,11 @@ body.grabbing, body.grabbing * { cursor: grabbing !important; user-select: none 
 
 /* Multi-instance Book Module panel */
 .bmview { padding: 0; display: flex; flex-direction: column; overflow: hidden; height: 100%; min-height: 0; }
-.bmbar { display: flex; align-items: center; gap: 3px; padding: 4px 6px; border-bottom: 1px solid var(--line); background: var(--panel); flex: none; min-width: 0; }
-.bmmodbtn { flex: 1 1 auto; min-width: 0; text-align: left; border: 1px solid transparent; background: transparent; color: var(--heading); font: 600 12.5px var(--font-ui); padding: 3px 7px; border-radius: 6px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bmmodbtn:hover { background: var(--card); border-color: var(--line); }
-.bmmodbtn .bmlbl::after { content: ' ▾'; opacity: .65; font-weight: 400; }
+.bmbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px 6px; border-bottom: 1px solid var(--line); background: var(--panel); flex: none; min-width: 0; }
+.bmbar .lbtn { position: relative; }
+.bmbar .lbtn .bar { position: absolute; left: 5px; right: 5px; bottom: 2px; height: 2.5px; border-radius: 2px; background: transparent; pointer-events: none; }
+.bmbar .grow { flex: 1 1 auto; }
+.bmbar .bmspeak.ttsbtn.on { color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 18%, transparent) !important; }
 .bmsplit { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px 6px minmax(0, 1fr); }
 .bmsplit.bm-noside { grid-template-columns: 0 0 minmax(0, 1fr) !important; }
 .bmsplit.bm-noside .bmside, .bmsplit.bm-noside .bmsplitter { display: none; }
@@ -1060,6 +1061,9 @@ body.grabbing, body.grabbing * { cursor: grabbing !important; user-select: none 
 .bmside input { width: 100%; margin-bottom: 5px; }
 .bmside .topics { flex: 1; min-height: 0; }
 .bmbody { overflow: auto; padding: 10px 14px 20px; min-width: 0; background-color: var(--textbg); }
+.bmbody[data-align="center"] { text-align: center; }
+.bmbody[data-align="right"] { text-align: right; }
+.bmbody[data-align="justify"] { text-align: justify; -webkit-hyphens: auto; hyphens: auto; }
 .bm-more { font-size: 11.5px; color: var(--muted); padding: 4px 6px; cursor: default !important; }
 .bm-modmenu { position: fixed; z-index: 10000; width: min(360px, 92vw); max-height: 68vh; display: flex; flex-direction: column; padding: 6px; }
 .bm-mhead { flex: none; margin-bottom: 5px; }

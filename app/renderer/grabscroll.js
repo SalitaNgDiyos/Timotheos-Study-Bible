@@ -14,7 +14,7 @@
   const ready = () => typeof state !== 'undefined' && state && state.settings;
   const SKIP = 'button, a, input, select, textarea, label, summary, .menu, .scrollbar, [contenteditable], [draggable="true"], .splitter, .vsplit, .hsplit, .cvsplit, .lsplitter, #libSplitter, .dhandle, .panelhead, .dcap, .nchip, .pdot';
   // the panels: where the text is, and which setting belongs to it
-  const AREAS = [['cmt', '#cmtBody'], ['lib', '#libFeed, #libBody'], ['search', '#searchResults, #searchBooks, #searchStats'], ['bsearch', '#bsResults'], ['study', '#studyBody'], ['par', '#tab-par .parbody']];
+  const AREAS = [['cmt', '#cmtBody'], ['lib', '#libFeed, #libBody'], ['bm', '.bmbody'], ['search', '#searchResults, #searchBooks, #searchStats'], ['bsearch', '#bsResults'], ['study', '#studyBody'], ['par', '#tab-par .parbody']];
   /** which panel the text under `t` belongs to: { key: 'cmt', ... } or { key: 'v', i: 2 } for the third Bible view */
   function panelOf(t) {
     const bv = t.closest('.bv'); if (bv && t.closest('.bvtext')) return { key: 'v', i: +bv.dataset.i };
@@ -44,6 +44,7 @@
       document.querySelectorAll(sel).forEach(el => el.classList.toggle('grabon', on));
     }
   }
+  window.TimotheosGrabRefresh = refresh;
   function scroller(el) {
     for (let n = el; n && n !== document.body && n.nodeType === 1; n = n.parentElement) {
       const cs = getComputedStyle(n);

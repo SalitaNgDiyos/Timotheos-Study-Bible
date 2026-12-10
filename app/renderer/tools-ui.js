@@ -167,17 +167,22 @@
     return `{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\froman Gentium Plus;}}\\f0\\fs${size}\n` + blks.map(b => (b.kind === 'h1' || b.kind === 'h2' ? `\\sb240\\sa120\\b\\fs${b.kind === 'h1' ? 32 : 26} ` : b.kind === 'li' ? '{\\pntext \\u8226?\\tab}' : '') + merge(b.runs).map(rtfRun).join('') + (b.kind === 'h1' || b.kind === 'h2' ? `\\b0\\fs${size}\\sb0\\sa0` : '') + '\\par\n').join('') + '}';
   }
   /** export the open topic, or every topic of the module */
-  async function exportTopics() {
-    const id = TimotheosModules.lib.cur; if (!id) return flash('Open a module in the Library first');
-    const info = (state.modules.books || []).find(b => b.id === id) || {}; const curLi = $('#libTopics li.cur');
+  async function exportTopics(src) {
+    const useSrc = src && src.id ? src : null;
+    const id = useSrc ? useSrc.id : TimotheosModules.lib.cur; if (!id) return flash('Open a module in the Library first');
+    const allTopics = useSrc ? (useSrc.topics || []) : TimotheosModules.lib.topics;
+    const info = (state.modules.books || []).find(b => b.id === id) || {};
+    const curLi = useSrc ? null : $('#libTopics li.cur');
+    const curTid = useSrc ? useSrc.curTid : (curLi ? (isNaN(+curLi.dataset.tid) ? curLi.dataset.tid : +curLi.dataset.tid) : null);
+    const curSubj = useSrc ? (useSrc.curSubject || '') : (curLi ? curLi.textContent.trim() : '');
     const r = await TimotheosModules.modal('Export topics', `<p>From <b>${esc(info.title || info.name || '')}</b></p>
-      <label class="field">What <select id="exW"><option value="one">The open topic${curLi ? ': ' + esc(curLi.textContent.trim().slice(0, 50)) : ''}</option><option value="all">All ${TimotheosModules.lib.topics.length} topics of the module</option></select></label>
+      <label class="field">What <select id="exW"><option value="one">The open topic${curSubj ? ': ' + esc(curSubj.slice(0, 50)) : ''}</option><option value="all">All ${allTopics.length} topics of the module</option></select></label>
       <label class="field">Format <select id="exF"><option value="docx">Word document (.docx)</option><option value="rtf">Rich Text (.rtf)</option><option value="html">Web page (.html)</option><option value="txt">Plain text (.txt)</option></select></label>
       <label><input type="checkbox" id="exT" checked> Topic titles as headings</label>
       <p class="small">Locked (encrypted) modules are never read, so they cannot be exported.</p>`, [{ label: 'Cancel', value: null }, { label: 'Export…', value: 'ok', primary: true }]);
     const what = ($('#exW') || {}).value, fmt = ($('#exF') || {}).value || 'docx', titles = ($('#exT') || {}).checked !== false;
     if (r !== 'ok') return;
-    const tids = what === 'all' ? TimotheosModules.lib.topics.map(t => t.id) : [curLi ? (isNaN(+curLi.dataset.tid) ? curLi.dataset.tid : +curLi.dataset.tid) : null].filter(x => x != null);
+    const tids = what === 'all' ? allTopics.map(t => t.id) : [curTid].filter(x => x != null);
     if (!tids.length) return flash('Open a topic first');
     let html = '', first = '', n = 0;
     for (const tid of tids) { const t = await api.bookTopic(id, tid).catch(() => null); if (!t) continue; n++; if (!first) first = t.subject; html += (titles ? `<h2>${esc(t.subject)}</h2>` : '') + `<div>${window.sanitize ? sanitize(t.html) : t.html}</div>`; if (n % 50 === 0) flash(`Reading ${n} of ${tids.length}…`); }
@@ -224,7 +229,7 @@
   function markSelection(style) {
     const t = selected(); if (!t) return false;
     const mod = t.el.dataset.amod, tid = t.el.dataset.atid; const all = store(); const byMod = all[mod] || (all[mod] = {});
-    const deco = x => ['ul', 'bold'].includes(x || '');
+    const deco = x => x === 'bold' || x === 'ul' || String(x || '').startsWith('ul-');
     const list = (byMod[tid] || []).filter(x => x.e <= t.s || x.s >= t.e || (style !== null && x.style !== style && deco(x.style) !== deco(style)));
     if (style) list.push({ s: t.s, e: t.e, style });
     list.sort((a, b) => a.s - b.s);
@@ -253,9 +258,9 @@
     });
   }
 
-  /* ------------------------------------------------------------ printing the Library topic */
-  function printTopic() {
-    const e = $('#libBody .entry'); if (!e) return flash('Open a topic first');
+  /* ------------------------------------------------------------ printing the Library or Book Module topic */
+  function printTopic(entryEl) {
+    const e = (entryEl && entryEl.nodeType === 1 ? entryEl : null) || $('#libBody .entry'); if (!e) return flash('Open a topic first');
     let p = $('#printArea'); if (!p) { p = document.createElement('div'); p.id = 'printArea'; document.body.appendChild(p); }
     p.innerHTML = e.innerHTML; p.querySelectorAll('button, input, select').forEach(x => x.remove());
     document.body.classList.add('printing-topic');
