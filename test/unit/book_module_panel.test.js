@@ -24,6 +24,10 @@ const studySrc = fs.readFileSync(path.join(ROOT, 'app/renderer/study.js'), 'utf8
 const skinUiSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/panelskin-ui.js'), 'utf8');
 const popwinSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/popwin.js'), 'utf8');
 const puiSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/pui.js'), 'utf8');
+const speechSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/speech-ui.js'), 'utf8');
+const toolsSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/tools-ui.js'), 'utf8');
+const grabSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/grabscroll.js'), 'utf8');
+const viewMenuSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/viewmenu-ui.js'), 'utf8');
 const html = fs.readFileSync(path.join(ROOT, 'app/renderer/index.html'), 'utf8');
 
 // 1. Rename Books & chapters -> Bible Tree across panel registries
@@ -42,8 +46,17 @@ check(/const isBookMod = id => \/\^bm\\d\+\$\/\.test\(id\)/.test(dockSrc) && /id
   'dock.js supports unlimited bm<n> Book Module panels in Add Panel menu');
 check(/isNewBookMod:\s*true/.test(optSrc) && /TimotheosNewBookModIn/.test(optSrc),
   'options.js includes draggable Book Module entry in Layout & Panels');
-check(/class="bmbible"/.test(dockSrc) && /class="bmmodbtn"/.test(bvSrc) && !/libgroups/.test(bvSrc),
-  'Book Module panel displays module title in top bar and has no category bar');
+check(/class="bmbible"/.test(dockSrc) && !/bmmodbtn/.test(bvSrc) && !/libgroups/.test(bvSrc),
+  'Book Module panel displays module title in top bar and removes redundant dropdown and categories');
+check(['.bmspeak', '.bmcopy', '.bmprint', '.bmexport', '.bminfo', '.bmcompress', '.bmgrab'].every(c => bvSrc.includes(c)),
+  'Book Module panel includes Library-style tool icons (speak, copy, print, export, properties, compress, drag-to-scroll)');
+check(['.bmzin', '.bmzout', '.bmfcolor', '.bmfont', '.bmbg', '.bmalign', '.bmpen', '.bmul'].every(c => bvSrc.includes(c)),
+  'Book Module panel includes applicable Bible-view formatting tools (zoom, colour, font, background, align/spacing, highlighter, underline)');
+check(/bodyEl\s*\|\|\s*document\.querySelector\('#libBody'\)/.test(speechSrc)
+  && /useSrc\s*=\s*src\s*&&\s*src\.id/.test(toolsSrc)
+  && /\['bm',\s*'\.bmbody'\]/.test(grabSrc)
+  && /\.bmbody\s+\.ebody\[data-amod\]/.test(viewMenuSrc),
+  'speech-ui, tools-ui, grabscroll, and viewmenu-ui support Book Module panels');
 check(/<div class="entry" data-subject="\$\{esc\(t\.subject \|\| ''\)\}">\$\{styled\}<\/div>/.test(bvSrc),
   'Book Module panel omits in-body topic/module header');
 
