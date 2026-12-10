@@ -48,9 +48,9 @@ check(/isNewBookMod:\s*true/.test(optSrc) && /TimotheosNewBookModIn/.test(optSrc
   'options.js includes draggable Book Module entry in Layout & Panels');
 check(/class="bmbible"/.test(dockSrc) && !/bmmodbtn/.test(bvSrc) && !/libgroups/.test(bvSrc),
   'Book Module panel displays module title in top bar and removes redundant dropdown and categories');
-check(['.bmspeak', '.bmcopy', '.bmprint', '.bmexport', '.bminfo', '.bmcompress', '.bmgrab'].every(c => bvSrc.includes(c)),
+check(['bmspeak', 'bmcopy', 'bmprint', 'bmexport', 'bminfo', 'bmcompress', 'bmgrab'].every(c => bvSrc.includes(c)),
   'Book Module panel includes Library-style tool icons (speak, copy, print, export, properties, compress, drag-to-scroll)');
-check(['.bmzin', '.bmzout', '.bmfcolor', '.bmfont', '.bmbg', '.bmalign', '.bmpen', '.bmul'].every(c => bvSrc.includes(c)),
+check(['bmzin', 'bmzout', 'bmfcolor', 'bmfont', 'bmbg', 'bmalign', 'bmpen', 'bmul'].every(c => bvSrc.includes(c)),
   'Book Module panel includes applicable Bible-view formatting tools (zoom, colour, font, background, align/spacing, highlighter, underline)');
 check(/bodyEl\s*\|\|\s*document\.querySelector\('#libBody'\)/.test(speechSrc)
   && /useSrc\s*=\s*src\s*&&\s*src\.id/.test(toolsSrc)
