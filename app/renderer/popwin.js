@@ -7,12 +7,38 @@
 'use strict';
 if (/[?&]pop=/.test(location.search)) document.documentElement.classList.add('popwin');
 const TimotheosPop = (() => {
+  const POP_LOCAL_KEYS = new Set(['dock', 'views', 'openBibles', 'activeView', 'popWindows', 'androidUi']);
   const H = () => window.TimotheosHost || {};
   const isPop = () => !!H().pop;
   const list = () => (Array.isArray(state.settings.popWindows) ? state.settings.popWindows : []).filter(x => x && x.label && x.panel);
   const store = l => save({ popWindows: l });
   const urlOf = e => 'index.html?' + new URLSearchParams({ pop: e.panel, ...(e.bible ? { bible: e.bible } : {}), ...(e.ref ? { b: e.ref.b, c: e.ref.c, v: e.ref.v } : {}) }).toString();
   const can = () => !!(H().openPopWindow) && !document.documentElement.classList.contains('mobile') && !isPop();
+
+  function stripLocalPatch(patch) {
+    if (!patch || typeof patch !== 'object') return null;
+    if (!isPop()) return patch;
+    const out = {};
+    let n = 0;
+    for (const [k, v] of Object.entries(patch)) {
+      if (POP_LOCAL_KEYS.has(k)) continue;
+      out[k] = v;
+      n++;
+    }
+    return n ? out : null;
+  }
+
+  function mergeRemoteSettings(cur, incoming) {
+    if (!incoming || typeof incoming !== 'object') return cur;
+    const merged = Object.assign({}, cur || {}, incoming);
+    if (isPop() && cur && typeof cur === 'object') {
+      for (const k of POP_LOCAL_KEYS) {
+        if (Object.prototype.hasOwnProperty.call(cur, k)) merged[k] = cur[k];
+        else delete merged[k];
+      }
+    }
+    return merged;
+  }
 
   /** move a panel out of the main window into a window of its own */
   async function popOut(id) {
@@ -62,12 +88,13 @@ const TimotheosPop = (() => {
   function afterInit() {
     if (!isPop()) return;
     const q = new URLSearchParams(location.search), show = q.get('bible') ? 'bv0' : q.get('pop');
-    for (const id of OTHERS) if (id !== show && window.TimotheosDock && TimotheosDock.isVisible(id)) TimotheosDock.hide(id);
+    const allIds = (window.TimotheosDock && TimotheosDock.panels) ? TimotheosDock.panels().map(p => p.id) : OTHERS;
+    for (const id of allIds) if (id !== show && window.TimotheosDock && TimotheosDock.isVisible(id)) TimotheosDock.hide(id);
     const name = { tree: 'Books & chapters', cmt: 'Commentary', lib: 'Library', study: 'My Study', search: 'Bible search', bsearch: 'Book search', par: 'Parallel Bibles' }[show];
     const setT = () => { const inf = state.infos && state.infos.get(q.get('bible')); document.title = (name || (inf ? inf.abbr || inf.title : 'Bible')) + ' – Timotheos'; };
     setT(); setTimeout(setT, 1500);
   }
   window.addEventListener('timotheos:popmsg', e => { if (e && e.detail) onMessage(e.detail); });
-  return { popOut, onMessage, restore, adjustSettings, afterInit, isPop, can };
+  return { popOut, onMessage, restore, adjustSettings, afterInit, stripLocalPatch, mergeRemoteSettings, isPop, can };
 })();
 window.TimotheosPop = TimotheosPop;
