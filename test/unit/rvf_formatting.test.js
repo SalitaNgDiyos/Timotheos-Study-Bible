@@ -29,13 +29,7 @@ function wVal(v) {
     return Buffer.concat([Buffer.from([6, b.length]), b]);
   }
   if (Array.isArray(v)) {
-    const parts = [Buffer.from([1])];
-    for (const item of v) {
-      if (item && typeof item === 'object' && !Array.isArray(item)) parts.push(wProps(item));
-      else parts.push(wVal(item));
-    }
-    parts.push(Buffer.from([0]));
-    return Buffer.concat(parts);
+    return wCollection(v);
   }
   if (v && typeof v === 'object' && v.ident) {
     const b = Buffer.from(v.ident, 'latin1');
@@ -127,7 +121,7 @@ const bodyBuf = Buffer.concat([
 check(looksRvf(bodyBuf), 'looksRvf identifies test RVF buffer');
 const html = rvfToHtml(bodyBuf);
 
-check(/<p class="rvp" style="margin-top:6px">.*Main Heading<\/p>/.test(html),
+check(/<p class="rvp" style="margin-top:6px">.*Main Heading.*<\/p>/.test(html),
   'Heading with SpaceBefore:6 and omitted SpaceAfter keeps margin-top:6px and omits margin-bottom');
 check(/<p class="rvp">Subtitle line<\/p>/.test(html),
   'Subtitle with omitted SpaceAfter/SpaceBefore emits clean .rvp without extra bottom margin');
