@@ -34,7 +34,7 @@ function readRel(rel) {
     'netgate warning text and HTML warn about restricted countries');
 
   // 2. tw:// commentary config.id matching, verse-key lookup, -0.0.0 & chapter 0 Bible links (Item #3)
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-pc-exp-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-xpc-'));
   try {
     const cmtPath = path.join(tmp, 'WesleyNotes.cmt.twm');
     const db = new DatabaseSync(cmtPath);
@@ -169,54 +169,54 @@ function readRel(rel) {
   T(/TimotheosNet\.promptFirstRun/.test(appSrc) && /TimotheosNet\.isAllowed/.test(optionsSrc),
     'Item #8: app startup prompt and Options/Sync offline gates wired');
   const titleSrc = readRel('app/renderer/titlebar.js');
-  T(/TIMOTHEOS_RELEASE_TRACK/.test(buildWebSrc) && /PC_EXP_TAG/.test(updSrc) && /Timotheos PC Experimental/.test(updSrc) && /Timotheos PC Experimental/.test(titleSrc),
-    'PC-Experimental: updates.js, titlebar.js, and build-web.mjs configure isolated pc-experimental track');
+  T(/TIMOTHEOS_RELEASE_TRACK/.test(buildWebSrc) && /TIMOTHEOS_XPC_TAG/.test(updSrc) && /Timotheos XPC/.test(updSrc) && /Timotheos XPC/.test(titleSrc),
+    'Timotheos-XPC: updates.js, titlebar.js, and build-web.mjs configure isolated timotheos-xpc track');
 
-  // Real VM check of updates.js PC-Experimental track isolation & installer matching
+  // Real VM check of updates.js Timotheos-XPC track isolation & installer matching
   {
     const updCtx = {
       window: {},
       navigator: { userAgent: 'Mozilla/5.0 Electron/37.0.0', platform: 'Linux' },
       document: { querySelector: () => null, getElementById: () => null },
       state: { settings: { version: '0.6.189' } },
-      TIMOTHEOS_BUILD: { n: 490, sha: 'abc1234', track: 'pc-experimental' },
+      TIMOTHEOS_BUILD: { n: 490, sha: 'abc1234', track: 'timotheos-xpc' },
       TimotheosHost: { info: () => ({ platform: 'linux', env: {} }), net: { text: async () => '' } },
     };
     updCtx.window = updCtx;
     vm.runInNewContext(updSrc, updCtx, { filename: 'updates.js' });
     const U = updCtx.TimotheosUpdates;
-    T(U.isPcExperimental() === true && U.appTitle() === 'Timotheos PC Experimental',
-      'PC-Experimental: isPcExperimental() and appTitle() detect pc-experimental track');
-    T(U.isPcExperimentalRelease({ tag_name: 'pc-experimental', name: 'Timotheos PC Experimental 0.6.189 build 490' }) === true,
-      'PC-Experimental: isPcExperimentalRelease detects pc-experimental release');
-    T(U.isPcExperimentalRelease({ tag_name: 'test', name: 'Timotheos_0.6.189 build 486' }) === false
-      && U.isPcExperimentalRelease({ tag_name: 'tablet-s', name: 'Timotheos Tablet S 0.6.189 build 488' }) === false,
-      'PC-Experimental: isPcExperimentalRelease rejects regular Neon and Tablet-S releases');
+    T(U.isTimotheosXpc() === true && U.appTitle() === 'Timotheos XPC',
+      'Timotheos-XPC: isTimotheosXpc() and appTitle() detect timotheos-xpc track');
+    T(U.isTimotheosXpcRelease({ tag_name: 'timotheos-xpc', name: 'Timotheos XPC 0.6.189 build 490' }) === true,
+      'Timotheos-XPC: isTimotheosXpcRelease detects timotheos-xpc release');
+    T(U.isTimotheosXpcRelease({ tag_name: 'test', name: 'Timotheos_0.6.189 build 486' }) === false
+      && U.isTimotheosXpcRelease({ tag_name: 'tablet-s', name: 'Timotheos Tablet S 0.6.189 build 488' }) === false,
+      'Timotheos-XPC: isTimotheosXpcRelease rejects regular Neon and Tablet-S releases');
     const linRel = {
       assets: [
-        { name: 'Timotheos_PC_Experimental_0.6.189_b490_Linux_amd64.deb', url: 'https://example.invalid/deb' },
-        { name: 'Timotheos_PC_Experimental_0.6.189_b490_Linux_x64.tar.gz', url: 'https://example.invalid/tgz' },
-        { name: 'Timotheos_PC_Experimental_0.6.189_b490_Windows_x64-setup.exe', url: 'https://example.invalid/exe' },
+        { name: 'Timotheos_XPC_0.6.189_b490_Linux_amd64.deb', url: 'https://example.invalid/deb' },
+        { name: 'Timotheos_XPC_0.6.189_b490_Linux_x64.tar.gz', url: 'https://example.invalid/tgz' },
+        { name: 'Timotheos_XPC_0.6.189_b490_Windows_x64-setup.exe', url: 'https://example.invalid/exe' },
       ],
     };
     const debFile = U.fileFor(linRel, 'electron');
-    T(!!(debFile && debFile.name === 'Timotheos_PC_Experimental_0.6.189_b490_Linux_amd64.deb'),
-      'PC-Experimental: fileFor() picks Timotheos_PC_Experimental Linux .deb');
+    T(!!(debFile && debFile.name === 'Timotheos_XPC_0.6.189_b490_Linux_amd64.deb'),
+      'Timotheos-XPC: fileFor() picks Timotheos_XPC Linux .deb');
     const winCtx = {
       window: {},
       navigator: { userAgent: 'Mozilla/5.0 Electron/37.0.0', platform: 'Win32' },
       document: { querySelector: () => null, getElementById: () => null },
       state: { settings: { version: '0.6.189' } },
-      TIMOTHEOS_BUILD: { n: 490, sha: 'abc1234', track: 'pc-experimental' },
+      TIMOTHEOS_BUILD: { n: 490, sha: 'abc1234', track: 'timotheos-xpc' },
       TimotheosHost: { info: () => ({ platform: 'win32', env: {} }), net: { text: async () => '' } },
     };
     winCtx.window = winCtx;
     vm.runInNewContext(updSrc, winCtx, { filename: 'updates.js' });
     const exeFile = winCtx.TimotheosUpdates.fileFor(linRel, 'electron');
-    T(!!(exeFile && exeFile.name === 'Timotheos_PC_Experimental_0.6.189_b490_Windows_x64-setup.exe'),
-      'PC-Experimental: fileFor() picks Timotheos_PC_Experimental Windows .exe');
+    T(!!(exeFile && exeFile.name === 'Timotheos_XPC_0.6.189_b490_Windows_x64-setup.exe'),
+      'Timotheos-XPC: fileFor() picks Timotheos_XPC Windows .exe');
   }
 
-  console.log(`pc_experimental: ${ok} ok, ${bad} failed`);
+  console.log(`timotheos_xpc: ${ok} ok, ${bad} failed`);
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

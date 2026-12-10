@@ -221,8 +221,8 @@
 
   function applyBuildTitle() {
     const trk = window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase();
-    if (trk !== 'pc-experimental') return;
-    const t = 'Timotheos PC Experimental';
+    if (trk !== 'timotheos-xpc') return;
+    const t = 'Timotheos XPC';
     document.title = t;
     const n = document.querySelector('#titlebar .tbname'); if (n) n.textContent = t;
     const b = document.querySelector('#titlebar .brand'); if (b) b.title = t;
