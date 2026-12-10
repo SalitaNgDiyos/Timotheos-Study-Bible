@@ -678,7 +678,8 @@ async function rescan() {
 }
 
 /* ---------------- Bible views ---------------- */
-const VIEW_KEYS = ['strongs', 'morph', 'lemma', 'columns', 'footnotes', 'headings', 'woj', 'added', 'xrefs', 'tags'];
+const VIEW_KEYS = ['strongs', 'morph', 'lemma', 'columns', 'footnotes', 'headings', 'woj', 'added', 'xrefs', 'tags', 'paragraph'];
+const defaultShowVal = key => key === 'paragraph' ? state.settings.show.paragraph !== false : !!state.settings.show[key];
 const SIDE = [['strongs', 'S', "Strong's numbers (S)"], ['morph', 'M', 'Morphology codes (M)'], ['lemma', 'L', 'Lemmas (L)'], ['columns', '⫼', 'Intralinear View: each word over its original word (Alt+I)'], ['footnotes', 'F', 'Footnotes (F)'], ['headings', 'H', 'Headings (H)'],
   ['woj', 'J', 'Words of Jesus in red (J)'], ['added', 'I', 'Added words in italics (I)'], ['xrefs', 'X', 'Cross-references (X)']];
 const views = () => state.settings.views || [];
@@ -749,7 +750,7 @@ function verseEnd(pv, html) {
   else pv.insertAdjacentHTML('beforeend', html);
 }
 window.verseEnd = verseEnd;
-function viewShow(i) { const s = Object.assign({}, state.settings.show); const v = views()[i]; if (v && v.show) Object.assign(s, v.show); s.paragraph = true; return s; }   // Bibles always read as paragraphs
+function viewShow(i) { const s = Object.assign({ paragraph: true }, state.settings.show); const v = views()[i]; if (v && v.show) Object.assign(s, v.show); if (s.paragraph === undefined) s.paragraph = true; return s; }
 function effShow(key, i = state.active) { return !!viewShow(i)[key]; }
 window.effShow = effShow;
 function sameMove(i, j) { const vs = views(); return i === j || (vs[i] && vs[j] && vs[i].linked && vs[j].linked); }
@@ -773,7 +774,7 @@ async function setViews(vs) {
 function applyNewBibleViewDefaults(v) {
   v.show = {
     strongs: false, morph: false, woj: true, footnotes: true, headings: true,
-    lemma: false, columns: false, added: true, xrefs: true, tags: false
+    lemma: false, columns: false, added: true, xrefs: true, tags: false, paragraph: true
   };
   v.align = 'left';
   const ap = window.TimotheosOptions ? TimotheosOptions.appearance() : {};
@@ -948,7 +949,7 @@ function toggleViewShow(i, key, on) {
   const v = views()[i]; if (!v) return;
   const val = on === undefined ? !effShow(key, i) : on;
   v.show = Object.assign({}, v.show, { [key]: val });
-  if (val === !!state.settings.show[key]) delete v.show[key];
+  if (val === defaultShowVal(key)) delete v.show[key];
   storeViews(); syncViewMenu(); renderChapter(false);
   return val;
 }
@@ -978,6 +979,15 @@ function applyPaneLook(sec, i) {
   bar('.bvfcolor', v.color); bar('.bvselbg', v.selBg); bar('.bvpen', state.pen && state.pen.color);
   const pb = sec.querySelector('.bvpen'); if (pb) pb.classList.toggle('on', !!(state.pen && state.pen.kind === 'hl'));
   const ub = sec.querySelector('.bvul'); if (ub) ub.classList.toggle('on', !!(state.pen && state.pen.kind === 'ul'));
+  const prb = sec.querySelector('.bvpara');
+  if (prb) {
+    const paraOn = viewShow(i).paragraph !== false;
+    prb.classList.toggle('on', paraOn);
+    prb.setAttribute('aria-pressed', paraOn ? 'true' : 'false');
+    prb.title = paraOn
+      ? 'Paragraph mode: ON (verses flow in paragraphs). Click to insert a line break at the end of every verse.'
+      : 'Paragraph mode: OFF (one verse per line). Click to flow verses in paragraphs.';
+  }
 }
 function paneHtml() {
   const mob = document.documentElement.classList.contains('mobile');
@@ -995,6 +1005,7 @@ function paneHtml() {
         <button data-a="parset" class="bvparbtn" title="Parallel Bible sets: switch this view between a single Bible and a Parallel set" aria-pressed="false">${TimotheosIcons.icon('parallel', 15)}</button>
         <button data-a="grab" class="bvgrab" data-grab="v" title="Drag to scroll: when on, hold the left mouse button on this view's text and drag to scroll it (Shift+drag selects text; the middle button always drags)" aria-pressed="false">${TimotheosIcons.icon('hand', 15)}</button>
         <button data-a="wpop" class="bvwpop" title="" aria-pressed="false"><span class="wpglyph">Ωא</span></button>
+        <button data-a="para" class="bvpara" title="Paragraph mode: ON (verses flow in paragraphs). Click to insert a line break at the end of every verse." aria-pressed="true"><span class="paraglyph">¶</span></button>
         <button data-a="zin" title="Font up (Ctrl + mouse wheel up)">${TimotheosIcons.icon('textUp', 15)}</button>
         <button data-a="zout" title="Font down (Ctrl + mouse wheel down)">${TimotheosIcons.icon('textDown', 15)}</button>
         <button data-a="fcolor" class="bvfcolor" title="Font colour">${TimotheosIcons.icon('fontColor', 15)}<i class="bar"></i></button>
@@ -1116,7 +1127,7 @@ function toggleLink(i) {
 function setViewShowMany(i, obj) {
   const v = views()[i]; if (!v) return;
   v.show = Object.assign({}, v.show, obj);
-  for (const k of Object.keys(obj)) if (!!obj[k] === !!state.settings.show[k]) delete v.show[k];
+  for (const k of Object.keys(obj)) if (!!obj[k] === defaultShowVal(k)) delete v.show[k];
   storeViews(); syncViewMenu(); renderChapter(false);
 }
 function setVerseNumbers(i, on) {
@@ -1144,6 +1155,10 @@ function wireViews() {
     if (act === 'copyv') return TimotheosStudy.copyDialog();
     if (act === 'link') return toggleLink(i);
     if (act === 'wpop') return toggleWordPopup(i);
+    if (act === 'para') {
+      const next = toggleViewShow(i, 'paragraph', !viewShow(i).paragraph);
+      return flashMsg(next ? 'Paragraph mode: on' : 'Paragraph mode: off (line break after each verse)');
+    }
     if (act === 'vnum') {
       const ap = TimotheosOptions.appearance(); const now = (v.vnPos || ap.vnPos) === 'hidden' ? 'hidden' : 'inline';   // verses flow as paragraphs: in the text, or hidden
       v.vnPos = now === 'hidden' ? 'inline' : 'hidden'; if (v.vnPos === ap.vnPos) delete v.vnPos;

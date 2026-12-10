@@ -122,6 +122,7 @@
       ${row('footnotes', "Translator's Notes", sh.footnotes, 'F')}
       ${row('headings', 'Headings', sh.headings, 'H')}
       ${row('vnum', 'Verse numbers', vnOn, '')}
+      ${row('paragraph', 'Paragraph mode', sh.paragraph !== false, '')}
       ${alignRow(v.align || 'left')}
       ${lhRow(v)}
       <div class="msep"></div>

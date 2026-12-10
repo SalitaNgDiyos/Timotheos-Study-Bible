@@ -398,6 +398,7 @@
   /** Render an entire chapter into cohesive .pblk paragraph containers + .phead headings per theWord paragraph rules. */
   function renderChapter(rows, mod, show, opts = {}) {
     const { col = 0, curV = 0, b = 0, vnPos = 'inline', chapDrop = null } = opts;
+    const paraOff = !!(show && show.paragraph === false);
     const ctx = { fn: { n: 0 }, b };
     let openBlk = null;
     let pending = { brk: 'first', pi: 0, pf: 0, afterHeading: false };
@@ -463,6 +464,9 @@
         } else {
           pending = { brk: trail.brk || 'ci', pi: trail.pi !== null ? trail.pi : 0, pf: trail.pf !== null ? trail.pf : 0, afterHeading: false };
         }
+      } else if (paraOff && openBlk) {
+        flushBlk();
+        pending = { brk: 'ci', pi: 0, pf: 0, afterHeading: false };
       }
     }
     flushBlk();
