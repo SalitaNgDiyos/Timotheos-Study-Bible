@@ -9,15 +9,15 @@ const TimotheosUpdates = (() => {
   const DEFAULT = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/latest';
   const TEST = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/test';   // today's build: every fix since the last release (the public release is made at 12 am Manila time)
   const TABLET_S_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/tablet-s';
-  const PC_EXP_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/pc-experimental';
+  const TIMOTHEOS_XPC_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/timotheos-xpc';
   const ELECTRON_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/electron';
   const isElectronApp = () => !!(navigator.userAgent && /Electron\//i.test(navigator.userAgent));
   const isAndroidApp = () => !!(window.TimotheosHost && TimotheosHost.isAndroid) || ((window.TimotheosHost && TimotheosHost.info() || {}).platform === 'android');
   const isTabletS = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'tablet-s');
   const isTabletSRelease = item => !!(item && (/^tablet-s$/i.test(String(item.tag_name || '')) || /^timotheos\s+tablet\s+s\b/i.test(String(item.name || ''))));
-  const isPcExperimental = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'pc-experimental');
-  const isPcExperimentalRelease = item => !!(item && (/^pc-experimental$/i.test(String(item.tag_name || '')) || /^timotheos\s+pc\s+experimental\b/i.test(String(item.name || ''))));
-  const appTitle = () => (isPcExperimental() ? 'Timotheos PC Experimental' : isTabletS() ? 'Timotheos Tablet S' : 'Timotheos');
+  const isTimotheosXpc = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'timotheos-xpc');
+  const isTimotheosXpcRelease = item => !!(item && (/^timotheos-xpc$/i.test(String(item.tag_name || '')) || /^timotheos\s+xpc\b/i.test(String(item.name || ''))));
+  const appTitle = () => (isTimotheosXpc() ? 'Timotheos XPC' : isTabletS() ? 'Timotheos Tablet S' : 'Timotheos');
   const channel = () => (isAndroidApp() ? 'android' : 'electron');
   const PAGE = 'https://github.com/SalitaNgDiyos/Timotheos/releases';
   const net = () => (window.TimotheosHost && TimotheosHost.net) || null;
@@ -25,7 +25,7 @@ const TimotheosUpdates = (() => {
   const place = () => env().updates || DEFAULT;
   const testPlace = () => env().test || TEST;
   const tabletSPlace = () => env().tabletS || TABLET_S_TAG;
-  const pcExpPlace = () => env().pcExperimental || PC_EXP_TAG;
+  const timotheosXpcPlace = () => env().timotheosXpc || TIMOTHEOS_XPC_TAG;
   const parts = v => (String(v || '').match(/\d+/g) || []).slice(0, 4).map(Number);
   /** 1 when a is newer than b, -1 when older, 0 when the same (version, then build: "0.6.130.812" is build 812 of 0.6.130) */
   function compare(a, b) { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } if (!x[3] || !y[3]) return 0; const d = x[3] - y[3]; return d ? (d > 0 ? 1 : -1) : 0; }
@@ -120,8 +120,8 @@ const TimotheosUpdates = (() => {
       }
     };
     // Dedicated experimental / tablet tracks: fetch strictly from their own branch release tags
-    if (isPcExperimental()) {
-      await tryFetch(pcExpPlace(), true);
+    if (isTimotheosXpc()) {
+      await tryFetch(timotheosXpcPlace(), true);
     } else if (isTabletS()) {
       await tryFetch(tabletSPlace(), true);
     } else {
@@ -134,7 +134,7 @@ const TimotheosUpdates = (() => {
           if (Array.isArray(arr) && arr.length) {
             listOk = true;
             for (const item of arr) {
-              if (isTabletSRelease(item) || isPcExperimentalRelease(item)) continue;   // regular builds never pull dedicated branch tracks
+              if (isTabletSRelease(item) || isTimotheosXpcRelease(item)) continue;   // regular builds never pull dedicated branch tracks
               const isT = item.tag_name === 'test' || !!item.prerelease;
               if (isT && !withTest) continue;
               const r = read(JSON.stringify(item));
@@ -169,8 +169,8 @@ const TimotheosUpdates = (() => {
     }
     if (!net()) return TimotheosModules.messageBox('Check for updates', '<p>This build of Timotheos cannot go on the internet. Look for a newer version at <a class="link" data-href="' + PAGE + '">' + PAGE + '</a>.</p>');
     const me = here(); const withTest = daily(); let result, html, btns = [{ label: 'Close', value: null, primary: true }];
-    const trackMsg = isPcExperimental()
-      ? '<p class="small">Update channel: <b>Timotheos PC Experimental</b> (<code>PC-Experimental</code> branch only).</p>'
+    const trackMsg = isTimotheosXpc()
+      ? '<p class="small">Update channel: <b>Timotheos XPC</b> (<code>Timotheos-XPC</code> branch only).</p>'
       : isTabletS()
         ? '<p class="small">Update channel: <b>Timotheos Tablet S</b> (<code>Tablet-S</code> branch only).</p>'
         : `<p><label><input type="checkbox" id="upTest"${withTest ? ' checked' : ''}> Include today's builds <span class="small">(fixes made since the last release; the release is made at 12 am Manila time)</span></label></p>`;
@@ -229,12 +229,12 @@ const TimotheosUpdates = (() => {
     const s = state.settings || {};
     if (window.TimotheosNet && !TimotheosNet.isAllowed(s)) return;
     if (s.updAuto === false || !net() || quiet()) return;
-    let r; try { r = await ask(isTabletS() || isPcExperimental()); } catch (e) { return; }   // official release only on Neon; dedicated branch builds check their own release tag
+    let r; try { r = await ask(isTabletS() || isTimotheosXpc()); } catch (e) { return; }   // official release only on Neon; dedicated branch builds check their own release tag
     if (compare(keyOf(r), here()) <= 0) return;
     if (!fileFor(r)) return;   // skip platform-only releases that have no installer/APK for this device
     if (s.updIgnore && compare(s.updIgnore, keyOf(r)) >= 0) return;   // "Ignore": this version is not offered again (a newer one is)
     notice(r);
   }
-  return { check, compare, read, fileFor, keyOf, here, startup, noteLines, channel, isTabletS, isTabletSRelease, isPcExperimental, isPcExperimentalRelease, appTitle, TABLET_S_TAG, PC_EXP_TAG };
+  return { check, compare, read, fileFor, keyOf, here, startup, noteLines, channel, isTabletS, isTabletSRelease, isTimotheosXpc, isTimotheosXpcRelease, appTitle, TABLET_S_TAG, TIMOTHEOS_XPC_TAG };
 })();
 window.TimotheosUpdates = TimotheosUpdates;
