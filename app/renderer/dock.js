@@ -22,6 +22,7 @@
   const $ = s => document.querySelector(s);
   const clone = o => JSON.parse(JSON.stringify(o));
   const isBible = id => /^bv\d+$/.test(id);
+  const isBookMod = id => /^bm\d+$/.test(id);
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const A = (c, r, cs, rs, panels, active) => ({ x0: c, y0: r, x1: c + cs, y1: r + rs, panels, active: active || panels[0] });
   const EPS = 1e-3, MINW = 0.2, MINH = 0.25, MIN_SPACE_PX = 96; // 1 CSS inch = 96px
@@ -618,7 +619,11 @@
   /** the list of panels under Add Panel; the one chosen goes into exactly this space and no other panel moves or resizes */
   function openAddMenu(anchor, box) {
     document.querySelectorAll('.dadd-menu').forEach(x => x.remove());
-    const kinds = [{ id: 'newbv', title: 'Bible View' }, ...[...PANELS.values()].filter(p => !isBible(p.id)).map(p => ({ id: p.id, title: p.title || p.id }))];
+    const kinds = [
+      { id: 'newbv', title: 'Bible View' },
+      { id: 'newbm', title: 'Book Module' },
+      ...[...PANELS.values()].filter(p => !isBible(p.id) && !isBookMod(p.id)).map(p => ({ id: p.id, title: p.title || p.id }))
+    ];
     const m = document.createElement('div'); m.className = 'menu dadd-menu';
     m.innerHTML = kinds.map(k => `<button type="button" data-id="${k.id}">${esc(k.title)}</button>`).join('');
     document.body.appendChild(m);
@@ -633,6 +638,7 @@
     m.querySelectorAll('button').forEach(b => b.onclick = async () => {
       off();
       if (b.dataset.id === 'newbv') { if (window.TimotheosNewViewIn) await window.TimotheosNewViewIn(box); }
+      else if (b.dataset.id === 'newbm') { if (window.TimotheosNewBookModIn) await window.TimotheosNewBookModIn(box); }
       else placeInSpace(b.dataset.id, box);
     });
     const f = m.querySelector('button'); if (f) f.focus();
@@ -760,6 +766,7 @@
     div.style.setProperty('--cap', `var(--cap-${act.cap})`);
     div.classList.toggle('zoomable', !!(opts.zoomable && opts.zoomable(act0)));
     div.classList.toggle('isbv', isBible(act0));
+    div.classList.toggle('isbm', isBookMod(act0));
     div.classList.toggle('solo', ids.length === 1);
     if (maxed && ids.includes(maxed)) div.classList.add('max');
     const tabs = ids.map(id => {
@@ -769,11 +776,15 @@
     const hasBv = ids.some(isBible);
     const bvId = hasBv ? (isBible(act0) ? act0 : ids.find(isBible)) : null;
     const bvIdx = bvId ? +bvId.slice(2) : -1;
+    const hasBm = ids.some(isBookMod);
+    const bmId = hasBm ? (isBookMod(act0) ? act0 : ids.find(isBookMod)) : null;
+    const bmIdx = bmId ? +bmId.slice(2) : -1;
     const isMob = typeof document !== 'undefined' && document.documentElement.classList.contains('mobile');
     div.innerHTML = `<header class="dcap${detachMode ? ' movable' : ''}">
         ${detachMode ? `<span class="dgrip">${ic('grip', 14)}</span>` : ''}
         <div class="dtabs">${tabs}</div>
         ${hasBv ? (isMob ? (window.TimotheosNav ? `<span class="dnav">${TimotheosNav.barHtml()}</span>` : '') : `<button type="button" class="bvbible" data-a="bible" data-bv-idx="${bvIdx}" title="Click to choose another Bible for this view · double-click to rename this view">${esc(PANELS.get(bvId).title)}</button>`) : ''}
+        ${hasBm ? `<button type="button" class="bmbible" data-bm-idx="${bmIdx}" title="Click to choose another book module for this panel">${esc(PANELS.get(bmId).title)}</button>` : ''}
         <span class="dbtns">
           <button class="dbtn" data-act="skin" title="This panel's own fonts and colours">${ic('palette', 14)}</button>
           <button class="dbtn dzoom" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">${ic('textDown', 15)}</button>
@@ -787,7 +798,9 @@
     const body = div.querySelector('.dbody');
     for (const id of ids) { const p = PANELS.get(id); body.appendChild(p.el); p.el.classList.toggle('hidden', id !== act0); }
     div.querySelector('.dcap').addEventListener('pointerdown', e => { if (detachMode || div.classList.contains('dfloat')) startDrag(e, div, g); });   // docked panels move only while Edit Layout is on; a floating window always moves by its title bar
-    div.querySelector('.dcap').addEventListener('dblclick', e => { if (!e.target.closest('.dbtn, .bvbible, .bvrename')) toggleFloat(g.active); });
+    div.querySelector('.dcap').addEventListener('dblclick', e => { if (document.documentElement.classList.contains('popwin')) return; if (!e.target.closest('.dbtn, .bvbible, .bmbible, .bvrename')) toggleFloat(g.active); });
+    const bmBtn = div.querySelector('.dcap .bmbible');
+    if (bmBtn) bmBtn.addEventListener('click', e => { e.stopPropagation(); if (window.TimotheosBookViews && TimotheosBookViews.openModulePicker) TimotheosBookViews.openModulePicker(+bmBtn.dataset.bmIdx, bmBtn); });
     div.querySelectorAll('.dtab').forEach(b => b.addEventListener('click', () => activate(b.dataset.id)));
     div.querySelectorAll('.dbtn').forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.act;
@@ -1003,7 +1016,7 @@
   }
 
   function startDrag(e, groupDiv, g) {
-    if (e.button !== 0 || e.target.closest('.dbtn') || e.target.closest('.dnav') || e.target.closest('.bvbible') || e.target.closest('.bvrename')) return;
+    if (e.button !== 0 || e.target.closest('.dbtn') || e.target.closest('.dnav') || e.target.closest('.bvbible') || e.target.closest('.bmbible') || e.target.closest('.bvrename')) return;
     if (drag) cancelDrag();
     e.preventDefault();
     const tab = e.target.closest('.dtab');
@@ -1225,8 +1238,11 @@
       grpEl.style.setProperty('--cap', `var(--cap-${PANELS.get(id).cap})`);
       grpEl.classList.toggle('zoomable', !!(opts.zoomable && opts.zoomable(id)));
       grpEl.classList.toggle('isbv', isBible(id));
+      grpEl.classList.toggle('isbm', isBookMod(id));
       const bvb = grpEl.querySelector('.dcap .bvbible');
       if (bvb && isBible(id)) { bvb.dataset.bvIdx = String(+id.slice(2)); bvb.textContent = PANELS.get(id).title; }
+      const bmb = grpEl.querySelector('.dcap .bmbible');
+      if (bmb && isBookMod(id)) { bmb.dataset.bmIdx = String(+id.slice(2)); bmb.textContent = PANELS.get(id).title; }
     } else render();
     saveSoon();
     if (opts.onActivate) opts.onActivate(id);
@@ -1404,6 +1420,7 @@
     const p = PANELS.get(id); if (!p || p.title === title) return; p.title = title;
     document.querySelectorAll(`.dtab[data-id="${id}"]`).forEach(b => { const sp = b.querySelector('span'); if (sp) sp.textContent = title; b.title = title + ' — drag to move'; });
     if (isBible(id)) document.querySelectorAll(`.dcap .bvbible[data-bv-idx="${+id.slice(2)}"]`).forEach(b => { b.textContent = title; });
+    if (isBookMod(id)) document.querySelectorAll(`.dcap .bmbible[data-bm-idx="${+id.slice(2)}"]`).forEach(b => { b.textContent = title; });
   }
 
   /** Bible views side by side (cols) or one under another (rows), inside the space they now take */
@@ -1472,6 +1489,16 @@
     L.hidden = L.hidden.map(ren);
     if (maxed) maxed = ren(maxed);
     void n;   // the last panel element (bv<n-1>) is no longer in the layout; the app removes it next
+  }
+  function closeBookModView(i, n) {
+    if (!L) return;
+    detach('bm' + i, true);
+    if (maxed === 'bm' + i) maxed = null;
+    const ren = id => { const m = /^bm(\d+)$/.exec(id); return m && +m[1] > i ? 'bm' + (+m[1] - 1) : id; };
+    for (const g of [...L.areas, ...L.floats]) { g.panels = g.panels.map(ren); g.active = ren(g.active); }
+    L.hidden = L.hidden.map(ren);
+    if (maxed) maxed = ren(maxed);
+    void n;
   }
   function flush() {
     if (saveT) { clearTimeout(saveT); saveT = null; if (opts.onSave && L) opts.onSave(clone(L)); }
@@ -1651,11 +1678,11 @@
     init, register, add, remove, retitle, render, show, askPlace, hide, activate, toggleFloat, toggleFocus, applyPreset, setLayout, isVisible, arrangeBible,
     setDetachMode, toggleDetachMode, getDetachMode, setSnapGrid, toggleSnapGrid, getSnapGrid,
     setNextRect, placeInSpace, startMenuDrag, clearAll, setBlueprintGrid, openLayoutDesigner, createBlueprintSlots,
-    undo, redo, canUndo, canRedo, closeBibleView, flush, resetHistory: baseline,
+    undo, redo, canUndo, canRedo, closeBibleView, closeBookModView, flush, resetHistory: baseline,
     rectOf: id => { const p = PANELS.get(id); const g = p && p.el.closest('.dgroup'); return g ? g.getBoundingClientRect() : null; },
     thumbnailSvg, findEmptySpaces: () => findEmptySpaces(L ? L.areas : []),
     findAvailableSpaces,
-    panels: () => [...PANELS.values()], panel: id => PANELS.get(id), state: () => clone(L), located: id => locate(id), PRESETS, isBible,
+    panels: () => [...PANELS.values()], panel: id => PANELS.get(id), state: () => clone(L), located: id => locate(id), PRESETS, isBible, isBookMod,
     get focus() { return focusMode; },
     get detachMode() { return detachMode; },
     get snapGrid() { return snapGridMode; }

@@ -873,7 +873,7 @@
       if (a === 'list') showEntry(false);
       else if (a === 'prev') TimotheosModules.stepTopic(-1);
       else if (a === 'next') TimotheosModules.stepTopic(1);
-      else if (a === 'find') { const h = $('#libBody h4'); search({ q: h ? h.textContent : '' }); }
+      else if (a === 'find') { const e = $('#libBody .entry'), h = $('#libBody h4'); search({ q: (e && e.dataset.subject) || (h ? h.textContent : '') }); }
       else if (a === 'copy') { const b = $('#libBody'); api.copyText(b.innerText, b.innerHTML).then(() => flash('Copied')); }
       else if (a === 'print') $('#libPrint').click();
     });
@@ -982,7 +982,7 @@
   /** one of the old full panels (search with all its options, book search), as a page */
   function fullPanel(id) {
     const el = { search: '#tab-search', bsearch: '#tab-search', cmt: '#tab-cmt', study: '#tab-study', tree: '#pane-tree', par: '#tab-par' }[id];
-    const p = pushPage({ reopen: () => fullPanel(id), title: { search: 'Search', bsearch: 'Search', cmt: 'Commentary', study: 'My Study', tree: 'Books & chapters', par: 'Parallel Bibles' }[id] || '' , cls: 'fullpanel' });
+    const p = pushPage({ reopen: () => fullPanel(id), title: { search: 'Search', bsearch: 'Search', cmt: 'Commentary', study: 'My Study', tree: 'Bible Tree', par: 'Parallel Bibles' }[id] || '' , cls: 'fullpanel' });
     const back = borrow($(el), p.body); stack[stack.length - 1].o.onClose = back;
     try { if (id === 'search') window.TimotheosSearch.onOpen(true); if (id === 'bsearch') window.TimotheosBookSearch.onOpen(true); if (id === 'study') TimotheosStudy.onOpen(); if (id === 'cmt') TimotheosModules.updateCommentary(); if (id === 'par' && window.TimotheosParallel) setTimeout(() => TimotheosParallel.wake(), 60); } catch (e) { /* */ }
     return p;

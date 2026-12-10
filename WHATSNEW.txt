@@ -1,5 +1,9 @@
 Timotheos XPC 0.6.189
 
+- Pop-out windows: fixed the popped-out panel title bar so it can be dragged across the screen or to another monitor while keeping caption buttons and pickers clickable.
+- Book Module panels & Library headers: added unlimited multi-instance Book Module panels (no categories; pick any library module and show its title in the top bar), removed the duplicate in-body topic/module header in Library and Book Module views, and renamed Books & chapters to Bible Tree.
+- Module Greek/Hebrew colours & theme contrast: added colour pickers for module Greek and Hebrew text (including build.greek.font / build.hebrew.font runs) plus automatic dark/light brightness adjustment for inline module colours.
+- Custom layout auto-save & Ctrl+Click lookup: switching layouts auto-saves changes to custom saved layouts (never presets; toggleable in Options), and Ctrl+Left Click on a Bible view word looks it up in Library (shortcut shown in the right-click menu).
 - Portable Mode archives (Linux `.tar.gz` and Windows `_Portable.zip`): ready-to-run `Timotheos-XPC-Portable` folders with pre-included `portable.json`, isolated `Timotheos Data/`, Linux `--no-sandbox` launcher script, distinct desktop window class, and in-place portable self-updates so Neon and Timotheos XPC can run simultaneously side-by-side with separate configs.
 - RichView books & commentaries: fixed bullet/numbered list nesting (including hanging indents, hollow/solid bullet markers `•` / `○` / `▪`, and paragraph spacing) so `.twm` modules match theWord formatting.
 - Dedicated Timotheos-XPC branch release track ("Timotheos XPC"): builds Linux (.deb + .tar.gz) and Windows (.exe) desktop installers and checks updates strictly against the timotheos-xpc release tag without mixing with Neon or Tablet-S releases.

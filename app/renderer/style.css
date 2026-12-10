@@ -239,6 +239,8 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .lookup img { max-width: 100%; }
 .greek { font-family: 'Gentium Plus', 'Gentium', 'Cardo', 'Palatino Linotype', serif; }
 .hebrew { font-family: 'Ezra SIL', 'SBL Hebrew', 'Cardo', serif; }
+:root[data-mod-greek-color="1"] :is(.lookup, .bmbody, .cmtbody, #popup) .mod-greek { color: var(--mod-greek-color) !important; }
+:root[data-mod-hebrew-color="1"] :is(.lookup, .bmbody, .cmtbody, #popup) .mod-hebrew { color: var(--mod-hebrew-color) !important; }
 .blu { color: var(--strong); }
 .small { font-size: 11.5px; color: var(--muted); }
 

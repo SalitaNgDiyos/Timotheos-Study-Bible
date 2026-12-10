@@ -1057,8 +1057,8 @@ function wireContextMenu() {
       `<button data-a="cmt">Commentaries on this verse</button>`,
       word ? `<button data-a="find" data-b="${esc(id)}" data-q="${esc(word)}">Find “${esc(word)}” in this Bible</button>` : '',
       ...strongs.map(s => `<button data-a="find" data-b="${esc(id)}" data-q="${esc(s)}">Find ${esc(s)} in this Bible</button>`),
-      tagEl && !noteEl ? `<button data-a="pin">Look up “${esc(shortQ((tagEl.classList.contains('word') && tagEl.textContent.trim()) || word || (tagEl.dataset.strong || tagEl.dataset.morph || '').split(/\s+/)[0]))}” in Library${strongs.length ? ' <span class="small">' + esc(strongs.join(' ')) + '</span>' : ''}</button>`
-        : word ? `<button data-a="look" data-q="${esc(word)}">Look up “${esc(word)}” in Library</button>` : '',
+      tagEl && !noteEl ? `<button data-a="pin">Look up “${esc(shortQ((tagEl.classList.contains('word') && tagEl.textContent.trim()) || word || (tagEl.dataset.strong || tagEl.dataset.morph || '').split(/\s+/)[0]))}” in Library${strongs.length ? ' <span class="small">' + esc(strongs.join(' ')) + '</span>' : ''} <kbd>Ctrl+Click</kbd></button>`
+        : word ? `<button data-a="look" data-q="${esc(word)}">Look up “${esc(word)}” in Library <kbd>Ctrl+Click</kbd></button>` : '',
       noteEl ? `<button data-a="pin">Show this ${noteEl.classList.contains('fn') ? 'footnote' : 'cross-reference'} in the Library</button>` : '',
     ];
     const m = $('#ctxMenu'); m.innerHTML = items.join(''); m.classList.remove('hidden'); if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, null, hideCtx);

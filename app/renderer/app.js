@@ -28,6 +28,7 @@ function setLookupHtml(html, pushHistory = true, title = '') {
   $('#lkpTitle').textContent = title || '';
   showFeed(true); syncLookupButtons();
   if (window.TimotheosTools) try { TimotheosTools.applyMarks(box); } catch (e) { /* no marks here */ }
+  if (window.TimotheosColorAdjust) try { TimotheosColorAdjust.applyToContainer(box); } catch (e) { /* ignore */ }
 }
 function lookupStep(d) {
   const from = d < 0 ? lkpState.back : lkpState.fwd;
@@ -207,26 +208,34 @@ window.runCommand = runCommand;
 
 /* ---------------- docked panels ---------------- */
 function initDock() {
-  const P = [['tree', 'Books & chapters', 'tree', 'bible', '#pane-tree'],
+  const P = [['tree', 'Bible Tree', 'tree', 'bible', '#pane-tree'],
     ['cmt', 'Commentary', 'commentary', 'cmt', '#tab-cmt'], ['lib', 'Library', 'book', 'lib', '#tab-lib'],
     ['search', 'Search', 'search', 'search', '#tab-search'], ['study', 'My Study', 'study', 'study', '#tab-study']];
   for (const [id, title, icon, cap, sel] of P) TimotheosDock.register({ id, title, icon, cap, el: $(sel) });
   // Parallel Bibles (0.6.120): waits in Layout & Panels until it is dragged in
   if (window.TimotheosParallel && $('#tab-par')) { TimotheosParallel.init(); TimotheosDock.register({ id: 'par', title: 'Parallel Bibles', icon: 'parallel', cap: 'bible', el: $('#tab-par'), startHidden: true }); }
   ensurePanes(); // the Bible views are panels of the grid too
+  if (window.TimotheosBookViews) TimotheosBookViews.ensurePanes();
   TimotheosDock.init(state.settings.dock, {
     canPop: () => !!(window.TimotheosPop && TimotheosPop.can()), onPop: id => TimotheosPop.popOut(id),
     onSave: layout => save({ dock: layout }),
     // undo / redo of layout changes (0.6.122): the Bible views are part of what is undone
-    snapshot: () => ({ views: JSON.parse(JSON.stringify(views())), active: state.active }),
-    restore: async x => { if (JSON.stringify(x.views) !== JSON.stringify(views())) { state.active = Math.min(Math.max(0, x.active || 0), Math.max(0, x.views.length - 1)); await setViews(JSON.parse(JSON.stringify(x.views))); } },
+    snapshot: () => ({ views: JSON.parse(JSON.stringify(views())), active: state.active, bookViews: window.TimotheosBookViews ? TimotheosBookViews.snapshot() : undefined }),
+    restore: async x => {
+      if (JSON.stringify(x.views) !== JSON.stringify(views())) { state.active = Math.min(Math.max(0, x.active || 0), Math.max(0, x.views.length - 1)); await setViews(JSON.parse(JSON.stringify(x.views))); }
+      if (x.bookViews && window.TimotheosBookViews) await TimotheosBookViews.restore(x.bookViews);
+    },
     onHistory: () => { if (window.TimotheosOptions && TimotheosOptions.syncLayoutHistory) TimotheosOptions.syncLayoutHistory(); },
     snapGrid: !!state.settings.snapGrid,
     onModeChange: () => { if (window.TimotheosOptions && TimotheosOptions.syncDockToggles) TimotheosOptions.syncDockToggles(); },
-    zoomable: id => !!ZOOM_TARGETS[id],
+    zoomable: id => !!ZOOM_TARGETS[id] || /^bm\d+$/.test(id),
     onZoom: (id, d) => zoomPanel(id, d),
     onRender: () => { if (window.TimotheosPanelSkin) TimotheosPanelSkin.applyAll(); if (window.TimotheosNav) TimotheosNav.syncAll(); paneEls.forEach((sec, i) => syncPanePickerState(sec, i)); },
-    onClose: id => { if (/^bv\d+$/.test(id)) { closeView(+id.slice(2)); return true; } return false; },
+    onClose: id => {
+      if (/^bv\d+$/.test(id)) { closeView(+id.slice(2)); return true; }
+      if (/^bm\d+$/.test(id)) { if (window.TimotheosBookViews) TimotheosBookViews.close(+id.slice(2)); return true; }
+      return false;
+    },
     onSkin: (id, btn) => TimotheosPanelSkin.menu(id, btn),
     onActivate: id => { if (/^bv\d+$/.test(id)) { const k = +id.slice(2); if (views()[k] && k !== state.active) setActive(k); return; } if (id === 'search') TimotheosSearch.onOpen(false); if (id === 'study') TimotheosStudy.onOpen(); }
   });
@@ -241,7 +250,7 @@ const ZOOM_TARGETS = {
   mod: []   // the three screens: book, dictionary and commentary text (and verse text in search results), see --mod-zoom
 };
 const ZOOM_NAMES = {
-  tree: 'Bible tree', study: 'My Study',
+  tree: 'Bible Tree', study: 'My Study',
   cmt: 'Commentary', lib: 'Library',
   search: 'Search results', mod: 'Module'
 };
@@ -249,15 +258,20 @@ function zoomPanel(id, d) {
   if (id === 'bible') return zoomView(state.active, d);
   if (typeof id === 'number') return zoomView(id, d);
   if (id === 'ui') { if (window.TimotheosOptions && TimotheosOptions.stepUiSize) TimotheosOptions.stepUiSize(d); return; }
-  if (!ZOOM_TARGETS[id]) return;
+  if (!ZOOM_TARGETS[id] && !/^bm\d+$/.test(id)) return;
   const a = TimotheosOptions.appearance(); a.zoom = Object.assign({}, a.zoom);
   const z = Math.round(Math.min(2.5, Math.max(0.6, (a.zoom[id] || 1) + d * 0.1)) * 10) / 10;
   a.zoom[id] = z; save({ appearance: a }); applyZoom();
-  TimotheosStudy.flash(`${ZOOM_NAMES[id] || id} text ${Math.round(z * 100)}%`);
+  const nm = ZOOM_NAMES[id] || (/^bm\d+$/.test(id) ? ((TimotheosDock.panel(id) || {}).title || 'Book Module') : id);
+  TimotheosStudy.flash(`${nm} text ${Math.round(z * 100)}%`);
 }
 function applyZoom() {
   const z = TimotheosOptions.appearance().zoom || {};
   for (const [id, sels] of Object.entries(ZOOM_TARGETS)) for (const s of sels) { const el = $(s); if (el) el.style.zoom = z[id] || 1; }
+  document.querySelectorAll('.bmview').forEach(el => {
+    const body = el.querySelector('.bmsplit');
+    if (body) body.style.zoom = z['bm' + el.dataset.bmi] || 1;
+  });
   document.documentElement.style.setProperty('--mod-zoom', z.mod || 1);
 }
 window.applyZoom = applyZoom;
@@ -429,7 +443,8 @@ async function refreshModules(list) {
   for (const v of vs) await ensureInfo(v.bible);
   renderModuleList(); renderDictSelects(); renderPopupSelects(); renderFolders(); renderModuleManager();
   TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); if (window.TimotheosSearch && TimotheosSearch.fillBibleList) TimotheosSearch.fillBibleList();
-  const describeLater = () => { if ((state.modules.books || []).some(b => !b.opened)) api.describeModules().then(l => { state.allModules = Object.assign(l, { errors: state.modules.errors }); state.modules = visibleModules(state.allModules); renderDictSelects(); renderModuleManager(); TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); }).catch(() => {}); };
+  if (window.TimotheosBookViews) TimotheosBookViews.refreshAll();
+  const describeLater = () => { if ((state.modules.books || []).some(b => !b.opened)) api.describeModules().then(l => { state.allModules = Object.assign(l, { errors: state.modules.errors }); state.modules = visibleModules(state.allModules); renderDictSelects(); renderModuleManager(); TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); if (window.TimotheosBookViews) TimotheosBookViews.refreshAll(); }).catch(() => {}); };
   $('#empty').classList.toggle('hidden', ids.length > 0);
   const ei = $('#emptyImport'); if (ei && !ei.onclick) ei.onclick = () => runCommand('import');
   const eg = $('#emptyGet'); if (eg && !eg.onclick) eg.onclick = () => runCommand('getModules');
@@ -1891,6 +1906,8 @@ function applySavedPopupSize() {
 function showPopupHtml(el, html, o = {}) {
   clearTimeout(hideTimer);
   const p = $('#popup'); p.innerHTML = `<div class="pzbar"><button type="button" data-pz="-" title="Smaller text in popups (Ctrl + mouse wheel down)">A−</button><span class="pzv"></span><button type="button" data-pz="+" title="Larger text in popups (Ctrl + mouse wheel up)">A+</button></div><div class="pzbody">${html}</div>`;
+  const pb = p.querySelector('.pzbody');
+  if (pb && window.TimotheosColorAdjust) TimotheosColorAdjust.applyToContainer(pb);
   p.classList.toggle('fitted', !!o.fit);
   if (o.fit) { popupAnchor = el.getBoundingClientRect(); p.classList.remove('sized'); p.style.width = ''; p.style.height = ''; applyPopupZoom(); fitPopup(); p.scrollTop = 0; return; }
   popupAnchor = null; applySavedPopupSize();
@@ -2223,17 +2240,23 @@ function wireUi() {
     let row = e.target.closest('.bv tr[data-v], .bv .pv[data-v]');
     if (!row) row = verseNear(e);   // the blank space between and beside the verses belongs to the nearest verse
     if (row && !e.target.closest('button, input, select, textarea, .menu') && !String(window.getSelection()).trim()) selectVerse(+row.dataset.v, false);
+    const ctrlWordLookup = !!(e.ctrlKey && !e.altKey && !e.shiftKey && e.button === 0 && inBibleText(e.target) && !e.target.closest('button, input, select, textarea, .menu'));
     const link = e.target.closest('[data-href]');
     if (link) {
       e.preventDefault(); if (phoneVerseLink(link)) return;
-      if (!clickLooksUp() && inBibleText(link) && /[?&]t=[GH]?\d|\?[GH]\d+\b|\[morph\]/i.test(link.dataset.href || '')) return;   // a Strong's / morph link in the Bible text: right-click → Look up
+      if (!ctrlWordLookup && !clickLooksUp() && inBibleText(link) && /[?&]t=[GH]?\d|\?[GH]\d+\b|\[morph\]/i.test(link.dataset.href || '')) return;   // a Strong's / morph link in the Bible text: Ctrl+Click or right-click → Look up
       followLink(link.dataset.href, link.textContent, link); return;
     }
     const t = popupTarget(e.target);
     if (t) {
       if ((document.documentElement.classList.contains('mobile') || document.documentElement.classList.contains('sk')) && isWordTarget(t) && t.closest('.bv')) return;
-      if (!clickLooksUp() && inBibleText(t)) return;   // words, Strong's words, footnote and cross-reference marks: hover shows them; right-click → Look up opens the Library
+      if (!ctrlWordLookup && !clickLooksUp() && inBibleText(t)) return;   // words, Strong's words, footnote and cross-reference marks: hover shows them; Ctrl+Click or right-click → Look up opens the Library
       pin(t); return;
+    }
+    if (ctrlWordLookup && window.TimotheosModules && TimotheosModules.wordAt && TimotheosModules.lookupWord) {
+      const w = TimotheosModules.wordAt(e);
+      if (w) TimotheosModules.lookupWord(w);
+      return;
     }
   });
   wireHover();

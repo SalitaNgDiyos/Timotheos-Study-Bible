@@ -119,9 +119,12 @@ function openTheWord(db, tabs, stub) {
   let kind = { 1: 'dictionary', 2: 'commentary', 3: 'book', 4: 'map' }[type] || stub.kind;
   if (tabs.devotion) kind = 'devotional';
   if (/\.rdp\.twm$/i.test(stub.name)) kind = 'readingplan';
+  const fontFamilyName = s => String(s || '').split(/[,;]/)[0].trim().toLowerCase();
   const fontOpts = {
     preserveFonts: cfg['preserve.fonts'] === '1',
     preserveFontsList: (cfg['preserve.fonts.list'] || '').split(/[,;]/).map(s => s.trim().toLowerCase()).filter(Boolean),
+    greekFont: fontFamilyName(cfg['build.greek.font'] || cfg['font.greek'] || ''),
+    hebrewFont: fontFamilyName(cfg['build.hebrew.font'] || cfg['font.hebrew'] || ''),
   };
   const mod = Object.assign(stub, {
     format: 'theWord', kind, cfg, fontOpts,
