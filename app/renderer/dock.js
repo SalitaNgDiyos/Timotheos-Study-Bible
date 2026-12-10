@@ -783,7 +783,7 @@
     const body = div.querySelector('.dbody');
     for (const id of ids) { const p = PANELS.get(id); body.appendChild(p.el); p.el.classList.toggle('hidden', id !== act0); }
     div.querySelector('.dcap').addEventListener('pointerdown', e => { if (detachMode || div.classList.contains('dfloat')) startDrag(e, div, g); });   // docked panels move only while Edit Layout is on; a floating window always moves by its title bar
-    div.querySelector('.dcap').addEventListener('dblclick', e => { if (!e.target.closest('.dbtn, .bvbible, .bvrename')) toggleFloat(g.active); });
+    div.querySelector('.dcap').addEventListener('dblclick', e => { if (document.documentElement.classList.contains('popwin')) return; if (!e.target.closest('.dbtn, .bvbible, .bvrename')) toggleFloat(g.active); });
     div.querySelectorAll('.dtab').forEach(b => b.addEventListener('click', () => activate(b.dataset.id)));
     div.querySelectorAll('.dbtn').forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.act;

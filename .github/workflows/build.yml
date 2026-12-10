@@ -111,7 +111,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
       - name: Unit tests and licence check
-        run: node --check app/main.js app/preload.js build.js && node test/unit/subfolders.test.js && node test/unit/archivescan.test.js && node test/unit/dock.test.js && node test/unit/bigzip.test.js && node test/unit/sync.test.js && node test/unit/download.test.js && node test/unit/usfmstrong.test.js && node test/unit/arrange.test.js && node test/unit/tbm_lxx.test.js && node test/unit/paragraph_tags.test.js && node test/unit/ref_parser.test.js && node test/unit/search_scopes.test.js && node test/unit/parallel_missing.test.js && node test/unit/rvf_formatting.test.js && node test/unit/portable_mode.test.js && node scripts/check-licence.mjs
+        run: node --check app/main.js app/preload.js build.js && node test/unit/subfolders.test.js && node test/unit/archivescan.test.js && node test/unit/dock.test.js && node test/unit/bigzip.test.js && node test/unit/sync.test.js && node test/unit/download.test.js && node test/unit/usfmstrong.test.js && node test/unit/arrange.test.js && node test/unit/tbm_lxx.test.js && node test/unit/paragraph_tags.test.js && node test/unit/ref_parser.test.js && node test/unit/search_scopes.test.js && node test/unit/parallel_missing.test.js && node test/unit/rvf_formatting.test.js && node test/unit/portable_mode.test.js && node test/unit/popout_drag.test.js && node scripts/check-licence.mjs
       - name: Package Electron Linux x64 (.deb and portable .tar.gz)
         run: |
           set -euo pipefail
