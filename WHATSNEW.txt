@@ -1,7 +1,7 @@
 Timotheos XPC 0.6.189
 
 - Bible view Paragraph mode toggle: added a ¶ button in each Bible view's side bar (and Paragraph mode checkbox in its ☰ menu); turning Paragraph mode off inserts a line break at the end of every verse.
-- Pop-out windows: fixed the popped-out panel title bar so it can be dragged across the screen or to another monitor while keeping caption buttons and pickers clickable.
+- Pop-out windows: isolated popped-out windows to their single panel (fixing Book Module panels appearing alongside popped-out views, supporting popping out Book Module panels directly, preventing popped-out windows from overwriting main-window layout or views, hiding the layout strip in pop-outs, and keeping the native window controls clear of the caption bar across all UI styles) while keeping the title bar draggable and caption buttons/pickers clickable.
 - Book Module panels & Library headers: added unlimited multi-instance Book Module panels (no categories; pick any library module in the top title bar, with full Library tools plus Bible-style text formatting, font, colours, alignment, spacing, highlighter, underline, and drag-to-scroll icons), removed the duplicate in-body topic/module header in Library and Book Module views, and renamed Books & chapters to Bible Tree.
 - Module Greek/Hebrew colours & theme contrast: added colour pickers for module Greek and Hebrew text (including build.greek.font / build.hebrew.font runs) plus automatic dark/light brightness adjustment for inline module colours.
 - Custom layout auto-save & Ctrl+Click lookup: switching layouts auto-saves changes to custom saved layouts (never presets; toggleable in Options), and Ctrl+Left Click on a Bible view word looks it up in Library (shortcut shown in the right-click menu).

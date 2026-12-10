@@ -7,26 +7,74 @@
 'use strict';
 if (/[?&]pop=/.test(location.search)) document.documentElement.classList.add('popwin');
 const TimotheosPop = (() => {
+  const POP_LOCAL_KEYS = new Set(['dock', 'views', 'openBibles', 'activeView', 'bookViews', 'popWindows', 'androidUi', 'layoutStripPos']);
   const H = () => window.TimotheosHost || {};
   const isPop = () => !!H().pop;
   const list = () => (Array.isArray(state.settings.popWindows) ? state.settings.popWindows : []).filter(x => x && x.label && x.panel);
   const store = l => save({ popWindows: l });
-  const urlOf = e => 'index.html?' + new URLSearchParams({ pop: e.panel, ...(e.bible ? { bible: e.bible } : {}), ...(e.ref ? { b: e.ref.b, c: e.ref.c, v: e.ref.v } : {}) }).toString();
+  const urlOf = e => 'index.html?' + new URLSearchParams({
+    pop: e.panel,
+    ...(e.bible ? { bible: e.bible } : {}),
+    ...(e.bmMod ? { bmMod: e.bmMod } : {}),
+    ...(e.bmTid != null && e.bmTid !== '' ? { bmTid: String(e.bmTid) } : {}),
+    ...(e.bmSide === false ? { bmSide: '0' } : {}),
+    ...(e.ref ? { b: e.ref.b, c: e.ref.c, v: e.ref.v } : {})
+  }).toString();
   const can = () => !!(H().openPopWindow) && !document.documentElement.classList.contains('mobile') && !isPop();
+
+  function stripLocalPatch(patch) {
+    if (!patch || typeof patch !== 'object') return null;
+    if (!isPop()) return patch;
+    const out = {};
+    let n = 0;
+    for (const [k, v] of Object.entries(patch)) {
+      if (POP_LOCAL_KEYS.has(k)) continue;
+      out[k] = v;
+      n++;
+    }
+    return n ? out : null;
+  }
+
+  function mergeRemoteSettings(cur, incoming) {
+    if (!incoming || typeof incoming !== 'object') return cur;
+    const merged = Object.assign({}, cur || {}, incoming);
+    if (isPop() && cur && typeof cur === 'object') {
+      for (const k of POP_LOCAL_KEYS) {
+        if (Object.prototype.hasOwnProperty.call(cur, k)) merged[k] = cur[k];
+        else delete merged[k];
+      }
+    }
+    return merged;
+  }
 
   /** move a panel out of the main window into a window of its own */
   async function popOut(id) {
     if (!can()) return false;
     const e = { label: 'pop-' + Date.now().toString(36), panel: id };
     const m = /^bv(\d+)$/.exec(id);
-    if (m) { const i = +m[1], v = (state.settings.views || [])[i]; if (!v) return false; e.bible = v.bible; e.ref = { ...(i === state.active ? state.ref : (v.linked || !v.ref ? state.linkRef || state.ref : v.ref)) }; }
-    else e.ref = { b: state.ref.b, c: state.ref.c, v: state.ref.v };
+    const bm = /^bm(\d+)$/.exec(id);
+    if (m) {
+      const i = +m[1], v = (state.settings.views || [])[i];
+      if (!v) return false;
+      e.bible = v.bible;
+      e.ref = { ...(i === state.active ? state.ref : (v.linked || !v.ref ? state.linkRef || state.ref : v.ref)) };
+    } else if (bm) {
+      const bv = (state.settings.bookViews || [])[+bm[1]];
+      if (!bv) return false;
+      if (bv.mod) e.bmMod = bv.mod;
+      if (bv.tid != null && bv.tid !== '') e.bmTid = bv.tid;
+      if (bv.sideOpen === false) e.bmSide = false;
+      e.ref = { b: state.ref.b, c: state.ref.c, v: state.ref.v };
+    } else {
+      e.ref = { b: state.ref.b, c: state.ref.c, v: state.ref.v };
+    }
     const r = window.TimotheosDock && TimotheosDock.rectOf ? TimotheosDock.rectOf(id) : null;
     e.w = r ? Math.max(420, Math.round(r.width)) : 520; e.h = r ? Math.max(420, Math.round(r.height)) : 640;
     store([...list(), e]);
     await H().openPopWindow(e.label, urlOf(e), e);
     // the panel leaves the main window: its place stays empty (nothing else grows)
     if (m) { if (window.TimotheosCloseView) window.TimotheosCloseView(+m[1]); }
+    else if (bm) { if (window.TimotheosBookViews && TimotheosBookViews.close) TimotheosBookViews.close(+bm[1]); }
     else if (window.TimotheosDock) TimotheosDock.hide(id);
     return true;
   }
@@ -48,21 +96,36 @@ const TimotheosPop = (() => {
   /** the settings of a popped-out window: only its own panel, its own Bible and place (kept in this window only) */
   function adjustSettings(st) {
     const q = new URLSearchParams(location.search), panel = q.get('pop'), bible = q.get('bible');
+    const bmMod = q.get('bmMod'), bmTid = q.get('bmTid'), bmSide = q.get('bmSide');
+    const isBm = /^bm\d+$/.test(panel || '') || !!bmMod;
     const ref = q.get('b') ? { b: +q.get('b'), c: +q.get('c') || 1, v: +q.get('v') || 1 } : null;
     if (ref) st.ref = ref;
     const vs = (st.views || []).filter(v => v && v.bible);
     if (bible) st.views = [{ bible, linked: true }];
     else st.views = vs.length ? [{ ...vs[0], linked: true }] : vs;
     st.openBibles = st.views.map(v => v.bible); st.activeView = 0;
-    const show = bible ? 'bv0' : panel;
+    if (isBm) {
+      const origBm = /^bm(\d+)$/.test(panel || '') ? (st.bookViews || [])[+panel.slice(2)] : null;
+      const mod = bmMod || (origBm && origBm.mod) || null;
+      const tid = bmTid != null && bmTid !== '' ? (isNaN(+bmTid) ? bmTid : +bmTid) : (origBm && origBm.tid != null ? origBm.tid : null);
+      const sideOpen = bmSide === '0' ? false : (bmSide === '1' ? true : (origBm && origBm.sideOpen === false ? false : true));
+      st.bookViews = [{ mod, tid, sideOpen }];
+    } else {
+      st.bookViews = [];
+    }
+    const show = bible ? 'bv0' : (isBm ? 'bm0' : panel);
     st.dock = { v: 3, areas: [{ x0: 0, y0: 0, x1: 4, y1: 3, panels: [show], active: show }], floats: [], hidden: OTHERS.filter(x => x !== show).concat(bible ? [] : ['bv0']) };
     st.popWindows = [];
+    st.layoutStripPos = 'off';
     return st;
   }
   function afterInit() {
     if (!isPop()) return;
-    const q = new URLSearchParams(location.search), show = q.get('bible') ? 'bv0' : q.get('pop');
-    for (const id of OTHERS) if (id !== show && window.TimotheosDock && TimotheosDock.isVisible(id)) TimotheosDock.hide(id);
+    const q = new URLSearchParams(location.search), panel = q.get('pop');
+    const isBm = /^bm\d+$/.test(panel || '') || !!q.get('bmMod');
+    const show = q.get('bible') ? 'bv0' : (isBm ? 'bm0' : panel);
+    const allIds = (window.TimotheosDock && TimotheosDock.panels) ? TimotheosDock.panels().map(p => p.id) : OTHERS;
+    for (const id of allIds) if (id !== show && window.TimotheosDock && TimotheosDock.isVisible(id)) TimotheosDock.hide(id);
     const name = { tree: 'Bible Tree', cmt: 'Commentary', lib: 'Library', study: 'My Study', search: 'Bible search', bsearch: 'Book search', par: 'Parallel Bibles' }[show];
     const setT = () => {
       const bmTitle = /^bm\d+$/.test(show) && window.TimotheosDock && TimotheosDock.panel(show) ? TimotheosDock.panel(show).title : null;
@@ -72,6 +135,6 @@ const TimotheosPop = (() => {
     setT(); setTimeout(setT, 1500);
   }
   window.addEventListener('timotheos:popmsg', e => { if (e && e.detail) onMessage(e.detail); });
-  return { popOut, onMessage, restore, adjustSettings, afterInit, isPop, can };
+  return { popOut, onMessage, restore, adjustSettings, afterInit, stripLocalPatch, mergeRemoteSettings, isPop, can };
 })();
 window.TimotheosPop = TimotheosPop;

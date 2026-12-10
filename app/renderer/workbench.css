@@ -1220,8 +1220,8 @@ body.dragging .dlink { pointer-events: none; }
 .dfloat > .dcap { cursor: grab; } .dfloat > .dcap:active { cursor: grabbing; }
 
 /* a popped-out window (popwin.js): only its panel, without the main window's title bar, toolbar and status bar */
-html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin .dbtn[data-act="float"], html.popwin .dbtn[data-act="max"], html.popwin .dbtn[data-act="close"], html.popwin .dbtn[data-act="pop"] { display: none !important; }
-html.popwin .dcap { -webkit-app-region: drag; padding-right: max(136px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))); cursor: grab; }
+html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin .laystrip, html.popwin #layoutStrip, html.popwin .dbtn[data-act="float"], html.popwin .dbtn[data-act="max"], html.popwin .dbtn[data-act="close"], html.popwin .dbtn[data-act="pop"] { display: none !important; }
+html.popwin .dcap { -webkit-app-region: drag; min-height: 29px !important; height: 29px !important; padding-right: max(136px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))) !important; cursor: grab; }
 html.popwin .dcap button:not(.dtab), html.popwin .dcap input, html.popwin .dcap select, html.popwin .dcap .dbtns, html.popwin .dcap .bvbible, html.popwin .dcap .bmbible, html.popwin .dcap .dnav, html.popwin .dcap .bvrename { -webkit-app-region: no-drag; }
 
 /* a side toolbar (the Bible view's icons on the left) that is too short shows a double arrow at its foot instead of a
