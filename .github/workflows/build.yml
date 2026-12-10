@@ -17,15 +17,19 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
       - name: Unit tests and licence check
-        run: node --check app/main.js app/preload.js build.js && node test/unit/subfolders.test.js && node test/unit/archivescan.test.js && node test/unit/dock.test.js && node test/unit/bigzip.test.js && node test/unit/sync.test.js && node test/unit/download.test.js && node test/unit/usfmstrong.test.js && node test/unit/arrange.test.js && node test/unit/tbm_lxx.test.js && node test/unit/paragraph_tags.test.js && node test/unit/ref_parser.test.js && node test/unit/search_scopes.test.js && node test/unit/timotheos_xpc.test.js && node test/unit/parallel_missing.test.js && node test/unit/rvf_formatting.test.js && node scripts/check-licence.mjs
+        run: node --check app/main.js app/preload.js build.js && node test/unit/subfolders.test.js && node test/unit/archivescan.test.js && node test/unit/dock.test.js && node test/unit/bigzip.test.js && node test/unit/sync.test.js && node test/unit/download.test.js && node test/unit/usfmstrong.test.js && node test/unit/arrange.test.js && node test/unit/tbm_lxx.test.js && node test/unit/paragraph_tags.test.js && node test/unit/ref_parser.test.js && node test/unit/search_scopes.test.js && node test/unit/timotheos_xpc.test.js && node test/unit/parallel_missing.test.js && node test/unit/rvf_formatting.test.js && node test/unit/portable_mode.test.js && node scripts/check-licence.mjs
       - name: Package Electron Linux x64 (.deb and portable .tar.gz)
         run: |
           set -euo pipefail
           VER=$(node -p "require('./package.json').version")
           printf '/* SPDX-License-Identifier: AGPL-3.0-or-later\n * Copyright (C) 2026 Edmund P. Valdez */\nwindow.TIMOTHEOS_BUILD = { n: %s, sha: "%s", track: "timotheos-xpc" };\n' "${GITHUB_RUN_NUMBER:-0}" "${GITHUB_SHA:-}" > app/renderer/buildinfo.js
           npm run build:electron:linux
-          mkdir -p out-linux
-          tar -czf "out-linux/Timotheos_XPC_${VER}_Linux_x64.tar.gz" -C dist "Timotheos-linux-x64"
+          mkdir -p out-linux portable_stage/Timotheos-XPC-Portable/"Timotheos Data"
+          cp -a dist/Timotheos-linux-x64/. portable_stage/Timotheos-XPC-Portable/
+          printf '{"portable":true}\n' > portable_stage/Timotheos-XPC-Portable/portable.json
+          printf '#!/usr/bin/env bash\nDIR="$(cd "$(dirname "$0")" && pwd)"\nexec "$DIR/Timotheos" --no-sandbox "$@"\n' > portable_stage/Timotheos-XPC-Portable/Start-Timotheos-XPC.sh
+          chmod 755 portable_stage/Timotheos-XPC-Portable/Timotheos portable_stage/Timotheos-XPC-Portable/Start-Timotheos-XPC.sh
+          tar -czf "out-linux/Timotheos_XPC_${VER}_Linux_x64.tar.gz" -C portable_stage "Timotheos-XPC-Portable"
 
           PKG_DIR="deb_stage"
           rm -rf "$PKG_DIR"
@@ -42,7 +46,7 @@ jobs:
           cp src-tauri/icons/icon.png "$PKG_DIR/usr/share/pixmaps/timotheos.png"
           chmod 644 "$PKG_DIR/usr/share/icons/hicolor/32x32/apps/timotheos.png" "$PKG_DIR/usr/share/icons/hicolor/128x128/apps/timotheos.png" "$PKG_DIR/usr/share/icons/hicolor/256x256/apps/timotheos.png" "$PKG_DIR/usr/share/icons/hicolor/512x512/apps/timotheos.png" "$PKG_DIR/usr/share/pixmaps/timotheos.png"
 
-          printf '[Desktop Entry]\nName=Timotheos XPC\nComment=Offline Bible study for theWord, e-Sword, USFM, MySword, and SWORD modules\nExec=/opt/timotheos/Timotheos --no-sandbox %%U\nIcon=timotheos\nTerminal=false\nType=Application\nCategories=Education;Office;Literature;\nStartupWMClass=timotheos\n' > "$PKG_DIR/usr/share/applications/timotheos.desktop"
+          printf '[Desktop Entry]\nName=Timotheos XPC\nComment=Offline Bible study for theWord, e-Sword, USFM, MySword, and SWORD modules\nExec=/opt/timotheos/Timotheos --no-sandbox %%U\nIcon=timotheos\nTerminal=false\nType=Application\nCategories=Education;Office;Literature;\nStartupWMClass=timotheos-xpc\n' > "$PKG_DIR/usr/share/applications/timotheos.desktop"
           chmod 644 "$PKG_DIR/usr/share/applications/timotheos.desktop"
           printf '#!/bin/sh\nset -e\nupdate-desktop-database -q /usr/share/applications 2>/dev/null || true\ngtk-update-icon-cache -q -t -f /usr/share/icons/hicolor 2>/dev/null || true\nxdg-icon-resource forceupdate --theme hicolor 2>/dev/null || true\n' > "$PKG_DIR/DEBIAN/postinst"
           chmod 755 "$PKG_DIR/DEBIAN/postinst"
@@ -67,7 +71,7 @@ jobs:
       - name: Install dependencies
         shell: pwsh
         run: npm install --no-audit --no-fund
-      - name: Package Windows x64 installer (.exe)
+      - name: Package Windows x64 installer (.exe) and Portable ZIP
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -84,11 +88,17 @@ jobs:
           if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress; $makensis = "C:\Program Files (x86)\NSIS\makensis.exe" }
           & $makensis "/DVERSION=$ver" "/DSRC_DIR=..\dist\Timotheos-win32-x64" "/DOUT_FILE=..\out-win\Timotheos_XPC_${ver}_Windows_x64-setup.exe" "installer\timotheos.nsi"
           if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
+          New-Item -ItemType Directory -Force -Path "portable_win\Timotheos-XPC-Portable\Timotheos Data" | Out-Null
+          Copy-Item -Path "dist\Timotheos-win32-x64\*" -Destination "portable_win\Timotheos-XPC-Portable" -Recurse -Force
+          Set-Content -Encoding utf8 -Path "portable_win\Timotheos-XPC-Portable\portable.json" -Value '{"portable":true}'
+          Compress-Archive -Path "portable_win\Timotheos-XPC-Portable" -DestinationPath "out-win\Timotheos_XPC_${ver}_Windows_x64_Portable.zip" -Force
           Get-ChildItem out-win
       - uses: actions/upload-artifact@v4
         with:
           name: timotheos-xpc-windows
-          path: out-win/*.exe
+          path: |
+            out-win/*.exe
+            out-win/*_Portable.zip
 
   draft:
     if: ${{ always() && !cancelled() && github.event_name != 'release' && needs.linux.result == 'success' && needs.windows.result == 'success' && (github.ref_name == 'Timotheos-XPC' || github.event_name == 'workflow_dispatch') }}
@@ -108,13 +118,14 @@ jobs:
           mkdir -p out dl
           V=$(node -p "require('./package.json').version")
           N=${GITHUB_RUN_NUMBER}
-          for f in $(find dl -type f \( -name '*.deb' -o -name '*.tar.gz' -o -name '*.exe' \)); do
+          for f in $(find dl -type f \( -name '*.deb' -o -name '*.tar.gz' -o -name '*.exe' -o -name '*_Portable.zip' \)); do
             bn=$(basename "$f")
             case "$bn" in
-              *_Linux_amd64.deb)         cp "$f" "out/Timotheos_XPC_${V}_b${N}_Linux_amd64.deb" ;;
-              *_Linux_x64.tar.gz)        cp "$f" "out/Timotheos_XPC_${V}_b${N}_Linux_x64.tar.gz" ;;
-              *_Windows_x64-setup.exe)   cp "$f" "out/Timotheos_XPC_${V}_b${N}_Windows_x64-setup.exe" ;;
-              *)                         cp "$f" "out/$bn" ;;
+              *_Linux_amd64.deb)           cp "$f" "out/Timotheos_XPC_${V}_b${N}_Linux_amd64.deb" ;;
+              *_Linux_x64.tar.gz)          cp "$f" "out/Timotheos_XPC_${V}_b${N}_Linux_x64.tar.gz" ;;
+              *_Windows_x64-setup.exe)     cp "$f" "out/Timotheos_XPC_${V}_b${N}_Windows_x64-setup.exe" ;;
+              *_Windows_x64_Portable.zip)  cp "$f" "out/Timotheos_XPC_${V}_b${N}_Windows_x64_Portable.zip" ;;
+              *)                           cp "$f" "out/$bn" ;;
             esac
           done
           git archive --format=zip --prefix="timotheos-xpc-${GITHUB_SHA::7}/" -o "out/timotheos-xpc-source-${GITHUB_SHA::7}.zip" "$GITHUB_SHA"

@@ -48,6 +48,7 @@ const TimotheosUpdates = (() => {
     const useCh = ch || channel();
     const os = (window.TimotheosHost && TimotheosHost.info() || {}).platform || (/Win/i.test(navigator.platform) ? 'win32' : /Linux/i.test(navigator.platform) ? 'linux' : '');
     const appImage = !!(window.TimotheosHost && TimotheosHost.info() || {}).appImage;
+    const portable = !!(window.TimotheosHost && TimotheosHost.info() || {}).portable;
     const list = r.assets || [];
     const newest = rx => {
       const hits = list.filter(a => rx.test(a.name));
@@ -67,8 +68,8 @@ const TimotheosUpdates = (() => {
       return newest(/_Android\.apk$/i) || newest(/\.apk$/i) || null;
     }
     if (useCh === 'electron') {
-      if (os === 'win32') return newest(/_Windows_x64-setup\.exe$|_Windows.*\.exe$/i) || newest(/_Windows_x64\.zip$/i) || null;
-      if (os === 'linux') return newest(/electron.*\.deb$|_Linux_amd64\.deb$/i) || newest(/\.deb$/i) || newest(/\.tar\.gz$/i) || null;
+      if (os === 'win32') return portable ? (newest(/_Windows_x64_Portable\.zip$/i) || newest(/_Windows_x64-setup\.exe$|_Windows.*\.exe$/i) || null) : (newest(/_Windows_x64-setup\.exe$|_Windows.*\.exe$/i) || newest(/_Windows_x64\.zip$/i) || null);
+      if (os === 'linux') return portable ? (newest(/_Linux_x64\.tar\.gz$/i) || newest(/\.tar\.gz$/i) || newest(/\.deb$/i) || null) : (newest(/electron.*\.deb$|_Linux_amd64\.deb$/i) || newest(/\.deb$/i) || newest(/\.tar\.gz$/i) || null);
       return null;
     }
     const want = os === 'win32' ? /_x64-setup\.exe$/i : os === 'linux' ? (appImage ? /\.AppImage$/i : /\.deb$/i) : null;

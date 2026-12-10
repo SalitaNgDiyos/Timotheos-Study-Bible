@@ -1,5 +1,6 @@
 Timotheos XPC 0.6.189
 
+- Portable Mode archives (Linux `.tar.gz` and Windows `_Portable.zip`): ready-to-run `Timotheos-XPC-Portable` folders with pre-included `portable.json`, isolated `Timotheos Data/`, Linux `--no-sandbox` launcher script, distinct desktop window class, and in-place portable self-updates so Neon and Timotheos XPC can run simultaneously side-by-side with separate configs.
 - RichView books & commentaries: fixed bullet/numbered list nesting (including hanging indents, hollow/solid bullet markers `•` / `○` / `▪`, and paragraph spacing) so `.twm` modules match theWord formatting.
 - Dedicated Timotheos-XPC branch release track ("Timotheos XPC"): builds Linux (.deb + .tar.gz) and Windows (.exe) desktop installers and checks updates strictly against the timotheos-xpc release tag without mixing with Neon or Tablet-S releases.
 - Parallel Bibles: compact UI bar for missing or hidden Bibles with "Remove from set" and dismiss actions, Change/Delete or Single Bible actions when no Bibles in a set remain installed, and automatic cleanup when deleting modules in Manage Modules.
