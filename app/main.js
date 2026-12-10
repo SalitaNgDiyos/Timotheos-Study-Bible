@@ -12,8 +12,15 @@ const { spawn } = require('child_process');
 
 // Linux stability: avoid Chromium VSync presentation stalls and /dev/shm exhaustion
 if (process.platform === 'linux') {
-  if (typeof app.setDesktopName === 'function') app.setDesktopName('timotheos.desktop');
-  app.commandLine.appendSwitch('class', 'timotheos');
+  let track = '';
+  try {
+    const bi = fs.readFileSync(path.join(__dirname, 'renderer', 'buildinfo.js'), 'utf8');
+    const m = /\btrack\s*:\s*['"]([^'"]+)['"]/.exec(bi);
+    if (m) track = m[1].toLowerCase();
+  } catch (_) {}
+  const desk = track === 'timotheos-xpc' ? 'timotheos-xpc' : 'timotheos';
+  if (typeof app.setDesktopName === 'function') app.setDesktopName(desk + '.desktop');
+  app.commandLine.appendSwitch('class', desk);
   app.commandLine.appendSwitch('disable-gpu-vsync');
   app.commandLine.appendSwitch('disable-dev-shm-usage');
   app.commandLine.appendSwitch('font-render-hinting', 'medium');
@@ -1034,6 +1041,54 @@ app.whenReady().then(async () => {
   handle('net:install', async filePath => {
     const fp = path.resolve(String(filePath || ''));
     if (!fs.existsSync(fp)) throw new Error('Downloaded installer file not found.');
+    if (process.platform === 'linux' && process.env.TIMOTHEOS_IS_PORTABLE === '1' && /\.tar\.gz$/i.test(fp)) {
+      const exeDir = path.dirname(process.execPath);
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-upd-'));
+      const code = await new Promise(resolve => {
+        const child = spawn('tar', ['-xzf', fp, '-C', tmpDir], { stdio: 'ignore' });
+        child.on('error', () => resolve(-1));
+        child.on('exit', c => resolve(c == null ? -1 : c));
+      });
+      if (code !== 0) {
+        try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
+        throw new Error('Could not extract portable update archive.');
+      }
+      let srcDir = tmpDir;
+      if (!fs.existsSync(path.join(srcDir, 'Timotheos'))) {
+        const sub = fs.readdirSync(tmpDir).map(n => path.join(tmpDir, n)).find(p => fs.existsSync(path.join(p, 'Timotheos')));
+        if (sub) srcDir = sub;
+      }
+      if (!fs.existsSync(path.join(srcDir, 'Timotheos'))) {
+        try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
+        throw new Error('Portable update archive does not contain Timotheos.');
+      }
+      const q = s => `'${String(s).replace(/'/g, "'\\''")}'`;
+      const shPath = path.join(tmpDir, 'apply.sh');
+      fs.writeFileSync(shPath, [
+        '#!/usr/bin/env sh',
+        `PID=${process.pid}`,
+        'n=0',
+        'while kill -0 "$PID" 2>/dev/null && [ "$n" -lt 60 ]; do sleep 0.2; n=$((n+1)); done',
+        `SRC=${q(srcDir)}`,
+        `DST=${q(exeDir)}`,
+        'for item in "$SRC"/* "$SRC"/.*; do',
+        '  base=$(basename "$item")',
+        '  [ "$base" = "." ] || [ "$base" = ".." ] && continue',
+        '  [ -e "$item" ] || continue',
+        '  [ "$base" = "Timotheos Data" ] || [ "$base" = "portable.json" ] && continue',
+        '  cp -a "$item" "$DST/"',
+        'done',
+        'chmod 755 "$DST/Timotheos" 2>/dev/null || true',
+        '[ -f "$DST/Start-Timotheos.sh" ] && chmod 755 "$DST/Start-Timotheos.sh" 2>/dev/null || true',
+        '[ -f "$DST/Start-Timotheos-XPC.sh" ] && chmod 755 "$DST/Start-Timotheos-XPC.sh" 2>/dev/null || true',
+        `rm -rf ${q(tmpDir)} ${q(fp)}`,
+        'nohup "$DST/Timotheos" --no-sandbox >/dev/null 2>&1 &',
+      ].join('\n') + '\n', { mode: 0o755 });
+      const child = spawn('sh', [shPath], { detached: true, stdio: 'ignore' });
+      child.unref();
+      setTimeout(() => app.exit(0), 500);
+      return 'restarting';
+    }
     if (process.platform === 'linux' && /\.deb$/i.test(fp)) {
       const code = await new Promise(resolve => {
         const child = spawn('pkexec', ['apt-get', 'install', '-y', '--allow-downgrades', fp], { stdio: 'ignore' });
@@ -1053,6 +1108,40 @@ app.whenReady().then(async () => {
       if (shell.showItemInFolder) shell.showItemInFolder(fp);
       else shell.openPath(path.dirname(fp));
       return 'folder';
+    }
+    if (process.platform === 'win32' && process.env.TIMOTHEOS_IS_PORTABLE === '1' && /\.zip$/i.test(fp)) {
+      const exeDir = path.dirname(process.execPath);
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-upd-'));
+      const psQ = s => `'${String(s).replace(/'/g, "''")}'`;
+      const psPath = path.join(tmpDir, 'apply.ps1');
+      fs.writeFileSync(psPath, [
+        '$ErrorActionPreference = "Stop"',
+        `Wait-Process -Id ${process.pid} -Timeout 15 -ErrorAction SilentlyContinue`,
+        `$tmp = ${psQ(tmpDir)}`,
+        `$ex = Join-Path $tmp 'ex'`,
+        `Expand-Archive -LiteralPath ${psQ(fp)} -DestinationPath $ex -Force`,
+        `$src = $ex`,
+        `if (-not (Test-Path (Join-Path $src 'Timotheos.exe'))) {`,
+        `  $sub = Get-ChildItem -LiteralPath $ex -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Timotheos.exe') } | Select-Object -First 1`,
+        `  if ($sub) { $src = $sub.FullName }`,
+        `}`,
+        `if (-not (Test-Path (Join-Path $src 'Timotheos.exe'))) { throw 'Portable update archive does not contain Timotheos.exe.' }`,
+        `$dst = ${psQ(exeDir)}`,
+        `Get-ChildItem -LiteralPath $src -Force | Where-Object { $_.Name -ne 'Timotheos Data' -and $_.Name -ne 'portable.json' } | ForEach-Object {`,
+        `  Copy-Item -LiteralPath $_.FullName -Destination $dst -Recurse -Force`,
+        `}`,
+        `Remove-Item -LiteralPath ${psQ(fp)} -Force -ErrorAction SilentlyContinue`,
+        `Start-Process -FilePath (Join-Path $dst 'Timotheos.exe')`,
+        `Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue`,
+      ].join('\r\n') + '\r\n', 'utf8');
+      const child = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', psPath], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      child.unref();
+      setTimeout(() => app.exit(0), 500);
+      return 'restarting';
     }
     if (process.platform === 'win32' && /\.exe$/i.test(fp)) {
       const installDir = path.dirname(process.execPath);
