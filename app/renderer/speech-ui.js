@@ -16,13 +16,30 @@
   const store = c => save({ tts: c || cfg() });
   const flash = m => TimotheosStudy.flash(m);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const have = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+  const isLinuxHost = () => !!(window.TimotheosHost && window.TimotheosHost.linuxTts && window.api && api.ttsVoices && api.ttsSpeak && api.ttsStop);
+  const haveWeb = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+  const have = () => isLinuxHost() || haveWeb();
+  let linuxCache = null;
+
+  function compactVoices(list) {
+    if (!Array.isArray(list) || list.length <= 400) return list || [];
+    const chosen = new Set(Object.values((cfg().voices) || {}).filter(Boolean));
+    const out = list.filter(v => chosen.has(v.voiceURI) || !String(v.name || '').includes('+') || /\+(female1|male1)$/i.test(v.name || '') || /natural|neural|online/i.test(v.name || ''));
+    return out.length ? out : list.slice(0, 300);
+  }
 
   async function voices() {
-    if (!have()) return [];
-    let v = speechSynthesis.getVoices(); if (v.length) return v;
-    await new Promise(r => { const t = setTimeout(r, 3000); speechSynthesis.addEventListener('voiceschanged', () => { clearTimeout(t); r(); }, { once: true }); });
-    return speechSynthesis.getVoices();
+    if (isLinuxHost()) {
+      if (!linuxCache || !linuxCache.length) {
+        linuxCache = await api.ttsVoices().catch(() => []);
+      }
+      if (linuxCache && linuxCache.length) return linuxCache;
+    }
+    if (!haveWeb()) return [];
+    let v = speechSynthesis.getVoices();
+    if (v.length) return compactVoices(v);
+    await new Promise(r => { const t = setTimeout(r, isLinuxHost() ? 1000 : 3000); speechSynthesis.addEventListener('voiceschanged', () => { clearTimeout(t); r(); }, { once: true }); });
+    return compactVoices(speechSynthesis.getVoices());
   }
   async function voiceFor(lang) {
     const all = await voices(); const want = cfg().voices[lang];
@@ -41,10 +58,14 @@
     if (box) box._prog = Date.now() + 900;
     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
+  function cancelSpeech() {
+    if (isLinuxHost() && api.ttsStop) api.ttsStop().catch(() => {});
+    try { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); } catch (e) { /* none */ }
+  }
   function stop() {
     run++; busy = false; desk = null; ctl = { paused: false, jump: 0, target: null };
     if (ns) { ns = null; nativeCall('stop'); }
-    try { speechSynthesis.cancel(); } catch (e) { /* none */ }
+    cancelSpeech();
     marks(false); document.querySelectorAll('.ttsbtn.on').forEach(e => e.classList.remove('on'));
     const b = document.getElementById('ttsbar'); if (b) b.classList.add('hidden');
     document.querySelectorAll('[data-ttsgo]').forEach(x => x.classList.remove('on'));
@@ -53,13 +74,39 @@
   let lastLabel = '';
   function emit(label) { if (label != null) lastLabel = label; document.documentElement.classList.toggle('tts-on', busy); window.dispatchEvent(new CustomEvent('tw-tts', { detail: { busy, paused: ctl.paused, label: lastLabel } })); }
   function sayOne(text, v) {
+    const c = cfg();
+    if (v && v.backend && isLinuxHost()) {
+      return new Promise(res => {
+        let settled = false;
+        const done = () => { if (settled) return; settled = true; clearTimeout(wd); res(); };
+        const limit = Math.max(15000, Math.min(90000, Math.round(text.length * 160 / (c.rate || 1))));
+        const wd = setTimeout(() => { cancelSpeech(); done(); }, limit);
+        api.ttsSpeak({
+          text,
+          voiceURI: v.voiceURI,
+          rawVoice: v.rawVoice || v.name,
+          backend: v.backend,
+          lang: v.lang,
+          rate: c.rate || 1,
+          pitch: c.pitch || 1,
+          volume: c.volume == null ? 1 : c.volume
+        }).then(r => {
+          if (r && r.ok === false && !r.canceled && busy && !ctl.paused && !ctl.jump && !ctl.target) {
+            flash(r.error || 'Could not start speech output on Linux');
+            stop();
+          }
+          done();
+        }, () => done());
+      });
+    }
+    if (!haveWeb()) return Promise.resolve();
     return new Promise(res => {
       let settled = false;
       const done = () => { if (settled) return; settled = true; clearTimeout(wd); res(); };
-      const c = cfg(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang;
+      const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang;
       u.rate = c.rate || 1; u.pitch = c.pitch || 1; u.volume = c.volume == null ? 1 : c.volume;
       const limit = Math.max(15000, Math.min(90000, Math.round(text.length * 160 / (u.rate || 1))));
-      const wd = setTimeout(() => { try { speechSynthesis.cancel(); } catch (e) { /* none */ } done(); }, limit);
+      const wd = setTimeout(() => { cancelSpeech(); done(); }, limit);
       u.onend = done; u.onerror = done; speechSynthesis.speak(u);
     });
   }
@@ -88,8 +135,8 @@
           return;
         }
         if (t.dataset.t === 'stop') stop();
-        else if (t.dataset.t === 'pause') { ctl.paused = !ctl.paused; t.innerHTML = ctl.paused ? SVG.play : SVG.pause; if (ctl.paused) { try { speechSynthesis.cancel(); } catch (x) { /* none */ } } emit(); }
-        else { ctl.jump = t.dataset.t === 'next' ? 1 : -1; try { speechSynthesis.cancel(); } catch (x) { /* none */ } }
+        else if (t.dataset.t === 'pause') { ctl.paused = !ctl.paused; t.innerHTML = ctl.paused ? SVG.play : SVG.pause; if (ctl.paused) cancelSpeech(); emit(); }
+        else { ctl.jump = t.dataset.t === 'next' ? 1 : -1; cancelSpeech(); }
       });
       document.body.appendChild(b);
     }
@@ -426,7 +473,7 @@
     const curBibleId = (views()[desk.i] || {}).bible;
     if (desk.cur && desk.cur.b === ref.b && desk.cur.c === ref.c && desk.cur.v === v && desk.bibleId === curBibleId) return;
     ctl.target = { b: ref.b, c: ref.c, v, bibleId: curBibleId };
-    try { speechSynthesis.cancel(); } catch (e) { /* none */ }
+    cancelSpeech();
   }
   async function speakTopicNative(pieces, lang, title, btn) {
     const v = await voiceFor(lang);
@@ -473,12 +520,16 @@
   }
   async function fillOptions(root) {
     if (!root) return;
+    linuxCache = null;
     const all = await voices(); const c = cfg();
     const inf = state.infos.get(((views()[state.active] || {}).bible)) || {};
     const langs = [...new Set(['en', 'fil', langOf(inf.lang), ...Object.keys(c.voices)])];
     const pct = v => Math.round(v * 100) + '%';
     const refTxt = r => r ? refName(r) : '';
-    root.innerHTML = `${have() ? `<p class="small">${all.length} voice${all.length === 1 ? '' : 's'} found on this device. A Bible is read in the voice chosen for its language. More voices come with the device's own speech settings.</p>` : '<p class="note">Reading aloud is not available on this device.</p>'}
+    const hintTail = isLinuxHost() && !all.length
+      ? 'Install speech-dispatcher (spd-say) or espeak-ng on Linux to enable voices.'
+      : 'More voices come with the device\'s own speech settings.';
+    root.innerHTML = `${have() ? `<p class="small">${all.length} voice${all.length === 1 ? '' : 's'} found on this device. A Bible is read in the voice chosen for its language. ${hintTail}</p>` : '<p class="note">Reading aloud is not available on this device.</p>'}
       <h4>Language and voice</h4>
       <div class="orow"><span class="olbl">Read in</span><select id="ttsLang"><option value="">Automatic (the language of the Bible)</option>${Object.entries(NAMES).map(([k, n]) => `<option value="${k}"${c.lang === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
       <div class="ttslangs">${voiceRows(all, c, langs)}</div>

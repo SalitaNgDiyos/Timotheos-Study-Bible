@@ -17,7 +17,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
       - name: Unit tests and licence check
-        run: node --check app/main.js app/preload.js app/renderer/bookview.js app/renderer/coloradjust.js app/renderer/speech-ui.js app/renderer/tools-ui.js app/renderer/viewmenu-ui.js app/renderer/grabscroll.js build.js && node test/unit/subfolders.test.js && node test/unit/archivescan.test.js && node test/unit/dock.test.js && node test/unit/bigzip.test.js && node test/unit/sync.test.js && node test/unit/download.test.js && node test/unit/usfmstrong.test.js && node test/unit/arrange.test.js && node test/unit/tbm_lxx.test.js && node test/unit/paragraph_tags.test.js && node test/unit/paragraph_mode_toggle.test.js && node test/unit/ref_parser.test.js && node test/unit/search_scopes.test.js && node test/unit/timotheos_xpc.test.js && node test/unit/parallel_missing.test.js && node test/unit/rvf_formatting.test.js && node test/unit/portable_mode.test.js && node test/unit/popout_drag.test.js && node test/unit/color_adjust.test.js && node test/unit/book_module_panel.test.js && node scripts/check-licence.mjs
+        run: node --check app/main.js app/preload.js app/lib/linuxtts.js app/renderer/bookview.js app/renderer/coloradjust.js app/renderer/speech-ui.js app/renderer/tools-ui.js app/renderer/viewmenu-ui.js app/renderer/grabscroll.js build.js && node test/unit/subfolders.test.js && node test/unit/archivescan.test.js && node test/unit/dock.test.js && node test/unit/bigzip.test.js && node test/unit/sync.test.js && node test/unit/download.test.js && node test/unit/usfmstrong.test.js && node test/unit/arrange.test.js && node test/unit/tbm_lxx.test.js && node test/unit/paragraph_tags.test.js && node test/unit/paragraph_mode_toggle.test.js && node test/unit/ref_parser.test.js && node test/unit/search_scopes.test.js && node test/unit/timotheos_xpc.test.js && node test/unit/parallel_missing.test.js && node test/unit/rvf_formatting.test.js && node test/unit/portable_mode.test.js && node test/unit/popout_drag.test.js && node test/unit/color_adjust.test.js && node test/unit/book_module_panel.test.js && node test/unit/linux_tts.test.js && node scripts/check-licence.mjs
       - name: Package Electron Linux x64 (.deb and portable .tar.gz)
         run: |
           set -euo pipefail
@@ -132,9 +132,15 @@ jobs:
           ls -la out
           head -1 WHATSNEW.txt | grep -q "Timotheos" || { echo "WHATSNEW.txt header missing"; exit 1; }
           { cat WHATSNEW.txt; echo; echo "Timotheos XPC build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
-          gh release delete timotheos-xpc -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
+          gh release delete timotheos-xpc -R "$GITHUB_REPOSITORY" --cleanup-tag -y || true
+          RID=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/timotheos-xpc" --jq '.id' 2>/dev/null || true)
+          if [ -n "$RID" ]; then gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${RID}" || true; fi
+          gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/timotheos-xpc" 2>/dev/null || true
           sleep 2
           gh release create timotheos-xpc -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Timotheos XPC ${V} build ${N}" --notes-file notes.txt out/* || {
             sleep 5
+            gh release delete timotheos-xpc -R "$GITHUB_REPOSITORY" --cleanup-tag -y || true
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/timotheos-xpc" 2>/dev/null || true
+            sleep 2
             gh release create timotheos-xpc -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Timotheos XPC ${V} build ${N}" --notes-file notes.txt out/*
           }
