@@ -53,6 +53,9 @@ contextBridge.exposeInMainWorld('api', {
   planRestart: p => call('plans:restart', p),
   copyText: (text, html) => call('clipboard:write', text, html),
   print: () => call('print'),
+  ttsVoices: () => call('tts:voices'),
+  ttsSpeak: o => call('tts:speak', o),
+  ttsStop: () => call('tts:stop'),
   lookup: (kind, key, bibleId) => call('lookup', kind, key, bibleId),
   bookOpen: id => call('book:open', id),
   bookAbout: id => call('book:about', id),
@@ -123,6 +126,8 @@ ipcRenderer.on('pop:msg', (e, msg) => {
 
 contextBridge.exposeInMainWorld('TimotheosHost', {
   isAndroid: false,
+  platform: process.platform,
+  linuxTts: process.platform === 'linux',
   pop: isPopQuery,
   openPopWindow: (label, url, opts) => call('win:openPop', label, url, opts || {}),
   info: () => ({
