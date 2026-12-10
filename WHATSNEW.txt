@@ -1,5 +1,6 @@
 Timotheos 0.6.189
 
+- Linux Read Aloud: added a native Linux speech bridge (`spd-say` / Speech Dispatcher, with `espeak-ng`, `espeak`, and `flite` fallbacks plus Chromium `--enable-speech-dispatcher`), pruned 14,000+ redundant voice variants so the voice picker opens smoothly, and fixed Stop/Pause/Next/Previous cancellation.
 - Pop-out windows: fixed the popped-out panel title bar so it can be dragged across the screen or to another monitor, kept native window controls clear of the caption bar across all UI styles, and isolated popped-out window layout/views from main-window settings while keeping caption buttons and pickers clickable.
 - Portable Mode archives (Linux `.tar.gz` and Windows `_Portable.zip`): ready-to-run self-contained folders with pre-included `portable.json`, isolated `Timotheos Data/`, Linux `--no-sandbox` launcher script, distinct `Timotheos XPC` desktop class so Neon and Timotheos XPC can run simultaneously side-by-side with separate configs, and in-place portable self-updates via Check for updates.
 - RichView books & commentaries: fixed bullet/numbered list nesting (including hanging indents, hollow/solid bullet markers `•` / `○` / `▪`, and paragraph spacing) so `.twm` modules match theWord formatting.
