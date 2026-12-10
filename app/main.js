@@ -24,7 +24,9 @@ if (process.platform === 'linux') {
   app.commandLine.appendSwitch('disable-gpu-vsync');
   app.commandLine.appendSwitch('disable-dev-shm-usage');
   app.commandLine.appendSwitch('font-render-hinting', 'medium');
+  app.commandLine.appendSwitch('enable-speech-dispatcher');
 }
+const linuxTts = process.platform === 'linux' ? require('./lib/linuxtts') : null;
 if (process.env.TIMOTHEOS_DISABLE_GPU === '1') {
   app.disableHardwareAcceleration();
 }
@@ -947,6 +949,9 @@ app.whenReady().then(async () => {
   handle('plans:restart', plan => plans.restart(plan));
   handle('clipboard:write', (text, html) => { clipboard.write(html ? { text, html } : { text }); return true; });
   handle('print', () => new Promise(res => win.webContents.print({}, ok => res(ok))));
+  handle('tts:voices', () => (linuxTts ? linuxTts.voices() : []));
+  handle('tts:speak', o => (linuxTts ? linuxTts.speak(o || {}) : { ok: false, error: 'unsupported' }));
+  handle('tts:stop', () => (linuxTts ? linuxTts.stop() : true));
   handle('lookup', (kind, key, bibleId) => lib.lookup(kind, key, bibleId));
   handle('ref:parse', s => canon.parseRef(s));
   handle('canon:books', () => canon.BOOKS.map(b => canon.book(b[0])));
@@ -1307,5 +1312,5 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
-app.on('before-quit', () => { if (lib) lib.saveCache(true); saveSettings(true); });
-app.on('window-all-closed', () => { if (lib) lib.saveCache(true); saveSettings(true); if (process.platform !== 'darwin') app.quit(); });
+app.on('before-quit', () => { if (linuxTts) linuxTts.stop().catch(() => {}); if (lib) lib.saveCache(true); saveSettings(true); });
+app.on('window-all-closed', () => { if (linuxTts) linuxTts.stop().catch(() => {}); if (lib) lib.saveCache(true); saveSettings(true); if (process.platform !== 'darwin') app.quit(); });
