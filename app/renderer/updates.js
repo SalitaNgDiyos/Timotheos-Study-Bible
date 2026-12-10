@@ -119,7 +119,7 @@ const TimotheosUpdates = (() => {
         if (Array.isArray(arr) && arr.length) {
           listOk = true;
           for (const item of arr) {
-            if (item && (/^(tablet-s|pc-experimental)$/i.test(String(item.tag_name || '')) || /^timotheos\s+(tablet\s+s|pc\s+experimental)\b/i.test(String(item.name || '')))) continue;
+            if (item && (/^(tablet-s|timotheos-xpc)$/i.test(String(item.tag_name || '')) || /^timotheos\s+(tablet\s+s|xpc)\b/i.test(String(item.name || '')))) continue;
             const isT = item.tag_name === 'test' || !!item.prerelease;
             if (isT && !withTest) continue;
             const r = read(JSON.stringify(item));
