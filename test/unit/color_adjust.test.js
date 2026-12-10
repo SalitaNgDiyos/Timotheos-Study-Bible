@@ -46,8 +46,8 @@ for (const pale of ['#ffff00', '#ccffff', '#eeeeee']) {
 // 4. RTF font classification via build.greek.font and build.hebrew.font
 const sampleRtf = '{\\rtf1\\ansi{\\fonttbl{\\f0\\fswiss Segoe UI;}{\\f1\\fnil MyGreekFont;}{\\f2\\fnil MyHebrewFont;}}\\f0 Text \\f1 logos \\f2 dabar}';
 const rtfHtml = rtfToHtml(sampleRtf, { greekFont: 'mygreekfont', hebrewFont: 'myhebrewfont' });
-check(/class="greek mod-greek"[^>]*>logos</.test(rtfHtml), 'rtfToHtml tags build.greek.font runs with .greek.mod-greek');
-check(/class="hebrew mod-hebrew"[^>]*dir="rtl"[^>]*>dabar</.test(rtfHtml), 'rtfToHtml tags build.hebrew.font runs with .hebrew.mod-hebrew');
+check(/class="greek mod-greek"[^>]*>\s*logos\s*</.test(rtfHtml), 'rtfToHtml tags build.greek.font runs with .greek.mod-greek');
+check(/class="hebrew mod-hebrew"[^>]*dir="rtl"[^>]*>\s*dabar\s*</.test(rtfHtml), 'rtfToHtml tags build.hebrew.font runs with .hebrew.mod-hebrew');
 
 // 5. bookmod config reads build.greek.font and build.hebrew.font, and Options UI exposes pickers + auto-adjust
 check(/cfg\['build\.greek\.font'\]/.test(bookmodSrc) && /cfg\['build\.hebrew\.font'\]/.test(bookmodSrc),

@@ -59,7 +59,10 @@ check(/ctrlWordLookup[\s\S]*?TimotheosModules\.wordAt\(e\)[\s\S]*?TimotheosModul
   'app.js triggers Library lookup on Ctrl+Left Click on a Bible view word');
 
 // 6. Simulate multi-instance Book Module array registration via dock.js sandbox
-const ctx = { window: {}, document: { documentElement: { classList: { contains: () => false } } } };
+const ctx = {
+  window: { addEventListener: () => {} },
+  document: { addEventListener: () => {}, documentElement: { classList: { contains: () => false } } }
+};
 vm.runInNewContext(dockSrc, ctx, { filename: 'dock.js' });
 check(typeof ctx.window.TimotheosDock.closeBookModView === 'function' && ctx.window.TimotheosDock.isBookMod('bm2'),
   'dock.js exports closeBookModView and isBookMod helper');
