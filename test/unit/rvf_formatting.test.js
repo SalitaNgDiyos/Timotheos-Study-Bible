@@ -101,19 +101,19 @@ const bodyBuf = Buffer.concat([
     '1 1 1 0 0 0\r\nMain Heading\r\n'
     + '0 1 2 0 0 0\r\nSubtitle line\r\n'
     + '-11 0 3 0 0 0 1 0 1 0\r\n'
-    + '0 1 -1 9 0 0\r\nFirst top bullet\r\n'
+    + '0 1 -1 1 0 0\r\nFirst top bullet\r\n'
     + '-11 0 4 0 0 0 2 1 1 0\r\n'
-    + '0 1 -1 9 0 0\r\nNested hollow bullet\r\n'
+    + '0 1 -1 1 0 0\r\nNested hollow bullet\r\n'
     + '-11 0 3 0 0 0 3 0 1 0\r\n'
-    + '0 1 -1 9 0 0\r\nLater top bullet\r\n'
+    + '0 1 -1 1 0 0\r\nLater top bullet\r\n'
     + '-11 0 3 0 0 "tag" 4 0 1 1\r\n'
-    + '0 1 -1 9 0 0\r\nNumbered one\r\n'
+    + '0 1 -1 1 0 0\r\nNumbered one\r\n'
     + '-11 0 4 0 0 "tag" 4 1 1 1\r\n'
-    + '0 1 -1 9 0 0\r\nSub letter a\r\n'
+    + '0 1 -1 1 0 0\r\nSub letter a\r\n'
     + '-11 0 3 0 0 "tag" 4 0 1 0\r\n'
-    + '0 1 -1 9 0 0\r\nNumbered two\r\n'
+    + '0 1 -1 1 0 0\r\nNumbered two\r\n'
     + '-11 0 4 0 0 "tag" 4 1 1 0\r\n'
-    + '0 1 -1 9 0 0\r\nReset sub letter a\r\n',
+    + '0 1 -1 1 0 0\r\nReset sub letter a\r\n',
     'latin1'
   ),
 ]);
@@ -144,7 +144,7 @@ const legacyBuf = Buffer.concat([
   Buffer.from('-8 1 3 2\r\n', 'latin1'),
   wBlock('-9 1 0 0 2 0 2', paraCol),
   wBlock('-9 1 0 0 2 0 4', listCol),
-  Buffer.from('-11 0 3 0 0 2 1 1 0\r\n0 1 -1 9 0 0\r\nLegacy nested\r\n', 'latin1'),
+  Buffer.from('-11 0 3 0 0 2 1 1 0\r\n0 1 -1 1 0 0\r\nLegacy nested\r\n', 'latin1'),
 ]);
 const legacyHtml = rvfToHtml(legacyBuf);
 check(legacyHtml.includes('padding-left:80px') && legacyHtml.includes('\u25CB') && legacyHtml.includes('Legacy nested'),
