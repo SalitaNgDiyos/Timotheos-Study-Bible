@@ -63,8 +63,12 @@ const TimotheosPop = (() => {
     if (!isPop()) return;
     const q = new URLSearchParams(location.search), show = q.get('bible') ? 'bv0' : q.get('pop');
     for (const id of OTHERS) if (id !== show && window.TimotheosDock && TimotheosDock.isVisible(id)) TimotheosDock.hide(id);
-    const name = { tree: 'Books & chapters', cmt: 'Commentary', lib: 'Library', study: 'My Study', search: 'Bible search', bsearch: 'Book search', par: 'Parallel Bibles' }[show];
-    const setT = () => { const inf = state.infos && state.infos.get(q.get('bible')); document.title = (name || (inf ? inf.abbr || inf.title : 'Bible')) + ' – Timotheos'; };
+    const name = { tree: 'Bible Tree', cmt: 'Commentary', lib: 'Library', study: 'My Study', search: 'Bible search', bsearch: 'Book search', par: 'Parallel Bibles' }[show];
+    const setT = () => {
+      const bmTitle = /^bm\d+$/.test(show) && window.TimotheosDock && TimotheosDock.panel(show) ? TimotheosDock.panel(show).title : null;
+      const inf = state.infos && state.infos.get(q.get('bible'));
+      document.title = (bmTitle || name || (inf ? inf.abbr || inf.title : 'Bible')) + ' – Timotheos';
+    };
     setT(); setTimeout(setT, 1500);
   }
   window.addEventListener('timotheos:popmsg', e => { if (e && e.detail) onMessage(e.detail); });

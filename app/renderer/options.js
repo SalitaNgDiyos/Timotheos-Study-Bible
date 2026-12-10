@@ -266,7 +266,17 @@
     else if (c.added) root.style.setProperty('--added', c.added);
     if (c.strong) { root.style.setProperty('--strong', c.strong); root.style.setProperty('--fn', c.strong); }
     if (c.sel) root.style.setProperty('--sel', c.sel);
-    root.style.setProperty('--vnum', c.vnum || sk.v.accent);
+    root.style.setProperty('--vnum', c.vnum || sk.accent || sk.v.accent);
+    const autoCol = a.autoModColor !== false;
+    root.dataset.autoModColor = autoCol ? '1' : '0';
+    const textBg = a.bgMode === 'color' ? a.bgColor : sk.v.textbg;
+    const adjCol = raw => (raw && autoCol && window.TimotheosColorAdjust)
+      ? (window.TimotheosColorAdjust.adjustColorForTheme(raw, !!sk.dark, textBg) || raw)
+      : raw;
+    if (c.modGreek) { root.dataset.modGreekColor = '1'; root.style.setProperty('--mod-greek-color', adjCol(c.modGreek)); }
+    else { delete root.dataset.modGreekColor; root.style.removeProperty('--mod-greek-color'); }
+    if (c.modHebrew) { root.dataset.modHebrewColor = '1'; root.style.setProperty('--mod-hebrew-color', adjCol(c.modHebrew)); }
+    else { delete root.dataset.modHebrewColor; root.style.removeProperty('--mod-hebrew-color'); }
     try { TimotheosLogo.sync(a.skin, sk.dark, sk.v.accent); } catch (e) { /* the icon stays as it was */ }
     root.style.setProperty('--textbg', a.bgMode === 'color' ? a.bgColor : sk.v.textbg);
     root.dataset.texture = a.texture;
@@ -291,6 +301,7 @@
     if (window.applyLibSide) window.applyLibSide();
     if (window.TimotheosI18n) TimotheosI18n.apply(state.settings.lang || 'en');
     if (window.TimotheosSkins && TimotheosSkins.colors) TimotheosSkins.colors();   // the phone screens take the skin's colours (or keep their own)
+    if (window.TimotheosColorAdjust && TimotheosColorAdjust.refreshAll) TimotheosColorAdjust.refreshAll();
   }
 
   /** faces "TwGreek"/"TwHebrew" cover only Greek/Hebrew letters, so a Greek font can differ from the Latin one */
@@ -441,7 +452,8 @@
     const prevScroll = body ? body.scrollTop : 0;
     const kinds = [
       { id: 'newbv', title: 'Bible View', icon: 'bible', cap: 'bible', isNewBible: true },
-      ...TimotheosDock.panels().filter(p => !TimotheosDock.isBible(p.id))
+      { id: 'newbm', title: 'Book Module', icon: 'book', cap: 'lib', isNewBookMod: true },
+      ...TimotheosDock.panels().filter(p => !TimotheosDock.isBible(p.id) && !(TimotheosDock.isBookMod && TimotheosDock.isBookMod(p.id)))
     ];
     const spaces = TimotheosDock.findAvailableSpaces ? TimotheosDock.findAvailableSpaces() : [];
     const hasSpace = spaces.length > 0;
@@ -478,6 +490,8 @@
             if (k.isNewBible) {
               const bid = (state.settings.views[state.active] || {}).bible || (state.modules.bibles[0] && state.modules.bibles[0].id);
               if (bid) await window.addView(bid, sp);
+            } else if (k.isNewBookMod) {
+              if (window.TimotheosNewBookModIn) await window.TimotheosNewBookModIn(sp);
             } else {
               TimotheosDock.placeInSpace(k.id, sp);
             }
@@ -493,8 +507,24 @@
     body.querySelectorAll('[data-saved]').forEach(b => b.onclick = () => { useSavedLayout(b.dataset.saved); fillPanelsMenu(); });
     body.querySelector('[data-act="save"]').onclick = () => { saveLayoutAs(); };
   }
+  function autoSaveCustomLayouts() {
+    return !(state && state.settings && state.settings.autoSaveCustomLayouts === false);
+  }
+  function saveActiveCustomLayout(nextKey) {
+    if (!autoSaveCustomLayouts() || !window.TimotheosDock) return;
+    const cur = (state && state.settings && state.settings.activeLayoutKey) || '';
+    if (!cur.startsWith('saved:') || cur === nextKey) return;
+    const name = cur.slice(6);
+    const saved = state && state.settings && state.settings.savedLayouts;
+    if (!saved || !Object.prototype.hasOwnProperty.call(saved, name)) return;
+    const next = Object.assign({}, saved);
+    next[name] = TimotheosDock.state();
+    save({ savedLayouts: next });
+    renderSavedLayouts();
+  }
   function usePresetLayout(id) {
     if (!window.TimotheosDock) return;
+    saveActiveCustomLayout('preset:' + id);
     TimotheosDock.applyPreset(id);
     save({ activeLayoutKey: 'preset:' + id });
     renderLayoutStrip();
@@ -502,7 +532,9 @@
   function useSavedLayout(name) {
     const all = (state && state.settings && state.settings.savedLayouts) || {};
     if (!window.TimotheosDock || !all[name]) return;
-    TimotheosDock.setLayout(all[name]);
+    saveActiveCustomLayout('saved:' + name);
+    const target = (state.settings && state.settings.savedLayouts && state.settings.savedLayouts[name]) || all[name];
+    TimotheosDock.setLayout(target);
     save({ activeLayoutKey: 'saved:' + name });
     renderLayoutStrip();
   }
@@ -727,6 +759,9 @@
     if ($('#colAdded')) { $('#colAdded').value = a.colors.added || sk.added || sk.text; $('#colAdded').disabled = !!a.addedSameColor; }
     if ($('#optAddedSameColor')) $('#optAddedSameColor').checked = !!a.addedSameColor;
     $('#colStrong').value = a.colors.strong || sk.strong; $('#colSel').value = a.colors.sel || sk.sel;
+    if ($('#colModGreek')) $('#colModGreek').value = a.colors.modGreek || sk.text;
+    if ($('#colModHebrew')) $('#colModHebrew').value = a.colors.modHebrew || sk.text;
+    if ($('#optAutoModColor')) $('#optAutoModColor').checked = a.autoModColor !== false;
     $('#optCapColor').checked = a.capColor;
     $('#fontSize').value = state.settings.fontSize || 17; $('#fontSizeV').textContent = (state.settings.fontSize || 17) + ' px';
     $('#lineH').value = a.lineH; $('#lineHV').textContent = (+a.lineH).toFixed(2);
@@ -742,6 +777,7 @@
     if ($('#uiLang')) $('#uiLang').value = state.settings.lang || 'en';
     if ($('#uiStyleSel')) $('#uiStyleSel').value = a.uiStyle || 'classic';
     if ($('#optLayoutStripPos')) $('#optLayoutStripPos').value = layoutStripPos();
+    if ($('#optAutoSaveLayouts')) $('#optAutoSaveLayouts').checked = autoSaveCustomLayouts();
     if ($('#optTreeAutoCollapse')) $('#optTreeAutoCollapse').checked = !!(state.settings && state.settings.treeAutoCollapse);
     if (window.TimotheosNet && TimotheosNet.syncUi) TimotheosNet.syncUi();
     if ($('#skinGrid').children.length) fillSkinGrid();
@@ -757,6 +793,10 @@
     if ($('#paneTexture')) $('#paneTexture').onchange = () => set({ paneTexture: $('#paneTexture').value });
     const col = (id, k) => { $(id).oninput = () => { A().colors[k] = $(id).value; set({}); }; };
     col('#colWoj', 'woj'); if ($('#colAdded')) col('#colAdded', 'added'); col('#colVnum', 'vnum'); col('#colStrong', 'strong'); col('#colSel', 'sel');
+    if ($('#colModGreek')) col('#colModGreek', 'modGreek');
+    if ($('#colModHebrew')) col('#colModHebrew', 'modHebrew');
+    if ($('#optAutoModColor')) $('#optAutoModColor').onchange = () => set({ autoModColor: $('#optAutoModColor').checked });
+    if ($('#optAutoSaveLayouts')) $('#optAutoSaveLayouts').onchange = () => save({ autoSaveCustomLayouts: $('#optAutoSaveLayouts').checked });
     if ($('#optAddedSameColor')) $('#optAddedSameColor').onchange = () => set({ addedSameColor: $('#optAddedSameColor').checked });
     document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => { delete A().colors[b.dataset.reset]; set({}); });
     $('#optCapColor').onchange = () => set({ capColor: $('#optCapColor').checked });

@@ -366,7 +366,10 @@
             <label>Verse numbers <span><input type="color" id="colVnum"> <button class="link0" data-reset="vnum">skin</button></span></label>
             <label>Strong's numbers <span><input type="color" id="colStrong"> <button class="link0" data-reset="strong">skin</button></span></label>
             <label>Selected verse <span><input type="color" id="colSel"> <button class="link0" data-reset="sel">skin</button></span></label>
+            <label>Module Greek text <span><input type="color" id="colModGreek"> <button class="link0" data-reset="modGreek">default</button></span></label>
+            <label>Module Hebrew text <span><input type="color" id="colModHebrew"> <button class="link0" data-reset="modHebrew">default</button></span></label>
           </div>
+          <div class="orow"><label title="Automatically brightens dark module text colours in dark themes and darkens pale module text colours in light themes for readability"><input type="checkbox" id="optAutoModColor" checked> Automatically adjust module text colours for dark/light theme</label></div>
           <div class="orow"><label><input type="checkbox" id="optAddedSameColor"> Show italicized (added) words in the normal text colour</label></div>
           <div class="orow"><label><input type="checkbox" id="optCapColor"> Coloured panel captions</label></div>
           <div class="orow nophone"><span class="olbl">Panels have their own fonts and colours (palette button in each panel's caption)</span><button id="resetPanelSkins">Reset all panels</button></div>
@@ -421,6 +424,7 @@
               <option value="bottom">Bottom (horizontal)</option>
             </select>
           </div>
+          <div class="orow"><label title="When on, switching to another layout automatically saves any changes made to the current custom layout (built-in presets are never modified)."><input type="checkbox" id="optAutoSaveLayouts" checked> Automatically save changes to custom layouts when switching</label></div>
           <h4>Toolbar</h4>
           <div class="ocol">
             <label><input type="radio" name="tbMode" value="both"> Icons and words</label>
@@ -431,7 +435,7 @@
           <div class="orow nophone"><label title="Hold the left mouse button on the text and drag to scroll it. Shift+drag selects text; the middle button always drags."><input type="checkbox" data-grabopt="search"> Drag to scroll: Bible search results</label></div>
           <div class="orow nophone"><label><input type="checkbox" data-grabopt="bsearch"> Drag to scroll: Book search results</label></div>
           <div class="orow nophone"><label><input type="checkbox" data-grabopt="study"> Drag to scroll: My Study</label></div>
-          <div class="orow"><label title="On: while Library is docked, clicking a word in a Bible view opens a dictionary topic for that word in Library (right-click → Look up always works). Off: a click never looks anything up."><input type="checkbox" id="clickLookup" checked> Click a word in a Bible view to open its dictionary topic in Library <span class="small">(right-click → Look up always works)</span></label></div>
+          <div class="orow"><label title="On: while Library is docked, clicking a word in a Bible view opens a dictionary topic for that word in Library (Ctrl+Click and right-click → Look up always work). Off: a plain click never looks anything up."><input type="checkbox" id="clickLookup" checked> Click a word in a Bible view to open its dictionary topic in Library <span class="small">(Ctrl+Click and right-click → Look up always work)</span></label></div>
           <div class="orow"><label title="The active verse is lit and kept in the vertical middle of every Bible view that moves together; scrolling a view makes the verse in its middle the active verse"><input type="checkbox" id="centerActive"> Keep the active verse in the middle of the Bible views</label></div>
           <div class="orow"><label title="When on, expanding a book in the Bible tree automatically collapses any other expanded books so only one book is open at a time"><input type="checkbox" id="optTreeAutoCollapse"> Bible tree: collapse other books when opening a book</label></div>
         </section>
@@ -569,6 +573,7 @@
 <script src="render.js"></script>
 <script src="translit.js"></script>
 <script src="modules.js"></script>
+<script src="bookview.js"></script>
 <script src="libgroups.js"></script>
 <script src="study.js"></script>
 <script src="ref-parser.js"></script>
@@ -577,6 +582,7 @@
 <script src="speech-ui.js"></script>
 <script src="tools-ui.js"></script>
 <script src="logo.js"></script>
+<script src="coloradjust.js"></script>
 <script src="options.js"></script>
 <script src="titlebar.js"></script>
 <script src="props.js"></script>

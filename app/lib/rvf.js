@@ -378,6 +378,16 @@ function rvfToHtml(b, inherited, opts = {}) {
     atLineStart = true;
   };
 
+  const scriptOfRvfFont = (name) => {
+    if (!name) return "";
+    const low = String(name).trim().toLowerCase();
+    if (opts && opts.greekFont && (low === opts.greekFont || low.startsWith(opts.greekFont))) return "greek";
+    if (opts && opts.hebrewFont && (low === opts.hebrewFont || low.startsWith(opts.hebrewFont))) return "hebrew";
+    if (/^(sbl greek|bwgrk|sgreek|greek|galatia|kadmos|spionic|hellas|athena|twgreek)/i.test(low)) return "greek";
+    if (/^(sbl hebrew|ezra sil|bwheb|shebrew|hebrew|twhebrew|cardo heb)/i.test(low)) return "hebrew";
+    return "";
+  };
+
   const textOf = (s, st, tag) => {
     if (!s) return "";
     const t = styles.text[st] || {};
@@ -389,6 +399,7 @@ function rvfToHtml(b, inherited, opts = {}) {
     if (t.back && t.back !== "#fff" && t.back !== "transparent") css.push("background:" + t.back);
     if (t.size && t.size !== 10) css.push(`font-size:${Math.round(t.size * 10)}%`);
     if (t.font && keepRvfFont(t.font, opts)) css.push(`font-family:'${t.font.replace(/['"<>]/g, "")}'`);
+    const scr = scriptOfRvfFont(t.font);
 
     // Handle embedded newlines (\r\n, \n, U+2028) and tabs (\t) inside text runs
     const lines = String(s).split(/\r?\n|\u2028/);
@@ -401,7 +412,10 @@ function rvfToHtml(b, inherited, opts = {}) {
     let h = htmlLines.join("<br>");
     if (h.length > 0) paraHasContent = true;
     if (t.sup) h = `<${t.sup}>${h}</${t.sup}>`;
-    if (css.length) h = `<span style="${css.join(";")}">${h}</span>`;
+    if (css.length || scr) {
+      const cls = scr === "greek" ? ' class="greek mod-greek"' : scr === "hebrew" ? ' class="hebrew mod-hebrew" dir="rtl"' : "";
+      h = `<span${cls}${css.length ? ` style="${css.join(";")}"` : ""}>${h}</span>`;
+    }
     if (t.jump && tag && String(s).trim()) h = `<a href="${esc(tag)}">${h}</a>`;
     return h;
   };

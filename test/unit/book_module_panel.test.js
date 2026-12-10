@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+ * Copyright (C) 2026 Edmund P. Valdez */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+let ok = 0;
+function check(cond, msg) {
+  assert(cond, msg);
+  ok++;
+  console.log('ok - ' + msg);
+}
+
+const ROOT = path.resolve(__dirname, '../..');
+const appSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/app.js'), 'utf8');
+const dockSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/dock.js'), 'utf8');
+const modSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/modules.js'), 'utf8');
+const bvSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/bookview.js'), 'utf8');
+const optSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/options.js'), 'utf8');
+const studySrc = fs.readFileSync(path.join(ROOT, 'app/renderer/study.js'), 'utf8');
+const skinUiSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/panelskin-ui.js'), 'utf8');
+const popwinSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/popwin.js'), 'utf8');
+const puiSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/pui.js'), 'utf8');
+const html = fs.readFileSync(path.join(ROOT, 'app/renderer/index.html'), 'utf8');
+
+// 1. Rename Books & chapters -> Bible Tree across panel registries
+check(/\['tree',\s*'Bible Tree'/.test(appSrc), 'app.js registers tree panel as Bible Tree');
+check(/tree:\s*'Bible Tree'/.test(skinUiSrc) && /tree:\s*'Bible Tree'/.test(popwinSrc) && /tree:\s*'Bible Tree'/.test(puiSrc),
+  'panelskin-ui.js, popwin.js, and pui.js use Bible Tree label');
+
+// 2. Book view top header: remove duplicate in-body topic & module header, set panel caption title
+check(/#libBody'\)\.innerHTML\s*=\s*`<div class="entry" data-subject="\$\{esc\(t\.subject\)\}">\$\{TimotheosTools\.bodyHtml/.test(modSrc),
+  'modules.js renders #libBody without duplicate in-body h4/src header');
+check(/TimotheosDock\.retitle\('lib',\s*info\.title\s*\|\|\s*info\.abbr\s*\|\|\s*'Library'\)/.test(modSrc),
+  'modules.js puts open module title into Library panel top header');
+
+// 3. Multi-instance Book Module panel (bm0, bm1, ...): no category bar, top module header, unlimited instances
+check(/const isBookMod = id => \/\^bm\\d\+\$\/\.test\(id\)/.test(dockSrc) && /id:\s*'newbm',\s*title:\s*'Book Module'/.test(dockSrc),
+  'dock.js supports unlimited bm<n> Book Module panels in Add Panel menu');
+check(/isNewBookMod:\s*true/.test(optSrc) && /TimotheosNewBookModIn/.test(optSrc),
+  'options.js includes draggable Book Module entry in Layout & Panels');
+check(/class="bmbible"/.test(dockSrc) && /class="bmmodbtn"/.test(bvSrc) && !/libgroups/.test(bvSrc),
+  'Book Module panel displays module title in top bar and has no category bar');
+check(/<div class="entry" data-subject="\$\{esc\(t\.subject \|\| ''\)\}">\$\{styled\}<\/div>/.test(bvSrc),
+  'Book Module panel omits in-body topic/module header');
+
+// 4. Custom layout auto-save on switch (on by default, custom layouts only, never overwrites presets)
+check(/id="optAutoSaveLayouts"\s+checked/.test(html) && /saveActiveCustomLayout/.test(optSrc),
+  'auto-save custom layouts toggle exists (on by default) and options.js implements saveActiveCustomLayout');
+const presetCheck = /saveActiveCustomLayout\(nextKey\)\s*\{[\s\S]*?if\s*\(!cur\.startsWith\('saved:'\)/.test(optSrc);
+check(presetCheck, 'saveActiveCustomLayout only auto-saves saved: custom layouts and never touches presets');
+
+// 5. Ctrl+Left Click Bible word lookup + context menu shortcut hint
+check(/<kbd>Ctrl\+Click<\/kbd>/.test(studySrc), 'study.js shows Ctrl+Click shortcut next to Look up in Library');
+check(/ctrlWordLookup[\s\S]*?TimotheosModules\.wordAt\(e\)[\s\S]*?TimotheosModules\.lookupWord\(w\)/.test(appSrc),
+  'app.js triggers Library lookup on Ctrl+Left Click on a Bible view word');
+
+// 6. Simulate multi-instance Book Module array registration via dock.js sandbox
+const ctx = { window: {}, document: { documentElement: { classList: { contains: () => false } } } };
+vm.runInNewContext(dockSrc, ctx, { filename: 'dock.js' });
+check(typeof ctx.window.TimotheosDock.closeBookModView === 'function' && ctx.window.TimotheosDock.isBookMod('bm2'),
+  'dock.js exports closeBookModView and isBookMod helper');
+
+console.log(`book_module_panel: ${ok} ok, 0 failed`);

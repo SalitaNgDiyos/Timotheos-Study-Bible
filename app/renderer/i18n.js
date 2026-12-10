@@ -58,6 +58,8 @@
     // Dock Panel Titles
     'Bibles': 'Mga Bibliya',
     'Books & chapters': 'Mga Aklat at Kabanata',
+    'Bible Tree': 'Mga Aklat at Kabanata',
+    'Book Module': 'Modyul ng Aklat',
     'Modules': 'Mga Modyul',
     'Lookup': 'Saliksik',
     'Commentary': 'Komentaryo',

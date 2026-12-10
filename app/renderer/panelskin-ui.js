@@ -7,10 +7,10 @@
 /* global state, save, esc, paneMenu, TimotheosDock, TimotheosOptions, TimotheosStudy */
 (function () {
   const $ = s => document.querySelector(s);
-  const NAMES = { tree: 'Books & chapters', library: 'Modules', cmt: 'Commentary', lib: 'Library', search: 'Bible search', bsearch: 'Book search', study: 'My Study' };
+  const NAMES = { tree: 'Bible Tree', library: 'Modules', cmt: 'Commentary', lib: 'Library', search: 'Bible search', bsearch: 'Book search', study: 'My Study' };
   const QUICK = ['#222222', '#5b3a12', '#7a1f1f', '#1f4f8a', '#1e6b3a', '#5a2d82', '#ffffff', '#f5ecd7', '#e8f0e4', '#e4ecf5', '#2b2d31', '#10141a'];
   const skins = () => state.settings.panelSkins || {};
-  const nameOf = id => /^bv\d+$/.test(id) ? (window.viewName ? viewName(+id.slice(2)) : 'Bible view') + ' (Bible view)' : NAMES[id] || id;
+  const nameOf = id => /^bv\d+$/.test(id) ? (window.viewName ? viewName(+id.slice(2)) : 'Bible view') + ' (Bible view)' : /^bm\d+$/.test(id) ? ((TimotheosDock.panel(id) || {}).title || 'Book Module') + ' (Book Module)' : NAMES[id] || id;
   const allIds = () => TimotheosDock.panels().map(p => p.id);
   const elOf = id => { const p = (TimotheosDock.panel && TimotheosDock.panel(id)) || null; return p ? p.el : document.querySelector({ tree: '#pane-tree', library: '#pane-library', cmt: '#tab-cmt', lib: '#tab-lib', search: '#tab-search', bsearch: '#tab-bsearch', study: '#tab-study' }[id]); };
 

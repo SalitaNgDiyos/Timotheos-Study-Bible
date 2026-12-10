@@ -418,9 +418,10 @@ async function openBookModule(id, topicId, addHistory = true, anchor = null) {
   let info;
   try { info = await api.bookOpen(id); } catch (e) { $('#libBody').innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const m = (state.modules.books || []).find(b => b.id === id); if (m) Object.assign(m, info);
-  if (info.locked) { $('#libTopics').innerHTML = ''; $('#libBody').innerHTML = `<div class="entry"><h4>${esc(info.title)}</h4><p class="note">This module cannot be opened in Timotheos: ${esc(info.reason)}.</p></div>`; return; }
+  if (info.locked) { $('#libTopics').innerHTML = ''; if (window.TimotheosDock) TimotheosDock.retitle('lib', info.title || info.abbr || 'Library'); $('#libBody').innerHTML = `<div class="entry"><p class="note">This module cannot be opened in Timotheos: ${esc(info.reason)}.</p></div>`; return; }
   if (lib.cur !== id) {
     lib.cur = id; lib.topics = await api.bookTopics(id);
+    if (window.TimotheosDock) TimotheosDock.retitle('lib', info.title || info.abbr || 'Library');
     await fillLibSelect(); $('#libMod').value = id; $('#libFilter').value = ''; renderLibGroups();
     renderTopicList(lib.topics);
   }
@@ -555,8 +556,10 @@ async function showTopic(id, tid, addHistory = true, anchor = null) {
   const effectiveAnchor = anchor || t.anchor || null;
   if (addHistory) { lib.history.push({ id, tid: effectiveTid, anchor: effectiveAnchor }); if (lib.history.length > 100) lib.history.shift(); }
   const info = (state.modules.books || []).find(b => b.id === id) || {};
-  $('#libBody').innerHTML = `<div class="entry"><h4>${esc(t.subject)}</h4><div class="src">${esc(info.title || '')}</div>${TimotheosTools.bodyHtml(id, effectiveTid, sanitize(t.html) || '<p class="hint">(empty)</p>')}</div>`;
+  if (window.TimotheosDock) TimotheosDock.retitle('lib', info.title || info.abbr || 'Library');
+  $('#libBody').innerHTML = `<div class="entry" data-subject="${esc(t.subject)}">${TimotheosTools.bodyHtml(id, effectiveTid, sanitize(t.html) || '<p class="hint">(empty)</p>')}</div>`;
   TimotheosTools.applyMarks($('#libBody'));
+  if (window.TimotheosColorAdjust) TimotheosColorAdjust.applyToContainer($('#libBody'));
   $('#libBody').scrollTop = 0;
   document.querySelectorAll('#libTopics li.cur').forEach(x => x.classList.remove('cur'));
   const li = document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(tid))}"]`) || document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
@@ -1034,6 +1037,7 @@ async function updateCommentary() {
   $("#cmtBody").innerHTML = `${editBar}<div class="entry"><h4>${esc(sel.hit.subject)}</h4><div class="src">${esc(sel.title)}${lvl ? " · " + lvl : ""}</div>${t ? TimotheosTools.bodyHtml(sel.id, sel.hit.id, sanitize(t.html)) : ""}</div>`;
   const eb = $("#cmtEditUserBtn"); if (eb) eb.onclick = () => editUserCommentaryDialog(sel.id);
   TimotheosTools.applyMarks($("#cmtBody"));
+  if (window.TimotheosColorAdjust) TimotheosColorAdjust.applyToContainer($("#cmtBody"));
   $("#cmtBody").scrollTop = 0;
   if (sel.hit.anchor) scrollToBookmark($("#cmtBody"), sel.hit.anchor);
 }
