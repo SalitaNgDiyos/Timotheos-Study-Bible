@@ -750,7 +750,7 @@ function verseEnd(pv, html) {
   else pv.insertAdjacentHTML('beforeend', html);
 }
 window.verseEnd = verseEnd;
-function viewShow(i) { const s = Object.assign({ paragraph: true }, state.settings.show); const v = views()[i]; if (v && v.show) Object.assign(s, v.show); if (s.paragraph === undefined) s.paragraph = true; return s; }
+function viewShow(i) { const s = Object.assign({ paragraph: true }, state.settings.show); const v = views()[i]; if (v && v.show) Object.assign(s, v.show); s.paragraph = s.paragraph !== false; return s; }
 function effShow(key, i = state.active) { return !!viewShow(i)[key]; }
 window.effShow = effShow;
 function sameMove(i, j) { const vs = views(); return i === j || (vs[i] && vs[j] && vs[i].linked && vs[j].linked); }

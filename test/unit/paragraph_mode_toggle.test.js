@@ -48,8 +48,8 @@ check(/class="phead"[^>]*>.*The Creation/.test(headOffHtml) && (headOffHtml.matc
 // 4. UI & persistence wiring checks
 check(/VIEW_KEYS\s*=\s*\[[^\]]*'paragraph'/.test(appSrc) && /defaultShowVal/.test(appSrc),
   'app.js includes paragraph in VIEW_KEYS and persists paragraph:false via defaultShowVal');
-check(!/s\.paragraph\s*=\s*true;\s*return\s+s;/.test(appSrc),
-  'app.js no longer hardcodes s.paragraph = true after merging v.show');
+check(/s\.paragraph\s*=\s*s\.paragraph\s*!==\s*false/.test(appSrc),
+  'app.js respects v.show.paragraph !== false instead of forcing paragraph = true');
 check(/data-a="para"\s+class="bvpara"/.test(appSrc) && /act === 'para'/.test(appSrc),
   'app.js adds Paragraph mode toggle button to Bible view side bar');
 check(/row\('paragraph',\s*'Paragraph mode'/.test(menuSrc) && /\.bvside\s+\.paraglyph/.test(css),
