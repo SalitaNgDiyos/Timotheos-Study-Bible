@@ -1028,6 +1028,7 @@ body.grabbing, body.grabbing * { cursor: grabbing !important; user-select: none 
 .grabbtn.on, .bvside .bvgrab.on { background: color-mix(in srgb, var(--cap-bible, var(--accent)) 24%, transparent); color: var(--heading, var(--text)); }
 .libbar .grabright, .cmtbar .grabright { margin-left: 4px; }
 .bvside .wpglyph { font: 700 14px/1 'Gentium Plus', 'Noto Serif', 'DejaVu Serif', serif; letter-spacing: -1.5px; white-space: nowrap; }
+.bvside .paraglyph { font: 700 14px/1 var(--font-text); }
 
 /* Official SalitaNgDiyos module update badges & notification dialog */
 .dlrow .dlbadge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: color-mix(in srgb, #16a34a 18%, var(--card)); color: #15803d; border: 1px solid color-mix(in srgb, #16a34a 45%, var(--line)); vertical-align: middle; }
