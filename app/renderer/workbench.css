@@ -1301,14 +1301,20 @@ html.popwin .dcap button:not(.dtab), html.popwin .dcap input, html.popwin .dcap 
 :root[data-skin="navy_paper"] .modal .box .dlrow,
 :root[data-skin="navy_paper"] .modal .box .dlcard,
 :root[data-skin="navy_paper"] .modal .box .aboutt,
-:root[data-skin="navy_paper"] .modal .box .upnotes,
 :root[data-skin="navy_paper"] .modal .box .ppcard,
-:root[data-skin="navy_paper"] .modal .box table,
-:root[data-skin="navy_paper"] .modal .box pre {
+:root[data-skin="navy_paper"] .modal .box table {
   --text: #18202b;
   --muted: #485466;
   --heading: #131b26;
   color: #18202b;
+}
+:root[data-skin="navy_paper"] .modal .box .upnotes,
+:root[data-skin="navy_paper"] .modal .box pre {
+  --text: #edf1f6;
+  --muted: #b8c6db;
+  color: #edf1f6;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 :root[data-skin="navy_paper"] .modal .box .opthead button {
   color: #edf1f6;
@@ -1452,4 +1458,23 @@ html.popwin .dcap button:not(.dtab), html.popwin .dcap input, html.popwin .dcap 
 .dadd-menu button.dim {
   opacity: 0.5;
   cursor: default;
+}
+.vprev sup.vnum {
+  font-size: 0.72em;
+  vertical-align: super;
+  margin-right: 3px;
+  cursor: default;
+}
+[data-pz="1"] {
+  font-size: calc(var(--pane-size, 14px) * var(--pz, 1)) !important;
+}
+[data-pz="1"] .lookup,
+[data-pz="1"] .results li,
+[data-pz="1"] .hit p,
+[data-pz="1"] .entry {
+  font-size: 1em;
+}
+[data-pz="1"] .lookup h4,
+[data-pz="1"].lookup h4 {
+  font-size: 1.08em;
 }

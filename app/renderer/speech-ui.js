@@ -64,6 +64,8 @@
   }
   function stop() {
     run++; busy = false; desk = null; ctl = { paused: false, jump: 0, target: null };
+    if (barRO) { try { barRO.disconnect(); } catch (_) {} barRO = null; }
+    barHost = null;
     if (ns) { ns = null; nativeCall('stop'); }
     cancelSpeech();
     marks(false); document.querySelectorAll('.ttsbtn.on').forEach(e => e.classList.remove('on'));
@@ -119,6 +121,38 @@
   const ic = n => (window.TimotheosIcons ? TimotheosIcons.icon(n, 22) : '');
   const SVG = { play: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', pause: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>', stop: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>',
     prev: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>', next: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l11 7L4 19z"/></svg>' };
+  let barHost = null, barRO = null;
+  function setBarHost(el) {
+    const next = el && el.closest ? (el.closest('.dgroup') || el.closest('.dpanel') || el.closest('.bv')) : null;
+    if (next === barHost) return;
+    if (barRO) { try { barRO.disconnect(); } catch (_) {} barRO = null; }
+    barHost = next;
+    if (barHost && typeof ResizeObserver === 'function') {
+      barRO = new ResizeObserver(() => positionBar());
+      barRO.observe(barHost);
+    }
+  }
+  function positionBar() {
+    const b = document.getElementById('ttsbar');
+    if (!b || b.classList.contains('hidden')) return;
+    const isMob = document.documentElement.classList.contains('phone') || document.documentElement.classList.contains('mobile');
+    if (!isMob && barHost && barHost.isConnected) {
+      const r = barHost.getBoundingClientRect();
+      if (r.width > 40 && r.height > 40) {
+        const cx = Math.round(r.left + r.width / 2);
+        const bot = Math.max(8, Math.round(window.innerHeight - r.bottom + 10));
+        b.style.left = Math.max(100, Math.min(window.innerWidth - 100, cx)) + 'px';
+        b.style.bottom = bot + 'px';
+        b.style.maxWidth = Math.max(180, Math.round(r.width - 16)) + 'px';
+        return;
+      }
+    }
+    b.style.left = '';
+    b.style.bottom = '';
+    b.style.maxWidth = '';
+  }
+  window.addEventListener('resize', positionBar);
+
   /** the little player that shows while something is read: previous verse, pause, next verse, stop */
   function bar(label) {
     let b = document.getElementById('ttsbar');
@@ -142,6 +176,7 @@
     }
     b.classList.remove('hidden'); b.querySelector('[data-t="pause"]').innerHTML = ctl.paused ? SVG.play : SVG.pause;
     document.getElementById('ttsLbl').textContent = label || '';
+    positionBar();
     emit(label || '');
   }
   /** read pieces one after another, marking each element while it is read; true when all were read */
@@ -238,6 +273,7 @@
     if (nat()) return speakNative(i, mode, range, lang, btn);
     const my = ++run; busy = true; ctl = { paused: false, jump: 0, target: null };
     desk = { kind: 'view', i, mode, range, lang, btn, bibleId, cur: null };
+    setBarHost(btn || paneTexts()[i]);
     if (btn) btn.classList.add('on', 'ttsbtn');
     try {
       if (range) await goRef(i, range.from);
@@ -499,13 +535,13 @@
     const blocks = [...body.querySelectorAll('h4, p, li, td')].filter(e => !e.querySelector('p, li, td') && readable(e));
     const pieces = blocks.length ? blocks.map(el => ({ text: readable(el), el })) : readable(body).split(/(?<=[.!?])\s+/).map(text => ({ text }));
     if (nat()) return speakTopicNative(pieces, cfg().lang || langOf(m.lang), m.title || '', btn);
-    const my = ++run; busy = true; ctl = { paused: false, jump: 0 }; if (btn) btn.classList.add('on', 'ttsbtn');
+    const my = ++run; busy = true; ctl = { paused: false, jump: 0 }; setBarHost(btn || body); if (btn) btn.classList.add('on', 'ttsbtn');
     try { await speakPieces(pieces, cfg().lang || langOf(m.lang), my, m.title || ''); } finally { if (my === run) stop(); }
   }
   async function sample(l) {
     if (busy) stop();
     const t = { en: 'For God so loved the world.', fil: 'Sapagka\'t gayon na lamang ang pagsinta ng Dios sa sanglibutan.' };
-    const my = ++run; busy = true; ctl = { paused: false, jump: 0 };
+    const my = ++run; busy = true; ctl = { paused: false, jump: 0 }; setBarHost(null);
     try { await speakPieces([{ text: t[l] || NAMES[l] || l }], l, my, ''); } finally { if (my === run) stop(); }
   }
 

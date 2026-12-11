@@ -120,4 +120,17 @@ check(/async function openVoiceMenu\(/.test(speechSrc) && /openVoiceMenu/.test(a
   && /id="libVoice"/.test(html) && /#libVoice/.test(modSrc),
   'voice dropdown arrow beside speaker icon wired in Bible View, Book Module, and Library via TimotheosSpeech.openVoiceMenu');
 
+// 10. Batch fixes: vref popup renderParagraphs, panel-anchored #ttsbar, navy_paper .upnotes light text, text-only panel zoom, delta bmsplitter
+check(/TWRender\.renderParagraphs\(colRows/.test(appSrc) && /\.vprev\s+sup\.vnum/.test(wbCss),
+  'versePreview uses TWRender.renderParagraphs so verse numbers stay inline inside poetry/indented blocks');
+check(/function setBarHost\(/.test(speechSrc) && /function positionBar\(/.test(speechSrc) && /new ResizeObserver/.test(speechSrc),
+  'speech-ui.js anchors #ttsbar play pill to the bottom of the active panel and tracks resizes');
+check(/:root\[data-skin="navy_paper"\]\s*\.modal\s*\.box\s*\.upnotes[\s\S]{0,160}color:\s*#edf1f6/.test(wbCss),
+  'navy_paper skin renders .upnotes and pre with light #edf1f6 text');
+check(/function applyTextZoomEl\(/.test(appSrc) && /el\.style\.zoom\s*=\s*''/.test(appSrc)
+  && /\[data-pz="1"\]/.test(wbCss) && /lib:\s*\['#libBody',\s*'#libFeed'\]/.test(appSrc),
+  'non-Bible panel zoom scales text size only via --pz / font-size instead of CSS style.zoom');
+check(/w0\s*\+\s*ev\.clientX\s*-\s*x0/.test(bvSrc) && /sideEl\.offsetWidth/.test(bvSrc),
+  'Book Module sidebar divider uses pointer-delta math (w0 + ev.clientX - x0) to track the cursor accurately');
+
 console.log(`book_module_panel: ${ok} ok, 0 failed`);

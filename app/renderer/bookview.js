@@ -577,24 +577,27 @@ const TimotheosBookViews = (() => {
         renderTopics(k, q ? await api.bookSearch(rs.mod, q) : rs.topics);
       }, 180);
     };
-    const spl = sec.querySelector('.bmsplitter'), split = sec.querySelector('.bmsplit');
-    if (spl && split) {
+    const spl = sec.querySelector('.bmsplitter'), split = sec.querySelector('.bmsplit'), sideEl = sec.querySelector('.bmside');
+    if (spl && split && sideEl) {
       spl.addEventListener('pointerdown', e => {
         e.preventDefault();
-        spl.setPointerCapture(e.pointerId);
-        const r = split.getBoundingClientRect();
-        let lastW = 220;
+        try { spl.setPointerCapture(e.pointerId); } catch (_) {}
+        const x0 = e.clientX, w0 = sideEl.offsetWidth;
+        const maxW = () => Math.max(120, split.offsetWidth - 140);
+        let lastW = w0;
         const move = ev => {
-          lastW = Math.max(120, Math.min(r.width - 140, Math.round(ev.clientX - r.left)));
+          lastW = Math.round(Math.max(120, Math.min(maxW(), w0 + ev.clientX - x0)));
           split.style.gridTemplateColumns = `${lastW}px 6px minmax(0, 1fr)`;
         };
         const up = () => {
           spl.removeEventListener('pointermove', move);
           spl.removeEventListener('pointerup', up);
-          patchCfg(idx(), { sideW: lastW });
+          document.removeEventListener('pointerup', up);
+          if (lastW !== w0) patchCfg(idx(), { sideW: lastW });
         };
         spl.addEventListener('pointermove', move);
         spl.addEventListener('pointerup', up);
+        document.addEventListener('pointerup', up);
       });
       spl.addEventListener('dblclick', () => {
         split.style.gridTemplateColumns = '';
