@@ -17,8 +17,9 @@
   const flash = m => TimotheosStudy.flash(m);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const isLinuxHost = () => !!(window.TimotheosHost && window.TimotheosHost.linuxTts && window.api && api.ttsVoices && api.ttsSpeak && api.ttsStop);
+  const hasPiperHost = () => !!(window.TimotheosHost && (window.TimotheosHost.piperTts || window.TimotheosHost.linuxTts) && window.api && api.ttsVoices && api.ttsSpeak && api.ttsStop);
   const haveWeb = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
-  const have = () => isLinuxHost() || haveWeb();
+  const have = () => hasPiperHost() || haveWeb();
   let linuxCache = null;
 
   function compactVoices(list) {
@@ -29,17 +30,22 @@
   }
 
   async function voices() {
-    if (isLinuxHost()) {
+    let nativeList = [];
+    if (hasPiperHost()) {
       if (!linuxCache || !linuxCache.length) {
         linuxCache = await api.ttsVoices().catch(() => []);
       }
-      if (linuxCache && linuxCache.length) return linuxCache;
+      nativeList = Array.isArray(linuxCache) ? linuxCache : [];
+      if (isLinuxHost() && nativeList.length) return nativeList;
     }
-    if (!haveWeb()) return [];
+    if (!haveWeb()) return nativeList;
     let v = speechSynthesis.getVoices();
-    if (v.length) return compactVoices(v);
-    await new Promise(r => { const t = setTimeout(r, isLinuxHost() ? 1000 : 3000); speechSynthesis.addEventListener('voiceschanged', () => { clearTimeout(t); r(); }, { once: true }); });
-    return compactVoices(speechSynthesis.getVoices());
+    if (!v.length) {
+      await new Promise(r => { const t = setTimeout(r, isLinuxHost() ? 1000 : 3000); speechSynthesis.addEventListener('voiceschanged', () => { clearTimeout(t); r(); }, { once: true }); });
+      v = speechSynthesis.getVoices();
+    }
+    const webList = compactVoices(v);
+    return nativeList.length ? [...nativeList, ...webList] : webList;
   }
   async function voiceFor(lang) {
     const all = await voices(); const want = cfg().voices[lang];
@@ -59,7 +65,7 @@
     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   function cancelSpeech() {
-    if (isLinuxHost() && api.ttsStop) api.ttsStop().catch(() => {});
+    if (hasPiperHost() && api.ttsStop) api.ttsStop().catch(() => {});
     try { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); } catch (e) { /* none */ }
   }
   function stop() {
@@ -75,7 +81,7 @@
   function emit(label) { if (label != null) lastLabel = label; document.documentElement.classList.toggle('tts-on', busy); window.dispatchEvent(new CustomEvent('tw-tts', { detail: { busy, paused: ctl.paused, label: lastLabel } })); }
   function sayOne(text, v) {
     const c = cfg();
-    if (v && v.backend && isLinuxHost()) {
+    if (v && v.backend && hasPiperHost()) {
       return new Promise(res => {
         let settled = false;
         const done = () => { if (settled) return; settled = true; clearTimeout(wd); res(); };
@@ -526,11 +532,11 @@
     const langs = [...new Set(['en', 'fil', langOf(inf.lang), ...Object.keys(c.voices)])];
     const pct = v => Math.round(v * 100) + '%';
     const refTxt = r => r ? refName(r) : '';
-    const piperCat = (isLinuxHost() && api.ttsPiperCatalog) ? await api.ttsPiperCatalog().catch(() => null) : null;
-    const hasNaturalLinux = all.some(v => v.backend === 'piper');
-    const piperBox = (isLinuxHost() && piperCat && piperCat.voices && piperCat.voices.length) ? `
-      <h4>Natural voice for Linux (offline)</h4>
-      <p class="small">${hasNaturalLinux ? 'A natural Piper neural voice is installed and runs 100% offline. You can add another voice below.' : 'Default Linux system voices (espeak-ng) sound robotic. Download a free Piper natural neural voice once (~63 MB) for human-sounding offline Read Aloud.'}</p>
+    const piperCat = (hasPiperHost() && api.ttsPiperCatalog) ? await api.ttsPiperCatalog().catch(() => null) : null;
+    const hasNaturalPiper = all.some(v => v.backend === 'piper');
+    const piperBox = (hasPiperHost() && piperCat && piperCat.voices && piperCat.voices.length) ? `
+      <h4>Natural voices (offline)</h4>
+      <p class="small">${hasNaturalPiper ? 'A natural Piper neural voice is installed and runs 100% offline. You can add another voice below.' : 'Download a free Piper natural neural voice once (~63 MB) for human-sounding offline Read Aloud on Linux, Windows, and macOS.'}</p>
       <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
         <select id="ttsPiperPick" style="flex:1;min-width:180px">${piperCat.voices.map(v => `<option value="${esc(v.id)}">${esc(v.name)}${v.installed ? ' (installed ✓)' : ` (~${v.sizeMB} MB)`}</option>`).join('')}</select>
         <button type="button" class="primary" id="ttsPiperInstall">Download &amp; Use Natural Voice</button>

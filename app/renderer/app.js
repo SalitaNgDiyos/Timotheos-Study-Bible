@@ -290,7 +290,7 @@ function pinchTarget(el) {
   const tx = el.closest('.bvtext'); if (tx) { const bv = tx.closest('.bv'); return bv ? +bv.dataset.i : null; }
   if (el.closest('#popup .pzbody')) return 'popup';
   if (el.closest('#tab-par .parbody')) return 'par';   // Parallel Bibles: its own text size
-  if (document.documentElement.classList.contains('sk')) return el.closest('.pbody, #libBody, #libFeed, .sres .hit p, #cmtBody, #studyBody') ? 'mod' : null;
+  if (document.documentElement.classList.contains('sk')) return el.closest('.pbody, #libBody, #libFeed, .sres .hit p, #searchResults, #vsResults, #bsResults, #cmtBody, #studyBody') ? 'mod' : null;
   const pn = el.closest('.dpanel'); const id = pn && pn.dataset.panel;
   if (id && ZOOM_TARGETS[id] && ZOOM_TARGETS[id].some(s => el.closest(s))) return id;
   return null;
@@ -1337,9 +1337,43 @@ function syncNavControls() {
   if (window.TimotheosNav) TimotheosNav.syncAll();
 }
 
+async function findBibleWithBook(b) {
+  const all = (state.modules && state.modules.bibles) || [];
+  if (!all.length || !b) return null;
+  const allIds = all.map(x => x.id);
+  const ordered = [];
+  const addId = id => { if (id && allIds.includes(id) && !ordered.includes(id)) ordered.push(id); };
+  const PB = window.TimotheosPopupBibles;
+  if (PB && PB.normalizePopupIds) {
+    const grpKey = PB.popupGroupKey ? PB.popupGroupKey(b) : (b >= 67 ? 'popupAP' : b >= 40 ? 'popupNT' : 'popupOT');
+    if (grpKey) for (const id of PB.normalizePopupIds(state.settings && state.settings[grpKey], allIds)) addId(id);
+  }
+  for (const v of views()) addId(v && v.bible);
+  for (const id of allIds) addId(id);
+  for (const id of ordered) {
+    const inf = await ensureInfo(id, true);
+    if (inf && inf.books && inf.books[b]) return { id, inf };
+  }
+  return null;
+}
+
 async function go(ref, pushSave = true) {
   if (!state.nav.length) { paneTexts().forEach(t => { t.innerHTML = ''; }); $('#chapterHead').textContent = ''; return; }
-  let bk = state.nav.find(x => x.id === ref.b) || state.nav[0];
+  let bk = state.nav.find(x => x.id === ref.b);
+  if (!bk && ref && ref.b && !ref._fallbackTried) {
+    const found = await findBibleWithBook(ref.b);
+    if (found) {
+      const curId = (views()[state.active] || {}).bible;
+      const curInf = curId ? state.infos.get(curId) : null;
+      await switchPaneBible(state.active, found.id, false, { b: ref.b, c: ref.c != null ? +ref.c : 1, v: ref.v || 1, _fallbackTried: true });
+      flashMsg(`Opened in ${found.inf.abbr || found.inf.title || found.id}${curInf && curInf.abbr ? ` (not in ${curInf.abbr})` : ''}`);
+      return;
+    }
+    const label = (window.BOOK_ABBR && window.BOOK_ABBR[ref.b]) || `book ${ref.b}`;
+    flashMsg(`No installed Bible contains ${label}`);
+    return;
+  }
+  if (!bk) bk = state.nav[0];
   let c = ref.c != null ? +ref.c : 1;
   if (!bk.chapterList.includes(c)) {
     const next = bk.chapterList.find(x => x >= c);

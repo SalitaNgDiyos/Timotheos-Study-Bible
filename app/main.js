@@ -26,7 +26,7 @@ if (process.platform === 'linux') {
   app.commandLine.appendSwitch('font-render-hinting', 'medium');
   app.commandLine.appendSwitch('enable-speech-dispatcher');
 }
-const linuxTts = process.platform === 'linux' ? require('./lib/linuxtts') : null;
+const linuxTts = require('./lib/linuxtts');
 if (process.env.TIMOTHEOS_DISABLE_GPU === '1') {
   app.disableHardwareAcceleration();
 }

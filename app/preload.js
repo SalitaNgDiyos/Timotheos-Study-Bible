@@ -145,6 +145,7 @@ contextBridge.exposeInMainWorld('TimotheosHost', {
   isAndroid: false,
   platform: process.platform,
   linuxTts: process.platform === 'linux',
+  piperTts: true,
   pop: isPopQuery,
   openPopWindow: (label, url, opts) => call('win:openPop', label, url, opts || {}),
   info: () => ({
