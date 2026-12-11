@@ -70,7 +70,12 @@ const PIPER_CATALOG = [
   }
 ];
 
-function piperTarUrl(arch = process.arch) {
+function piperTarUrl(arch = process.arch, platform = process.platform) {
+  if (platform === 'win32') return 'https://github.com/rhasspy/piper/releases/latest/download/piper_windows_amd64.zip';
+  if (platform === 'darwin') {
+    if (arch === 'arm64') return 'https://github.com/rhasspy/piper/releases/latest/download/piper_macos_aarch64.tar.gz';
+    return 'https://github.com/rhasspy/piper/releases/latest/download/piper_macos_x64.tar.gz';
+  }
   if (arch === 'arm64') return 'https://github.com/rhasspy/piper/releases/latest/download/piper_linux_aarch64.tar.gz';
   return 'https://github.com/rhasspy/piper/releases/latest/download/piper_linux_x86_64.tar.gz';
 }
@@ -209,6 +214,8 @@ function createLinuxTts(deps = {}) {
   const spawnFn = deps.spawn || cp.spawn;
   const nowFn = deps.now || (() => Date.now());
   const fsMod = deps.fs || fs;
+  const platform = deps.platform || process.platform;
+  const arch = deps.arch || process.arch;
 
   let dataDir = deps.dataDir || path.join(os.homedir(), '.local', 'share', 'timotheos', 'voices');
   let cachedVoices = null;
@@ -241,7 +248,7 @@ function createLinuxTts(deps = {}) {
 
   function isExecFile(p) {
     try {
-      fsMod.accessSync(p, fs.constants.X_OK);
+      if (platform !== 'win32') fsMod.accessSync(p, fs.constants.X_OK);
       return fsMod.statSync(p).isFile();
     } catch (_) {
       return false;
@@ -249,7 +256,7 @@ function createLinuxTts(deps = {}) {
   }
 
   function findInPath(cmd) {
-    const dirs = String(process.env.PATH || '/usr/local/bin:/usr/bin:/bin').split(path.delimiter);
+    const dirs = String(process.env.PATH || (platform === 'win32' ? '' : '/usr/local/bin:/usr/bin:/bin')).split(path.delimiter);
     for (const d of dirs) {
       if (!d) continue;
       const p = path.join(d, cmd);
@@ -259,19 +266,22 @@ function createLinuxTts(deps = {}) {
   }
 
   function findPiperBinary() {
+    const binName = platform === 'win32' ? 'piper.exe' : 'piper';
     const localCandidates = [
-      path.join(dataDir, 'piper', 'piper', 'piper'),
-      path.join(dataDir, 'piper', 'piper'),
-      path.join(dataDir, 'piper', 'bin', 'piper')
+      path.join(dataDir, 'piper', 'piper', binName),
+      path.join(dataDir, 'piper', binName),
+      path.join(dataDir, 'piper', 'bin', binName)
     ];
     for (const p of localCandidates) {
       if (isExecFile(p)) return p;
     }
-    return findInPath('piper') || findInPath('piper-tts');
+    return findInPath(binName) || (platform === 'win32' ? null : findInPath('piper-tts'));
   }
 
   function findAudioPlayer() {
     if (cachedPlayer !== undefined) return cachedPlayer;
+    if (platform === 'win32') { cachedPlayer = 'powershell'; return cachedPlayer; }
+    if (platform === 'darwin') { cachedPlayer = findInPath('afplay') || 'afplay'; return cachedPlayer; }
     for (const cmd of ['pw-play', 'paplay', 'aplay']) {
       if (findInPath(cmd)) {
         cachedPlayer = cmd;
@@ -322,6 +332,12 @@ function createLinuxTts(deps = {}) {
       return cachedVoices;
     }
     const piperList = findPiperVoices();
+    if (platform !== 'linux') {
+      cachedVoices = piperList;
+      cachedBackend = piperList.length ? 'piper' : null;
+      cachedAt = nowFn();
+      return piperList;
+    }
     const probes = [
       ['spd-say', ['-L'], 5000, parseSpdVoices],
       ['espeak-ng', ['--voices'], 4000, s => parseEspeakVoices(s, 'espeak-ng')],
@@ -537,19 +553,32 @@ function createLinuxTts(deps = {}) {
         active = token;
         const piperDir = path.dirname(piperBin);
         sanitizePiperConfig(spec.modelPath, fsMod);
-        const env = Object.assign({}, process.env, {
-          LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH ? `${piperDir}:${process.env.LD_LIBRARY_PATH}` : piperDir
-        });
+        const env = Object.assign({}, process.env);
+        if (platform === 'win32') {
+          env.PATH = process.env.PATH ? `${piperDir}${path.delimiter}${process.env.PATH}` : piperDir;
+        } else if (platform === 'darwin') {
+          env.DYLD_LIBRARY_PATH = process.env.DYLD_LIBRARY_PATH ? `${piperDir}:${process.env.DYLD_LIBRARY_PATH}` : piperDir;
+        } else {
+          env.LD_LIBRARY_PATH = process.env.LD_LIBRARY_PATH ? `${piperDir}:${process.env.LD_LIBRARY_PATH}` : piperDir;
+        }
         (async () => {
           const synth = await runChild(piperBin, ['--model', spec.modelPath, '--length-scale', spec.lenScale, '--output_file', wavPath], {
             stdio: ['pipe', 'ignore', 'pipe'],
             env,
+            cwd: piperDir,
+            windowsHide: true,
             stdinText: spec.text + '\n'
           }, token);
           if (token.canceled || mySeq !== seq) return token.settle({ ok: true, canceled: true });
           if (!synth.ok) return token.settle(synth);
           if (spec.volume < 0.99) scaleWavVolumeInPlace(wavPath, spec.volume);
-          const play = await runChild(player, [wavPath], { stdio: ['ignore', 'ignore', 'pipe'] }, token);
+          let play;
+          if (platform === 'win32') {
+            const psWav = wavPath.replace(/'/g, "''");
+            play = await runChild('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', `$p = New-Object System.Media.SoundPlayer '${psWav}'; $p.PlaySync()`], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true }, token);
+          } else {
+            play = await runChild(player, [wavPath], { stdio: ['ignore', 'ignore', 'pipe'] }, token);
+          }
           token.settle(play);
         })();
       });
@@ -635,16 +664,24 @@ function createLinuxTts(deps = {}) {
 
     try {
       if (!findPiperBinary()) {
-        const tgz = path.join(piperRoot, 'piper.tar.gz');
+        const archiveUrl = piperTarUrl(arch, platform);
+        const isZip = archiveUrl.endsWith('.zip');
+        const arcPath = path.join(piperRoot, isZip ? 'piper.zip' : 'piper.tar.gz');
         emit('engine', 0, 'Downloading Piper natural speech engine…');
-        await downloadFile(piperTarUrl(), tgz, pct => emit('engine', pct, `Downloading Piper engine… ${pct}%`));
+        await downloadFile(archiveUrl, arcPath, pct => emit('engine', pct, `Downloading Piper engine… ${pct}%`));
         emit('extract', 100, 'Extracting Piper engine…');
         await new Promise((resolve, reject) => {
-          execFileFn('tar', ['-xzf', tgz, '-C', piperRoot], { timeout: 60000 }, err => (err ? reject(err) : resolve()));
+          if (isZip) {
+            const psA = arcPath.replace(/'/g, "''");
+            const psD = piperRoot.replace(/'/g, "''");
+            execFileFn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', `Expand-Archive -LiteralPath '${psA}' -DestinationPath '${psD}' -Force`], { timeout: 90000, windowsHide: true }, err => (err ? reject(err) : resolve()));
+          } else {
+            execFileFn('tar', ['-xzf', arcPath, '-C', piperRoot], { timeout: 60000 }, err => (err ? reject(err) : resolve()));
+          }
         });
-        try { fsMod.unlinkSync(tgz); } catch (_) {}
+        try { fsMod.unlinkSync(arcPath); } catch (_) {}
         const bin = findPiperBinary();
-        if (bin) { try { fsMod.chmodSync(bin, 0o755); } catch (_) {} }
+        if (bin && platform !== 'win32') { try { fsMod.chmodSync(bin, 0o755); } catch (_) {} }
         if (!findPiperBinary()) return { ok: false, error: 'Piper binary was not found after extraction.' };
       }
 
