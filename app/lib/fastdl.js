@@ -6,7 +6,8 @@
 // connections (4-6 streams) when the server supports 206 Partial Content and
 // the file is >= 2 MB, with a 1 MB buffered single-stream fallback otherwise.
 
-const fs = require('fs');
+let fs;
+try { fs = (process.versions && process.versions.electron) ? require('original-fs') : require('fs'); } catch (_) { fs = require('fs'); }
 
 function parseContentRangeTotal(hdr) {
   const m = /bytes\s+\d+-\d+\/(\d+)/i.exec(String(hdr || ''));

@@ -43,6 +43,8 @@ const usermod = require('./lib/usermod');
 const twstudy = require('./lib/twstudy');
 const syncLib = require('./lib/sync');
 const fastdl = require('./lib/fastdl');
+let rawFs;
+try { rawFs = (process.versions && process.versions.electron) ? require('original-fs') : fs; } catch (_) { rawFs = fs; }
 
 // [E3] Portable Mode detection: if "Timotheos Data" or "portable.json" exists next to the executable
 // (or TIMOTHEOS_PORTABLE_DIR is set), keep settings, imported modules, and study data there.
@@ -1020,7 +1022,7 @@ app.whenReady().then(async () => {
       });
       return { ok: true, data: dest };
     } catch (err) {
-      try { if (fs.existsSync(dest)) fs.unlinkSync(dest); } catch (_) {}
+      try { if (rawFs.existsSync(dest)) rawFs.unlinkSync(dest); } catch (_) {}
       const msg = (err && err.name === 'AbortError') ? 'Stopped by user.' : (err && err.message) || String(err);
       return { ok: false, error: msg };
     } finally {
@@ -1039,7 +1041,7 @@ app.whenReady().then(async () => {
   handle('net:sha256', async filePath => {
     return await new Promise((resolve, reject) => {
       const h = crypto.createHash('sha256');
-      const rs = fs.createReadStream(String(filePath));
+      const rs = rawFs.createReadStream(String(filePath));
       rs.on('data', chunk => h.update(chunk));
       rs.on('end', () => resolve(h.digest('hex').toLowerCase()));
       rs.on('error', reject);
@@ -1047,15 +1049,15 @@ app.whenReady().then(async () => {
   });
   handle('net:install', async filePath => {
     const fp = path.resolve(String(filePath || ''));
-    if (!fs.existsSync(fp)) throw new Error('Downloaded installer file not found.');
+    if (!rawFs.existsSync(fp)) throw new Error('Downloaded installer file not found.');
     if (/\.asar$/i.test(fp)) {
-      const st = fs.statSync(fp);
+      const st = rawFs.statSync(fp);
       if (st.size < 100 * 1024) throw new Error('Downloaded app.asar update is unexpectedly small.');
       const exeDir = path.dirname(process.execPath);
       const targetAsar = process.platform === 'darwin'
         ? path.resolve(exeDir, '..', 'Resources', 'app.asar')
         : path.join(exeDir, 'resources', 'app.asar');
-      if (!fs.existsSync(targetAsar)) throw new Error('Current installation does not use app.asar.');
+      if (!rawFs.existsSync(targetAsar)) throw new Error('Current installation does not use app.asar.');
       let writable = false;
       try { fs.accessSync(path.dirname(targetAsar), fs.constants.W_OK); writable = true; } catch (_) {}
       if (process.platform === 'darwin' && writable) {
@@ -1102,7 +1104,7 @@ app.whenReady().then(async () => {
           child.on('exit', c => resolve(c == null ? -1 : c));
         });
         if (code === 0) {
-          try { fs.unlinkSync(fp); } catch (_) {}
+          try { rawFs.unlinkSync(fp); } catch (_) {}
           setTimeout(() => { app.relaunch(); app.exit(0); }, 500);
           return 'restarting';
         }
