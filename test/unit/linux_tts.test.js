@@ -151,8 +151,15 @@ async function run() {
   // 6. Piper neural TTS catalog, model naming, and buildCommand
   {
     check(Array.isArray(PIPER_CATALOG) && PIPER_CATALOG.some(v => v.id === 'en_US-lessac-medium')
-      && /piper_linux_x86_64\.tar\.gz$/.test(piperTarUrl('x64')),
-      'PIPER_CATALOG includes natural voices and resolves official Linux x86_64 tarball');
+      && /piper_linux_x86_64\.tar\.gz$/.test(piperTarUrl('x64', 'linux'))
+      && /piper_windows_amd64\.zip$/.test(piperTarUrl('x64', 'win32'))
+      && /piper_macos_aarch64\.tar\.gz$/.test(piperTarUrl('arm64', 'darwin'))
+      && /piper_macos_x64\.tar\.gz$/.test(piperTarUrl('x64', 'darwin')),
+      'PIPER_CATALOG includes natural voices and resolves official Linux, Windows, and macOS archives');
+    const winCat = createLinuxTts({ platform: 'win32' }).piperCatalog();
+    const macCat = createLinuxTts({ platform: 'darwin' }).piperCatalog();
+    check(winCat.hasPlayer === true && macCat.hasPlayer === true,
+      'piperCatalog reports audio playback available on Windows (PowerShell SoundPlayer) and macOS (afplay)');
     const dm = describePiperModel('/tmp/en_US-lessac-medium.onnx');
     check(dm.backend === 'piper' && dm.lang === 'en-US' && /Natural/i.test(dm.name) && dm.default === true,
       'describePiperModel marks curated Piper neural voices as Natural so voiceFor auto-selects them');

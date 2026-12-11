@@ -53,7 +53,13 @@ function trimApp(buildPath, electronVersion, platform, arch, done) {
     name: 'Timotheos',
     executableName: 'Timotheos',
     appVersion: require('./package.json').version,
-    icon: plat === 'win32' ? path.join(__dirname, 'src-tauri', 'icons', 'icon.ico') : path.join(__dirname, 'src-tauri', 'icons', 'icon.png'),
+    icon: plat === 'win32'
+      ? path.join(__dirname, 'src-tauri', 'icons', 'icon.ico')
+      : plat === 'darwin'
+        ? path.join(__dirname, 'src-tauri', 'icons', 'icon.icns')
+        : path.join(__dirname, 'src-tauri', 'icons', 'icon.png'),
+    appBundleId: 'org.timotheos.bible',
+    appCategoryType: 'public.app-category.reference',
     asar: true,
     prune: true,
     afterExtract: [trimElectron],

@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Edmund P. Valdez
-# Builds Timotheos XPC (Linux & Windows) from the Timotheos-XPC branch with its own timotheos-xpc release track.
-name: Build Timotheos XPC
+# Builds Timotheos macOS (Apple Silicon arm64 + Intel x64 .dmg + fast app.asar) from the Timotheos-macOS branch with its own timotheos-macos release track.
+name: Build Timotheos macOS
 on:
   workflow_dispatch:
   push:
-    branches: ["Timotheos-XPC"]
+    branches: ["Timotheos-macOS"]
     paths-ignore: ["release-notes/**", "WHATSNEW.txt"]
 
 jobs:
-  linux:
-    runs-on: ubuntu-24.04
+  macos:
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,96 +18,46 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Unit tests and licence check
         run: node --check app/main.js app/preload.js app/lib/fastdl.js app/lib/linuxtts.js app/renderer/bookview.js app/renderer/coloradjust.js app/renderer/speech-ui.js app/renderer/tools-ui.js app/renderer/viewmenu-ui.js app/renderer/grabscroll.js build.js && node test/unit/subfolders.test.js && node test/unit/archivescan.test.js && node test/unit/dock.test.js && node test/unit/bigzip.test.js && node test/unit/sync.test.js && node test/unit/download.test.js && node test/unit/usfmstrong.test.js && node test/unit/arrange.test.js && node test/unit/tbm_lxx.test.js && node test/unit/paragraph_tags.test.js && node test/unit/paragraph_mode_toggle.test.js && node test/unit/ref_parser.test.js && node test/unit/search_scopes.test.js && node test/unit/timotheos_xpc.test.js && node test/unit/parallel_missing.test.js && node test/unit/rvf_formatting.test.js && node test/unit/portable_mode.test.js && node test/unit/popout_drag.test.js && node test/unit/color_adjust.test.js && node test/unit/book_module_panel.test.js && node test/unit/linux_tts.test.js && node scripts/check-licence.mjs
-      - name: Package Electron Linux x64 (.deb and portable .tar.gz)
+      - name: Package Electron macOS (arm64 + x64 .dmg and fast app.asar)
         run: |
           set -euo pipefail
           VER=$(node -p "require('./package.json').version")
           ELV=$(node -p "require('./package.json').devDependencies.electron.replace(/^[^0-9]*/, '')")
-          printf '/* SPDX-License-Identifier: AGPL-3.0-or-later\n * Copyright (C) 2026 Edmund P. Valdez */\nwindow.TIMOTHEOS_BUILD = { n: %s, sha: "%s", track: "timotheos-xpc" };\n' "${GITHUB_RUN_NUMBER:-0}" "${GITHUB_SHA:-}" > app/renderer/buildinfo.js
-          npm run build:electron:linux
-          mkdir -p out-linux portable_stage/Timotheos-XPC-Portable/"Timotheos Data"
-          if [ -f dist/Timotheos-linux-x64/resources/app.asar ]; then
-            cp dist/Timotheos-linux-x64/resources/app.asar "out-linux/Timotheos_XPC_${VER}_e${ELV}_app.asar"
+          printf '/* SPDX-License-Identifier: AGPL-3.0-or-later\n * Copyright (C) 2026 Edmund P. Valdez */\nwindow.TIMOTHEOS_BUILD = { n: %s, sha: "%s", track: "timotheos-macos" };\n' "${GITHUB_RUN_NUMBER:-0}" "${GITHUB_SHA:-}" > app/renderer/buildinfo.js
+          mkdir -p out-mac
+
+          npm run build:electron:mac:arm64
+          npm run build:electron:mac:x64
+
+          if [ -f "dist/Timotheos-darwin-arm64/Timotheos.app/Contents/Resources/app.asar" ]; then
+            cp "dist/Timotheos-darwin-arm64/Timotheos.app/Contents/Resources/app.asar" "out-mac/Timotheos_macOS_${VER}_e${ELV}_app.asar"
           fi
-          cp -a dist/Timotheos-linux-x64/. portable_stage/Timotheos-XPC-Portable/
-          printf '{"portable":true}\n' > portable_stage/Timotheos-XPC-Portable/portable.json
-          printf '#!/usr/bin/env bash\nDIR="$(cd "$(dirname "$0")" && pwd)"\nexec "$DIR/Timotheos" --no-sandbox "$@"\n' > portable_stage/Timotheos-XPC-Portable/Start-Timotheos-XPC.sh
-          chmod 755 portable_stage/Timotheos-XPC-Portable/Timotheos portable_stage/Timotheos-XPC-Portable/Start-Timotheos-XPC.sh
-          tar -czf "out-linux/Timotheos_XPC_${VER}_Linux_x64.tar.gz" -C portable_stage "Timotheos-XPC-Portable"
 
-          PKG_DIR="deb_stage"
-          rm -rf "$PKG_DIR"
-          mkdir -p "$PKG_DIR/DEBIAN" "$PKG_DIR/opt/timotheos" "$PKG_DIR/usr/bin" "$PKG_DIR/usr/share/applications" "$PKG_DIR/usr/share/icons/hicolor/32x32/apps" "$PKG_DIR/usr/share/icons/hicolor/128x128/apps" "$PKG_DIR/usr/share/icons/hicolor/256x256/apps" "$PKG_DIR/usr/share/icons/hicolor/512x512/apps" "$PKG_DIR/usr/share/pixmaps"
-          cp -a dist/Timotheos-linux-x64/. "$PKG_DIR/opt/timotheos/"
-          chmod -R a+rX "$PKG_DIR/opt/timotheos"
-          chmod 755 "$PKG_DIR/opt/timotheos/Timotheos"
-          if [ -f "$PKG_DIR/opt/timotheos/chrome-sandbox" ]; then chmod 4755 "$PKG_DIR/opt/timotheos/chrome-sandbox" || true; fi
-          ln -s /opt/timotheos/Timotheos "$PKG_DIR/usr/bin/timotheos"
-          cp src-tauri/icons/32x32.png "$PKG_DIR/usr/share/icons/hicolor/32x32/apps/timotheos.png"
-          cp src-tauri/icons/128x128.png "$PKG_DIR/usr/share/icons/hicolor/128x128/apps/timotheos.png"
-          cp src-tauri/icons/128x128@2x.png "$PKG_DIR/usr/share/icons/hicolor/256x256/apps/timotheos.png"
-          cp src-tauri/icons/icon.png "$PKG_DIR/usr/share/icons/hicolor/512x512/apps/timotheos.png"
-          cp src-tauri/icons/icon.png "$PKG_DIR/usr/share/pixmaps/timotheos.png"
-          chmod 644 "$PKG_DIR/usr/share/icons/hicolor/32x32/apps/timotheos.png" "$PKG_DIR/usr/share/icons/hicolor/128x128/apps/timotheos.png" "$PKG_DIR/usr/share/icons/hicolor/256x256/apps/timotheos.png" "$PKG_DIR/usr/share/icons/hicolor/512x512/apps/timotheos.png" "$PKG_DIR/usr/share/pixmaps/timotheos.png"
+          make_dmg() {
+            local ARCH="$1"
+            local APP="dist/Timotheos-darwin-${ARCH}/Timotheos.app"
+            local STAGE="dmg_stage_${ARCH}"
+            rm -rf "$STAGE"
+            mkdir -p "$STAGE"
+            cp -a "$APP" "$STAGE/Timotheos.app"
+            ln -s /Applications "$STAGE/Applications"
+            hdiutil create -volname "Timotheos" -srcfolder "$STAGE" -ov -format UDZO "out-mac/Timotheos_macOS_${VER}_${ARCH}.dmg"
+            rm -rf "$STAGE"
+          }
 
-          printf '[Desktop Entry]\nName=Timotheos XPC\nComment=Offline Bible study for theWord, e-Sword, USFM, MySword, and SWORD modules\nExec=/opt/timotheos/Timotheos --no-sandbox %%U\nIcon=timotheos\nTerminal=false\nType=Application\nCategories=Education;Office;Literature;\nStartupWMClass=timotheos-xpc\n' > "$PKG_DIR/usr/share/applications/timotheos.desktop"
-          chmod 644 "$PKG_DIR/usr/share/applications/timotheos.desktop"
-          printf '#!/bin/sh\nset -e\nupdate-desktop-database -q /usr/share/applications 2>/dev/null || true\ngtk-update-icon-cache -q -t -f /usr/share/icons/hicolor 2>/dev/null || true\nxdg-icon-resource forceupdate --theme hicolor 2>/dev/null || true\n' > "$PKG_DIR/DEBIAN/postinst"
-          chmod 755 "$PKG_DIR/DEBIAN/postinst"
-          INSTALLED_KB=$(du -sk "$PKG_DIR/opt" | awk '{print $1}')
-          printf 'Package: timotheos\nVersion: %s\nSection: education\nPriority: optional\nArchitecture: amd64\nInstalled-Size: %s\nDepends: libgtk-3-0, libnss3, libasound2t64 | libasound2, libxss1, libxtst6, libgbm1\nMaintainer: Edmund P. Valdez <46296587+SalitaNgDiyos@users.noreply.github.com>\nDescription: Timotheos XPC (Electron desktop)\n Offline Bible study application licensed under AGPL-3.0-or-later.\n' "$VER" "$INSTALLED_KB" > "$PKG_DIR/DEBIAN/control"
-
-          dpkg-deb --root-owner-group --build "$PKG_DIR" "out-linux/Timotheos_XPC_${VER}_Linux_amd64.deb"
-          ls -lh out-linux/
+          make_dmg arm64
+          make_dmg x64
+          ls -lh out-mac/
       - uses: actions/upload-artifact@v4
         with:
-          name: timotheos-xpc-linux
+          name: timotheos-macos
           path: |
-            out-linux/*.deb
-            out-linux/*.tar.gz
-            out-linux/*_app.asar
-
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - name: Install dependencies
-        shell: pwsh
-        run: npm install --no-audit --no-fund
-      - name: Package Windows x64 installer (.exe) and Portable ZIP
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          $env:TIMOTHEOS_PLATFORM = "win32"
-          $env:TIMOTHEOS_ARCH = "x64"
-          $runNum = if ($env:GITHUB_RUN_NUMBER) { $env:GITHUB_RUN_NUMBER } else { '0' }
-          $sha = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { '' }
-          Set-Content -Encoding utf8 app/renderer/buildinfo.js "/* SPDX-License-Identifier: AGPL-3.0-or-later`n * Copyright (C) 2026 Edmund P. Valdez */`nwindow.TIMOTHEOS_BUILD = { n: $runNum, sha: '$sha', track: 'timotheos-xpc' };"
-          node build.js
-          $ver = node -p "require('./package.json').version"
-          New-Item -ItemType Directory -Force -Path out-win | Out-Null
-          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
-          if (-not $makensis) { $makensis = "C:\Program Files (x86)\NSIS\makensis.exe" }
-          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress; $makensis = "C:\Program Files (x86)\NSIS\makensis.exe" }
-          & $makensis "/DVERSION=$ver" "/DSRC_DIR=..\dist\Timotheos-win32-x64" "/DOUT_FILE=..\out-win\Timotheos_XPC_${ver}_Windows_x64-setup.exe" "installer\timotheos.nsi"
-          if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
-          New-Item -ItemType Directory -Force -Path "portable_win\Timotheos-XPC-Portable\Timotheos Data" | Out-Null
-          Copy-Item -Path "dist\Timotheos-win32-x64\*" -Destination "portable_win\Timotheos-XPC-Portable" -Recurse -Force
-          Set-Content -Encoding utf8 -Path "portable_win\Timotheos-XPC-Portable\portable.json" -Value '{"portable":true}'
-          Compress-Archive -Path "portable_win\Timotheos-XPC-Portable" -DestinationPath "out-win\Timotheos_XPC_${ver}_Windows_x64_Portable.zip" -Force
-          Get-ChildItem out-win
-      - uses: actions/upload-artifact@v4
-        with:
-          name: timotheos-xpc-windows
-          path: |
-            out-win/*.exe
-            out-win/*_Portable.zip
+            out-mac/*.dmg
+            out-mac/*_app.asar
 
   draft:
-    if: ${{ always() && !cancelled() && github.event_name != 'release' && needs.linux.result == 'success' && needs.windows.result == 'success' && (github.ref_name == 'Timotheos-XPC' || github.event_name == 'workflow_dispatch') }}
-    needs: [linux, windows]
+    if: ${{ always() && !cancelled() && github.event_name != 'release' && needs.macos.result == 'success' && (github.ref_name == 'Timotheos-macOS' || github.event_name == 'workflow_dispatch') }}
+    needs: [macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -115,7 +65,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: dl }
-      - name: Publish Timotheos XPC release (tag timotheos-xpc)
+      - name: Publish Timotheos macOS release (tag timotheos-macos)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -123,30 +73,28 @@ jobs:
           mkdir -p out dl
           V=$(node -p "require('./package.json').version")
           N=${GITHUB_RUN_NUMBER}
-          for f in $(find dl -type f \( -name '*.deb' -o -name '*.tar.gz' -o -name '*.exe' -o -name '*_Portable.zip' -o -name '*_app.asar' \)); do
+          for f in $(find dl -type f \( -name '*.dmg' -o -name '*_app.asar' \)); do
             bn=$(basename "$f")
             case "$bn" in
-              *_Linux_amd64.deb)           cp "$f" "out/Timotheos_XPC_${V}_b${N}_Linux_amd64.deb" ;;
-              *_Linux_x64.tar.gz)          cp "$f" "out/Timotheos_XPC_${V}_b${N}_Linux_x64.tar.gz" ;;
-              *_Windows_x64-setup.exe)     cp "$f" "out/Timotheos_XPC_${V}_b${N}_Windows_x64-setup.exe" ;;
-              *_Windows_x64_Portable.zip)  cp "$f" "out/Timotheos_XPC_${V}_b${N}_Windows_x64_Portable.zip" ;;
-              *_app.asar)                  cp "$f" "out/Timotheos_XPC_${V}_b${N}_${bn#Timotheos_XPC_${V}_}" ;;
-              *)                           cp "$f" "out/$bn" ;;
+              *_arm64.dmg)  cp "$f" "out/Timotheos_macOS_${V}_b${N}_arm64.dmg" ;;
+              *_x64.dmg)    cp "$f" "out/Timotheos_macOS_${V}_b${N}_x64.dmg" ;;
+              *_app.asar)   cp "$f" "out/Timotheos_macOS_${V}_b${N}_${bn#Timotheos_macOS_${V}_}" ;;
+              *)            cp "$f" "out/$bn" ;;
             esac
           done
-          git archive --format=zip --prefix="timotheos-xpc-${GITHUB_SHA::7}/" -o "out/timotheos-xpc-source-${GITHUB_SHA::7}.zip" "$GITHUB_SHA"
+          git archive --format=zip --prefix="timotheos-macos-${GITHUB_SHA::7}/" -o "out/timotheos-macos-source-${GITHUB_SHA::7}.zip" "$GITHUB_SHA"
           ls -la out
           head -1 WHATSNEW.txt | grep -q "Timotheos" || { echo "WHATSNEW.txt header missing"; exit 1; }
-          { cat WHATSNEW.txt; echo; echo "Timotheos XPC build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
-          gh release delete timotheos-xpc -R "$GITHUB_REPOSITORY" --cleanup-tag -y || true
-          RID=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/timotheos-xpc" --jq '.id' 2>/dev/null || true)
+          { cat WHATSNEW.txt; echo; echo "Timotheos macOS build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
+          gh release delete timotheos-macos -R "$GITHUB_REPOSITORY" --cleanup-tag -y || true
+          RID=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/timotheos-macos" --jq '.id' 2>/dev/null || true)
           if [ -n "$RID" ]; then gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${RID}" || true; fi
-          gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/timotheos-xpc" 2>/dev/null || true
+          gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/timotheos-macos" 2>/dev/null || true
           sleep 2
-          gh release create timotheos-xpc -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Timotheos XPC ${V} build ${N}" --notes-file notes.txt out/* || {
+          gh release create timotheos-macos -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Timotheos macOS ${V} build ${N}" --notes-file notes.txt out/* || {
             sleep 5
-            gh release delete timotheos-xpc -R "$GITHUB_REPOSITORY" --cleanup-tag -y || true
-            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/timotheos-xpc" 2>/dev/null || true
+            gh release delete timotheos-macos -R "$GITHUB_REPOSITORY" --cleanup-tag -y || true
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/timotheos-macos" 2>/dev/null || true
             sleep 2
-            gh release create timotheos-xpc -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Timotheos XPC ${V} build ${N}" --notes-file notes.txt out/*
+            gh release create timotheos-macos -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Timotheos macOS ${V} build ${N}" --notes-file notes.txt out/*
           }

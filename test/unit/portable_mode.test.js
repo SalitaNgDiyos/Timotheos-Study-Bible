@@ -65,8 +65,13 @@ check(/portable:\s*process\.env\.TIMOTHEOS_IS_PORTABLE\s*===\s*'1'/.test(preload
 check(/TIMOTHEOS_IS_PORTABLE\s*===\s*'1'.*tar\\\.gz|tar\\\.gz.*TIMOTHEOS_IS_PORTABLE/s.test(mainSrc)
   && /TIMOTHEOS_IS_PORTABLE\s*===\s*'1'.*zip|zip.*TIMOTHEOS_IS_PORTABLE/s.test(mainSrc),
   'main.js implements in-place portable update handlers for Linux .tar.gz and Windows .zip');
-check(/portable\.json/.test(ymlSrc) && /Timotheos Data/.test(ymlSrc),
-  'build.yml stages portable.json and Timotheos Data into portable archives');
+if (/Timotheos-macOS/.test(ymlSrc)) {
+  check(/hdiutil/.test(ymlSrc) && /_arm64\.dmg/.test(ymlSrc) && /_x64\.dmg/.test(ymlSrc),
+    'build.yml packages macOS arm64 and x64 .dmg installers');
+} else {
+  check(/portable\.json/.test(ymlSrc) && /Timotheos Data/.test(ymlSrc),
+    'build.yml stages portable.json and Timotheos Data into portable archives');
+}
 
 // Fast app.asar update selection when Electron runtime matches & canPatchAsar is true
 const assetsWithAsar = assets.concat([
