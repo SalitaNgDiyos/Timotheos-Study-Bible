@@ -59,6 +59,13 @@ const TimotheosUpdates = (() => {
       return newest(/_Android\.apk$/i) || newest(/\.apk$/i) || null;
     }
     if (useCh === 'electron') {
+      const info = (window.TimotheosHost && TimotheosHost.info()) || {};
+      const elVer = String(info.electronVersion || '').trim();
+      if (info.canPatchAsar && elVer && (os === 'linux' || os === 'win32')) {
+        const asarRx = new RegExp('_e' + elVer.replace(/\./g, '\\.') + '_app\\.asar$', 'i');
+        const fastAsar = newest(asarRx);
+        if (fastAsar) return fastAsar;
+      }
       if (os === 'win32') return portable ? (newest(/_Windows_x64_Portable\.zip$/i) || newest(/_Windows_x64-setup\.exe$|_Windows.*\.exe$/i) || null) : (newest(/_Windows_x64-setup\.exe$|_Windows.*\.exe$/i) || newest(/_Windows_x64\.zip$/i) || null);
       if (os === 'linux') return portable ? (newest(/_Linux_x64\.tar\.gz$/i) || newest(/\.tar\.gz$/i) || newest(/\.deb$/i) || null) : (newest(/electron.*\.deb$|_Linux_amd64\.deb$/i) || newest(/\.deb$/i) || newest(/\.tar\.gz$/i) || null);
       return null;

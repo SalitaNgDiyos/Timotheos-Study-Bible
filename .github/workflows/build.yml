@@ -111,14 +111,18 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
       - name: Unit tests and licence check
-        run: node --check app/main.js app/preload.js app/lib/linuxtts.js app/renderer/speech-ui.js build.js && node test/unit/subfolders.test.js && node test/unit/archivescan.test.js && node test/unit/dock.test.js && node test/unit/bigzip.test.js && node test/unit/sync.test.js && node test/unit/download.test.js && node test/unit/usfmstrong.test.js && node test/unit/arrange.test.js && node test/unit/tbm_lxx.test.js && node test/unit/paragraph_tags.test.js && node test/unit/ref_parser.test.js && node test/unit/search_scopes.test.js && node test/unit/parallel_missing.test.js && node test/unit/rvf_formatting.test.js && node test/unit/portable_mode.test.js && node test/unit/popout_drag.test.js && node test/unit/linux_tts.test.js && node scripts/check-licence.mjs
+        run: node --check app/main.js app/preload.js app/lib/fastdl.js app/lib/linuxtts.js app/renderer/speech-ui.js build.js && node test/unit/subfolders.test.js && node test/unit/archivescan.test.js && node test/unit/dock.test.js && node test/unit/bigzip.test.js && node test/unit/sync.test.js && node test/unit/download.test.js && node test/unit/usfmstrong.test.js && node test/unit/arrange.test.js && node test/unit/tbm_lxx.test.js && node test/unit/paragraph_tags.test.js && node test/unit/ref_parser.test.js && node test/unit/search_scopes.test.js && node test/unit/parallel_missing.test.js && node test/unit/rvf_formatting.test.js && node test/unit/portable_mode.test.js && node test/unit/popout_drag.test.js && node test/unit/linux_tts.test.js && node scripts/check-licence.mjs
       - name: Package Electron Linux x64 (.deb and portable .tar.gz)
         run: |
           set -euo pipefail
           VER=$(node -p "require('./package.json').version")
+          ELV=$(node -p "require('./package.json').devDependencies.electron.replace(/^[^0-9]*/, '')")
           printf '/* SPDX-License-Identifier: AGPL-3.0-or-later\n * Copyright (C) 2026 Edmund P. Valdez */\nwindow.TIMOTHEOS_BUILD = { n: %s, sha: "%s" };\n' "${GITHUB_RUN_NUMBER:-0}" "${GITHUB_SHA:-}" > app/renderer/buildinfo.js
           npm run build:electron:linux
           mkdir -p out-linux portable_stage/Timotheos-Portable/"Timotheos Data"
+          if [ -f dist/Timotheos-linux-x64/resources/app.asar ]; then
+            cp dist/Timotheos-linux-x64/resources/app.asar "out-linux/Timotheos_${VER}_e${ELV}_app.asar"
+          fi
           cp -a dist/Timotheos-linux-x64/. portable_stage/Timotheos-Portable/
           printf '{"portable":true}\n' > portable_stage/Timotheos-Portable/portable.json
           printf '#!/usr/bin/env bash\nDIR="$(cd "$(dirname "$0")" && pwd)"\nexec "$DIR/Timotheos" --no-sandbox "$@"\n' > portable_stage/Timotheos-Portable/Start-Timotheos.sh
@@ -155,6 +159,7 @@ jobs:
           path: |
             out-linux/*.deb
             out-linux/*.tar.gz
+            out-linux/*_app.asar
 
   windows:
     needs: [changes]
@@ -297,6 +302,9 @@ jobs:
               *) cp "$f" "out/$(echo "$bn" | sed -E 's/_(amd64|x86_64|arm64|aarch64)\./_Linux_\1./; t; s/\.(deb|AppImage)$/_Linux.\1/')" ;;
             esac
           done
+          for f in $(find dl -type f -name '*_app.asar'); do
+            cp "$f" "out/$(basename "$f")"
+          done
           for f in $(find dl -type f \( -name '*.exe' -o -name '*.zip' \)); do
             bn=$(basename "$f")
             case "$bn" in
@@ -319,8 +327,8 @@ jobs:
           for f in out/Timotheos_${V}_*; do [ -e "$f" ] || continue; b=$(basename "$f"); mv "$f" "out/Timotheos_${V}_b${N}_${b#Timotheos_${V}_}"; done
           # a platform not built this time keeps only its single latest file from the build before
           mkdir -p prev
-          gh release download test -R "$GITHUB_REPOSITORY" -D prev -p '*.apk' -p '*_Linux_amd64.deb' -p '*_Linux_x64.tar.gz' -p '*_Windows_x64-setup.exe' -p '*_Windows_x64_Portable.zip' 2>/dev/null || true
-          for pat in '*_Android.apk' '*_Android_PinoyPackage.apk' '*_Android_LXX+Byz.apk' '*_Linux_amd64.deb' '*_Linux_x64.tar.gz' '*_Windows_x64-setup.exe' '*_Windows_x64_Portable.zip'; do
+          gh release download test -R "$GITHUB_REPOSITORY" -D prev -p '*.apk' -p '*_Linux_amd64.deb' -p '*_Linux_x64.tar.gz' -p '*_Windows_x64-setup.exe' -p '*_Windows_x64_Portable.zip' -p '*_app.asar' 2>/dev/null || true
+          for pat in '*_Android.apk' '*_Android_PinoyPackage.apk' '*_Android_LXX+Byz.apk' '*_Linux_amd64.deb' '*_Linux_x64.tar.gz' '*_Windows_x64-setup.exe' '*_Windows_x64_Portable.zip' '*_app.asar'; do
             ls out/$pat >/dev/null 2>&1 && continue
             latest=$(ls -1 prev/$pat 2>/dev/null | sort -V | tail -1)
             [ -n "$latest" ] && [ -e "$latest" ] && cp "$latest" out/ && echo "kept latest from the build before: $(basename "$latest")"
@@ -382,6 +390,7 @@ jobs:
               if low.endswith("_linux_x64.tar.gz") or low.endswith(".tar.gz"): return "targz"
               if low.endswith("_windows_x64-setup.exe") or low.endswith(".exe"): return "winexe"
               if low.endswith("_windows_x64_portable.zip"): return "winzip"
+              if low.endswith("_app.asar"): return "asar"
               if low.startswith("timotheos-source-") and low.endswith(".zip"): return "src"
               if low.endswith("_windows_x64.zip") or low.endswith(".appimage"): return "obsolete"
               return None

@@ -1,5 +1,6 @@
 Timotheos 0.6.189
 
+- Faster app updates & Piper voice fix: desktop updates now use multi-stream parallel HTTP Range downloads (up to 6 concurrent streams) and prefer lightweight ~2-4 MB `app.asar` fast-update packages when the Electron runtime version matches (automatically falling back to full installers when Electron upgrades); fixed a Piper speech crash on models such as Amy (US) and Alan (UK) whose `phoneme_id_map` contains multi-codepoint diphthongs (`aɪ`, `aʊ`, `ɔɪ`, `eɪ`, `oʊ`) by auto-sanitizing `.onnx.json` configs on download and before playback.
 - Linux Read Aloud & Natural Voices: added Piper offline neural TTS support with a one-click "Download & Use Natural Voice" installer in Options -> Read aloud (human-sounding English voices, 100% offline after download), alongside native `spd-say` / `espeak-ng` / `espeak` / `flite` fallbacks and Chromium `--enable-speech-dispatcher`.
 - RichView books & commentaries: fixed a phantom leading blank line at the top of RVF topics caused by `-7` document-property records.
 - Pop-out windows: fixed the popped-out panel title bar so it can be dragged across the screen or to another monitor, kept native window controls clear of the caption bar across all UI styles, and isolated popped-out window layout/views from main-window settings while keeping caption buttons and pickers clickable.
