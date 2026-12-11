@@ -42,6 +42,7 @@ const modprops = require('./lib/modprops');
 const usermod = require('./lib/usermod');
 const twstudy = require('./lib/twstudy');
 const syncLib = require('./lib/sync');
+const fastdl = require('./lib/fastdl');
 
 // [E3] Portable Mode detection: if "Timotheos Data" or "portable.json" exists next to the executable
 // (or TIMOTHEOS_PORTABLE_DIR is set), keep settings, imported modules, and study data there.
@@ -1009,31 +1010,14 @@ app.whenReady().then(async () => {
     const key = reqId || dest;
     activeDownloads.set(key, { ac, dest });
     try {
-      const res = await fetch(u, { headers: netHeaders(), redirect: 'follow', signal: ac.signal });
-      if (!res.ok) throw new Error(`HTTP error ${res.status}`);
-      const total = Number(res.headers.get('content-length')) || 0;
-      const ws = fs.createWriteStream(dest);
-      let done = 0;
-      let lastEmit = 0;
-      const reader = res.body.getReader();
-      try {
-        while (true) {
-          const { value, done: end } = await reader.read();
-          if (end) break;
-          if (value) {
-            done += value.byteLength;
-            if (!ws.write(Buffer.from(value))) await new Promise(r => ws.once('drain', r));
-            const now = Date.now();
-            if (now - lastEmit >= 120 && !e.sender.isDestroyed()) {
-              lastEmit = now;
-              e.sender.send('net:progress', { reqId, dest, done, total });
-            }
-          }
+      await fastdl.downloadFile(u, dest, {
+        headers: netHeaders(),
+        signal: ac.signal,
+        concurrency: 6,
+        onProgress: (done, total) => {
+          if (!e.sender.isDestroyed()) e.sender.send('net:progress', { reqId, dest, done, total });
         }
-      } finally {
-        await new Promise((resEnd, rejEnd) => { ws.end(err => err ? rejEnd(err) : resEnd()); });
-      }
-      if (!e.sender.isDestroyed()) e.sender.send('net:progress', { reqId, dest, done, total });
+      });
       return { ok: true, data: dest };
     } catch (err) {
       try { if (fs.existsSync(dest)) fs.unlinkSync(dest); } catch (_) {}
@@ -1064,6 +1048,66 @@ app.whenReady().then(async () => {
   handle('net:install', async filePath => {
     const fp = path.resolve(String(filePath || ''));
     if (!fs.existsSync(fp)) throw new Error('Downloaded installer file not found.');
+    if (/\.asar$/i.test(fp)) {
+      const st = fs.statSync(fp);
+      if (st.size < 100 * 1024) throw new Error('Downloaded app.asar update is unexpectedly small.');
+      const exeDir = path.dirname(process.execPath);
+      const targetAsar = path.join(exeDir, 'resources', 'app.asar');
+      if (!fs.existsSync(targetAsar)) throw new Error('Current installation does not use resources/app.asar.');
+      let writable = false;
+      try { fs.accessSync(path.dirname(targetAsar), fs.constants.W_OK); writable = true; } catch (_) {}
+      if (process.platform === 'linux') {
+        if (writable) {
+          const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-asar-'));
+          const q = s => `'${String(s).replace(/'/g, "'\\''")}'`;
+          const shPath = path.join(tmpDir, 'apply.sh');
+          fs.writeFileSync(shPath, [
+            '#!/usr/bin/env sh',
+            `PID=${process.pid}`,
+            'n=0',
+            'while kill -0 "$PID" 2>/dev/null && [ "$n" -lt 60 ]; do sleep 0.15; n=$((n+1)); done',
+            `cp -f ${q(fp)} ${q(targetAsar)}`,
+            `rm -rf ${q(tmpDir)} ${q(fp)}`,
+            `nohup ${q(process.execPath)} --no-sandbox >/dev/null 2>&1 &`,
+          ].join('\n') + '\n', { mode: 0o755 });
+          const child = spawn('sh', [shPath], { detached: true, stdio: 'ignore' });
+          child.unref();
+          setTimeout(() => app.exit(0), 400);
+          return 'restarting';
+        }
+        const code = await new Promise(resolve => {
+          const child = spawn('pkexec', ['install', '-m', '644', fp, targetAsar], { stdio: 'ignore' });
+          child.on('error', () => resolve(-1));
+          child.on('exit', c => resolve(c == null ? -1 : c));
+        });
+        if (code === 0) {
+          try { fs.unlinkSync(fp); } catch (_) {}
+          setTimeout(() => { app.relaunch(); app.exit(0); }, 500);
+          return 'restarting';
+        }
+        if (code === 126) return 'cancelled';
+        throw new Error('Could not replace resources/app.asar (exit ' + code + ').');
+      }
+      if (process.platform === 'win32' && writable) {
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-asar-'));
+        const psQ = s => `'${String(s).replace(/'/g, "''")}'`;
+        const psPath = path.join(tmpDir, 'apply.ps1');
+        fs.writeFileSync(psPath, [
+          '$ErrorActionPreference = "Stop"',
+          `Wait-Process -Id ${process.pid} -Timeout 15 -ErrorAction SilentlyContinue`,
+          'Start-Sleep -Milliseconds 300',
+          `Copy-Item -LiteralPath ${psQ(fp)} -Destination ${psQ(targetAsar)} -Force`,
+          `Remove-Item -LiteralPath ${psQ(fp)} -Force -ErrorAction SilentlyContinue`,
+          `Start-Process -FilePath ${psQ(process.execPath)}`,
+          `Remove-Item -LiteralPath ${psQ(tmpDir)} -Recurse -Force -ErrorAction SilentlyContinue`,
+        ].join('\r\n') + '\r\n', 'utf8');
+        const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', psPath], { detached: true, stdio: 'ignore' });
+        child.unref();
+        setTimeout(() => app.exit(0), 400);
+        return 'restarting';
+      }
+      throw new Error('Cannot apply app.asar update in this installation folder.');
+    }
     if (process.platform === 'linux' && process.env.TIMOTHEOS_IS_PORTABLE === '1' && /\.tar\.gz$/i.test(fp)) {
       const exeDir = path.dirname(process.execPath);
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-upd-'));
