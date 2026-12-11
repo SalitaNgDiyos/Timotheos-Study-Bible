@@ -10,9 +10,12 @@ const { EventEmitter } = require('events');
 const ROOT = path.resolve(__dirname, '../..');
 const {
   createLinuxTts,
+  PIPER_CATALOG,
+  piperTarUrl,
   parseSpdVoices,
   parseEspeakVoices,
   parseFliteVoices,
+  describePiperModel,
   cleanSpeechText
 } = require(path.join(ROOT, 'app/lib/linuxtts'));
 
@@ -144,17 +147,40 @@ async function run() {
       'stop() runs spd-say -C to completion before subsequent utterance spawns');
   }
 
-  // 6. Main, Preload, and Renderer wiring checks
+  // 6. Piper neural TTS catalog, model naming, and buildCommand
+  {
+    check(Array.isArray(PIPER_CATALOG) && PIPER_CATALOG.some(v => v.id === 'en_US-lessac-medium')
+      && /piper_linux_x86_64\.tar\.gz$/.test(piperTarUrl('x64')),
+      'PIPER_CATALOG includes natural voices and resolves official Linux x86_64 tarball');
+    const dm = describePiperModel('/tmp/en_US-lessac-medium.onnx');
+    check(dm.backend === 'piper' && dm.lang === 'en-US' && /Natural/i.test(dm.name) && dm.default === true,
+      'describePiperModel marks curated Piper neural voices as Natural so voiceFor auto-selects them');
+    const tts = createLinuxTts();
+    const pCmd = tts.buildCommand({
+      backend: 'piper',
+      rawVoice: '/tmp/en_US-lessac-medium.onnx',
+      rate: 1.25,
+      volume: 0.8
+    }, 'Hello');
+    check(pCmd.backend === 'piper' && pCmd.lenScale === '0.80' && pCmd.modelPath === '/tmp/en_US-lessac-medium.onnx',
+      'buildCommand computes Piper length-scale inverse of rate (1.25 -> 0.80)');
+  }
+
+  // 7. Main, Preload, and Renderer wiring checks
   {
     const mainSrc = fs.readFileSync(path.join(ROOT, 'app/main.js'), 'utf8');
     const preloadSrc = fs.readFileSync(path.join(ROOT, 'app/preload.js'), 'utf8');
     const speechSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/speech-ui.js'), 'utf8');
-    check(mainSrc.includes("appendSwitch('enable-speech-dispatcher')") && mainSrc.includes("handle('tts:speak'") && mainSrc.includes("require('./lib/linuxtts')"),
-      'app/main.js enables Chromium speech-dispatcher and registers tts:* IPC handlers on Linux');
-    check(preloadSrc.includes("ttsVoices:") && preloadSrc.includes("ttsSpeak:") && preloadSrc.includes("linuxTts:"),
-      'app/preload.js exposes Linux TTS IPC methods and linuxTts flag');
-    check(speechSrc.includes('isLinuxHost') && speechSrc.includes('cancelSpeech') && speechSrc.includes('api.ttsSpeak') && speechSrc.includes('compactVoices'),
-      'app/renderer/speech-ui.js routes Linux speech through native host bridge and prunes excess voices');
+    check(mainSrc.includes("appendSwitch('enable-speech-dispatcher')") && mainSrc.includes("handle('tts:speak'")
+      && mainSrc.includes("handle('tts:piperCatalog'") && mainSrc.includes("ipcMain.handle('tts:installPiper'")
+      && mainSrc.includes("require('./lib/linuxtts')"),
+      'app/main.js enables Chromium speech-dispatcher and registers tts:* and Piper IPC handlers on Linux');
+    check(preloadSrc.includes("ttsVoices:") && preloadSrc.includes("ttsSpeak:") && preloadSrc.includes("ttsInstallPiper:")
+      && preloadSrc.includes("onTtsProgress:") && preloadSrc.includes("linuxTts:"),
+      'app/preload.js exposes Linux TTS & Piper installer IPC methods');
+    check(speechSrc.includes('isLinuxHost') && speechSrc.includes('cancelSpeech') && speechSrc.includes('api.ttsSpeak')
+      && speechSrc.includes('compactVoices') && speechSrc.includes('ttsPiperInstall'),
+      'app/renderer/speech-ui.js routes Linux speech through native host bridge and includes Piper natural voice downloader');
   }
 
   console.log(`linux_tts: ${ok} ok, 0 failed`);

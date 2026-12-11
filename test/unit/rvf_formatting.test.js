@@ -150,6 +150,14 @@ const legacyHtml = rvfToHtml(legacyBuf);
 check(legacyHtml.includes('padding-left:80px') && legacyHtml.includes('\u25CB') && legacyHtml.includes('Legacy nested'),
   'Legacy 4-arg -11 list header still parses listNo/level accurately');
 
+// Leading RVF -7 (background/doc property) must not emit an empty leading <p class="rvp"><br></p>
+const docPropBuf = Buffer.concat([
+  Buffer.from('-8 1 3 2\r\n-7 0 -1 0 0 0 0 536870911\r\n0 1 0 0 0 0\r\nFirst real line\r\n', 'latin1'),
+]);
+const docPropHtml = rvfToHtml(docPropBuf);
+check(docPropHtml === '<p class="rvp">First real line</p>',
+  'Leading RVF -7 metadata record does not emit a phantom blank paragraph at top');
+
 const cssSrc = fs.readFileSync(path.resolve(__dirname, '../../app/renderer/style.css'), 'utf8');
 check(/\.lookup p\.rvp,\s*p\.rvp\s*\{\s*margin:\s*0;\s*line-height:\s*1\.38;\s*\}/.test(cssSrc)
   && /\.rvlist-mk\s*\{[^}]*display:\s*inline-block;[^}]*font-weight:\s*400;/.test(cssSrc),
