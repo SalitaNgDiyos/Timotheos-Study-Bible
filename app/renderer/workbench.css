@@ -994,7 +994,7 @@ html.mobile .toolbar .grow { display: none; }
 /* panel captions: names first. Folded buttons sit under "⋯"; at the narrowest the other tabs show icons only */
 /* on a computer every panel button (fonts and colours, A−/A+, float, maximize, pop out) sits under "⋯"; only ⋯ and × stay */
 .dcap .dmore { display: grid; }
-.dcap .dbtns > .dbtn:not(.dmore):not([data-act="close"]) { display: none; }
+.dcap .dbtns > .dbtn:not(.dmore):not([data-act="close"]):not([data-act="max"]) { display: none; }
 html.phone .dcap .dmore { display: none; }
 html.phone .dcap:not(.tight) .dbtns > .dbtn:not(.dmore):not([data-act="close"]) { display: grid; }
 html.phone .dcap.tight .dmore { display: grid; }
@@ -1065,7 +1065,7 @@ body.grabbing, body.grabbing * { cursor: grabbing !important; user-select: none 
 .bmbar .grow { flex: 1 1 auto; }
 .bmbar .bmspeak.ttsbtn.on { color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 18%, transparent) !important; }
 .bmsplit { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px 6px minmax(0, 1fr); }
-.bmsplit.bm-noside { grid-template-columns: 0 0 minmax(0, 1fr) !important; }
+.bmsplit.bm-noside { grid-template-columns: minmax(0, 1fr) !important; }
 .bmsplit.bm-noside .bmside, .bmsplit.bm-noside .bmsplitter { display: none; }
 .bmside { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 6px 0 4px 6px; }
 .bmside input { width: 100%; margin-bottom: 5px; }
@@ -1240,6 +1240,7 @@ body.dragging .dlink { pointer-events: none; }
 
 /* a popped-out window (popwin.js): only its panel, without the main window's title bar, toolbar and status bar */
 html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin .laystrip, html.popwin #layoutStrip, html.popwin .dbtn[data-act="float"], html.popwin .dbtn[data-act="max"], html.popwin .dbtn[data-act="close"], html.popwin .dbtn[data-act="pop"] { display: none !important; }
+html.popwin .dcap .dbtns > .dbtn[data-act="redock"] { display: grid; }
 html.popwin .dcap { -webkit-app-region: drag; min-height: 29px !important; height: 29px !important; padding-right: max(136px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))) !important; cursor: grab; }
 html.popwin .dcap button:not(.dtab), html.popwin .dcap input, html.popwin .dcap select, html.popwin .dcap .dbtns, html.popwin .dcap .bvbible, html.popwin .dcap .bmbible, html.popwin .dcap .dnav, html.popwin .dcap .bvrename { -webkit-app-region: no-drag; }
 

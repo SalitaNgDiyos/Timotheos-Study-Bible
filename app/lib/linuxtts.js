@@ -332,35 +332,10 @@ function createLinuxTts(deps = {}) {
       return cachedVoices;
     }
     const piperList = findPiperVoices();
-    if (platform !== 'linux') {
-      cachedVoices = piperList;
-      cachedBackend = piperList.length ? 'piper' : null;
-      cachedAt = nowFn();
-      return piperList;
-    }
-    const probes = [
-      ['spd-say', ['-L'], 5000, parseSpdVoices],
-      ['espeak-ng', ['--voices'], 4000, s => parseEspeakVoices(s, 'espeak-ng')],
-      ['espeak', ['--voices'], 4000, s => parseEspeakVoices(s, 'espeak')],
-      ['flite', ['-lv'], 3000, parseFliteVoices]
-    ];
-    let sysList = [];
-    let sysBackend = null;
-    for (const [cmd, args, to, parse] of probes) {
-      const out = await runProbe(cmd, args, to);
-      if (out == null) continue;
-      const list = parse(out);
-      if (list.length) {
-        sysList = list;
-        sysBackend = cmd;
-        break;
-      }
-    }
-    const combined = [...piperList, ...sysList];
-    cachedVoices = combined;
-    cachedBackend = piperList.length ? 'piper' : sysBackend;
+    cachedVoices = piperList;
+    cachedBackend = piperList.length ? 'piper' : null;
     cachedAt = nowFn();
-    return combined;
+    return piperList;
   }
 
   function killProc(proc) {

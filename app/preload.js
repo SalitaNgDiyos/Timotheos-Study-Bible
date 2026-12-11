@@ -152,6 +152,7 @@ contextBridge.exposeInMainWorld('TimotheosHost', {
   piperTts: true,
   pop: isPopQuery,
   openPopWindow: (label, url, opts) => call('win:openPop', label, url, opts || {}),
+  dockBackPopWindow: payload => call('win:dockBackPop', payload || {}),
   info: () => ({
     platform: process.platform,
     arch: process.arch,

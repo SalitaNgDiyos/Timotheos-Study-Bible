@@ -793,6 +793,7 @@
           <button class="dbtn" data-act="float" title="${where.float ? 'Dock again' : 'Float as a window'}">${ic(where.float ? 'dockIn' : 'float', 14)}</button>
           ${where.float ? '' : `<button class="dbtn" data-act="max" title="${div.classList.contains('max') ? 'Restore' : 'Maximize'}">${ic(div.classList.contains('max') ? 'restore' : 'max', 14)}</button>`}
           ${opts.canPop && opts.canPop(act0) ? `<button class="dbtn" data-act="pop" title="Pop out into its own window (move it anywhere on the screen)">${ic('detach', 14)}</button>` : ''}
+          ${typeof document !== 'undefined' && document.documentElement.classList.contains('popwin') ? `<button class="dbtn" data-act="redock" title="Dock back into main window">${ic('dockIn', 14)}</button>` : ''}
           <button class="dbtn dmore" data-act="more" title="More: fonts and colours, size, float, maximize">${ic('dots', 14)}</button>
           <button class="dbtn" data-act="close" title="Close (reopen from the Panels menu)">${ic('close', 14)}</button>
         </span></header><div class="dbody"></div>`;
@@ -809,6 +810,7 @@
       if (a === 'more') return moreMenu(div, b);
       if (a === 'skin') { if (opts.onSkin) opts.onSkin(act0, b); return; }
       if (a === 'pop') { if (opts.onPop) opts.onPop(act0); return; }
+      if (a === 'redock') { if (window.TimotheosPop && TimotheosPop.dockBack) TimotheosPop.dockBack(); return; }
       if (a === 'float') toggleFloat(act0);
       if (a === 'zoom-' || a === 'zoom+') { if (opts.onZoom) opts.onZoom(act0, a === 'zoom+' ? 1 : -1); }
       if (a === 'max') { maxed = maxed && ids.includes(maxed) ? null : act0; render(); }
@@ -1422,10 +1424,15 @@
     if (L) commit();
   }
   function retitle(id, title) {
-    const p = PANELS.get(id); if (!p || p.title === title) return; p.title = title;
+    const p = PANELS.get(id); if (!p) return; p.title = title;
     document.querySelectorAll(`.dtab[data-id="${id}"]`).forEach(b => { const sp = b.querySelector('span'); if (sp) sp.textContent = title; b.title = title + ' — drag to move'; });
     if (isBible(id)) document.querySelectorAll(`.dcap .bvbible[data-bv-idx="${+id.slice(2)}"]`).forEach(b => { b.textContent = title; });
-    if (isBookMod(id)) document.querySelectorAll(`.dcap .bmbible[data-bm-idx="${+id.slice(2)}"]`).forEach(b => { b.textContent = title; });
+    if (isBookMod(id)) {
+      document.querySelectorAll(`.dcap .bmbible[data-bm-idx="${+id.slice(2)}"]`).forEach(b => { b.textContent = title; });
+      const grp = p.el && p.el.closest && p.el.closest('.dgroup');
+      const bmb = grp && grp.querySelector('.dcap .bmbible');
+      if (bmb) bmb.textContent = title;
+    }
   }
 
   /** Bible views side by side (cols) or one under another (rows), inside the space they now take */
