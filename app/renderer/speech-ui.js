@@ -534,11 +534,23 @@
     const refTxt = r => r ? refName(r) : '';
     const piperCat = (hasPiperHost() && api.ttsPiperCatalog) ? await api.ttsPiperCatalog().catch(() => null) : null;
     const hasNaturalPiper = all.some(v => v.backend === 'piper');
+    const piperPickHtml = () => {
+      const vs = (piperCat && piperCat.voices) || [];
+      const groups = new Map();
+      for (const v of vs) {
+        const g = v.group || 'Voices';
+        if (!groups.has(g)) groups.set(g, []);
+        groups.get(g).push(v);
+      }
+      return [...groups.entries()].map(([g, items]) =>
+        `<optgroup label="${esc(g)}">${items.map(v => `<option value="${esc(v.id)}">${esc(v.name)}${v.installed ? ' (installed ✓)' : ` (~${v.sizeMB} MB)`}</option>`).join('')}</optgroup>`
+      ).join('');
+    };
     const piperBox = (hasPiperHost() && piperCat && piperCat.voices && piperCat.voices.length) ? `
       <h4>Natural voices (offline)</h4>
-      <p class="small">${hasNaturalPiper ? 'A natural Piper neural voice is installed and runs 100% offline. You can add another voice below.' : 'Download a free Piper natural neural voice once (~63 MB) for human-sounding offline Read Aloud on Linux, Windows, and macOS.'}</p>
+      <p class="small">${hasNaturalPiper ? 'A natural Piper neural voice is installed and runs 100% offline. You can add another voice below.' : 'Download a free Piper natural neural voice once (~60 MB) for human-sounding offline Read Aloud on Linux, Windows, and macOS.'}</p>
       <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-        <select id="ttsPiperPick" style="flex:1;min-width:180px">${piperCat.voices.map(v => `<option value="${esc(v.id)}">${esc(v.name)}${v.installed ? ' (installed ✓)' : ` (~${v.sizeMB} MB)`}</option>`).join('')}</select>
+        <select id="ttsPiperPick" style="flex:1;min-width:180px">${piperPickHtml()}</select>
         <button type="button" class="primary" id="ttsPiperInstall">Download &amp; Use Natural Voice</button>
       </div>
       <p class="small" id="ttsPiperStatus" aria-live="polite"></p>` : '';

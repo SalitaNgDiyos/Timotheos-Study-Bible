@@ -1070,14 +1070,15 @@ function wireMenuHoverClose(m, anchor, onClose) {
   return close;
 }
 window.wireMenuHoverClose = wireMenuHoverClose;
-function paneMenu(btn, html, wire) {
+function paneMenu(btn, html, wire, opts) {
   document.querySelectorAll('.bvmenu').forEach(m => { if (m._hoverClose) m._hoverClose(); else m.remove(); });
   const m = document.createElement('div'); m.className = 'menu bvmenu'; m.innerHTML = html; document.body.appendChild(m);
   const r = btn.getBoundingClientRect(); const side = !!btn.closest('.bvside');
   m.style.left = Math.max(4, Math.min(side ? r.right + 4 : r.left, innerWidth - m.offsetWidth - 8)) + 'px';
   m.style.top = Math.max(4, Math.min(side ? r.top : r.bottom + 2, innerHeight - m.offsetHeight - 8)) + 'px';
   wire(m);
-  wireMenuHoverClose(m, btn, () => m.remove());
+  if (!opts || !opts.sticky) wireMenuHoverClose(m, btn, () => m.remove());
+  return m;
 }
 function toggleLink(i) {
   const v = views()[i]; if (!v) return;
@@ -2064,6 +2065,11 @@ async function followLink(href, linkText, linkEl) {
   if (!href) return;
   if (href === 'cmd:getModules') return getModules();
   if (/^https?:/i.test(href)) return api.openExternal(href);
+  const txtPop = window.TimotheosModules && TimotheosModules.parseTwTextPopup && TimotheosModules.parseTwTextPopup(href);
+  if (txtPop != null) {
+    if (linkEl && window.showPopupHtml) window.showPopupHtml(linkEl, `<div class="entry">${esc(txtPop).replace(/\r?\n/g, '<br>')}</div>`, { fit: true });
+    return;
+  }
   if (/^tw:\/\/(dct|bk|cmt|map|dev)\.|^tw:\/\/\[self\]/i.test(href)) {
     const PB = window.TimotheosPopupBibles;
     const legacyRef = linkEl ? legacyDeuteroForLink(linkEl) : (PB ? PB.parseLegacyDeuteroLink(href, linkText) : null);
