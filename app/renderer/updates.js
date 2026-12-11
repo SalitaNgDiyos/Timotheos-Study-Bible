@@ -10,6 +10,7 @@ const TimotheosUpdates = (() => {
   const TEST = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/test';   // today's build: every fix since the last release (the public release is made at 12 am Manila time)
   const TABLET_S_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/tablet-s';
   const TIMOTHEOS_XPC_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/timotheos-xpc';
+  const TIMOTHEOS_MAC_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/timotheos-macos';
   const ELECTRON_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/electron';
   const isElectronApp = () => !!(navigator.userAgent && /Electron\//i.test(navigator.userAgent));
   const isAndroidApp = () => !!(window.TimotheosHost && TimotheosHost.isAndroid) || ((window.TimotheosHost && TimotheosHost.info() || {}).platform === 'android');
@@ -17,7 +18,9 @@ const TimotheosUpdates = (() => {
   const isTabletSRelease = item => !!(item && (/^tablet-s$/i.test(String(item.tag_name || '')) || /^timotheos\s+tablet\s+s\b/i.test(String(item.name || ''))));
   const isTimotheosXpc = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'timotheos-xpc');
   const isTimotheosXpcRelease = item => !!(item && (/^timotheos-xpc$/i.test(String(item.tag_name || '')) || /^timotheos\s+xpc\b/i.test(String(item.name || ''))));
-  const appTitle = () => (isTimotheosXpc() ? 'Timotheos XPC' : isTabletS() ? 'Timotheos Tablet S' : 'Timotheos');
+  const isTimotheosMac = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'timotheos-macos');
+  const isTimotheosMacRelease = item => !!(item && (/^timotheos-macos$/i.test(String(item.tag_name || '')) || /^timotheos\s+macos\b/i.test(String(item.name || ''))));
+  const appTitle = () => (isTimotheosMac() ? 'Timotheos macOS' : isTimotheosXpc() ? 'Timotheos XPC' : isTabletS() ? 'Timotheos Tablet S' : 'Timotheos');
   const channel = () => (isAndroidApp() ? 'android' : 'electron');
   const PAGE = 'https://github.com/SalitaNgDiyos/Timotheos/releases';
   const net = () => (window.TimotheosHost && TimotheosHost.net) || null;
@@ -26,6 +29,7 @@ const TimotheosUpdates = (() => {
   const testPlace = () => env().test || TEST;
   const tabletSPlace = () => env().tabletS || TABLET_S_TAG;
   const timotheosXpcPlace = () => env().timotheosXpc || TIMOTHEOS_XPC_TAG;
+  const timotheosMacPlace = () => env().timotheosMac || TIMOTHEOS_MAC_TAG;
   const parts = v => (String(v || '').match(/\d+/g) || []).slice(0, 4).map(Number);
   /** 1 when a is newer than b, -1 when older, 0 when the same (version, then build: "0.6.130.812" is build 812 of 0.6.130) */
   function compare(a, b) { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } if (!x[3] || !y[3]) return 0; const d = x[3] - y[3]; return d ? (d > 0 ? 1 : -1) : 0; }
@@ -70,10 +74,15 @@ const TimotheosUpdates = (() => {
     if (useCh === 'electron') {
       const info = (window.TimotheosHost && TimotheosHost.info()) || {};
       const elVer = String(info.electronVersion || '').trim();
-      if (info.canPatchAsar && elVer && (os === 'linux' || os === 'win32')) {
+      const arch = String(info.arch || '').toLowerCase();
+      if (info.canPatchAsar && elVer && (os === 'linux' || os === 'win32' || os === 'darwin')) {
         const asarRx = new RegExp('_e' + elVer.replace(/\./g, '\\.') + '_app\\.asar$', 'i');
         const fastAsar = newest(asarRx);
         if (fastAsar) return fastAsar;
+      }
+      if (os === 'darwin') {
+        if (arch === 'arm64') return newest(/_arm64\.dmg$/i) || newest(/\.dmg$/i) || newest(/\.zip$/i) || null;
+        return newest(/_x64\.dmg$/i) || newest(/\.dmg$/i) || newest(/\.zip$/i) || null;
       }
       if (os === 'win32') return portable ? (newest(/_Windows_x64_Portable\.zip$/i) || newest(/_Windows_x64-setup\.exe$|_Windows.*\.exe$/i) || null) : (newest(/_Windows_x64-setup\.exe$|_Windows.*\.exe$/i) || newest(/_Windows_x64\.zip$/i) || null);
       if (os === 'linux') return portable ? (newest(/_Linux_x64\.tar\.gz$/i) || newest(/\.tar\.gz$/i) || newest(/\.deb$/i) || null) : (newest(/electron.*\.deb$|_Linux_amd64\.deb$/i) || newest(/\.deb$/i) || newest(/\.tar\.gz$/i) || null);
@@ -127,8 +136,10 @@ const TimotheosUpdates = (() => {
         if (!/error 404/.test(e.message) && !err) err = e;
       }
     };
-    // Dedicated experimental / tablet tracks: fetch strictly from their own branch release tags
-    if (isTimotheosXpc()) {
+    // Dedicated experimental / macOS / tablet tracks: fetch strictly from their own branch release tags
+    if (isTimotheosMac()) {
+      await tryFetch(timotheosMacPlace(), true);
+    } else if (isTimotheosXpc()) {
       await tryFetch(timotheosXpcPlace(), true);
     } else if (isTabletS()) {
       await tryFetch(tabletSPlace(), true);
@@ -142,7 +153,7 @@ const TimotheosUpdates = (() => {
           if (Array.isArray(arr) && arr.length) {
             listOk = true;
             for (const item of arr) {
-              if (isTabletSRelease(item) || isTimotheosXpcRelease(item)) continue;   // regular builds never pull dedicated branch tracks
+              if (isTabletSRelease(item) || isTimotheosXpcRelease(item) || isTimotheosMacRelease(item)) continue;   // regular builds never pull dedicated branch tracks
               const isT = item.tag_name === 'test' || !!item.prerelease;
               if (isT && !withTest) continue;
               const r = read(JSON.stringify(item));
@@ -177,11 +188,13 @@ const TimotheosUpdates = (() => {
     }
     if (!net()) return TimotheosModules.messageBox('Check for updates', '<p>This build of Timotheos cannot go on the internet. Look for a newer version at <a class="link" data-href="' + PAGE + '">' + PAGE + '</a>.</p>');
     const me = here(); const withTest = daily(); let result, html, btns = [{ label: 'Close', value: null, primary: true }];
-    const trackMsg = isTimotheosXpc()
-      ? '<p class="small">Update channel: <b>Timotheos XPC</b> (<code>Timotheos-XPC</code> branch only).</p>'
-      : isTabletS()
-        ? '<p class="small">Update channel: <b>Timotheos Tablet S</b> (<code>Tablet-S</code> branch only).</p>'
-        : `<p><label><input type="checkbox" id="upTest"${withTest ? ' checked' : ''}> Include today's builds <span class="small">(fixes made since the last release; the release is made at 12 am Manila time)</span></label></p>`;
+    const trackMsg = isTimotheosMac()
+      ? '<p class="small">Update channel: <b>Timotheos macOS</b> (<code>Timotheos-macOS</code> branch only).</p>'
+      : isTimotheosXpc()
+        ? '<p class="small">Update channel: <b>Timotheos XPC</b> (<code>Timotheos-XPC</code> branch only).</p>'
+        : isTabletS()
+          ? '<p class="small">Update channel: <b>Timotheos Tablet S</b> (<code>Tablet-S</code> branch only).</p>'
+          : `<p><label><input type="checkbox" id="upTest"${withTest ? ' checked' : ''}> Include today's builds <span class="small">(fixes made since the last release; the release is made at 12 am Manila time)</span></label></p>`;
     const shell = h => `<div class="updates"><p>Installed: <b>${E(appTitle())} ${E(shown(me))}</b></p>${h}${trackMsg}<p><label><input type="checkbox" id="upAuto"${(state.settings && state.settings.updAuto === false) ? '' : ' checked'}> Look for a new version when ${E(appTitle())} starts</label></p><p class="small">Timotheos goes on the internet here only to read the newest release on GitHub: when you ask, and when it starts unless you turn that off. Nothing is installed or sent. (If this device cannot look up GitHub's address, Timotheos asks a public DNS service, Cloudflare 1.1.1.1 or Google 8.8.8.8, for it: only the site's name is sent.)</p></div>`;
     const p = TimotheosModules.modal('Check for updates', shell('<p id="upState">Looking for the newest version…</p>'), btns);
     try {

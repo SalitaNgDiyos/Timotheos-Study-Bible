@@ -26,7 +26,7 @@ if (process.platform === 'linux') {
   app.commandLine.appendSwitch('font-render-hinting', 'medium');
   app.commandLine.appendSwitch('enable-speech-dispatcher');
 }
-const linuxTts = process.platform === 'linux' ? require('./lib/linuxtts') : null;
+const linuxTts = require('./lib/linuxtts');
 if (process.env.TIMOTHEOS_DISABLE_GPU === '1') {
   app.disableHardwareAcceleration();
 }
@@ -1052,10 +1052,31 @@ app.whenReady().then(async () => {
       const st = fs.statSync(fp);
       if (st.size < 100 * 1024) throw new Error('Downloaded app.asar update is unexpectedly small.');
       const exeDir = path.dirname(process.execPath);
-      const targetAsar = path.join(exeDir, 'resources', 'app.asar');
-      if (!fs.existsSync(targetAsar)) throw new Error('Current installation does not use resources/app.asar.');
+      const targetAsar = process.platform === 'darwin'
+        ? path.resolve(exeDir, '..', 'Resources', 'app.asar')
+        : path.join(exeDir, 'resources', 'app.asar');
+      if (!fs.existsSync(targetAsar)) throw new Error('Current installation does not use app.asar.');
       let writable = false;
       try { fs.accessSync(path.dirname(targetAsar), fs.constants.W_OK); writable = true; } catch (_) {}
+      if (process.platform === 'darwin' && writable) {
+        const appBundle = path.resolve(exeDir, '..', '..');
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-asar-'));
+        const q = s => `'${String(s).replace(/'/g, "'\\''")}'`;
+        const shPath = path.join(tmpDir, 'apply.sh');
+        fs.writeFileSync(shPath, [
+          '#!/usr/bin/env sh',
+          `PID=${process.pid}`,
+          'n=0',
+          'while kill -0 "$PID" 2>/dev/null && [ "$n" -lt 60 ]; do sleep 0.15; n=$((n+1)); done',
+          `cp -f ${q(fp)} ${q(targetAsar)}`,
+          `rm -rf ${q(tmpDir)} ${q(fp)}`,
+          `open -a ${q(appBundle)} >/dev/null 2>&1 &`,
+        ].join('\n') + '\n', { mode: 0o755 });
+        const child = spawn('sh', [shPath], { detached: true, stdio: 'ignore' });
+        child.unref();
+        setTimeout(() => app.exit(0), 400);
+        return 'restarting';
+      }
       if (process.platform === 'linux') {
         if (writable) {
           const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-asar-'));

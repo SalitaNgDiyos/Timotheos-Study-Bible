@@ -384,9 +384,43 @@ async function init() {
     const li = e.target.closest('li[data-i]');
     if (li) { const x = visible()[+li.dataset.i]; if (x) go({ b: x.b, c: x.c, v: x.v }); }
   };
-  $('#searchResults').addEventListener('contextmenu', e => {
-    const li = e.target.closest('li[data-i]');
-    if (!li) return;
+  function wireSearchLongHold(container, selector, openFn) {
+    if (!container) return;
+    let lp = null, held = false, sx = 0, sy = 0;
+    container.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      const hit = e.target.closest && e.target.closest(selector);
+      if (!hit) return;
+      held = false;
+      const t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+      clearTimeout(lp);
+      lp = setTimeout(() => {
+        held = true;
+        openFn({ clientX: sx, clientY: sy, target: e.target, preventDefault() {} }, hit);
+      }, 500);
+    }, { passive: true });
+    container.addEventListener('touchmove', e => {
+      if (!lp || !e.touches.length) return;
+      const t = e.touches[0];
+      if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) { clearTimeout(lp); lp = null; }
+    }, { passive: true });
+    container.addEventListener('touchend', e => {
+      clearTimeout(lp); lp = null;
+      if (held) { e.preventDefault(); setTimeout(() => { held = false; }, 400); }
+    }, { passive: false });
+    container.addEventListener('touchcancel', () => { clearTimeout(lp); lp = null; held = false; }, { passive: true });
+    container.addEventListener('click', e => {
+      if (held) { held = false; e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    container.addEventListener('contextmenu', e => {
+      const hit = e.target.closest && e.target.closest(selector);
+      if (!hit) return;
+      clearTimeout(lp); lp = null;
+      if (held) { e.preventDefault(); return; }
+      openFn(e, hit);
+    });
+  }
+  wireSearchLongHold($('#searchResults'), 'li[data-i]', (e, li) => {
     const vis = visible();
     const x = vis[+li.dataset.i];
     if (!x || !window.TimotheosStudy || !TimotheosStudy.openSearchVerseMenu) return;
@@ -437,13 +471,12 @@ async function init() {
       const hd = e.target.closest('[data-jump-b]');
       if (hd) go({ b: +hd.dataset.jumpB, c: +hd.dataset.jumpC, v: +hd.dataset.jumpV });
     };
-    $('#vsResults').addEventListener('contextmenu', e => {
-      const card = e.target.closest('article.vs-card[data-vi]');
+    wireSearchLongHold($('#vsResults'), 'article.vs-card[data-vi]', (e, card) => {
       if (!card || !window.TimotheosStudy || !TimotheosStudy.openSearchVerseMenu) return;
       const blk = srch.vsBlocks[+card.dataset.vi];
       if (!blk || !blk.ref) return;
       e.preventDefault();
-      const rowEl = e.target.closest('.vs-stack-row[data-bid]');
+      const rowEl = e.target && e.target.closest ? e.target.closest('.vs-stack-row[data-bid]') : null;
       const bid = rowEl ? rowEl.dataset.bid : (blk.entries[0] && blk.entries[0].bid);
       const ent = blk.entries.find(en => en.bid === bid) || blk.entries[0];
       const allRefs = (srch.vsRefs || []).map(r => ({ b: r.b, c: r.c, v: r.v, v2: r.v2 > r.v ? r.v2 : undefined }));

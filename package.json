@@ -13,7 +13,9 @@
     "build": "npm run build:web && tauri build",
     "start:electron": "electron .",
     "build:electron:linux": "TIMOTHEOS_PLATFORM=linux TIMOTHEOS_ARCH=x64 node build.js",
-    "build:electron:win": "TIMOTHEOS_PLATFORM=win32 TIMOTHEOS_ARCH=x64 node build.js"
+    "build:electron:win": "TIMOTHEOS_PLATFORM=win32 TIMOTHEOS_ARCH=x64 node build.js",
+    "build:electron:mac:arm64": "TIMOTHEOS_PLATFORM=darwin TIMOTHEOS_ARCH=arm64 node build.js",
+    "build:electron:mac:x64": "TIMOTHEOS_PLATFORM=darwin TIMOTHEOS_ARCH=x64 node build.js"
   },
   "dependencies": {
     "@tauri-apps/api": "~2.12.0",

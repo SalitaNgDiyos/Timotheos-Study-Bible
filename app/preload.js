@@ -7,7 +7,10 @@ const path = require('path');
 
 function canPatchAppAsar() {
   try {
-    const resDir = path.join(path.dirname(process.execPath), 'resources');
+    const exeDir = path.dirname(process.execPath);
+    const resDir = process.platform === 'darwin'
+      ? path.resolve(exeDir, '..', 'Resources')
+      : path.join(exeDir, 'resources');
     if (!fs.existsSync(path.join(resDir, 'app.asar'))) return false;
     if (process.platform === 'linux') return true;
     fs.accessSync(resDir, fs.constants.W_OK);
@@ -145,6 +148,7 @@ contextBridge.exposeInMainWorld('TimotheosHost', {
   isAndroid: false,
   platform: process.platform,
   linuxTts: process.platform === 'linux',
+  piperTts: true,
   pop: isPopQuery,
   openPopWindow: (label, url, opts) => call('win:openPop', label, url, opts || {}),
   info: () => ({

@@ -947,7 +947,53 @@
     };
     const drawBooks = () => { const r = lastB;
       res.innerHTML = r.total ? `<p class="pmeta">${r.total.toLocaleString()} topic${r.total === 1 ? '' : 's'} in ${r.results.length} book${r.results.length === 1 ? '' : 's'}${r.shown < r.total ? ` · first ${r.shown} shown` : ''}</p>${r.results.map(m => m.hits.map(h => `<button type="button" class="hit" data-mod="${esc(m.id)}" data-tid="${esc(String(h.tid))}"><b>${esc(m.title)} · ${esc(h.subject)}</b><p>${h.snippet}</p></button>`).join('')).join('')}` : '<p class="phint">Nothing found in your books.</p>'; };
+    const openHitMenu = (ev, h) => {
+      if (!last || !h || h.dataset.mod || !window.TimotheosStudy || !TimotheosStudy.openSearchVerseMenu) return;
+      const x = last.results[+h.dataset.i];
+      if (!x) return;
+      if (ev.preventDefault) ev.preventDefault();
+      const vis = filterB ? last.results.filter(z => `${z.id}|${z.b}` === filterB) : last.results;
+      const allRefs = vis.map(z => ({ b: z.b, c: z.c, v: z.v, v2: z.v2 > z.v ? z.v2 : undefined }));
+      TimotheosStudy.openSearchVerseMenu(ev, {
+        b: x.b, c: x.c, v: x.v, v2: x.v2 || x.v, bibleId: x.id, abbr: x.abbr, label: x.ref, plainText: x.text,
+        allRefs,
+        copyAll: async () => {
+          if (!vis.length) return;
+          await api.copyText(vis.map(z => `${z.ref} ${z.text}`).join('\n'));
+          flash(`${vis.length} verse${vis.length === 1 ? '' : 's'} copied`);
+        },
+        addAllToList: () => { if (allRefs.length) TimotheosStudy.addToList(allRefs); },
+      });
+    };
+    let sLp = null, sHeld = false, sSx = 0, sSy = 0;
+    res.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      const h = e.target.closest && e.target.closest('.hit[data-i]');
+      if (!h || h.dataset.mod) return;
+      sHeld = false;
+      const t = e.touches[0]; sSx = t.clientX; sSy = t.clientY;
+      clearTimeout(sLp);
+      sLp = setTimeout(() => { sHeld = true; openHitMenu({ clientX: sSx, clientY: sSy, target: e.target }, h); }, 500);
+    }, { passive: true });
+    res.addEventListener('touchmove', e => {
+      if (!sLp || !e.touches.length) return;
+      const t = e.touches[0];
+      if (Math.abs(t.clientX - sSx) > 10 || Math.abs(t.clientY - sSy) > 10) { clearTimeout(sLp); sLp = null; }
+    }, { passive: true });
+    res.addEventListener('touchend', e => {
+      clearTimeout(sLp); sLp = null;
+      if (sHeld) { e.preventDefault(); setTimeout(() => { sHeld = false; }, 400); }
+    }, { passive: false });
+    res.addEventListener('touchcancel', () => { clearTimeout(sLp); sLp = null; sHeld = false; }, { passive: true });
+    res.addEventListener('contextmenu', e => {
+      const h = e.target.closest && e.target.closest('.hit[data-i]');
+      if (!h || h.dataset.mod) return;
+      clearTimeout(sLp); sLp = null;
+      if (sHeld) { e.preventDefault(); return; }
+      openHitMenu(e, h);
+    });
     box.addEventListener('click', e => {
+      if (sHeld) { sHeld = false; e.preventDefault(); e.stopPropagation(); return; }
       const m = e.target.closest('[data-m]'); if (m) { mode = m.dataset.m; drawScopes(); if (mode === 'bible' && last) drawBible(); else if (mode === 'books' && lastB) drawBooks(); else run(); return; }
       const s = e.target.closest('[data-s]'); if (s) { scope = s.dataset.s; const so = Object.assign({}, state.settings.search || {}, { scope }); window.save ? save({ search: so }) : null; drawScopes(); run(); return; }
       if (e.target.closest('[data-opts]')) return searchOptions(mode, run);
