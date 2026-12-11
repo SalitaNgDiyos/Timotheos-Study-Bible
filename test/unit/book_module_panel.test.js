@@ -135,7 +135,6 @@ check(/w0\s*\+\s*ev\.clientX\s*-\s*x0/.test(bvSrc) && /sideEl\.offsetWidth/.test
 
 // 11. All-platform search verse menus, Android full-search pinch-zoom, phone search back-nav, cross-Bible fallback
 const searchUiSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/search-ui.js'), 'utf8');
-const puiSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/pui.js'), 'utf8');
 const puiCss = fs.readFileSync(path.join(ROOT, 'app/renderer/pui.css'), 'utf8');
 check(/function wireSearchLongHold\(/.test(searchUiSrc) && /openHitMenu/.test(puiSrc) && /html\.sk #ctxMenu\s*\{\s*z-index:\s*105/.test(puiCss),
   'Bible word/verse search results support right-click & long-hold menu across PC and mobile with ctxMenu above pages');
