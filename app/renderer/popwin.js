@@ -7,7 +7,7 @@
 'use strict';
 if (/[?&]pop=/.test(location.search)) document.documentElement.classList.add('popwin');
 const TimotheosPop = (() => {
-  const POP_LOCAL_KEYS = new Set(['dock', 'views', 'openBibles', 'activeView', 'bookViews', 'libState', 'popWindows', 'androidUi', 'layoutStripPos']);
+  const POP_LOCAL_KEYS = new Set(['dock', 'views', 'openBibles', 'activeView', 'bookViews', 'extraPanels', 'libState', 'popWindows', 'androidUi', 'layoutStripPos']);
   const H = () => window.TimotheosHost || {};
   const isPop = () => !!H().pop;
   const list = () => (Array.isArray(state.settings.popWindows) ? state.settings.popWindows : []).filter(x => x && x.label && x.panel);
@@ -153,6 +153,7 @@ const TimotheosPop = (() => {
     const show = bible ? 'bv0' : (isBm ? 'bm0' : panel);
     st.dock = { v: 3, areas: [{ x0: 0, y0: 0, x1: 4, y1: 3, panels: [show], active: show }], floats: [], hidden: OTHERS.filter(x => x !== show).concat(bible ? [] : ['bv0']) };
     st.popWindows = [];
+    st.extraPanels = [];
     st.layoutStripPos = 'off';
     return st;
   }

@@ -456,10 +456,11 @@
     wirePanelsDlgChrome(m);
     const body = m.querySelector('.pm-dlg-body');
     const prevScroll = body ? body.scrollTop : 0;
+    const isExtraPanel = id => !!(window.TimotheosMultiPanels && TimotheosMultiPanels.isExtra(id));
     const kinds = [
       { id: 'newbv', title: 'Bible View', icon: 'bible', cap: 'bible', isNewBible: true },
       { id: 'newbm', title: 'Book Module', icon: 'book', cap: 'lib', isNewBookMod: true },
-      ...TimotheosDock.panels().filter(p => !TimotheosDock.isBible(p.id) && !(TimotheosDock.isBookMod && TimotheosDock.isBookMod(p.id)))
+      ...TimotheosDock.panels().filter(p => !TimotheosDock.isBible(p.id) && !(TimotheosDock.isBookMod && TimotheosDock.isBookMod(p.id)) && !isExtraPanel(p.id))
     ];
     const spaces = TimotheosDock.findAvailableSpaces ? TimotheosDock.findAvailableSpaces() : [];
     const hasSpace = spaces.length > 0;
@@ -471,9 +472,9 @@
     };
     const rows = kinds.map(k => {
       const open = isAlreadyOpen(k);
-      const canDrag = hasSpace && !open;
-      const tip = open ? `${k.title} is already open — turn on Edit Layout to move it` : (hasSpace ? 'Click, hold, and drag onto an empty space' : 'No empty space available (at least 1\u2033 \u00d7 1\u2033 needed)');
-      return `<div class="pm-drag${canDrag ? '' : ' disabled'}" data-drag-kind="${esc(k.id)}" role="button" tabindex="${canDrag ? '0' : '-1'}" aria-disabled="${canDrag ? 'false' : 'true'}" title="${esc(tip)}"><span class="pm-grip">${TimotheosIcons.icon('grip', 14)}</span><span class="pic" style="color:var(--cap-${k.cap})">${TimotheosIcons.icon(k.icon, 15)}</span><span class="pm-lbl">${esc(k.title)}</span>${open ? '<span class="small">open</span>' : (hasSpace ? '<span class="small">drag</span>' : '')}</div>`;
+      const canDrag = hasSpace;
+      const tip = hasSpace ? (open ? `Drag onto an empty space to open another ${k.title}` : 'Click, hold, and drag onto an empty space') : 'No empty space available (at least 1\u2033 \u00d7 1\u2033 needed)';
+      return `<div class="pm-drag${canDrag ? '' : ' disabled'}" data-drag-kind="${esc(k.id)}" role="button" tabindex="${canDrag ? '0' : '-1'}" aria-disabled="${canDrag ? 'false' : 'true'}" title="${esc(tip)}"><span class="pm-grip">${TimotheosIcons.icon('grip', 14)}</span><span class="pic" style="color:var(--cap-${k.cap})">${TimotheosIcons.icon(k.icon, 15)}</span><span class="pm-lbl">${esc(k.title)}</span>${hasSpace ? `<span class="small">${open ? '+ new' : 'drag'}</span>` : ''}</div>`;
     }).join('');
     const detOn = TimotheosDock.getDetachMode ? TimotheosDock.getDetachMode() : false;
     const thumb = (lay) => TimotheosDock.thumbnailSvg ? TimotheosDock.thumbnailSvg(lay, { width: 32, height: 24 }) : TimotheosIcons.icon('layout', 15);
@@ -497,7 +498,7 @@
       el.addEventListener('pointerdown', e => {
         if (!hasSpace || el.classList.contains('disabled')) return;
         const k = kindMap.get(el.dataset.dragKind);
-        if (!k || isAlreadyOpen(k) || !TimotheosDock.startMenuDrag) return;
+        if (!k || !TimotheosDock.startMenuDrag) return;
         TimotheosDock.startMenuDrag(e, {
           id: k.id, title: k.title, icon: k.icon, cap: k.cap,
           onDrop: async sp => {
@@ -506,6 +507,8 @@
               if (bid) await window.addView(bid, sp);
             } else if (k.isNewBookMod) {
               if (window.TimotheosNewBookModIn) await window.TimotheosNewBookModIn(sp);
+            } else if (isAlreadyOpen(k) && window.TimotheosMultiPanels && TimotheosMultiPanels.add) {
+              TimotheosMultiPanels.add(k.id, sp);
             } else {
               TimotheosDock.placeInSpace(k.id, sp, { onlyIfHidden: true });
             }

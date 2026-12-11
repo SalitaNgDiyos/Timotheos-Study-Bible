@@ -807,6 +807,10 @@ body.centered:not(.phone) .bv > .bvbody > .bvtext { padding-bottom: 12px; box-si
 .pskfont { display: flex; align-items: center; gap: 6px; padding: 3px 10px 6px; }
 .pskfont select { flex: 1; min-width: 0; }
 .pskmenu { min-width: 330px; max-width: 360px; }
+.pskhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: grab; user-select: none; }
+.pskhead:active { cursor: grabbing; }
+.pskclose { border: 0; background: transparent; color: inherit; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 4px; cursor: pointer; opacity: .75; }
+.pskclose:hover { background: color-mix(in srgb, currentColor 14%, transparent); opacity: 1; }
 
 /* Bible search: choose the Bibles */
 .bpick .bpicklist { max-height: 170px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--card); margin-top: 4px; }
@@ -882,8 +886,8 @@ html.phone #detachBtn { display: none !important; }
 .pzbar .pzv { color: var(--muted); min-width: 30px; text-align: center; font-weight: 400; }
 
 /* panel colours: headings and titles, notes / hints / field labels */
-.pbgc .view, .pbgc .bvtext, .pbgc .lookup, .pbgc .cmtbody, .pbgc .searchout, .pbgc .results, .pbgc .bsresults { background-color: var(--pbg); }
-.pheadc h1, .pheadc h2, .pheadc h3, .pheadc h4, .pheadc .mh, .pheadc th, .pheadc .paneHead { color: var(--phead); }
+.pbgc .view, .pbgc .bvtext, .pbgc .lookup, .pbgc .bmbody, .pbgc .cmtbody, .pbgc .searchout, .pbgc .results, .pbgc .bsresults { background-color: var(--pbg); }
+.pheadc h1, .pheadc h2, .pheadc h3, .pheadc h4, .pheadc .mh, .pheadc th, .pheadc .paneHead, .pheadc .heading { color: var(--phead); }
 .pnotec label, .pnotec .small, .pnotec .hint, .pnotec .muted, .pnotec .note { color: var(--pnote); }
 
 /* topic list: can be dragged to the edge of the panel and so hidden completely */
@@ -1240,8 +1244,10 @@ body.dragging .dlink { pointer-events: none; }
 
 /* a popped-out window (popwin.js): only its panel, without the main window's title bar, toolbar and status bar */
 html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin .laystrip, html.popwin #layoutStrip, html.popwin .dbtn[data-act="float"], html.popwin .dbtn[data-act="max"], html.popwin .dbtn[data-act="close"], html.popwin .dbtn[data-act="pop"] { display: none !important; }
+html.popwin #workbench { padding: 0 !important; }
+html.popwin #grid > .dgroup { border: 0 !important; border-radius: 0 !important; }
 html.popwin .dcap .dbtns > .dbtn[data-act="redock"] { display: grid; }
-html.popwin .dcap { -webkit-app-region: drag; min-height: 29px !important; height: 29px !important; padding-right: max(136px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))) !important; cursor: grab; }
+html.popwin .dcap { -webkit-app-region: drag; box-sizing: border-box !important; min-height: 29px !important; height: 29px !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-right: max(136px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))) !important; background: var(--bar, var(--card)) !important; border-bottom: 1px solid var(--line); align-items: center; cursor: grab; }
 html.popwin .dcap button:not(.dtab), html.popwin .dcap input, html.popwin .dcap select, html.popwin .dcap .dbtns, html.popwin .dcap .bvbible, html.popwin .dcap .bmbible, html.popwin .dcap .dnav, html.popwin .dcap .bvrename { -webkit-app-region: no-drag; }
 
 /* a side toolbar (the Bible view's icons on the left) that is too short shows a double arrow at its foot instead of a
@@ -1483,3 +1489,21 @@ html.popwin .dcap button:not(.dtab), html.popwin .dcap input, html.popwin .dcap 
   max-height: 36vh;
   overflow-y: auto;
 }
+.mppanel { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+.mp-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--card); flex: none; flex-wrap: wrap; }
+.mp-inp { flex: 1 1 120px; min-width: 0; padding: 4px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--text); font: var(--ui-size, 13px) var(--font-ui); }
+.mp-sel { max-width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--text); font: var(--ui-size, 13px) var(--font-ui); }
+.mp-btn { padding: 4px 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--text); cursor: pointer; font: var(--ui-size, 13px) var(--font-ui); }
+.mp-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.mp-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(110px, 34%) minmax(0, 1fr); }
+.mp-lib-topics { margin: 0; padding: 4px; list-style: none; overflow: auto; border-right: 1px solid var(--line); }
+.mp-lib-topics li { padding: 3px 6px; border-radius: 4px; cursor: pointer; font-size: 12.5px; }
+.mp-lib-topics li.cur { background: var(--accent-soft); font-weight: 600; }
+.mp-lib-body, .mp-cmt-body, .mp-sres, .mp-tr-body, .mp-st-body, .mp-par-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; }
+.mp-sstat { padding: 3px 8px; }
+.mp-tr-bk summary { cursor: pointer; padding: 3px 4px; font-weight: 600; }
+.mp-tr-chs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 8px 10px; }
+.mp-tr-chs button { min-width: 28px; padding: 2px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: var(--text); cursor: pointer; }
+.mp-st-item { padding: 6px 8px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.mp-st-item:hover { background: var(--accent-soft); }
+.mp-hl-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
