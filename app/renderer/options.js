@@ -126,7 +126,7 @@
 
   const DEFAULTS = {
     skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true, addedSameColor: false,
-    fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
+    fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', greekSizeDelta: 0, hebrewSizeDelta: 0, fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
     tbMode: 'both', density: 'comfy', showStatus: true
   };
@@ -277,6 +277,12 @@
     else { delete root.dataset.modGreekColor; root.style.removeProperty('--mod-greek-color'); }
     if (c.modHebrew) { root.dataset.modHebrewColor = '1'; root.style.setProperty('--mod-hebrew-color', adjCol(c.modHebrew)); }
     else { delete root.dataset.modHebrewColor; root.style.removeProperty('--mod-hebrew-color'); }
+    const gd = Math.max(-4, Math.min(8, Number(a.greekSizeDelta) || 0));
+    const hd = Math.max(-4, Math.min(8, Number(a.hebrewSizeDelta) || 0));
+    if (gd) { root.dataset.greekDelta = '1'; root.style.setProperty('--greek-size-delta', gd + 'pt'); }
+    else { delete root.dataset.greekDelta; root.style.removeProperty('--greek-size-delta'); }
+    if (hd) { root.dataset.hebrewDelta = '1'; root.style.setProperty('--hebrew-size-delta', hd + 'pt'); }
+    else { delete root.dataset.hebrewDelta; root.style.removeProperty('--hebrew-size-delta'); }
     try { TimotheosLogo.sync(a.skin, sk.dark, sk.v.accent); } catch (e) { /* the icon stays as it was */ }
     root.style.setProperty('--textbg', a.bgMode === 'color' ? a.bgColor : sk.v.textbg);
     root.dataset.texture = a.texture;
@@ -867,6 +873,8 @@
     $('#lineH').value = a.lineH; $('#lineHV').textContent = (+a.lineH).toFixed(2);
     $('#textWidth').value = String(a.textWidth);
     $('#useModFont').checked = a.useModFont;
+    if ($('#greekSizeDelta')) $('#greekSizeDelta').value = String(Number(a.greekSizeDelta) || 0);
+    if ($('#hebrewSizeDelta')) $('#hebrewSizeDelta').value = String(Number(a.hebrewSizeDelta) || 0);
     $('#uiSize').value = a.uiSize; $('#uiSizeV').textContent = a.uiSize + ' px';
     $('#paneSize').value = a.paneSize; $('#paneSizeV').textContent = a.paneSize + ' px';
     document.querySelectorAll('input[name="vnPos"]').forEach(r => { r.checked = r.value === (a.vnPos === 'hidden' ? 'hidden' : 'inline'); });   // the verses flow as paragraphs: no number column
@@ -912,6 +920,8 @@
     $('#fontText').onchange = () => set({ fontText: $('#fontText').value });
     $('#fontGreek').onchange = () => set({ fontGreek: $('#fontGreek').value });
     $('#fontHebrew').onchange = () => set({ fontHebrew: $('#fontHebrew').value });
+    if ($('#greekSizeDelta')) $('#greekSizeDelta').onchange = () => set({ greekSizeDelta: +$('#greekSizeDelta').value });
+    if ($('#hebrewSizeDelta')) $('#hebrewSizeDelta').onchange = () => set({ hebrewSizeDelta: +$('#hebrewSizeDelta').value });
     $('#fontUi').onchange = () => set({ fontUi: $('#fontUi').value });
     $('#fontSize').oninput = () => { save({ fontSize: +$('#fontSize').value }); set({}); };
     $('#lineH').oninput = () => set({ lineH: +$('#lineH').value });
