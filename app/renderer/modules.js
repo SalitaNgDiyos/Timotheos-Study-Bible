@@ -1346,9 +1346,19 @@ function parseTwBibleRef(href) {
   const v2 = (m[4] && +m[4] > 0 && +m[4] >= v1) ? +m[4] : v1;
   return { b: +m[1], c: +m[2], v1, v2, modSpec: bm ? bm[1] : '*' };
 }
+function parseTwTextPopup(href) {
+  const s = String(href || '').trim();
+  if (!/^tw:\/\//i.test(s)) return null;
+  const m = /[?&]txt=([^#]*)$/i.exec(s);
+  if (!m) return null;
+  let raw = m[1].replace(/&(?:popup|id|t|tid)=[^&]*$/i, '');
+  try { raw = decodeURIComponent(raw); } catch (_) { /* keep raw */ }
+  return raw.trim() ? raw : null;
+}
 function isTwBookHref(href) {
   const s = String(href || '').trim();
   if (!/^tw:\/\//i.test(s)) return false;
+  if (parseTwTextPopup(s) != null) return false;
   return !/^tw:\/\/(?:bible(?:\.|[?#]|$)|\[(?:strong|morph)\])/i.test(s);
 }
 const KIND_FOR_PREFIX = { dct: 'dictionary', bk: 'book', cmt: 'commentary', map: 'map', dev: 'devotional' };
@@ -1465,6 +1475,14 @@ function wireModules() {
     if (popupMode === 0) return;
     if (popupMode === 2 && !e.ctrlKey) return;
 
+    const txtPop = parseTwTextPopup(href);
+    if (txtPop != null) {
+      await new Promise(r => setTimeout(r, 180));
+      if (!a.matches(':hover')) return;
+      window.showPopupHtml(a, `<div class="entry">${esc(txtPop).replace(/\r?\n/g, '<br>')}</div>`, { fit: true });
+      return;
+    }
+
     if (/^tw:\/\/bible/i.test(href)) {
       const ref = parseTwBibleRef(href);
       if (!ref) return;
@@ -1512,4 +1530,4 @@ async function restoreLibraryState() {
   if (!(state.modules.books || []).some(b => b.id === saved.mod)) return;
   await openBookModule(saved.mod, saved.tid != null ? saved.tid : null, false, null, { quiet: true });
 }
-window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, parseTwBibleRef, isTwBookHref, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
+window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, parseTwBibleRef, parseTwTextPopup, isTwBookHref, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };

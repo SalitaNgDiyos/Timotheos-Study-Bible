@@ -218,24 +218,27 @@ function initDock() {
   if (window.TimotheosParallel && $('#tab-par')) { TimotheosParallel.init(); TimotheosDock.register({ id: 'par', title: 'Parallel Bibles', icon: 'parallel', cap: 'bible', el: $('#tab-par'), startHidden: true }); }
   ensurePanes(); // the Bible views are panels of the grid too
   if (window.TimotheosBookViews) TimotheosBookViews.ensurePanes();
+  if (window.TimotheosMultiPanels) TimotheosMultiPanels.ensurePanes();
   TimotheosDock.init(state.settings.dock, {
     canPop: () => !!(window.TimotheosPop && TimotheosPop.can()), onPop: id => TimotheosPop.popOut(id),
     onSave: layout => save({ dock: layout }),
     // undo / redo of layout changes (0.6.122): the Bible views are part of what is undone
-    snapshot: () => ({ views: JSON.parse(JSON.stringify(views())), active: state.active, bookViews: window.TimotheosBookViews ? TimotheosBookViews.snapshot() : undefined }),
+    snapshot: () => ({ views: JSON.parse(JSON.stringify(views())), active: state.active, bookViews: window.TimotheosBookViews ? TimotheosBookViews.snapshot() : undefined, extraPanels: window.TimotheosMultiPanels ? TimotheosMultiPanels.snapshot() : undefined }),
     restore: async x => {
       if (JSON.stringify(x.views) !== JSON.stringify(views())) { state.active = Math.min(Math.max(0, x.active || 0), Math.max(0, x.views.length - 1)); await setViews(JSON.parse(JSON.stringify(x.views))); }
       if (x.bookViews && window.TimotheosBookViews) await TimotheosBookViews.restore(x.bookViews);
+      if (x.extraPanels && window.TimotheosMultiPanels) TimotheosMultiPanels.restore(x.extraPanels);
     },
     onHistory: () => { if (window.TimotheosOptions && TimotheosOptions.syncLayoutHistory) TimotheosOptions.syncLayoutHistory(); },
     snapGrid: !!state.settings.snapGrid,
     onModeChange: () => { if (window.TimotheosOptions && TimotheosOptions.syncDockToggles) TimotheosOptions.syncDockToggles(); },
-    zoomable: id => !!ZOOM_TARGETS[id] || /^bm\d+$/.test(id),
+    zoomable: id => !!ZOOM_TARGETS[id] || /^bm\d+$/.test(id) || !!(window.TimotheosMultiPanels && TimotheosMultiPanels.isExtra(id)),
     onZoom: (id, d) => zoomPanel(id, d),
     onRender: () => { if (window.TimotheosPanelSkin) TimotheosPanelSkin.applyAll(); if (window.TimotheosNav) TimotheosNav.syncAll(); paneEls.forEach((sec, i) => syncPanePickerState(sec, i)); },
     onClose: id => {
       if (/^bv\d+$/.test(id)) { closeView(+id.slice(2)); return true; }
       if (/^bm\d+$/.test(id)) { if (window.TimotheosBookViews) TimotheosBookViews.close(+id.slice(2)); return true; }
+      if (window.TimotheosMultiPanels && TimotheosMultiPanels.isExtra(id)) { TimotheosMultiPanels.close(id); return true; }
       return false;
     },
     onSkin: (id, btn) => TimotheosPanelSkin.menu(id, btn),
@@ -260,11 +263,11 @@ function zoomPanel(id, d) {
   if (id === 'bible') return zoomView(state.active, d);
   if (typeof id === 'number') return zoomView(id, d);
   if (id === 'ui') { if (window.TimotheosOptions && TimotheosOptions.stepUiSize) TimotheosOptions.stepUiSize(d); return; }
-  if (!ZOOM_TARGETS[id] && !/^bm\d+$/.test(id)) return;
+  if (!ZOOM_TARGETS[id] && !/^bm\d+$/.test(id) && !(window.TimotheosMultiPanels && TimotheosMultiPanels.isExtra(id))) return;
   const a = TimotheosOptions.appearance(); a.zoom = Object.assign({}, a.zoom);
   const z = Math.round(Math.min(2.5, Math.max(0.6, (a.zoom[id] || 1) + d * 0.1)) * 10) / 10;
   a.zoom[id] = z; save({ appearance: a }); applyZoom();
-  const nm = ZOOM_NAMES[id] || (/^bm\d+$/.test(id) ? ((TimotheosDock.panel(id) || {}).title || 'Book Module') : id);
+  const nm = ZOOM_NAMES[id] || ((TimotheosDock.panel(id) || {}).title || id);
   TimotheosStudy.flash(`${nm} text ${Math.round(z * 100)}%`);
 }
 function applyTextZoomEl(el, zf) {
@@ -286,6 +289,10 @@ function applyZoom() {
     const spl = el.querySelector('.bmsplit');
     if (spl) spl.style.zoom = '';
     applyTextZoomEl(el.querySelector('.bmbody'), z['bm' + el.dataset.bmi] || 1);
+  });
+  document.querySelectorAll('.mppanel').forEach(el => {
+    const pid = el.dataset.panel;
+    el.querySelectorAll('[data-pz], .lookup, .results, .cmtbody, .mp-tr-body, .mp-st-body, .mp-par-body').forEach(t => applyTextZoomEl(t, z[pid] || 1));
   });
   document.documentElement.style.setProperty('--mod-zoom', z.mod || 1);
 }
@@ -467,6 +474,7 @@ async function refreshModules(list) {
   renderModuleList(); renderDictSelects(); renderPopupSelects(); renderFolders(); renderModuleManager();
   TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); if (window.TimotheosSearch && TimotheosSearch.fillBibleList) TimotheosSearch.fillBibleList();
   if (window.TimotheosBookViews) TimotheosBookViews.refreshAll();
+  if (window.TimotheosMultiPanels) TimotheosMultiPanels.refreshAll();
   if (TimotheosModules.restoreLibraryState) TimotheosModules.restoreLibraryState();
   const describeLater = () => { if ((state.modules.books || []).some(b => !b.opened)) api.describeModules().then(l => { state.allModules = Object.assign(l, { errors: state.modules.errors }); state.modules = visibleModules(state.allModules); renderDictSelects(); renderModuleManager(); TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); if (window.TimotheosBookViews) TimotheosBookViews.refreshAll(); }).catch(() => {}); };
   $('#empty').classList.toggle('hidden', ids.length > 0);
@@ -1130,14 +1138,15 @@ function wireMenuHoverClose(m, anchor, onClose) {
   return close;
 }
 window.wireMenuHoverClose = wireMenuHoverClose;
-function paneMenu(btn, html, wire) {
+function paneMenu(btn, html, wire, opts) {
   document.querySelectorAll('.bvmenu').forEach(m => { if (m._hoverClose) m._hoverClose(); else m.remove(); });
   const m = document.createElement('div'); m.className = 'menu bvmenu'; m.innerHTML = html; document.body.appendChild(m);
   const r = btn.getBoundingClientRect(); const side = !!btn.closest('.bvside');
   m.style.left = Math.max(4, Math.min(side ? r.right + 4 : r.left, innerWidth - m.offsetWidth - 8)) + 'px';
   m.style.top = Math.max(4, Math.min(side ? r.top : r.bottom + 2, innerHeight - m.offsetHeight - 8)) + 'px';
   wire(m);
-  wireMenuHoverClose(m, btn, () => m.remove());
+  if (!opts || !opts.sticky) wireMenuHoverClose(m, btn, () => m.remove());
+  return m;
 }
 function toggleLink(i) {
   const v = views()[i]; if (!v) return;
@@ -1460,6 +1469,7 @@ async function go(ref, pushSave = true) {
   syncNavControls();
   await renderChapter(true, views().map((_, i) => i).filter(i => sameMove(i, state.active) || !(paneTexts()[i] && paneTexts()[i].childElementCount)));
   if (refChanged || !($('#cmtHead') && $('#cmtHead').textContent)) TimotheosModules.updateCommentary();
+  if (window.TimotheosMultiPanels && state.ref) TimotheosMultiPanels.syncRef(state.ref.b, state.ref.c, state.ref.v);
   if (!ref.fromSpeech && window.TimotheosSpeech && TimotheosSpeech.onUserNavigate) {
     TimotheosSpeech.onUserNavigate(state.active, { b: state.ref.b, c: state.ref.c, v: state.ref.v || 1 }, 'go');
   }
@@ -2178,6 +2188,11 @@ async function followLink(href, linkText, linkEl) {
   if (!href) return;
   if (href === 'cmd:getModules') return getModules();
   if (/^https?:/i.test(href)) return api.openExternal(href);
+  const txtPop = window.TimotheosModules && TimotheosModules.parseTwTextPopup && TimotheosModules.parseTwTextPopup(href);
+  if (txtPop != null) {
+    if (linkEl && window.showPopupHtml) window.showPopupHtml(linkEl, `<div class="entry">${esc(txtPop).replace(/\r?\n/g, '<br>')}</div>`, { fit: true });
+    return;
+  }
   const isBookLink = (window.TimotheosModules && TimotheosModules.isTwBookHref && TimotheosModules.isTwBookHref(href))
     || /^tw:\/\/(dct|bk|cmt|map|dev)\.|^tw:\/\/\[self\]/i.test(href);
   if (isBookLink) {

@@ -113,8 +113,8 @@ check(typeof ctx.window.TimotheosDock.closeBookModView === 'function' && ctx.win
 // 9. Book Module close commits immediately, duplicate singleton panel guard, and quick voice switcher dropdown
 check(/TimotheosDock\.closeBookModView\(i,\s*oldLen\)[\s\S]*?TimotheosDock\.register\(\{\s*id:\s*'bm'\s*\+\s*k[\s\S]*?TimotheosDock\.remove\('bm'\s*\+\s*\(oldLen\s*-\s*1\)\)/.test(bvSrc),
   'bookview.js close(i) re-registers shifted bm* panels and calls TimotheosDock.remove() so closing commits immediately');
-check(/onlyIfHidden/.test(dockSrc) && /isAlreadyOpen/.test(optSrc) && /disabled class="dim"/.test(dockSrc),
-  'dock.js and options.js prevent re-opening an already-open singleton panel from closing the existing one');
+check(/onlyIfHidden/.test(dockSrc) && /isAlreadyOpen/.test(optSrc) && /TimotheosMultiPanels\.add/.test(dockSrc) && /TimotheosMultiPanels\.add/.test(optSrc),
+  'dock.js and options.js spawn independent multi-instance panels instead of closing existing panels when adding another of the same type');
 check(/async function openVoiceMenu\(/.test(speechSrc) && /openVoiceMenu/.test(appSrc)
   && /class="bvvoice"/.test(appSrc) && /class="lbtn bmvoice tts-dd"/.test(bvSrc)
   && /id="libVoice"/.test(html) && /#libVoice/.test(modSrc),
@@ -166,5 +166,29 @@ check(/id="greekSizeDelta"/.test(html) && /id="hebrewSizeDelta"/.test(html) && /
   'Greek and Hebrew font size offset controls default to 0 pt and apply via CSS variables');
 check(/grp\.querySelector\('\.dcap \.bmbible'\)/.test(bvSrc) && /syncTitle\(target,\s*\(runState\[target\]/.test(bvSrc),
   'Book Module header title syncs directly to the newly opened module on Book Search click');
+const pskSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/panelskin-ui.js'), 'utf8');
+check(/sticky:\s*true/.test(pskSrc) && /class="pskclose"/.test(pskSrc) && /'--heading'/.test(pskSrc)
+  && /\.dcap \.bvbible/.test(pskSrc) && /\.dcap \.bmbible/.test(pskSrc)
+  && /\.pbgc \.bmbody/.test(wbCss) && /\.pheadc \.heading/.test(wbCss),
+  'Panel own fonts & colours popup stays open until × is clicked and fixes Tab name, Headings reset, and Book Module background');
+const mpSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/multipanel.js'), 'utf8');
+check(/<script src="multipanel\.js"><\/script>/.test(html)
+  && /function buildLib\(/.test(mpSrc) && /function buildSearch\(/.test(mpSrc)
+  && /function buildCmt\(/.test(mpSrc) && /function buildTree\(/.test(mpSrc)
+  && /function buildStudy\(/.test(mpSrc) && /function buildPar\(/.test(mpSrc)
+  && /TimotheosMultiPanels\.ensurePanes\(\)/.test(appSrc)
+  && /TimotheosMultiPanels\.syncRef\(/.test(appSrc),
+  'All panel types (Library, Search, Commentary, Bible Tree, My Study, Parallel Bibles) support multiple simultaneous instances via multipanel.js');
+const { rvfToHtml } = require(path.join(ROOT, 'app/lib/rvf.js'));
+const rvfSample = Buffer.concat([
+  Buffer.from('-8 1 3 2\r\n0 1 0 9 0 "tw://dct.dictionarytemplate?t=', 'utf8'),
+  Buffer.from('ἄλφα', 'utf8'),
+  Buffer.from('"\r\n', 'utf8'),
+  Buffer.from('ἄλφα', 'utf16le'),
+  Buffer.from(') ', 'latin1')
+]);
+const rvfOut = rvfToHtml(rvfSample, { text: [{ jump: true }], para: [{}], list: [] });
+check(rvfOut.includes('href="tw://dct.dictionarytemplate?t=ἄλφα"') && /function parseTwTextPopup\(/.test(modSrc) && /parseTwTextPopup/.test(appSrc),
+  'RVF decodes UTF-8 Unicode tw:// link targets (e.g. ἄλφα) and modules.js/app.js handle tw://*.*?txt= text popups');
 
 console.log(`book_module_panel: ${ok} ok, 0 failed`);

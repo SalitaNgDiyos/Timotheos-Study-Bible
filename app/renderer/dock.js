@@ -620,13 +620,14 @@
   function openAddMenu(anchor, box) {
     document.querySelectorAll('.dadd-menu').forEach(x => x.remove());
     const isOpen = id => { const at = locate(id); return !!(at && !at.hidden); };
+    const isExtra = id => !!(window.TimotheosMultiPanels && TimotheosMultiPanels.isExtra(id));
     const kinds = [
       { id: 'newbv', title: 'Bible View', open: false },
       { id: 'newbm', title: 'Book Module', open: false },
-      ...[...PANELS.values()].filter(p => !isBible(p.id) && !isBookMod(p.id)).map(p => ({ id: p.id, title: p.title || p.id, open: isOpen(p.id) }))
+      ...[...PANELS.values()].filter(p => !isBible(p.id) && !isBookMod(p.id) && !isExtra(p.id)).map(p => ({ id: p.id, title: p.title || p.id, open: isOpen(p.id) }))
     ];
     const m = document.createElement('div'); m.className = 'menu dadd-menu';
-    m.innerHTML = kinds.map(k => `<button type="button" data-id="${k.id}"${k.open ? ' disabled class="dim" title="Already open — turn on Edit Layout to move it"' : ''}>${esc(k.title)}${k.open ? ' <span class="small">(open)</span>' : ''}</button>`).join('');
+    m.innerHTML = kinds.map(k => `<button type="button" data-id="${k.id}" title="${k.open ? 'Open another ' + esc(k.title) + ' panel here' : 'Add ' + esc(k.title) + ' here'}">${esc(k.title)}${k.open ? ' <span class="small">(+ new)</span>' : ''}</button>`).join('');
     document.body.appendChild(m);
     const r = anchor.getBoundingClientRect();
     m.style.left = Math.max(4, Math.min(r.left, window.innerWidth - m.offsetWidth - 4)) + 'px';
@@ -638,9 +639,11 @@
     setTimeout(() => { document.addEventListener('mousedown', away, true); document.addEventListener('keydown', key, true); }, 0);
     m.querySelectorAll('button:not([disabled])').forEach(b => b.onclick = async () => {
       off();
-      if (b.dataset.id === 'newbv') { if (window.TimotheosNewViewIn) await window.TimotheosNewViewIn(box); }
-      else if (b.dataset.id === 'newbm') { if (window.TimotheosNewBookModIn) await window.TimotheosNewBookModIn(box); }
-      else placeInSpace(b.dataset.id, box, { onlyIfHidden: true });
+      const id = b.dataset.id;
+      if (id === 'newbv') { if (window.TimotheosNewViewIn) await window.TimotheosNewViewIn(box); }
+      else if (id === 'newbm') { if (window.TimotheosNewBookModIn) await window.TimotheosNewBookModIn(box); }
+      else if (isOpen(id) && window.TimotheosMultiPanels && TimotheosMultiPanels.add) { TimotheosMultiPanels.add(id, box); }
+      else placeInSpace(id, box, { onlyIfHidden: true });
     });
     const f = m.querySelector('button:not([disabled])'); if (f) f.focus();
   }
