@@ -83,7 +83,9 @@
       }
       if (!hits.length) continue;
       hits.sort((a, b) => b[0] - a[0]);
-      for (const [a, b] of hits) { const r = document.createRange(); r.setStart(node, a); r.setEnd(node, b); const mk = document.createElement('mark'); mk.className = 'bsmark'; try { r.surroundContents(mk); first = mk; } catch (e) { /* overlap */ } }
+      let nodeFirst = null;
+      for (const [a, b] of hits) { const r = document.createRange(); r.setStart(node, a); r.setEnd(node, b); const mk = document.createElement('mark'); mk.className = 'bsmark'; try { r.surroundContents(mk); nodeFirst = mk; } catch (e) { /* overlap */ } }
+      if (!first && nodeFirst) first = nodeFirst;
     }
     if (first) first.scrollIntoView({ block: 'center' });
   }
