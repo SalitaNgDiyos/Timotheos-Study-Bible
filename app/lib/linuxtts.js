@@ -11,8 +11,10 @@ const cp = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const http = require('http');
-const https = require('https');
+
+function loadNodeMod(name) {
+  return typeof require === 'function' ? require(name) : null;
+}
 
 const PIPER_CATALOG = [
   {
@@ -550,7 +552,8 @@ function createLinuxTts(deps = {}) {
   function downloadFile(url, destPath, onProg, hops = 0) {
     if (hops > 8) return Promise.reject(new Error('Too many redirects'));
     return new Promise((resolve, reject) => {
-      const mod = url.startsWith('http://') ? http : https;
+      const mod = loadNodeMod(url.startsWith('http://') ? 'http' : 'https');
+      if (!mod) return reject(new Error('HTTP client unavailable'));
       const req = mod.get(url, { headers: { 'User-Agent': 'Timotheos/Linux-TTS' } }, res => {
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
           res.resume();
