@@ -1478,3 +1478,7 @@ html.popwin .dcap button:not(.dtab), html.popwin .dcap input, html.popwin .dcap 
 [data-pz="1"].lookup h4 {
   font-size: 1.08em;
 }
+#updNotice .updn-list {
+  max-height: 36vh;
+  overflow-y: auto;
+}

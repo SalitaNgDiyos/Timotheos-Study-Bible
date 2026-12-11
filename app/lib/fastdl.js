@@ -74,28 +74,59 @@ async function downloadFile(url, dest, opts = {}) {
         signal.addEventListener('abort', onOuterAbort, { once: true });
       }
       try {
+        const stallMs = opts.stallTimeoutMs || 15000;
+        const maxRetries = opts.maxRetries == null ? 3 : opts.maxRetries;
+        const readWithStall = (reader, acChunk) => new Promise((resolve, reject) => {
+          const t = setTimeout(() => {
+            try { acChunk.abort(); } catch (_) {}
+            reject(new Error('Stream stalled'));
+          }, stallMs);
+          reader.read().then(v => { clearTimeout(t); resolve(v); }, err => { clearTimeout(t); reject(err); });
+        });
         await fh.truncate(total);
         await Promise.all(ranges.map(async ({ start, end }) => {
-          const r = await fetchFn(finalUrl, {
-            method: 'GET',
-            headers: Object.assign({}, headers, { Range: `bytes=${start}-${end}` }),
-            redirect: 'follow',
-            signal: workerAc.signal
-          });
-          if (r.status !== 206 && r.status !== 200) throw new Error(`HTTP error ${r.status}`);
           let pos = start;
-          const reader = r.body.getReader();
-          while (true) {
-            const { value, done: ended } = await reader.read();
-            if (ended) break;
-            if (!value || !value.byteLength) continue;
-            const buf = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
-            const limit = Math.min(buf.length, end - pos + 1);
-            if (limit > 0) {
-              await fh.write(buf, 0, limit, pos);
-              pos += limit;
-              done += limit;
-              emit(done, total);
+          let curUrl = finalUrl;
+          for (let attempt = 0; ; attempt++) {
+            if (workerAc.signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+            const chunkAc = new AbortController();
+            const onW = () => chunkAc.abort();
+            workerAc.signal.addEventListener('abort', onW, { once: true });
+            try {
+              const r = await fetchFn(curUrl, {
+                method: 'GET',
+                headers: Object.assign({}, headers, { Range: `bytes=${pos}-${end}` }),
+                redirect: 'follow',
+                signal: chunkAc.signal
+              });
+              if (r.status === 403 || r.status === 404) {
+                // Signed CDN URL may have expired; re-resolve from original URL once
+                curUrl = url;
+                throw new Error(`HTTP error ${r.status}`);
+              }
+              if (r.status !== 206 && r.status !== 200) throw new Error(`HTTP error ${r.status}`);
+              if (r.url) curUrl = r.url;
+              const reader = r.body.getReader();
+              while (pos <= end) {
+                const { value, done: ended } = await readWithStall(reader, chunkAc);
+                if (ended) break;
+                if (!value || !value.byteLength) continue;
+                const buf = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+                const limit = Math.min(buf.length, end - pos + 1);
+                if (limit > 0) {
+                  await fh.write(buf, 0, limit, pos);
+                  pos += limit;
+                  done += limit;
+                  emit(done, total);
+                }
+              }
+              if (pos > end) return;
+              throw new Error('Unexpected EOF before range end');
+            } catch (err) {
+              if (workerAc.signal.aborted || attempt >= maxRetries) throw err;
+              await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+            } finally {
+              workerAc.signal.removeEventListener('abort', onW);
             }
           }
         }));
