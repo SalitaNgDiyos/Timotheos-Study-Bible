@@ -7,7 +7,7 @@
 'use strict';
 if (/[?&]pop=/.test(location.search)) document.documentElement.classList.add('popwin');
 const TimotheosPop = (() => {
-  const POP_LOCAL_KEYS = new Set(['dock', 'views', 'openBibles', 'activeView', 'popWindows', 'androidUi']);
+  const POP_LOCAL_KEYS = new Set(['dock', 'views', 'openBibles', 'activeView', 'libState', 'popWindows', 'androidUi']);
   const H = () => window.TimotheosHost || {};
   const isPop = () => !!H().pop;
   const list = () => (Array.isArray(state.settings.popWindows) ? state.settings.popWindows : []).filter(x => x && x.label && x.panel);
