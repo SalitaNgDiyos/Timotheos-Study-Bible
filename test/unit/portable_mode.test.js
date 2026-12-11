@@ -67,6 +67,9 @@ check(/TIMOTHEOS_IS_PORTABLE\s*===\s*'1'.*tar\\\.gz|tar\\\.gz.*TIMOTHEOS_IS_PORT
   'main.js implements in-place portable update handlers for Linux .tar.gz and Windows .zip');
 check(/portable\.json/.test(ymlSrc) && /Timotheos Data/.test(ymlSrc),
   'build.yml stages portable.json and Timotheos Data into portable archives');
+const fastdlSrc = fs.readFileSync(path.join(ROOT, 'app/lib/fastdl.js'), 'utf8');
+check(/original-fs/.test(fastdlSrc) && /original-fs/.test(mainSrc) && /original-fs/.test(preloadSrc),
+  'fastdl.js, main.js, and preload.js use original-fs in Electron so .asar updates never trigger Invalid package');
 
 // Fast app.asar update selection when Electron runtime matches & canPatchAsar is true
 const assetsWithAsar = assets.concat([

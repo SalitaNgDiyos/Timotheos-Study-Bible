@@ -2,7 +2,8 @@
  * Copyright (C) 2026 Edmund P. Valdez */
 'use strict';
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
-const fs = require('fs');
+let fs;
+try { fs = (process.versions && process.versions.electron) ? require('original-fs') : require('fs'); } catch (_) { fs = require('fs'); }
 const path = require('path');
 
 function canPatchAppAsar() {
