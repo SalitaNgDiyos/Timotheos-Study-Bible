@@ -95,6 +95,7 @@ async function run() {
   // 4. Fallback backend detection when spd-say is unavailable
   {
     const tts = createLinuxTts({
+      platform: 'linux',
       execFile(cmd, args, opts, cb) {
         if (cmd === 'spd-say') return cb(new Error('not found'));
         if (cmd === 'espeak-ng') return cb(null, 'Pty Language Age/Gender VoiceName File\n 5 en-us --/M English gmw/en-US\n');
@@ -111,6 +112,7 @@ async function run() {
     const events = [];
     const procs = [];
     const tts = createLinuxTts({
+      platform: 'linux',
       execFile(cmd, args, opts, cb) {
         events.push([cmd, ...args]);
         if (args[0] === '-L') {
