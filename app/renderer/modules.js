@@ -1440,6 +1440,7 @@ function wireModules() {
     const bl = e.target.closest('a[data-book]'); if (bl) { e.stopPropagation(); return openBookModule(bl.dataset.book, isNaN(+bl.dataset.tid) ? bl.dataset.tid : +bl.dataset.tid); }
   }, true);
   $('#libSpeak').onclick = () => TimotheosSpeech.speakTopic($('#libSpeak'));
+  if ($('#libVoice')) $('#libVoice').onclick = e => { const m = state.lib.mod ? state.infos.get(state.lib.mod) : null; if (window.TimotheosSpeech && TimotheosSpeech.openVoiceMenu) TimotheosSpeech.openVoiceMenu(e.currentTarget, { lang: m && m.lang }); };
   $('#workbench').addEventListener('click', e => {
     if (document.documentElement.classList.contains('sk')) return;
     if (e.target.closest('a, button, sup, [data-strong], [data-morph], .xrs, .vnum, .nextch, .fnlist, .bvcap, .bvside, .bvparbar')) return;

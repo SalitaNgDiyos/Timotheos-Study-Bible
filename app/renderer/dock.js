@@ -619,13 +619,14 @@
   /** the list of panels under Add Panel; the one chosen goes into exactly this space and no other panel moves or resizes */
   function openAddMenu(anchor, box) {
     document.querySelectorAll('.dadd-menu').forEach(x => x.remove());
+    const isOpen = id => { const at = locate(id); return !!(at && !at.hidden); };
     const kinds = [
-      { id: 'newbv', title: 'Bible View' },
-      { id: 'newbm', title: 'Book Module' },
-      ...[...PANELS.values()].filter(p => !isBible(p.id) && !isBookMod(p.id)).map(p => ({ id: p.id, title: p.title || p.id }))
+      { id: 'newbv', title: 'Bible View', open: false },
+      { id: 'newbm', title: 'Book Module', open: false },
+      ...[...PANELS.values()].filter(p => !isBible(p.id) && !isBookMod(p.id)).map(p => ({ id: p.id, title: p.title || p.id, open: isOpen(p.id) }))
     ];
     const m = document.createElement('div'); m.className = 'menu dadd-menu';
-    m.innerHTML = kinds.map(k => `<button type="button" data-id="${k.id}">${esc(k.title)}</button>`).join('');
+    m.innerHTML = kinds.map(k => `<button type="button" data-id="${k.id}"${k.open ? ' disabled class="dim" title="Already open — turn on Edit Layout to move it"' : ''}>${esc(k.title)}${k.open ? ' <span class="small">(open)</span>' : ''}</button>`).join('');
     document.body.appendChild(m);
     const r = anchor.getBoundingClientRect();
     m.style.left = Math.max(4, Math.min(r.left, window.innerWidth - m.offsetWidth - 4)) + 'px';
@@ -635,13 +636,13 @@
     const key = e => { if (e.key === 'Escape') { e.stopPropagation(); off(); } };
     if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, anchor, off);
     setTimeout(() => { document.addEventListener('mousedown', away, true); document.addEventListener('keydown', key, true); }, 0);
-    m.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    m.querySelectorAll('button:not([disabled])').forEach(b => b.onclick = async () => {
       off();
       if (b.dataset.id === 'newbv') { if (window.TimotheosNewViewIn) await window.TimotheosNewViewIn(box); }
       else if (b.dataset.id === 'newbm') { if (window.TimotheosNewBookModIn) await window.TimotheosNewBookModIn(box); }
-      else placeInSpace(b.dataset.id, box);
+      else placeInSpace(b.dataset.id, box, { onlyIfHidden: true });
     });
-    const f = m.querySelector('button'); if (f) f.focus();
+    const f = m.querySelector('button:not([disabled])'); if (f) f.focus();
   }
 
   function render() {
@@ -1378,8 +1379,12 @@
   }
 
   /** place an existing panel kind into an exact empty space without moving or resizing any other panel */
-  function placeInSpace(id, sp) {
+  function placeInSpace(id, sp, o) {
     if (!L || !sp || !PANELS.has(id)) return false;
+    if (o && o.onlyIfHidden) {
+      const at = locate(id);
+      if (at && !at.hidden) { activate(id); return false; }
+    }
     const sim = computeSmartDrop(L, id, { space: sp }, true);
     if (!sim || !sim.layout) return false;
     L = sim.layout;
