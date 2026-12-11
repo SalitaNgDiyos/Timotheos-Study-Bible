@@ -144,5 +144,8 @@ check(/e\.t === 'search'/.test(puiSrc) && /timotheos-search-jump/.test(searchUiS
   'Phone Search pushes restorable search snapshot onto floating navigation pill Back/Forward stack');
 check(/async function findBibleWithBook\(/.test(appSrc) && /switchPaneBible\(state\.active,\s*found\.id/.test(appSrc),
   'go() searches installed Bibles when target book (e.g. Sirach/OT) is missing from active Bible instead of jumping to first book');
+const bsearchSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/bsearch-ui.js'), 'utf8');
+check(/async function openSearchHit\(/.test(bvSrc) && /TimotheosBookViews\.openSearchHit\(/.test(bsearchSrc) && /if \(!first && nodeFirst\)/.test(bsearchSrc),
+  'book search hits route to active Book Module panel (and Library when open) and center on the first match');
 
 console.log(`book_module_panel: ${ok} ok, 0 failed`);
