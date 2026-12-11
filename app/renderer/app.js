@@ -2077,6 +2077,11 @@ async function followLink(href, linkText, linkEl) {
   if (!href) return;
   if (href === 'cmd:getModules') return getModules();
   if (/^https?:/i.test(href)) return api.openExternal(href);
+  const txtPop = window.TimotheosModules && TimotheosModules.parseTwTextPopup && TimotheosModules.parseTwTextPopup(href);
+  if (txtPop != null) {
+    if (linkEl && window.showPopupHtml) window.showPopupHtml(linkEl, `<div class="entry">${esc(txtPop).replace(/\r?\n/g, '<br>')}</div>`, { fit: true });
+    return;
+  }
   const isBookLink = (window.TimotheosModules && TimotheosModules.isTwBookHref && TimotheosModules.isTwBookHref(href))
     || /^tw:\/\/(dct|bk|cmt|map|dev)\.|^tw:\/\/\[self\]/i.test(href);
   if (isBookLink) {
