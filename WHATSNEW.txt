@@ -1,3 +1,4 @@
 Timotheos 0.6.191
 
+- Resilient fast downloads & update card polish: added a 15-second per-stream stall watchdog and automatic byte-range resume retry (up to 3 retries per chunk + CDN redirect refresh) in `fastdl.js`, and capped the startup update card's "What is new" list to a scrollable `36vh` so the progress bar, status message, and Download button always remain visible.
 - Fast-update & Book Search fixes: fixed `Invalid package ..._app.asar` on fast self-updates by using Electron's unpatched `original-fs` in `fastdl.js`, `main.js`, and `preload.js`; fixed Book Search `markIn()` to center on the first matching hit in document order; protected `timotheos-macos` in nightly release pruning so all 4 release tracks stay intact.
