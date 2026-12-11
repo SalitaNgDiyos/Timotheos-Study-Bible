@@ -444,9 +444,17 @@
     const spaces = TimotheosDock.findAvailableSpaces ? TimotheosDock.findAvailableSpaces() : [];
     const hasSpace = spaces.length > 0;
     const warn = hasSpace ? '' : `<div class="pm-warn" role="status"><div class="pm-warn-title">There is no more space available.</div><div class="pm-warn-sub">To make available space, turn on <b>Edit Layout</b> and move or resize some panels to open an empty space (at least 1&Prime; &times; 1&Prime;).</div></div>`;
-    const rows = kinds.map(k =>
-      `<div class="pm-drag${hasSpace ? '' : ' disabled'}" data-drag-kind="${esc(k.id)}" role="button" tabindex="${hasSpace ? '0' : '-1'}" aria-disabled="${hasSpace ? 'false' : 'true'}" title="${hasSpace ? 'Click, hold, and drag onto an empty space' : 'No empty space available (at least 1&Prime; &times; 1&Prime; needed)'}"><span class="pm-grip">${TimotheosIcons.icon('grip', 14)}</span><span class="pic" style="color:var(--cap-${k.cap})">${TimotheosIcons.icon(k.icon, 15)}</span><span class="pm-lbl">${esc(k.title)}</span>${hasSpace ? '<span class="small">drag</span>' : ''}</div>`
-    ).join('');
+    const isAlreadyOpen = k => {
+      if (k.isNewBible) return false;
+      const loc = TimotheosDock.located && TimotheosDock.located(k.id);
+      return !!(loc && !loc.hidden);
+    };
+    const rows = kinds.map(k => {
+      const open = isAlreadyOpen(k);
+      const canDrag = hasSpace && !open;
+      const tip = open ? `${k.title} is already open — turn on Edit Layout to move it` : (hasSpace ? 'Click, hold, and drag onto an empty space' : 'No empty space available (at least 1\u2033 \u00d7 1\u2033 needed)');
+      return `<div class="pm-drag${canDrag ? '' : ' disabled'}" data-drag-kind="${esc(k.id)}" role="button" tabindex="${canDrag ? '0' : '-1'}" aria-disabled="${canDrag ? 'false' : 'true'}" title="${esc(tip)}"><span class="pm-grip">${TimotheosIcons.icon('grip', 14)}</span><span class="pic" style="color:var(--cap-${k.cap})">${TimotheosIcons.icon(k.icon, 15)}</span><span class="pm-lbl">${esc(k.title)}</span>${open ? '<span class="small">open</span>' : (hasSpace ? '<span class="small">drag</span>' : '')}</div>`;
+    }).join('');
     const detOn = TimotheosDock.getDetachMode ? TimotheosDock.getDetachMode() : false;
     const thumb = (lay) => TimotheosDock.thumbnailSvg ? TimotheosDock.thumbnailSvg(lay, { width: 32, height: 24 }) : TimotheosIcons.icon('layout', 15);
     const presets = Object.entries(TimotheosDock.PRESETS).map(([id, p]) => {
@@ -467,9 +475,9 @@
     const kindMap = new Map(kinds.map(k => [k.id, k]));
     body.querySelectorAll('[data-drag-kind]').forEach(el => {
       el.addEventListener('pointerdown', e => {
-        if (!hasSpace) return;
+        if (!hasSpace || el.classList.contains('disabled')) return;
         const k = kindMap.get(el.dataset.dragKind);
-        if (!k || !TimotheosDock.startMenuDrag) return;
+        if (!k || isAlreadyOpen(k) || !TimotheosDock.startMenuDrag) return;
         TimotheosDock.startMenuDrag(e, {
           id: k.id, title: k.title, icon: k.icon, cap: k.cap,
           onDrop: async sp => {
@@ -477,7 +485,7 @@
               const bid = (state.settings.views[state.active] || {}).bible || (state.modules.bibles[0] && state.modules.bibles[0].id);
               if (bid) await window.addView(bid, sp);
             } else {
-              TimotheosDock.placeInSpace(k.id, sp);
+              TimotheosDock.placeInSpace(k.id, sp, { onlyIfHidden: true });
             }
           },
           onAfterDrop: () => { if (!m.classList.contains('hidden')) fillPanelsMenu(); }
@@ -954,7 +962,7 @@
           const bid = (state.settings.views[state.active] || {}).bible || (state.modules.bibles[0] && state.modules.bibles[0].id);
           if (bid) await window.addView(bid, sps[0]);
         } else {
-          TimotheosDock.placeInSpace(msg.id, sps[0]);
+          TimotheosDock.placeInSpace(msg.id, sps[0], { onlyIfHidden: true });
         }
         broadcastPanelsState();
       }

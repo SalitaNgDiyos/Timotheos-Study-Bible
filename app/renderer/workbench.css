@@ -1301,3 +1301,5 @@ html.popwin .dcap button:not(.dtab), html.popwin .dcap input, html.popwin .dcap 
   background: #f5f7fb;
   color: #18202b;
 }
+
+.dadd-menu button.dim { opacity: 0.5; cursor: default; }
