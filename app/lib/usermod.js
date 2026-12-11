@@ -162,15 +162,43 @@ async function renameTopic(file, tid, newSubject) {
   });
 }
 
-/** Move a topic up/down among its siblings (d = -1 or +1) or reparent it */
+/** Move a topic up/down among its siblings (d = -1 or +1) or reparent it ({ pid, position }) */
 async function moveTopic(file, tid, d) {
   return withDb(file, db => {
-    const row = db.exec('SELECT id, pid, rel_order FROM topics WHERE id = ?', [+tid])[0];
+    const idNum = +tid;
+    const row = db.exec('SELECT id, pid, rel_order FROM topics WHERE id = ?', [idNum])[0];
     if (!row || !row.values.length) return false;
+
+    if (d && typeof d === 'object') {
+      const targetPid = Math.max(0, Number(d.pid) || 0);
+      if (targetPid === idNum) throw new Error('Cannot move a topic inside itself.');
+      if (targetPid > 0) {
+        const allRows = (db.exec('SELECT id, COALESCE(pid, 0) FROM topics')[0] || { values: [] }).values;
+        const parentOf = new Map(allRows.map(r => [+r[0], +r[1]]));
+        if (!parentOf.has(targetPid)) throw new Error('Target parent topic was not found.');
+        let cur = targetPid, guard = 0;
+        while (cur > 0 && guard++ < 200) {
+          if (cur === idNum) throw new Error('Cannot move a topic into one of its own sub-topics.');
+          cur = parentOf.get(cur) || 0;
+        }
+      }
+      const sibs = (db.exec('SELECT id, rel_order FROM topics WHERE COALESCE(pid, 0) = ? AND id != ? ORDER BY rel_order, id', [targetPid, idNum])[0] || { values: [] }).values;
+      const ordered = sibs.map(s => +s[0]);
+      const pos = d.position || 'bottom';
+      if (pos === 'top') ordered.unshift(idNum);
+      else if (typeof pos === 'number' && Number.isFinite(pos)) ordered.splice(Math.max(0, Math.min(ordered.length, Math.round(pos))), 0, idNum);
+      else ordered.push(idNum);
+      db.run('UPDATE topics SET pid = ? WHERE id = ?', [targetPid, idNum]);
+      const st = db.prepare('UPDATE topics SET rel_order = ? WHERE id = ?');
+      ordered.forEach((id, i) => st.run([(i + 1) * 10, id]));
+      st.free();
+      return { id: idNum, pid: targetPid };
+    }
+
     const pid = row.values[0][1] || 0;
     const sibs = (db.exec('SELECT id, rel_order FROM topics WHERE COALESCE(pid, 0) = ? ORDER BY rel_order, id', [pid])[0] || { values: [] }).values;
-     sibs.forEach((s, i) => { s[1] = (i + 1) * 10; });
-    const idx = sibs.findIndex(s => s[0] === +tid);
+    sibs.forEach((s, i) => { s[1] = (i + 1) * 10; });
+    const idx = sibs.findIndex(s => s[0] === idNum);
     const tgt = idx + (d < 0 ? -1 : 1);
     if (idx < 0 || tgt < 0 || tgt >= sibs.length) return false;
     const tmp = sibs[idx][1]; sibs[idx][1] = sibs[tgt][1]; sibs[tgt][1] = tmp;

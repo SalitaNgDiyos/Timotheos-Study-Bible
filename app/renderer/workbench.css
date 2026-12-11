@@ -1070,7 +1070,15 @@ body.grabbing, body.grabbing * { cursor: grabbing !important; user-select: none 
 .bmside { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 6px 0 4px 6px; }
 .bmside input { width: 100%; margin-bottom: 5px; }
 .bmside .topics { flex: 1; min-height: 0; }
+.bmside .topics:focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: -2px; }
+.bmuser { display: inline-flex; align-items: center; gap: 2px; }
 .bmbody { overflow: auto; padding: 10px 14px 20px; min-width: 0; background-color: var(--textbg); }
+.bmbody[data-lh="1"],
+.bmbody[data-lh="1"] p,
+.bmbody[data-lh="1"] p.rvp,
+.bmbody[data-lh="1"] p.rtfp,
+.bmbody[data-lh="1"] li,
+.bmbody[data-lh="1"] div { line-height: var(--bm-lh) !important; }
 .bmbody[data-align="center"] { text-align: center; }
 .bmbody[data-align="right"] { text-align: right; }
 .bmbody[data-align="justify"] { text-align: justify; -webkit-hyphens: auto; hyphens: auto; }

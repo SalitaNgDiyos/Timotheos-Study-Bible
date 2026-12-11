@@ -83,7 +83,21 @@ check(/\.bv-parallel\s+\.bvparbar\s*\{[^}]*position:\s*sticky;\s*top:\s*0/.test(
   && /--bvparbar-h/.test(parSrc),
   'inline Parallel Bible header (.bvparbar) stays sticky above sticky column headers when scrolling');
 
-// 7. Simulate multi-instance Book Module array registration via dock.js sandbox
+// 7. Book Module side panel parity, right-click topic rename/location menu, and line spacing fix
+const usermodSrc = fs.readFileSync(path.join(ROOT, 'app/lib/usermod.js'), 'utf8');
+const styleCss = fs.readFileSync(path.join(ROOT, 'app/renderer/style.css'), 'utf8');
+check(/function foldBranch\(/.test(bvSrc) && /function revealTopic\(/.test(bvSrc) && /function stepVisibleTopic\(/.test(bvSrc)
+  && bvSrc.includes('bmuser') && bvSrc.includes('Show next 500') && bvSrc.includes("addEventListener('keydown'")
+  && bvSrc.includes("addEventListener('dblclick'") && bvSrc.includes('TimotheosTopicMenu.open'),
+  'Book Module side panel imports Library outline tree, pagination, keyboard nav, user-module bar, splitter reset, and topic context menu');
+check(/function openTopicContextMenu\(/.test(modSrc) && /function renameTopicDialog\(/.test(modSrc) && /function moveTopicLocationDialog\(/.test(modSrc)
+  && modSrc.includes("addEventListener('contextmenu'") && /targetPid/.test(usermodSrc) && /Cannot move a topic into one of its own sub-topics/.test(usermodSrc),
+  'Library and Book Module panels share right-click topic rename & cycle-safe move-location support');
+check(/\.bmbody\[data-lh="1"\][\s\S]{0,160}p\.rvp[\s\S]{0,120}line-height:\s*var\(--bm-lh\)\s*!important/.test(wbCss)
+  && bvSrc.includes("bodyEl.style.setProperty('--bm-lh'") && /\.topics\s+li\s*\{[^}]*line-height:\s*1\.35;/.test(styleCss),
+  'Book Module line spacing overrides RVF/RTF paragraph defaults via --bm-lh and .topics li uses crisp 1.35 line-height');
+
+// 8. Simulate multi-instance Book Module array registration via dock.js sandbox
 const ctx = {
   window: { addEventListener: () => {} },
   document: { addEventListener: () => {}, documentElement: { classList: { contains: () => false } } }

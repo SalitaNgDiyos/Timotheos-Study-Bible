@@ -58,7 +58,15 @@ const TimotheosBookViews = (() => {
       if (cfg.color) bodyEl.style.color = cfg.color; else bodyEl.style.removeProperty('color');
       if (cfg.bg) bodyEl.style.backgroundColor = cfg.bg; else bodyEl.style.removeProperty('background-color');
       if (cfg.align) bodyEl.dataset.align = cfg.align; else delete bodyEl.dataset.align;
-      if (cfg.lh) bodyEl.style.lineHeight = String(cfg.lh); else bodyEl.style.removeProperty('line-height');
+      if (cfg.lh) {
+        bodyEl.style.lineHeight = String(cfg.lh);
+        bodyEl.style.setProperty('--bm-lh', String(cfg.lh));
+        bodyEl.dataset.lh = '1';
+      } else {
+        bodyEl.style.removeProperty('line-height');
+        bodyEl.style.removeProperty('--bm-lh');
+        delete bodyEl.dataset.lh;
+      }
       if (window.TimotheosColorAdjust) {
         if (cfg.bg && TimotheosColorAdjust.parseCssColor && TimotheosColorAdjust.relLuma) {
           const pc = TimotheosColorAdjust.parseCssColor(cfg.bg);
@@ -88,31 +96,136 @@ const TimotheosBookViews = (() => {
     document.querySelectorAll(`.dcap .bmbible[data-bm-idx="${i}"]`).forEach(x => { x.textContent = lbl; });
   }
 
-  function renderTopics(i, items) {
+  function bmOpenSet(mod) {
+    if (window.TimotheosTopicMenu && TimotheosTopicMenu.openSet) return TimotheosTopicMenu.openSet(mod);
+    const all = (state && state.settings && state.settings.libOpen) || {};
+    return new Set((all[mod] || []).map(String));
+  }
+  function bmKeepOpen(mod, set) {
+    if (window.TimotheosTopicMenu && TimotheosTopicMenu.keepOpen) return TimotheosTopicMenu.keepOpen(mod, set);
+    const all = Object.assign({}, (state && state.settings && state.settings.libOpen) || {});
+    all[mod] = [...set].slice(-2000);
+    const keys = Object.keys(all); if (keys.length > 60) delete all[keys[0]];
+    save({ libOpen: all });
+  }
+  function foldBranch(li, open) {
+    li.classList.toggle('open', open);
+    li.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const d = +li.dataset.depth;
+    const shut = [];
+    for (let n = li.nextElementSibling; n && n.dataset.depth != null && +n.dataset.depth > d; n = n.nextElementSibling) {
+      const nd = +n.dataset.depth;
+      while (shut.length && shut[shut.length - 1] >= nd) shut.pop();
+      n.hidden = !open || shut.length > 0;
+      if (n.classList.contains('parent') && !n.classList.contains('open')) shut.push(nd);
+    }
+  }
+  function setBranch(i, li, open, remember = true) {
+    if (!li || !li.classList.contains('parent') || li.classList.contains('open') === open) return;
+    foldBranch(li, open);
+    const rs = runState[i];
+    if (remember && rs && rs.mod && !li.closest('ul').classList.contains('found')) {
+      const s = bmOpenSet(rs.mod);
+      if (open) s.add(li.dataset.tid); else s.delete(li.dataset.tid);
+      bmKeepOpen(rs.mod, s);
+    }
+  }
+  function revealTopic(i, li) {
+    if (!li) return;
+    const chain = [];
+    let d = +li.dataset.depth;
+    for (let p = li.previousElementSibling; p && d > 0; p = p.previousElementSibling) {
+      if (p.dataset.depth != null && +p.dataset.depth < d) { chain.unshift(p); d = +p.dataset.depth; }
+    }
+    for (const p of chain) setBranch(i, p, true);
+  }
+  function stepVisibleTopic(i, delta) {
+    const sec = paneEls[i]; if (!sec) return;
+    const rows = [...sec.querySelectorAll('.bmtopics li[data-tid]')].filter(li => !li.hidden);
+    if (!rows.length) return;
+    const cur = rows.findIndex(li => li.classList.contains('cur'));
+    const nextIdx = cur < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, cur + delta));
+    const li = rows[nextIdx];
+    if (!li) return;
+    const tid = isNaN(+li.dataset.tid) ? li.dataset.tid : +li.dataset.tid;
+    showTopic(i, tid, true);
+  }
+
+  function renderTopics(i, items, maxRender = 500) {
     const sec = paneEls[i], rs = runState[i];
     if (!sec || !rs) return;
     const ul = sec.querySelector('.bmtopics');
     const cnt = sec.querySelector('.bmcount');
+    const flt = sec.querySelector('.bmfilter');
     if (!ul) return;
-    const maxRender = 500;
-    const slice = (items || []).slice(0, maxRender);
-    const byId = new Map(slice.map(t => [String(t.id), t]));
-    const depthOf = t => { let d = 0, p = t.pid; while (p && byId.has(String(p)) && d < 8) { d++; p = byId.get(String(p)).pid; } return d; };
-    ul.innerHTML = slice.map(t => {
-      const d = depthOf(t);
-      const pad = d ? ` style="padding-left:${6 + d * 12}px"` : '';
-      return `<li data-tid="${esc(String(t.id))}"${t.id === rs.curTid ? ' class="cur"' : ''}${pad} title="${esc(t.subject)}">${esc(t.subject)}</li>`;
-    }).join('');
-    if ((items || []).length > maxRender) {
+    const listArr = Array.isArray(items) ? items : [];
+    ul.innerHTML = '';
+    const ids = new Set(listArr.map(t => t.id));
+    const kids = new Map();
+    for (const t of listArr) if (t.pid && ids.has(t.pid)) (kids.get(t.pid) || kids.set(t.pid, []).get(t.pid)).push(t);
+    const roots = listArr.filter(t => !t.pid || !ids.has(t.pid));
+    const slice = roots.length > maxRender ? roots.slice(0, maxRender) : roots;
+    const flat = kids.size === 0;
+    const found = !!(flt && flt.value || '').trim();
+    ul.classList.toggle('outline', !flat);
+    ul.classList.toggle('found', found);
+    ul.setAttribute('role', flat ? 'listbox' : 'tree');
+    const opened = found ? null : bmOpenSet(rs.mod);
+    const lines = [];
+    const addNode = (t, depth) => {
+      const li = document.createElement('li');
+      li.dataset.tid = t.id;
+      li.dataset.depth = depth;
+      li.textContent = t.subject || '(untitled)';
+      li.title = t.subject || '';
+      if (String(t.id) === String(rs.curTid)) li.classList.add('cur');
+      li.style.paddingLeft = (6 + Math.min(depth, 12) * 14 + (flat ? 0 : 16)) + 'px';
+      li.style.setProperty('--ind', (4 + Math.min(depth, 12) * 14) + 'px');
+      const k = kids.get(t.id);
+      if (k) {
+        li.classList.add('parent');
+        li.dataset.n = k.length;
+        if (found || (opened && opened.has(String(t.id)))) li.classList.add('open');
+        li.setAttribute('aria-expanded', li.classList.contains('open') ? 'true' : 'false');
+      }
+      li.onclick = e => {
+        const arrow = li.classList.contains('parent') && e.clientX - li.getBoundingClientRect().left < parseInt(li.style.paddingLeft, 10);
+        if (arrow) { setBranch(i, li, !li.classList.contains('open')); return; }
+        setBranch(i, li, true);
+        showTopic(i, t.id, true);
+      };
+      lines.push(li);
+      if (depth < 40) for (const c of k || []) addNode(c, depth + 1);
+    };
+    for (const t of slice) addNode(t, 0);
+    ul.append(...lines);
+    if (!flat) {
+      const shut = [];
+      for (const li of lines) {
+        const d = +li.dataset.depth;
+        while (shut.length && shut[shut.length - 1] >= d) shut.pop();
+        li.hidden = shut.length > 0;
+        if (li.classList.contains('parent') && !li.classList.contains('open')) shut.push(d);
+      }
+    }
+    if (roots.length > maxRender) {
       const more = document.createElement('li');
-      more.className = 'bm-more';
-      more.textContent = `Showing first ${maxRender} of ${items.length} topics (filter to narrow)`;
+      more.className = 'hint';
+      more.textContent = `Show next 500… (${(roots.length - maxRender).toLocaleString()} more)`;
+      more.onclick = () => renderTopics(i, listArr, maxRender + 500);
       ul.appendChild(more);
     }
-    if (cnt) cnt.textContent = `${(items || []).length} topic${items && items.length === 1 ? '' : 's'}`;
-    ul.querySelectorAll('li[data-tid]').forEach(li => {
-      li.onclick = () => showTopic(i, isNaN(+li.dataset.tid) ? li.dataset.tid : +li.dataset.tid, true);
-    });
+    if (cnt) {
+      const curInfo = (state.modules.books || []).find(b => b.id === rs.mod) || {};
+      const q = (flt && flt.value || '').trim();
+      if (!q && curInfo.totalTopics && curInfo.totalTopics > listArr.length) {
+        cnt.textContent = `Showing ${slice.length.toLocaleString()} of ~${curInfo.totalTopics.toLocaleString()} topics (use Filter to search)`;
+      } else {
+        cnt.textContent = !listArr.length ? 'No topics'
+          : flat ? `${listArr.length.toLocaleString()} topic${listArr.length === 1 ? '' : 's'}`
+          : `${roots.length.toLocaleString()} topic${roots.length === 1 ? '' : 's'}, ${listArr.length.toLocaleString()} entries in all`;
+      }
+    }
   }
 
   function updateButtons(i) {
@@ -164,7 +277,7 @@ const TimotheosBookViews = (() => {
     }
     sec.querySelectorAll('.bmtopics li.cur').forEach(x => x.classList.remove('cur'));
     const curLi = sec.querySelector(`.bmtopics li[data-tid="${CSS.escape(String(tid))}"]`) || sec.querySelector(`.bmtopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
-    if (curLi) { curLi.classList.add('cur'); curLi.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    if (curLi) { revealTopic(i, curLi); curLi.classList.add('cur'); curLi.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     updateButtons(i);
   }
 
@@ -192,6 +305,12 @@ const TimotheosBookViews = (() => {
     syncTitle(i, info.title || info.abbr || m && m.name || 'Book Module');
     const tb = sec.querySelector('.bmtoday');
     if (tb) tb.classList.toggle('hidden', info.kind !== 'devotional');
+    const ubar = sec.querySelector('.bmuser');
+    if (ubar) {
+      ubar.classList.toggle('hidden', !info.user);
+      const subBtn = sec.querySelector('.bmaddsub');
+      if (subBtn) subBtn.classList.toggle('hidden', info.kind !== 'book');
+    }
     const flt = sec.querySelector('.bmfilter');
     if (flt) flt.value = '';
     renderTopics(i, rs.topics);
@@ -201,6 +320,11 @@ const TimotheosBookViews = (() => {
       const td = await api.devotionsToday(d.getMonth() + 1, d.getDate()).catch(() => []);
       const mine = (td || []).find(x => x.id === modId);
       if (mine && mine.topics && mine.topics[0]) pickTid = mine.topics[0].id;
+    }
+    if (pickTid == null && (info.kind === 'commentary' || info.hasVerseSync) && state && state.ref) {
+      const { b, c, v } = state.ref;
+      const hit = (await api.commentaries(b, c, v).catch(() => [])).find(x => x.id === modId);
+      if (hit && hit.hit) pickTid = hit.hit.id;
     }
     if (pickTid == null) {
       const first = rs.topics.find(t => !t.pid) || rs.topics[0];
@@ -291,16 +415,25 @@ const TimotheosBookViews = (() => {
         <button type="button" class="lbtn bmalign" title="Alignment and line spacing" aria-label="Alignment and line spacing">${window.TimotheosAlign ? TimotheosAlign.icon(cfg.align || 'left', 15) : TimotheosIcons.icon('menu', 15)}</button>
         <button type="button" class="lbtn bmpen" title="Highlighter: choose a colour, then select text" aria-label="Highlighter">${TimotheosIcons.icon('highlighter', 15)}<i class="bar"></i></button>
         <button type="button" class="lbtn bmul" title="Underline: choose a style and colour, then select text" aria-label="Underline">${TimotheosIcons.icon('underline', 15)}<i class="bar"></i></button>
+        <span class="bmuser hidden"><span class="lsep"></span>
+          <button type="button" class="lbtn bmaddtopic" title="New topic" aria-label="New topic">${TimotheosIcons.icon('plus', 15)}</button>
+          <button type="button" class="lbtn bmaddsub" title="New child sub-topic" aria-label="New sub-topic">${TimotheosIcons.icon('plus', 13)}</button>
+          <button type="button" class="lbtn bmedittopic" title="Edit this topic" aria-label="Edit topic">${TimotheosIcons.icon('edit', 15)}</button>
+          <button type="button" class="lbtn bmrentopic" title="Rename this topic" aria-label="Rename topic">${TimotheosIcons.icon('type', 15)}</button>
+          <button type="button" class="lbtn bmmoveup" title="Move topic up" aria-label="Move topic up">${TimotheosIcons.icon('up', 14)}</button>
+          <button type="button" class="lbtn bmmovedown" title="Move topic down" aria-label="Move topic down">${TimotheosIcons.icon('down', 14)}</button>
+          <button type="button" class="lbtn bmdeltopic" title="Delete this topic" aria-label="Delete topic">${TimotheosIcons.icon('close', 14)}</button>
+        </span>
         <span class="grow"></span>
         <button type="button" class="lbtn grabbtn bmgrab" data-grab="bm" title="Drag to scroll: when on, hold the left mouse button on the text and drag to scroll it (Shift+drag selects text; the middle button always drags)" aria-label="Drag to scroll" aria-pressed="false">${TimotheosIcons.icon('hand', 15)}</button>
       </div>
-      <div class="bmsplit${sideOpen ? '' : ' bm-noside'}">
+      <div class="bmsplit${sideOpen ? '' : ' bm-noside'}"${cfg.sideW ? ` style="grid-template-columns:${Math.round(cfg.sideW)}px 6px minmax(0, 1fr)"` : ''}>
         <div class="bmside">
           <input class="bmfilter" type="search" placeholder="Find a topic…" spellcheck="false">
           <ul class="topics bmtopics" tabindex="0" aria-label="Topics"></ul>
           <div class="libcount small bmcount"></div>
         </div>
-        <div class="lsplitter bmsplitter" title="Drag to resize topic list"></div>
+        <div class="lsplitter bmsplitter" title="Drag to resize topic list (double-click to reset)"></div>
         <div class="bmbody lookup"><p class="hint">Click the module title in the bar above to pick any book in your library.</p></div>
       </div>`;
     paneEls.push(sec);
@@ -381,16 +514,54 @@ const TimotheosBookViews = (() => {
       if (prev.mod !== rs.mod) openModule(k, prev.mod, prev.tid, false);
       else showTopic(k, prev.tid, false, prev.anchor);
     };
-    sec.querySelector('.bmprev').onclick = () => {
-      const k = idx(), rs = runState[k]; if (!rs || !rs.topics.length) return;
-      const cur = rs.topics.findIndex(x => x.id === rs.curTid);
-      if (cur > 0) showTopic(k, rs.topics[cur - 1].id, true);
+    sec.querySelector('.bmprev').onclick = () => stepVisibleTopic(idx(), -1);
+    sec.querySelector('.bmnext').onclick = () => stepVisibleTopic(idx(), 1);
+    const bmCurTid = () => { const rs = runState[idx()]; return rs ? rs.curTid : null; };
+    sec.querySelector('.bmaddtopic').onclick = () => { const rs = runState[idx()]; if (rs && rs.mod && window.TimotheosModules) TimotheosModules.editUserTopicDialog(rs.mod, null, 0); };
+    sec.querySelector('.bmaddsub').onclick = () => { const rs = runState[idx()]; if (rs && rs.mod && window.TimotheosModules) TimotheosModules.editUserTopicDialog(rs.mod, null, bmCurTid() || 0); };
+    sec.querySelector('.bmedittopic').onclick = async () => {
+      const rs = runState[idx()], tid = bmCurTid(); if (!rs || !rs.mod || tid == null || !window.TimotheosModules) return;
+      const info = (state.modules.books || []).find(b => b.id === rs.mod) || {};
+      if (info.kind === 'commentary') return TimotheosModules.editUserCommentaryDialog(rs.mod);
+      const t = await api.bookTopic(rs.mod, tid);
+      const meta = (rs.topics || []).find(x => String(x.id) === String(tid)) || {};
+      if (t) TimotheosModules.editUserTopicDialog(rs.mod, Object.assign({}, meta, t), meta.pid || 0);
     };
-    sec.querySelector('.bmnext').onclick = () => {
-      const k = idx(), rs = runState[k]; if (!rs || !rs.topics.length) return;
-      const cur = rs.topics.findIndex(x => x.id === rs.curTid);
-      if (cur >= 0 && cur < rs.topics.length - 1) showTopic(k, rs.topics[cur + 1].id, true);
+    sec.querySelector('.bmrentopic').onclick = () => { const rs = runState[idx()], tid = bmCurTid(); if (rs && rs.mod && tid != null && window.TimotheosTopicMenu) TimotheosTopicMenu.rename(rs.mod, tid, rs.topics); };
+    sec.querySelector('.bmmoveup').onclick = async () => { const rs = runState[idx()], tid = bmCurTid(); if (rs && rs.mod && tid != null) { await api.userModMoveTopic(rs.mod, tid, -1); if (window.TimotheosTopicMenu) await TimotheosTopicMenu.notifyModuleMutated(rs.mod, tid); } };
+    sec.querySelector('.bmmovedown').onclick = async () => { const rs = runState[idx()], tid = bmCurTid(); if (rs && rs.mod && tid != null) { await api.userModMoveTopic(rs.mod, tid, 1); if (window.TimotheosTopicMenu) await TimotheosTopicMenu.notifyModuleMutated(rs.mod, tid); } };
+    sec.querySelector('.bmdeltopic').onclick = async () => {
+      const rs = runState[idx()], tid = bmCurTid(); if (!rs || !rs.mod || tid == null || !window.TimotheosModules) return;
+      const meta = (rs.topics || []).find(x => String(x.id) === String(tid));
+      if (await TimotheosModules.confirmBox('Delete topic', `Delete <b>${esc(meta ? meta.subject : String(tid))}</b>?`)) {
+        await api.userModDeleteTopic(rs.mod, tid);
+        if (window.TimotheosTopicMenu) await TimotheosTopicMenu.notifyModuleMutated(rs.mod, null);
+      }
     };
+    const ulEl = sec.querySelector('.bmtopics');
+    ulEl.addEventListener('contextmenu', e => {
+      const li = e.target.closest && e.target.closest('li[data-tid]');
+      const rs = runState[idx()];
+      if (!li || !rs || !rs.mod || !window.TimotheosTopicMenu) return;
+      e.preventDefault();
+      const tid = isNaN(+li.dataset.tid) ? li.dataset.tid : +li.dataset.tid;
+      TimotheosTopicMenu.open({ modId: rs.mod, tid, topics: rs.topics, x: e.clientX, y: e.clientY });
+    });
+    ulEl.addEventListener('keydown', e => {
+      const k = idx();
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey) {
+        const li = ulEl.querySelector('li.cur');
+        if (li && li.classList.contains('parent')) { e.preventDefault(); e.stopPropagation(); setBranch(k, li, e.key === 'ArrowRight'); }
+        return;
+      }
+      const d = { ArrowUp: -1, ArrowDown: 1, PageUp: -15, PageDown: 15, Home: -1e6, End: 1e6 }[e.key];
+      if (d == null && e.key !== 'Enter') return;
+      e.preventDefault(); e.stopPropagation();
+      if (d != null) stepVisibleTopic(k, d);
+    });
+    sec.addEventListener('keydown', e => {
+      if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation(); stepVisibleTopic(idx(), e.key === 'ArrowLeft' ? -1 : 1); }
+    });
     let fltTimer = null;
     sec.querySelector('.bmfilter').oninput = () => {
       clearTimeout(fltTimer);
@@ -406,13 +577,22 @@ const TimotheosBookViews = (() => {
         e.preventDefault();
         spl.setPointerCapture(e.pointerId);
         const r = split.getBoundingClientRect();
+        let lastW = 220;
         const move = ev => {
-          const w = Math.max(120, Math.min(r.width - 140, Math.round(ev.clientX - r.left)));
-          split.style.gridTemplateColumns = `${w}px 6px minmax(0, 1fr)`;
+          lastW = Math.max(120, Math.min(r.width - 140, Math.round(ev.clientX - r.left)));
+          split.style.gridTemplateColumns = `${lastW}px 6px minmax(0, 1fr)`;
         };
-        const up = () => { spl.removeEventListener('pointermove', move); spl.removeEventListener('pointerup', up); };
+        const up = () => {
+          spl.removeEventListener('pointermove', move);
+          spl.removeEventListener('pointerup', up);
+          patchCfg(idx(), { sideW: lastW });
+        };
         spl.addEventListener('pointermove', move);
         spl.addEventListener('pointerup', up);
+      });
+      spl.addEventListener('dblclick', () => {
+        split.style.gridTemplateColumns = '';
+        patchCfg(idx(), { sideW: null });
       });
     }
     const title = labelOf(cfg.mod);
@@ -482,6 +662,14 @@ const TimotheosBookViews = (() => {
     }
   }
 
+  async function onModuleMutated(modId, tid) {
+    for (let i = 0; i < runState.length; i++) {
+      if (runState[i] && runState[i].mod === modId) {
+        await openModule(i, modId, tid != null ? tid : runState[i].curTid, false);
+      }
+    }
+  }
+
   return {
     isBookMod,
     ensurePanes,
@@ -490,6 +678,7 @@ const TimotheosBookViews = (() => {
     openModule,
     openModulePicker,
     refreshAll,
+    onModuleMutated,
     syncLooks: () => paneEls.forEach((_, i) => applyLook(i)),
     snapshot: () => JSON.parse(JSON.stringify(list())),
     restore: async snap => { store(Array.isArray(snap) ? snap : []); await refreshAll(); }
