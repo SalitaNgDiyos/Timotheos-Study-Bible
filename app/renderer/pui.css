@@ -20,6 +20,8 @@ html.sk .bvtext td.vn { width: auto !important; text-align: left; white-space: n
 html.sk .bvtext td.vn .vno { font: 600 .56em var(--p-ui); color: var(--p-acc); vertical-align: .6em; margin-right: .35em; }
 html.sk .bvtext .pv sup.cm { display: none; }   /* no dot before a verse that has a commentary note; the note is under Verse tools */
 html.sk .pbody, html.sk #libBody, html.sk #libFeed, html.sk .sres .hit p, html.sk #cmtBody, html.sk #studyBody { zoom: var(--mod-zoom, 1); }   /* pinch with two fingers */
+html.sk #searchResults, html.sk #vsResults, html.sk #bsResults { font-size: calc(var(--pane-size, 15px) * var(--mod-zoom, 1)); }
+html.sk #searchResults li, html.sk #vsResults .vs-card, html.sk #bsResults li { font-size: 1em; }
 html.sk .bvtext .xrs { display: inline; font: 500 .6em/1.3 var(--p-ui); color: var(--p-muted); margin: 0 .2em 0 .35em; }
 html.sk .bvtext .xrs a { color: var(--p-acc2); }
 html.sk .bvtext tr.sel, html.sk .bvtext .pv.sel .piblk { background: var(--sel, var(--p-selv)) !important; }

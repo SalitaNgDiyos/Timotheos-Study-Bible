@@ -8,6 +8,7 @@
 const TimotheosBookViews = (() => {
   const paneEls = [];
   const runState = []; // per-pane { mod, curSubj, topics, curTid, history }
+  let activeIdx = 0;
   const isBookMod = id => /^bm\d+$/.test(id);
 
   function list() {
@@ -441,6 +442,7 @@ const TimotheosBookViews = (() => {
     runState.push({ mod: cfg.mod || null, curSubj: '', topics: [], curTid: cfg.tid || null, history: [] });
 
     const idx = () => +sec.dataset.bmi;
+    sec.addEventListener('pointerdown', () => { activeIdx = idx(); }, true);
     sec.querySelector('.bmsidebtn').onclick = () => toggleSide(idx());
     sec.querySelector('.bmtoday').onclick = () => { const k = idx(), rs = runState[k]; if (rs && rs.mod) openModule(k, rs.mod, null, true); };
     sec.querySelector('.bmspeak').onclick = e => {
@@ -686,6 +688,42 @@ const TimotheosBookViews = (() => {
     }
   }
 
+  function visibleIndices() {
+    const out = [];
+    for (let i = 0; i < paneEls.length; i++) {
+      const loc = window.TimotheosDock && TimotheosDock.located ? TimotheosDock.located('bm' + i) : null;
+      if (!loc || !loc.hidden) out.push(i);
+    }
+    return out;
+  }
+
+  function hasOpen() {
+    return visibleIndices().length > 0;
+  }
+
+  function setActive(i) {
+    if (i >= 0 && i < paneEls.length) activeIdx = i;
+  }
+
+  async function openSearchHit(modId, tid, words) {
+    const vis = visibleIndices();
+    if (!vis.length) return null;
+    // Prefer active Book Module if it already shows modId, else any visible Book Module showing modId,
+    // else the active visible Book Module (switching it to modId so the user gets the hit right there).
+    let target = (vis.includes(activeIdx) && runState[activeIdx] && runState[activeIdx].mod === modId)
+      ? activeIdx
+      : vis.find(i => runState[i] && runState[i].mod === modId);
+    if (target == null) target = vis.includes(activeIdx) ? activeIdx : vis[0];
+    activeIdx = target;
+    await openModule(target, modId, tid, true);
+    if (window.TimotheosDock && TimotheosDock.activate) TimotheosDock.activate('bm' + target);
+    const bodyEl = paneEls[target] && paneEls[target].querySelector('.bmbody');
+    if (bodyEl && words && window.TimotheosBookSearch && TimotheosBookSearch.markIn) {
+      TimotheosBookSearch.markIn(bodyEl, words);
+    }
+    return bodyEl || null;
+  }
+
   return {
     isBookMod,
     ensurePanes,
@@ -693,6 +731,9 @@ const TimotheosBookViews = (() => {
     close,
     openModule,
     openModulePicker,
+    openSearchHit,
+    hasOpen,
+    setActive,
     refreshAll,
     onModuleMutated,
     syncLooks: () => paneEls.forEach((_, i) => applyLook(i)),

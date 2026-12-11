@@ -72,7 +72,17 @@
     try {
       while (from.length) {
         const e = from.pop();
-        if (e.t === 'page') {
+        if (e.t === 'search') {
+          if (d < 0) {
+            to.push(curSnap());
+            if (e.reopen) e.reopen();
+            break;
+          } else {
+            to.push(curSnap());
+            if (e.reopen) e.reopen();
+            break;
+          }
+        } else if (e.t === 'page') {
           if (d < 0) {
             const k = stack.findIndex(p => p.el === e.el);
             if (k < 0) continue;   // already closed: skip straight to the next real step in one tap
@@ -92,18 +102,27 @@
           const wantRef = e.ref || cur.ref;
           const bibleDiff = !!(wantBible && cur.bible && wantBible !== cur.bible && typeof switchPaneBible === 'function');
           const refDiff = !!(wantRef && (wantRef.b !== cur.ref.b || wantRef.c !== cur.ref.c || (wantRef.v || 1) !== cur.ref.v));
-          if (!bibleDiff && !refDiff) continue;   // no-op entry: skip so one tap always moves
-          if (bibleHasRef(cur.bible, cur.ref) || !sameSnap(to[to.length - 1], cur)) to.push(cur);
+          const onSearchPg = !!(stack.length && stack[stack.length - 1].o && stack[stack.length - 1].o.isSearch);
+          if (!onSearchPg && !bibleDiff && !refDiff) continue;   // no-op entry: skip so one tap always moves
+          if (onSearchPg) {
+            const sEntry = stack[stack.length - 1].o.searchBackEntry;
+            clearPages();
+            if (sEntry) to.push(sEntry);
+          } else if (bibleHasRef(cur.bible, cur.ref) || !sameSnap(to[to.length - 1], cur)) {
+            to.push(cur);
+          }
           if (bibleDiff) {
             Promise.resolve(switchPaneBible(idx, wantBible, true, wantRef)).then(() => {
               if (window.TimotheosSkins && TimotheosSkins.refresh) TimotheosSkins.refresh();
               navDraw();
             });
-          } else {
+          } else if (refDiff) {
             Promise.resolve(go({ ...wantRef, history: false, keepFwd: true })).then(() => {
               if (window.TimotheosSkins && TimotheosSkins.refresh) TimotheosSkins.refresh();
               navDraw();
             });
+          } else {
+            navDraw();
           }
           break;
         }
@@ -910,7 +929,8 @@
   function searchIds(o) { const open = state.settings.openBibles || []; if (o.bibles === 'first') return open.slice(0, 1); if (o.bibles === 'all') return state.modules.bibles.map(b => b.id); if (o.bibles === 'chosen' && (state.settings.searchBibleIds || []).length) return state.settings.searchBibleIds; return open; }
   const mark = (t, ms) => { let out = '', p = 0; for (const [s, e] of ms || []) { if (s < p) continue; out += esc(t.slice(p, s)) + '<mark>' + esc(t.slice(s, e)) + '</mark>'; p = e; } return out + esc(t.slice(p)); };
   function searchInto(box, o = {}) {
-    let mode = o.mode || 'bible', scope = (state.settings.search || {}).scope || 'all', last = null, lastB = null, filterB = null;
+    const rs = o.restore || null;
+    let mode = (rs && rs.mode) || o.mode || 'bible', scope = (rs && rs.scope) || (state.settings.search || {}).scope || 'all', last = (rs && rs.last) || null, lastB = (rs && rs.lastB) || null, filterB = (rs && rs.filterB) || null;
     box.innerHTML = `<label class="pfield">${ic('search', 18)}<input class="sq" type="search" placeholder="Words, a phrase, G25 or H7462" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
       <div class="pseg sg"><button type="button" data-m="bible">Bible</button><button type="button" data-m="books">Books</button></div>
       <div class="pchips scopes"></div><div class="sres"></div>`;
@@ -1003,11 +1023,21 @@
       if (e.target.closest('[data-copyall]') && last) return api.copyText(last.results.map(x => `${x.ref} ${x.text}`).join('\n')).then(() => flash(`${last.results.length} verses copied`));
       const h = e.target.closest('.hit'); if (!h) return;
       if (h.dataset.mod) { openModule(h.dataset.mod, isNaN(+h.dataset.tid) ? h.dataset.tid : +h.dataset.tid).then(() => { try { TimotheosBookSearch.markIn($('#libBody'), lastB.words); } catch (x) { /* */ } }); return; }
-      const x = last.results[+h.dataset.i]; if (o.onGo) o.onGo(); go({ b: x.b, c: x.c, v: x.v });
+      const x = last.results[+h.dataset.i];
+      const pgBody = box.closest('.pgbody');
+      const snap = { mode, scope, q: q.value.trim(), last, lastB, filterB, scrollTop: pgBody ? pgBody.scrollTop : 0 };
+      const backEntry = { t: 'search', reopen: () => search({ restore: snap }) };
+      if (o.onGo) o.onGo();
+      Promise.resolve(go({ b: x.b, c: x.c, v: x.v })).then(() => navPush(backEntry));
     });
     q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); q.blur(); run(); } });
     drawScopes();
-    if (o.q) { q.value = o.q; run(); }
+    if (rs) {
+      q.value = rs.q || '';
+      if (mode === 'bible' && last) drawBible();
+      else if (mode === 'books' && lastB) drawBooks();
+      if (rs.scrollTop) requestAnimationFrame(() => { const pgBody = box.closest('.pgbody'); if (pgBody) pgBody.scrollTop = rs.scrollTop; });
+    } else if (o.q) { q.value = o.q; run(); }
     return { focus: () => q.focus(), run: t => { q.value = t; run(); } };
   }
   function searchOptions(mode, rerun) {
@@ -1033,7 +1063,22 @@
     try { if (id === 'search') window.TimotheosSearch.onOpen(true); if (id === 'bsearch') window.TimotheosBookSearch.onOpen(true); if (id === 'study') TimotheosStudy.onOpen(); if (id === 'cmt') TimotheosModules.updateCommentary(); if (id === 'par' && window.TimotheosParallel) setTimeout(() => TimotheosParallel.wake(), 60); } catch (e) { /* */ }
     return p;
   }
-  function search(o = {}) { const p = pushPage({ reopen: () => search(o), title: 'Search', big: true }); const box = document.createElement('div'); p.body.appendChild(box); const s = searchInto(box, Object.assign({ onGo: () => clearPages() }, o)); if (!o.q) setTimeout(s.focus, 250); return p; }
+  function search(o = {}) {
+    const p = pushPage({ reopen: () => search(o), title: 'Search', big: true, isSearch: true });
+    const box = document.createElement('div'); p.body.appendChild(box);
+    const s = searchInto(box, Object.assign({ onGo: () => clearPages() }, o));
+    if (o.restore) p.o.searchBackEntry = { t: 'search', reopen: () => search({ restore: o.restore }) };
+    if (!o.q && !o.restore) setTimeout(s.focus, 250);
+    return p;
+  }
+  window.addEventListener('timotheos-search-jump', () => {
+    if (!isSk() || !stack.length) return;
+    const top = stack[stack.length - 1];
+    if (top && top.el && top.el.classList.contains('fullpanel') && top.el.querySelector('#tab-search')) {
+      clearPages();
+      setTimeout(() => navPush({ t: 'search', reopen: () => fullPanel('search') }), 20);
+    }
+  });
 
   /* ================================================================ Study */
   function counts() {

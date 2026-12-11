@@ -382,7 +382,7 @@ async function init() {
       return;
     }
     const li = e.target.closest('li[data-i]');
-    if (li) { const x = visible()[+li.dataset.i]; if (x) go({ b: x.b, c: x.c, v: x.v }); }
+    if (li) { const x = visible()[+li.dataset.i]; if (x) { go({ b: x.b, c: x.c, v: x.v }); window.dispatchEvent(new CustomEvent('timotheos-search-jump')); } }
   };
   function wireSearchLongHold(container, selector, openFn) {
     if (!container) return;
@@ -469,7 +469,7 @@ async function init() {
   if ($('#vsResults')) {
     $('#vsResults').onclick = e => {
       const hd = e.target.closest('[data-jump-b]');
-      if (hd) go({ b: +hd.dataset.jumpB, c: +hd.dataset.jumpC, v: +hd.dataset.jumpV });
+      if (hd) { go({ b: +hd.dataset.jumpB, c: +hd.dataset.jumpC, v: +hd.dataset.jumpV }); window.dispatchEvent(new CustomEvent('timotheos-search-jump')); }
     };
     wireSearchLongHold($('#vsResults'), 'article.vs-card[data-vi]', (e, card) => {
       if (!card || !window.TimotheosStudy || !TimotheosStudy.openSearchVerseMenu) return;

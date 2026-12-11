@@ -1,5 +1,6 @@
-Timotheos macOS 0.6.189
+Timotheos macOS 0.6.191
 
+- Fast Book Search, Book Module hit routing & fast-update fix: ported keyset-paged SQLite-prefiltered Book Search speedup; clicking a Book Search result now opens in the active Book Module panel (switching to the needed book if needed) and centers the first match in the panel; fixed `Invalid package ..._app.asar` on fast self-updates using Electron's `original-fs`; restored `timotheos-macos` release track (now permanently protected in `nightly-release.yml`).
 - Cross-Bible link fallback: clicking a footnote or verse link for a book missing from the active Bible (e.g. Sirach or OT links in AMB NT) now searches installed Bibles that contain the verse and opens it there (with Back returning to your original Bible) instead of jumping to a random verse in the first book.
 - Dedicated Timotheos macOS release track (`Timotheos-macOS` branch, tag `timotheos-macos`): builds signed-ready Apple Silicon (`arm64`) and Intel (`x64`) `.dmg` disk images plus lightweight ~14 MB `app.asar` fast updates, with native macOS Piper Natural Voices (`afplay`) and all-platform right-click / long-hold search verse menus.
 

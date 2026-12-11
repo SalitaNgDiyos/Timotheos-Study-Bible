@@ -49,12 +49,25 @@
     $('#bsStatus').textContent = r.total ? `${r.total} topic${r.total === 1 ? '' : 's'} in ${r.results.length} of ${r.modules} modules${r.shown < r.total ? ` (the first ${r.shown} shown)` : ''} · ${(r.ms / 1000).toFixed(1)} s` : `Not found in ${r.modules} modules · ${(r.ms / 1000).toFixed(1)} s`;
     $('#bsResults').innerHTML = r.results.map(m => `<li class="bsmod"><details open><summary><b>${esc(m.title)}</b> <span class="small">${esc(KIND_NAME[m.kind] || '')} · ${m.hits.length}</span></summary><ol>${m.hits.map(h => `<li class="bshit" data-mod="${esc(m.id)}" data-tid="${esc(String(h.tid))}"><a class="bssub">${esc(h.subject)}</a><div class="bssnip">${h.snippet}</div></li>`).join('')}</ol></details></li>`).join('');
   }
-  /** open a result in the Library, with the words marked */
+  /** open a result in the active Book Module panel (if any) and/or Library, with the hit centered */
   async function openHit(li) {
+    const modId = li.dataset.mod;
     const tid = isNaN(+li.dataset.tid) ? li.dataset.tid : +li.dataset.tid;
-    await TimotheosModules.openBookModule(li.dataset.mod, tid);
-    document.querySelectorAll('#bsResults .bshit.cur').forEach(x => x.classList.remove('cur')); li.classList.add('cur');
-    if (last) markIn($('#libBody'), last.words);
+    const words = last ? last.words : null;
+    document.querySelectorAll('#bsResults .bshit.cur').forEach(x => x.classList.remove('cur'));
+    li.classList.add('cur');
+    const hasBm = !!(window.TimotheosBookViews && TimotheosBookViews.hasOpen && TimotheosBookViews.hasOpen());
+    const libVis = !!(window.TimotheosDock && TimotheosDock.isVisible && TimotheosDock.isVisible('lib'));
+    if (hasBm) {
+      await TimotheosBookViews.openSearchHit(modId, tid, words);
+      if (libVis) {
+        await TimotheosModules.openBookModule(modId, tid);
+        if (words) markIn($('#libBody'), words);
+      }
+      return;
+    }
+    await TimotheosModules.openBookModule(modId, tid);
+    if (words) markIn($('#libBody'), words);
   }
   // [F5] Safely escape regex/wildcard characters in markIn() so ?/* or punctuation never cause errors or false matches
   function markIn(root, words) {
@@ -83,7 +96,9 @@
       }
       if (!hits.length) continue;
       hits.sort((a, b) => b[0] - a[0]);
-      for (const [a, b] of hits) { const r = document.createRange(); r.setStart(node, a); r.setEnd(node, b); const mk = document.createElement('mark'); mk.className = 'bsmark'; try { r.surroundContents(mk); first = mk; } catch (e) { /* overlap */ } }
+      let nodeFirst = null;
+      for (const [a, b] of hits) { const r = document.createRange(); r.setStart(node, a); r.setEnd(node, b); const mk = document.createElement('mark'); mk.className = 'bsmark'; try { r.surroundContents(mk); nodeFirst = mk; } catch (e) { /* overlap */ } }
+      if (!first && nodeFirst) first = nodeFirst;
     }
     if (first) first.scrollIntoView({ block: 'center' });
   }
