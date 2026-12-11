@@ -50,6 +50,15 @@ function all(db, sql, params) {
   return out;
 }
 function one(db, sql, params) { return all(db, sql, params)[0] || null; }
+function subjectMatchIds(list, needles) {
+  if (!needles || !needles.length) return [];
+  const out = [];
+  for (const it of list) {
+    const low = String(it.subject || '').toLowerCase();
+    for (const n of needles) { if (low.includes(n)) { out.push(it.rowid); break; } }
+  }
+  return out;
+}
 
 function refLabel(b, c1, v1, c2, v2) {
   const bk = canon.book(b);
@@ -373,16 +382,7 @@ function openTheWord(db, tabs, stub) {
   }
 
   function lookup(key) {
-    if (!key) return null;
-    const vm = /^(\d+)\.(\d+)(?:\.(\d+))?(?:-\d+\.\d+\.\d+)?$/.exec(String(key).trim());
-    if (vm && mod.hasVerseSync) {
-      const hit = forVerse(+vm[1], +vm[2], (vm[3] && +vm[3] > 0) ? +vm[3] : 1);
-      if (hit) {
-        const t = topic(hit.id);
-        if (t) { if (hit.anchor) t.anchor = hit.anchor; return t; }
-      }
-    }
-    if (!tabs.topics) return null;
+    if (!tabs.topics || !key) return null;
     ensureStats();
     const keys = [key];
     const m = /^([GH])0*(\d+)([a-z]?)$/i.exec(key);
@@ -505,20 +505,95 @@ function openTheWord(db, tabs, stub) {
     return out;
   }
   /** every topic as plain text, one after another (Book search); theWord's own search text is used when the module has it */
-  function* texts() {
+  function* texts(filter) {
+    const hidden = tabs.topics_flags ? new Set(all(db, `select id from ${tabs.topics_flags} where hidden = 1`).map(r => r[0])) : null;
     if (tabs.content_search) {
+      let keysetOk = true;
+      try {
+        const sample = one(db, 'select cast(data as blob) from content_search limit 1');
+        if (!sample) return;
+        let sb = Buffer.from(sample[0] || '');
+        if (cfg['compressed.search.data'] === '1') sb = inflate(sb) || sb;
+        const isUtf16 = sb.length > 1 && sb[1] === 0;
+        const sf = (filter && filter.sqlFilter && cfg['compressed.search.data'] !== '1' && !isUtf16)
+          ? filter.sqlFilter('cast(cs.data as text)', tabs.topics ? 'cast(t.subject as text)' : null) : null;
+        let lastRow = 0;
+        for (;;) {
+          const where = sf ? `cs.rowid > ? and (${sf.clause})` : 'cs.rowid > ?';
+          const params = sf ? [lastRow, ...sf.params] : [lastRow];
+          const sql = tabs.topics
+            ? `select cs.rowid, cs.topic_id, t.subject, cast(cs.data as blob) from content_search cs left join ${tabs.topics} t on t.id = cs.topic_id where ${where} order by cs.rowid limit 500`
+            : `select cs.rowid, cs.topic_id, null, cast(cs.data as blob) from content_search cs where ${where} order by cs.rowid limit 500`;
+          const rows = all(db, sql, params);
+          if (!rows.length) break;
+          for (const [rowid, id, subj, d] of rows) {
+            lastRow = rowid;
+            if (hidden && hidden.has(id)) continue;
+            if (d == null) continue;
+            let b = Buffer.from(d); if (cfg['compressed.search.data'] === '1') b = inflate(b) || b;
+            const text = b.length > 1 && b[1] === 0 ? b.toString('utf16le') : b.toString('utf8');
+            const subject = subj != null ? str(subj) : String(id);
+            if (filter && filter.preFilter && !filter.preFilter(text, subject)) continue;
+            yield { id, subject, text };
+          }
+          if (rows.length < 500) break;
+        }
+      } catch (e) { keysetOk = false; }
+      if (keysetOk) return;
       const sql = tabs.topics
         ? `select cs.topic_id, t.subject, cast(cs.data as blob) from content_search cs left join ${tabs.topics} t on t.id = cs.topic_id`
         : 'select topic_id, null, cast(data as blob) from content_search';
       const st = db.prepare(sql);
       try {
         while (st.step()) {
-          const [id, subj, d] = st.get(); if (d == null) continue;
+          const [id, subj, d] = st.get(); if (d == null || (hidden && hidden.has(id))) continue;
           let b = Buffer.from(d); if (cfg['compressed.search.data'] === '1') b = inflate(b) || b;
-          yield { id, subject: subj != null ? str(subj) : String(id), text: b.length > 1 && b[1] === 0 ? b.toString('utf16le') : b.toString('utf8') };
+          const text = b.length > 1 && b[1] === 0 ? b.toString('utf16le') : b.toString('utf8');
+          const subject = subj != null ? str(subj) : String(id);
+          if (filter && filter.preFilter && !filter.preFilter(text, subject)) continue;
+          yield { id, subject, text };
         }
       } finally { st.free(); }
       return;
+    }
+    if (tabs.content) {
+      const subjectById = (!tabs.topics && tabs.bible_refs) ? new Map(topics().map(t => [t.id, t.subject])) : null;
+      const canSql = !!(filter && filter.sqlFilter && !compressed && defType !== 'rvf' && !hasCT && (tabs.topics || !subjectById));
+      const sf = canSql ? filter.sqlFilter('cast(c.data as text)', tabs.topics ? 'cast(t.subject as text)' : null) : null;
+      try {
+        let lastRow = 0;
+        for (;;) {
+          const where = sf ? `c.rowid > ? and (${sf.clause})` : 'c.rowid > ?';
+          const params = sf ? [lastRow, ...sf.params] : [lastRow];
+          const sql = `select c.rowid, c.topic_id, ${tabs.topics ? 't.subject' : 'null'}, ${hasCT ? 't.content_type' : 'null'}, c.data, c.data2 from content c ${tabs.topics ? `left join ${tabs.topics} t on t.id = c.topic_id` : ''} where ${where} order by c.rowid limit 500`;
+          const rows = all(db, sql, params);
+          if (!rows.length) break;
+          for (const [rowid, id, subj, ctRaw, data, data2] of rows) {
+            lastRow = rowid;
+            if (hidden && hidden.has(id)) continue;
+            const subject = (subj != null && String(subj) !== '') ? str(subj) : (subjectById && subjectById.get(id)) || String(id);
+            const ct = (ctRaw ? String(ctRaw) : defType).toLowerCase();
+            let raw = '';
+            if (compressed && data2 != null) { const b = inflate(data2); raw = b ? b.toString('utf8') : ''; }
+            if (!raw && data != null) {
+              raw = str(data);
+              if (!/^\s*[{<]/.test(raw) && compressed) { const b = inflate(data); if (b) raw = b.toString('utf8'); }
+            }
+            if (!raw && data2 != null) { const b = inflate(data2); raw = b ? b.toString('utf8') : str(data2); }
+            if (ct === 'meta' || (raw && /^\s*meta\s*=\s*_twmgc_/i.test(raw)) || ct === 'rvf' || /^-8 \d/.test(raw || '')) {
+              let x = null; try { x = topic(id); } catch (e) { /* unreadable */ }
+              if (x) yield { id, subject: subject || x.subject, text: plain(x.html) };
+              continue;
+            }
+            if (filter && filter.preFilter && !filter.preFilter(raw, subject)) continue;
+            let t = '';
+            try { t = plain(toHtml(raw, ct, fontOpts)); } catch (e) { /* unreadable */ }
+            yield { id, subject, text: t };
+          }
+          if (rows.length < 500) break;
+        }
+        return;
+      } catch (e) { /* fall back to per-topic */ }
     }
     if (tabs.topics && isHugeTopics) {
       const st = db.prepare(`select id, subject from ${tabs.topics}`);
@@ -702,15 +777,6 @@ function openESword(db, tabs, stub) {
     return s;
   }
   function lookup(key) {
-    if (!key) return null;
-    const vm = /^(\d+)\.(\d+)(?:\.(\d+))?(?:-\d+\.\d+\.\d+)?$/.exec(String(key).trim());
-    if (vm && kind === 'commentary') {
-      const hit = forVerse(+vm[1], +vm[2], (vm[3] && +vm[3] > 0) ? +vm[3] : 1);
-      if (hit) {
-        const t = topic(hit.id);
-        if (t) { if (hit.anchor) t.anchor = hit.anchor; return t; }
-      }
-    }
     if (!byKey) return null;
     const keys = [key];
     const m = /^([GH])0*(\d+)([a-z]?)$/i.exec(key);
@@ -729,14 +795,89 @@ function openESword(db, tabs, stub) {
   function today(month, day) { return items.filter(i => i.md && +i.md[0] === month && +i.md[1] === day).map(i => ({ id: i.id, subject: i.subject })); }
   function searchTopics(q, limit = 300) {
     const l = q.toLowerCase(); return items.filter(i => i.subject.toLowerCase().includes(l)).sort((a, b) => (b.subject.toLowerCase().startsWith(l)) - (a.subject.toLowerCase().startsWith(l))).slice(0, limit).map(({ id, pid, subject }) => ({ id, pid, subject })); }
-  function* texts() {
+  function* texts(filter) {
+    const byTable = new Map();
     for (const it of items) {
-      let t = '';
-      try {
-        const raw = content(it);
-        t = plain(raw && typeof raw === 'object' && raw.isRenderedHtml ? raw.html : esw.eswordToHtml(raw));
-      } catch (e) { /* unreadable */ }
-      yield { id: it.id, subject: it.subject, text: t };
+      let g = byTable.get(it.table);
+      if (!g) { g = []; byTable.set(it.table, g); }
+      g.push(it);
+    }
+    const isRefx = /\.refx$/i.test(stub.name);
+    for (const [table, list] of byTable) {
+      const first = list[0];
+      const byRow = new Map(list.map(it => [it.rowid, it]));
+      if (first.isMap) {
+        if (!first.colCap) { for (const it of list) yield { id: it.id, subject: it.subject, text: '' }; continue; }
+        let lastRow = 0;
+        for (;;) {
+          const rows = all(db, `select rowid, "${first.colCap}" from "${table}" where rowid > ? order by rowid limit 500`, [lastRow]);
+          if (!rows.length) break;
+          for (const [rowid, cap] of rows) {
+            lastRow = rowid;
+            const it = byRow.get(rowid); if (!it) continue;
+            const raw = cap != null ? str(cap) : '';
+            if (filter && filter.preFilter && !filter.preFilter(raw, it.subject)) continue;
+            let t = ''; try { t = plain(esw.eswordToHtml(raw)); } catch (e) { /* unreadable */ }
+            yield { id: it.id, subject: it.subject, text: t };
+          }
+          if (rows.length < 500) break;
+        }
+        continue;
+      }
+      if (first.isHarmony && !first.col) {
+        let lastRow = 0;
+        for (;;) {
+          const rows = all(db, `select rowid, * from "${table}" where rowid > ? order by rowid limit 500`, [lastRow]);
+          if (!rows.length) break;
+          for (const r of rows) {
+            lastRow = r[0];
+            const it = byRow.get(r[0]); if (!it) continue;
+            const parts = [];
+            it.cols.forEach((cName, idx) => {
+              const v = r[idx + 1];
+              if (idx === 0 || v == null || String(v).trim() === '') return;
+              parts.push(`<p><b>${cName}:</b> ${esw.eswordToHtml(str(v))}</p>`);
+            });
+            let t = ''; try { t = plain(parts.join('')); } catch (e) { /* unreadable */ }
+            yield { id: it.id, subject: it.subject, text: t };
+          }
+          if (rows.length < 500) break;
+        }
+        continue;
+      }
+      const col = first.col;
+      let sf = null, subjIds = [];
+      if (filter && filter.sqlFilter && !isRefx) {
+        subjIds = subjectMatchIds(list, filter.needles);
+        if (subjIds.length <= 500) sf = filter.sqlFilter(`cast("${col}" as text)`, null);
+      }
+      let lastRow = 0;
+      for (;;) {
+        const where = sf
+          ? (subjIds.length ? `rowid > ? and ((${sf.clause}) or rowid in (${subjIds.join(',')}))` : `rowid > ? and (${sf.clause})`)
+          : 'rowid > ?';
+        const params = sf ? [lastRow, ...sf.params] : [lastRow];
+        const rows = all(db, `select rowid, "${col}" from "${table}" where ${where} order by rowid limit 500`, params);
+        if (!rows.length) break;
+        for (const [rowid, v] of rows) {
+          lastRow = rowid;
+          const it = byRow.get(rowid); if (!it) continue;
+          let raw = '';
+          if (v != null) {
+            if (typeof v !== 'string') {
+              const buf = Buffer.from(v);
+              const text = buf.toString('utf8');
+              if (!/^[\s\S]{0,40}[{<\w]/.test(text) || text.includes('\uFFFD')) { const inf = inflate(buf); raw = inf ? inf.toString('utf8') : str(v); }
+              else raw = text;
+            } else raw = v;
+          }
+          if (!isRefx && filter && filter.preFilter && !filter.preFilter(raw, it.subject)) continue;
+          let t = '';
+          try { t = plain(esw.eswordToHtml(raw)); } catch (e) { /* unreadable */ }
+          yield { id: it.id, subject: it.subject, text: t };
+        }
+        if (rows.length < 500) break;
+      }
     }
   }
   return Object.assign(mod, { locked: false, topics: () => items.map(({ id, pid, subject }) => ({ id, pid, subject })), topic, forVerse, verseMarks, lookup, findWord, today, searchTopics, texts, close() { try { db.close(); } catch (e) { /* closed */ } } });
@@ -836,15 +977,6 @@ function openMySword(db, tabs, stub) {
     return s;
   }
   function lookup(key) {
-    if (!key) return null;
-    const vm = /^(\d+)\.(\d+)(?:\.(\d+))?(?:-\d+\.\d+\.\d+)?$/.exec(String(key).trim());
-    if (vm && kind === 'commentary') {
-      const hit = forVerse(+vm[1], +vm[2], (vm[3] && +vm[3] > 0) ? +vm[3] : 1);
-      if (hit) {
-        const t = topic(hit.id);
-        if (t) { if (hit.anchor) t.anchor = hit.anchor; return t; }
-      }
-    }
     if (!byKey) return null;
     const keys = [key];
     const m = /^([GH])0*(\d+)([a-z]?)$/i.exec(key);
@@ -864,7 +996,35 @@ function openMySword(db, tabs, stub) {
     const l = q.toLowerCase();
     return items.filter(i => i.subject.toLowerCase().includes(l)).sort((a, b) => b.subject.toLowerCase().startsWith(l) - a.subject.toLowerCase().startsWith(l)).slice(0, limit).map(({ id, pid, subject }) => ({ id, pid, subject }));
   }
-  function* texts() { for (const it of items) { let t = ''; try { t = plain(esw.htmlish(raw(it))); } catch (e) { /* unreadable */ } yield { id: it.id, subject: it.subject, text: t }; } }
+  function* texts(filter) {
+    if (!items.length) return;
+    const tName = items[0].table, cCol = items[0].col;
+    const byRow = new Map(items.map(it => [it.rowid, it]));
+    let sf = null, subjIds = [];
+    if (filter && filter.sqlFilter) {
+      subjIds = subjectMatchIds(items, filter.needles);
+      if (subjIds.length <= 500) sf = filter.sqlFilter(`cast("${cCol}" as text)`, null);
+    }
+    let lastRow = 0;
+    for (;;) {
+      const where = sf
+        ? (subjIds.length ? `rowid > ? and ((${sf.clause}) or rowid in (${subjIds.join(',')}))` : `rowid > ? and (${sf.clause})`)
+        : 'rowid > ?';
+      const params = sf ? [lastRow, ...sf.params] : [lastRow];
+      const rows = all(db, `select rowid, "${cCol}" from "${tName}" where ${where} order by rowid limit 500`, params);
+      if (!rows.length) break;
+      for (const [rowid, v] of rows) {
+        lastRow = rowid;
+        const it = byRow.get(rowid); if (!it) continue;
+        const r = v != null ? str(v) : '';
+        if (filter && filter.preFilter && !filter.preFilter(r, it.subject)) continue;
+        let t = '';
+        try { t = plain(esw.htmlish(r)); } catch (e) { /* unreadable */ }
+        yield { id: it.id, subject: it.subject, text: t };
+      }
+      if (rows.length < 500) break;
+    }
+  }
   return Object.assign(mod, { locked: false, topics: () => items.map(({ id, pid, subject }) => ({ id, pid, subject })), topic, forVerse, verseMarks, lookup, findWord, today: () => [], searchTopics, texts, close() { try { db.close(); } catch (e) { /* closed */ } } });
 }
 
