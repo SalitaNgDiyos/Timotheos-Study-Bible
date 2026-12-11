@@ -71,7 +71,19 @@ check(/<kbd>Ctrl\+Click<\/kbd>/.test(studySrc), 'study.js shows Ctrl+Click short
 check(/ctrlWordLookup[\s\S]*?TimotheosModules\.wordAt\(e\)[\s\S]*?TimotheosModules\.lookupWord\(w\)/.test(appSrc),
   'app.js triggers Library lookup on Ctrl+Left Click on a Bible view word');
 
-// 6. Simulate multi-instance Book Module array registration via dock.js sandbox
+// 6. Custom layout drag-reorder, rename, Layout & Panels − / ✎ buttons, and sticky inline parallel header
+const parSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/parallel.js'), 'utf8');
+const wbCss = fs.readFileSync(path.join(ROOT, 'app/renderer/workbench.css'), 'utf8');
+check(/function reorderSavedLayouts\(/.test(optSrc) && /draggable="true"/.test(optSrc) && /addEventListener\('drop'/.test(optSrc),
+  'options.js supports dragging custom layout tabs in the layout strip to reorder them');
+check(/function renameSavedLayout\(/.test(optSrc) && /data-saved-ren=/.test(optSrc) && /data-saved-del=/.test(optSrc) && /addEventListener\('contextmenu'/.test(optSrc),
+  'options.js adds rename & remove buttons in Layout & Panels and right-click rename/remove on layout strip tabs');
+check(/\.bv-parallel\s+\.bvparbar\s*\{[^}]*position:\s*sticky;\s*top:\s*0/.test(wbCss)
+  && /\.bv-parallel\s+\.ptable\s+\.phd\s*>\s*\*\s*\{[^}]*top:\s*var\(--bvparbar-h/.test(wbCss)
+  && /--bvparbar-h/.test(parSrc),
+  'inline Parallel Bible header (.bvparbar) stays sticky above sticky column headers when scrolling');
+
+// 7. Simulate multi-instance Book Module array registration via dock.js sandbox
 const ctx = {
   window: { addEventListener: () => {} },
   document: { addEventListener: () => {}, documentElement: { classList: { contains: () => false } } }

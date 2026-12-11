@@ -520,21 +520,25 @@ function rvfToHtml(b, inherited, opts = {}) {
       atLineStart = false;
       continue;
     }
-    if (newPara || !open) startPara(Math.max(0, para));
-    else if (opt & 4) { out += "<br>"; paraHasContent = true; atLineStart = true; }
     if (type === -12) {
+      if (newPara || !open) startPara(Math.max(0, para));
+      else if (opt & 4) { out += "<br>"; paraHasContent = true; atLineStart = true; }
       out += '<span class="rtftab">\u2003</span>';
       paraHasContent = true;
       atLineStart = false;
       continue;
     }
     if (type === -1) {
+      if (newPara || !open) startPara(Math.max(0, para));
+      else if (opt & 4) { out += "<br>"; paraHasContent = true; atLineStart = true; }
       out += "<hr>";
       paraHasContent = true;
       atLineStart = true;
       continue;
     }
     if (type === -3 || type === -10 || type === -4) {
+      if (newPara || !open) startPara(Math.max(0, para));
+      else if (opt & 4) { out += "<br>"; paraHasContent = true; atLineStart = true; }
       const data = lines[cnt - 1];
       if (data && query === 2) {
         const img = imageUrl(data);

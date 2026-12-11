@@ -78,6 +78,11 @@ button.tb.on { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .wb-wrap[data-strip="bottom"] .laytab { padding: 3px 10px; box-shadow: none; }
 .wb-wrap[data-strip="top"] .laytab.on,
 .wb-wrap[data-strip="bottom"] .laytab.on { box-shadow: inset 0 -2px 0 var(--accent); }
+.laytab.dragging { opacity: .45; }
+.laytab.drag-over { outline: 2px solid var(--accent); outline-offset: -1px; }
+.layctx { position: fixed; z-index: 10020; display: flex; flex-direction: column; min-width: 170px; padding: 4px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 8px 24px rgba(0,0,0,.22); font: var(--ui-size, 13px) var(--font-ui); }
+.layctx button { border: 0; background: transparent; color: var(--text); text-align: left; padding: 6px 10px; border-radius: 5px; cursor: pointer; font: inherit; white-space: nowrap; }
+.layctx button:hover { background: var(--accent-soft); }
 .laystrip-acts { flex: none; display: flex; gap: 2px; padding: 3px; border-color: var(--line); }
 .wb-wrap[data-strip="left"] .laystrip-acts { flex-direction: column; border-top: 1px solid var(--line); }
 .wb-wrap[data-strip="top"] .laystrip-acts,
@@ -854,6 +859,11 @@ body.dragging .dempty { opacity: 0; }
 .presetcard .preset-txt small { color: var(--muted); font-size: 11px; line-height: 1.3; }
 .savedl li { display: flex; align-items: center; gap: 8px; }
 .savedl .saved-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.laymenu-row { display: flex; align-items: center; gap: 2px; }
+.laymenu-row .laymenu-btn { flex: 1; min-width: 0; }
+.laymenu-act { flex: none; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 5px; width: 26px; height: 26px; padding: 0 !important; display: inline-grid; place-items: center; cursor: pointer; font-size: 14px; line-height: 1; }
+.laymenu-act:hover { background: var(--card); border-color: var(--line); color: var(--text); }
+.laymenu-act.laymenu-del:hover { color: #c0392b; border-color: color-mix(in srgb, #c0392b 45%, var(--line)); }
 .laymenu-btn { display: flex !important; align-items: center; gap: 8px; text-align: left; }
 .laymenu-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .laymenu-txt small { color: var(--muted); font-size: 11px; white-space: normal; max-width: 220px; }
@@ -1072,7 +1082,8 @@ body.grabbing, body.grabbing * { cursor: grabbing !important; user-select: none 
 .bm-mlist button { display: block; width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bm-mlist button.on { background: var(--accent-soft); font-weight: 600; }
 .bvside .bvparbtn.on { color: var(--accent); background: color-mix(in srgb, var(--cap-bible) 22%, transparent); }
-.bv-parallel .bvparbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px; margin-bottom: 6px; background: var(--panel); border-bottom: 1px solid var(--line); border-radius: 6px; font: var(--ui-size, 13px) var(--font-ui); }
+.bv-parallel .bvparbar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px; margin: 0; background: var(--panel); border-bottom: 1px solid var(--line); border-radius: 0; font: var(--ui-size, 13px) var(--font-ui); }
+.bv-parallel .ptable .phd > * { top: var(--bvparbar-h, 34px); z-index: 2; }
 .bv-parallel .bvparbar .bvpar-name { font-size: calc(var(--ui-size, 13px) - 0.5px); margin-right: 4px; }
 .bv-parallel .bvparbar button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 5px; padding: 2px 8px; font-size: calc(var(--ui-size, 13px) - 1px); cursor: pointer; }
 .bv-parallel .bvparbar button.on, .bv-parallel .bvparbar button:hover { border-color: var(--accent); background: var(--accent-soft); }

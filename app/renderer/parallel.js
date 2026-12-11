@@ -948,7 +948,21 @@
     const gridHtml = buildParallelHtml(set, ids, gone, rows, data, r, bkName, r.v || 1, vshow, mode);
     const foot = (rows.length && typeof chapterFoot === 'function') ? chapterFoot(paneIdx, r.b, r.c) : '';
     const keep = paneBody.scrollTop;
+    if (paneBody._parBarRo) { try { paneBody._parBarRo.disconnect(); } catch (_) {} paneBody._parBarRo = null; }
     paneBody.innerHTML = topBar + gridHtml + foot;
+    const parBarEl = paneBody.querySelector('.bvparbar');
+    if (parBarEl) {
+      const syncParBarH = () => {
+        const h = Math.round(parBarEl.getBoundingClientRect().height || parBarEl.offsetHeight || 34);
+        paneBody.style.setProperty('--bvparbar-h', h + 'px');
+      };
+      syncParBarH();
+      if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver(syncParBarH);
+        ro.observe(parBarEl);
+        paneBody._parBarRo = ro;
+      }
+    }
     if (typeof applyPaneLook === 'function') applyPaneLook(sec, paneIdx);
     if (typeof markGlosses === 'function') try { markGlosses(paneBody); } catch (e) { /* */ }
     if (window.TimotheosStudy && TimotheosStudy.paintHighlights && (S().show || {}).highlights !== false) {
