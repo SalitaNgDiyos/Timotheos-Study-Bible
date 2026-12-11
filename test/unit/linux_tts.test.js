@@ -92,19 +92,21 @@ async function run() {
       'buildCommand builds espeak-ng stdin invocation');
   }
 
-  // 4. Fallback backend detection when spd-say is unavailable
+  // 4. Linux voices() returns only Piper natural voices (never spd-say / espeak-ng / flite)
   {
+    let probedSystem = false;
     const tts = createLinuxTts({
       platform: 'linux',
       execFile(cmd, args, opts, cb) {
-        if (cmd === 'spd-say') return cb(new Error('not found'));
-        if (cmd === 'espeak-ng') return cb(null, 'Pty Language Age/Gender VoiceName File\n 5 en-us --/M English gmw/en-US\n');
-        cb(new Error('unexpected'));
+        probedSystem = true;
+        cb(new Error('should not probe robotic system voices'));
       }
     });
     const list = await tts.voices(true);
-    check(list.length === 1 && list[0].backend === 'espeak-ng',
-      'voices() falls back cleanly from spd-say to espeak-ng');
+    const speechUiSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/speech-ui.js'), 'utf8');
+    check(!probedSystem && list.every(v => v.backend === 'piper')
+      && /if \(isLinuxHost\(\)\) return nativeList\.filter\(v => v && v\.backend === 'piper'\)/.test(speechUiSrc),
+      'Linux Read Aloud exposes only Piper natural voices (no spd-say/espeak/Web Speech robotic voices)');
   }
 
   // 5. Stop cancels spd-say cleanly before next speak starts

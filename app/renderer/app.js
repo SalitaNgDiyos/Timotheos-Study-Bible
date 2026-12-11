@@ -441,6 +441,7 @@ async function refreshModules(list) {
   for (const v of vs) await ensureInfo(v.bible);
   renderModuleList(); renderDictSelects(); renderPopupSelects(); renderFolders(); renderModuleManager();
   TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); if (window.TimotheosSearch && TimotheosSearch.fillBibleList) TimotheosSearch.fillBibleList();
+  if (TimotheosModules.restoreLibraryState) TimotheosModules.restoreLibraryState();
   const describeLater = () => { if ((state.modules.books || []).some(b => !b.opened)) api.describeModules().then(l => { state.allModules = Object.assign(l, { errors: state.modules.errors }); state.modules = visibleModules(state.allModules); renderDictSelects(); renderModuleManager(); TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); }).catch(() => {}); };
   $('#empty').classList.toggle('hidden', ids.length > 0);
   const ei = $('#emptyImport'); if (ei && !ei.onclick) ei.onclick = () => runCommand('import');
@@ -1797,8 +1798,8 @@ async function versePreview(b, c, v1, v2, modSpec) {
   const renderCol = (idx, inf) => {
     const colRows = rows.filter(r => r.cells[idx] != null).map(r => ({ v: r.v, cells: [r.cells[idx]] }));
     if (!colRows.length) return '<div class="src">Not in this Bible</div>';
-    if (TWRender.renderParagraphs) {
-      return TWRender.renderParagraphs(colRows, inf || EMPTY_MOD, show, { col: idx, curV: -1, b, vnPos: 'inline' });
+    if (TWRender.renderChapter) {
+      return TWRender.renderChapter(colRows, inf || EMPTY_MOD, show, { col: idx, curV: -1, b, vnPos: 'inline' });
     }
     return colRows.map(r => `<sup class="vnum">${r.v}</sup> ${TWRender.render(r.cells[0], inf || EMPTY_MOD, show, { fn: { n: 0 }, b })}`).join(' ');
   };

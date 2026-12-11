@@ -412,9 +412,9 @@ function wireLibGroups() {
   window.addEventListener('libgroups', renderLibGroups);
 }
 
-async function openBookModule(id, topicId, addHistory = true, anchor = null) {
+async function openBookModule(id, topicId, addHistory = true, anchor = null, opts = {}) {
   if (window.hideLookupFeed) window.hideLookupFeed();
-  openTab('lib');
+  if (!opts || !opts.quiet) openTab('lib');
   let info;
   try { info = await api.bookOpen(id); } catch (e) { $('#libBody').innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const m = (state.modules.books || []).find(b => b.id === id); if (m) Object.assign(m, info);
@@ -424,6 +424,8 @@ async function openBookModule(id, topicId, addHistory = true, anchor = null) {
     await fillLibSelect(); $('#libMod').value = id; $('#libFilter').value = ''; renderLibGroups();
     renderTopicList(lib.topics);
   }
+  const prevLib = state.settings && state.settings.libState;
+  if (!prevLib || prevLib.mod !== id) save({ libState: { mod: id, tid: topicId != null ? topicId : null } });
   $('#libToday').classList.toggle('hidden', info.kind !== 'devotional');
   const ubar = $('#libUserBar');
   if (ubar) {
@@ -552,6 +554,8 @@ async function showTopic(id, tid, addHistory = true, anchor = null) {
   if (!t) return;
   const effectiveTid = t.targetId != null ? t.targetId : tid;
   lib.curTid = effectiveTid;
+  const prevLib = state.settings && state.settings.libState;
+  if (!prevLib || prevLib.mod !== id || prevLib.tid !== effectiveTid) save({ libState: { mod: id, tid: effectiveTid } });
   const effectiveAnchor = anchor || t.anchor || null;
   if (addHistory) { lib.history.push({ id, tid: effectiveTid, anchor: effectiveAnchor }); if (lib.history.length > 100) lib.history.shift(); }
   const info = (state.modules.books || []).find(b => b.id === id) || {};
@@ -1318,4 +1322,11 @@ function wireModules() {
   });
 }
 
-window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
+async function restoreLibraryState() {
+  if (lib.cur) return;
+  const saved = state.settings && state.settings.libState;
+  if (!saved || !saved.mod) return;
+  if (!(state.modules.books || []).some(b => b.id === saved.mod)) return;
+  await openBookModule(saved.mod, saved.tid != null ? saved.tid : null, false, null, { quiet: true });
+}
+window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
