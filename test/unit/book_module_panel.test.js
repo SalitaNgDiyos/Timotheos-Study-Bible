@@ -133,4 +133,17 @@ check(/function applyTextZoomEl\(/.test(appSrc) && /el\.style\.zoom\s*=\s*''/.te
 check(/w0\s*\+\s*ev\.clientX\s*-\s*x0/.test(bvSrc) && /sideEl\.offsetWidth/.test(bvSrc),
   'Book Module sidebar divider uses pointer-delta math (w0 + ev.clientX - x0) to track the cursor accurately');
 
+// 11. All-platform search verse menus, Android full-search pinch-zoom, phone search back-nav, cross-Bible fallback
+const searchUiSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/search-ui.js'), 'utf8');
+const puiSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/pui.js'), 'utf8');
+const puiCss = fs.readFileSync(path.join(ROOT, 'app/renderer/pui.css'), 'utf8');
+check(/function wireSearchLongHold\(/.test(searchUiSrc) && /openHitMenu/.test(puiSrc) && /html\.sk #ctxMenu\s*\{\s*z-index:\s*105/.test(puiCss),
+  'Bible word/verse search results support right-click & long-hold menu across PC and mobile with ctxMenu above pages');
+check(/#searchResults,\s*#vsResults,\s*#bsResults/.test(appSrc) && /html\.sk #searchResults, html\.sk #vsResults, html\.sk #bsResults/.test(puiCss),
+  'Android Full Bible Search results are pinch-to-zoomable via --mod-zoom');
+check(/e\.t === 'search'/.test(puiSrc) && /timotheos-search-jump/.test(searchUiSrc) && /timotheos-search-jump/.test(puiSrc),
+  'Phone Search pushes restorable search snapshot onto floating navigation pill Back/Forward stack');
+check(/async function findBibleWithBook\(/.test(appSrc) && /switchPaneBible\(state\.active,\s*found\.id/.test(appSrc),
+  'go() searches installed Bibles when target book (e.g. Sirach/OT) is missing from active Bible instead of jumping to first book');
+
 console.log(`book_module_panel: ${ok} ok, 0 failed`);

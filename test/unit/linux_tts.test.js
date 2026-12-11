@@ -95,6 +95,7 @@ async function run() {
   // 4. Fallback backend detection when spd-say is unavailable
   {
     const tts = createLinuxTts({
+      platform: 'linux',
       execFile(cmd, args, opts, cb) {
         if (cmd === 'spd-say') return cb(new Error('not found'));
         if (cmd === 'espeak-ng') return cb(null, 'Pty Language Age/Gender VoiceName File\n 5 en-us --/M English gmw/en-US\n');
@@ -111,6 +112,7 @@ async function run() {
     const events = [];
     const procs = [];
     const tts = createLinuxTts({
+      platform: 'linux',
       execFile(cmd, args, opts, cb) {
         events.push([cmd, ...args]);
         if (args[0] === '-L') {
@@ -151,8 +153,15 @@ async function run() {
   // 6. Piper neural TTS catalog, model naming, and buildCommand
   {
     check(Array.isArray(PIPER_CATALOG) && PIPER_CATALOG.some(v => v.id === 'en_US-lessac-medium')
-      && /piper_linux_x86_64\.tar\.gz$/.test(piperTarUrl('x64')),
-      'PIPER_CATALOG includes natural voices and resolves official Linux x86_64 tarball');
+      && /piper_linux_x86_64\.tar\.gz$/.test(piperTarUrl('x64', 'linux'))
+      && /piper_windows_amd64\.zip$/.test(piperTarUrl('x64', 'win32'))
+      && /piper_macos_aarch64\.tar\.gz$/.test(piperTarUrl('arm64', 'darwin'))
+      && /piper_macos_x64\.tar\.gz$/.test(piperTarUrl('x64', 'darwin')),
+      'PIPER_CATALOG includes natural voices and resolves official Linux, Windows, and macOS archives');
+    const winCat = createLinuxTts({ platform: 'win32' }).piperCatalog();
+    const macCat = createLinuxTts({ platform: 'darwin' }).piperCatalog();
+    check(winCat.hasPlayer === true && macCat.hasPlayer === true,
+      'piperCatalog reports audio playback available on Windows (PowerShell SoundPlayer) and macOS (afplay)');
     const dm = describePiperModel('/tmp/en_US-lessac-medium.onnx');
     check(dm.backend === 'piper' && dm.lang === 'en-US' && /Natural/i.test(dm.name) && dm.default === true,
       'describePiperModel marks curated Piper neural voices as Natural so voiceFor auto-selects them');
