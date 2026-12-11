@@ -2,11 +2,49 @@
  * Copyright (C) 2026 Edmund P. Valdez */
 'use strict';
 
-// Native Linux text-to-speech bridge for Electron: uses Speech Dispatcher (spd-say)
-// when available and falls back to espeak-ng, espeak, or flite so Read Aloud works
-// reliably without depending on Chromium's Linux speech-dispatcher sandbox glue.
+// Native Linux text-to-speech bridge for Electron:
+// 1. Piper neural ONNX voices (human-sounding, 100% offline once downloaded/installed)
+// 2. Speech Dispatcher (spd-say), espeak-ng, espeak, and flite as automatic fallbacks
+//    and for languages without an installed Piper model (e.g. Greek, Hebrew).
 
 const cp = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const http = require('http');
+const https = require('https');
+
+const PIPER_CATALOG = [
+  {
+    id: 'en_US-lessac-medium',
+    name: 'English (US) – Lessac (Natural)',
+    lang: 'en-US',
+    sizeMB: 63,
+    onnxUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx',
+    jsonUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json'
+  },
+  {
+    id: 'en_US-amy-medium',
+    name: 'English (US) – Amy (Natural)',
+    lang: 'en-US',
+    sizeMB: 63,
+    onnxUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx',
+    jsonUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json'
+  },
+  {
+    id: 'en_GB-alan-medium',
+    name: 'English (UK) – Alan (Natural)',
+    lang: 'en-GB',
+    sizeMB: 63,
+    onnxUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx',
+    jsonUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx.json'
+  }
+];
+
+function piperTarUrl(arch = process.arch) {
+  if (arch === 'arm64') return 'https://github.com/rhasspy/piper/releases/latest/download/piper_linux_aarch64.tar.gz';
+  return 'https://github.com/rhasspy/piper/releases/latest/download/piper_linux_x86_64.tar.gz';
+}
 
 function clamp(n, lo, hi, fallback) {
   const x = Number(n);
@@ -82,17 +120,83 @@ function parseFliteVoices(stdout) {
   }));
 }
 
+function describePiperModel(filePath) {
+  const base = path.basename(filePath, '.onnx');
+  const cat = PIPER_CATALOG.find(x => x.id === base);
+  if (cat) {
+    return {
+      voiceURI: `linux:piper:${base}`,
+      name: cat.name,
+      lang: cat.lang,
+      localService: true,
+      default: base === 'en_US-lessac-medium',
+      backend: 'piper',
+      rawVoice: filePath
+    };
+  }
+  const m = /^([a-z]{2,3})(?:_([A-Z]{2}))?-([^-]+)(?:-(.+))?$/.exec(base);
+  const lang = m ? (m[2] ? `${m[1]}-${m[2]}` : m[1]) : 'en-US';
+  const speaker = m ? m[3].replace(/_/g, ' ') : base;
+  const nice = speaker.charAt(0).toUpperCase() + speaker.slice(1);
+  return {
+    voiceURI: `linux:piper:${base}`,
+    name: `${nice} (${lang}, Natural)`,
+    lang,
+    localService: true,
+    default: false,
+    backend: 'piper',
+    rawVoice: filePath
+  };
+}
+
+function scaleWavVolumeInPlace(wavPath, volume) {
+  if (volume >= 0.99) return;
+  try {
+    const buf = fs.readFileSync(wavPath);
+    if (buf.length < 44 || buf.toString('ascii', 0, 4) !== 'RIFF') return;
+    const bits = buf.readUInt16LE(34);
+    if (bits !== 16) return;
+    let off = 12;
+    while (off + 8 <= buf.length) {
+      const id = buf.toString('ascii', off, off + 4);
+      const sz = buf.readUInt32LE(off + 4);
+      if (id === 'data') {
+        const start = off + 8;
+        const end = Math.min(buf.length, start + sz);
+        for (let p = start; p + 1 < end; p += 2) {
+          const s = Math.max(-32768, Math.min(32767, Math.round(buf.readInt16LE(p) * volume)));
+          buf.writeInt16LE(s, p);
+        }
+        fs.writeFileSync(wavPath, buf);
+        return;
+      }
+      off += 8 + sz + (sz & 1);
+    }
+  } catch (_) {}
+}
+
 function createLinuxTts(deps = {}) {
   const execFileFn = deps.execFile || cp.execFile;
   const spawnFn = deps.spawn || cp.spawn;
   const nowFn = deps.now || (() => Date.now());
+  const fsMod = deps.fs || fs;
 
+  let dataDir = deps.dataDir || path.join(os.homedir(), '.local', 'share', 'timotheos', 'voices');
   let cachedVoices = null;
   let cachedAt = 0;
   let cachedBackend = null;
+  let cachedPlayer = undefined;
   let seq = 0;
   let active = null;
   let cancelPromise = null;
+
+  function setDataDir(dir) {
+    if (dir && typeof dir === 'string') {
+      dataDir = dir;
+      cachedVoices = null;
+      cachedAt = 0;
+    }
+  }
 
   function runProbe(cmd, args, timeout) {
     return new Promise(resolve => {
@@ -106,32 +210,112 @@ function createLinuxTts(deps = {}) {
     });
   }
 
+  function isExecFile(p) {
+    try {
+      fsMod.accessSync(p, fs.constants.X_OK);
+      return fsMod.statSync(p).isFile();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function findInPath(cmd) {
+    const dirs = String(process.env.PATH || '/usr/local/bin:/usr/bin:/bin').split(path.delimiter);
+    for (const d of dirs) {
+      if (!d) continue;
+      const p = path.join(d, cmd);
+      if (isExecFile(p)) return p;
+    }
+    return null;
+  }
+
+  function findPiperBinary() {
+    const localCandidates = [
+      path.join(dataDir, 'piper', 'piper', 'piper'),
+      path.join(dataDir, 'piper', 'piper'),
+      path.join(dataDir, 'piper', 'bin', 'piper')
+    ];
+    for (const p of localCandidates) {
+      if (isExecFile(p)) return p;
+    }
+    return findInPath('piper') || findInPath('piper-tts');
+  }
+
+  function findAudioPlayer() {
+    if (cachedPlayer !== undefined) return cachedPlayer;
+    for (const cmd of ['pw-play', 'paplay', 'aplay']) {
+      if (findInPath(cmd)) {
+        cachedPlayer = cmd;
+        return cmd;
+      }
+    }
+    cachedPlayer = null;
+    return null;
+  }
+
+  function findPiperVoices() {
+    if (!findPiperBinary() || !findAudioPlayer()) return [];
+    const dirs = [
+      path.join(dataDir, 'piper', 'models'),
+      path.join(dataDir, 'piper'),
+      path.join(os.homedir(), '.local', 'share', 'piper-voices'),
+      '/usr/share/piper-voices'
+    ];
+    const seen = new Set();
+    const out = [];
+    for (const d of dirs) {
+      let entries;
+      try { entries = fsMod.readdirSync(d); } catch (_) { continue; }
+      for (const f of entries) {
+        if (!f.endsWith('.onnx')) continue;
+        const full = path.join(d, f);
+        const key = path.basename(f, '.onnx');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(describePiperModel(full));
+      }
+    }
+    return out;
+  }
+
+  function piperCatalog() {
+    const installedIds = new Set(findPiperVoices().map(v => v.voiceURI.replace(/^linux:piper:/, '')));
+    return {
+      hasEngine: !!findPiperBinary(),
+      hasPlayer: !!findAudioPlayer(),
+      voices: PIPER_CATALOG.map(v => ({ ...v, installed: installedIds.has(v.id) }))
+    };
+  }
+
   async function voices(force = false) {
     const t = nowFn();
     if (!force && cachedVoices && cachedVoices.length && t - cachedAt < 15000) {
       return cachedVoices;
     }
+    const piperList = findPiperVoices();
     const probes = [
       ['spd-say', ['-L'], 5000, parseSpdVoices],
       ['espeak-ng', ['--voices'], 4000, s => parseEspeakVoices(s, 'espeak-ng')],
       ['espeak', ['--voices'], 4000, s => parseEspeakVoices(s, 'espeak')],
       ['flite', ['-lv'], 3000, parseFliteVoices]
     ];
+    let sysList = [];
+    let sysBackend = null;
     for (const [cmd, args, to, parse] of probes) {
       const out = await runProbe(cmd, args, to);
       if (out == null) continue;
       const list = parse(out);
       if (list.length) {
-        cachedVoices = list;
-        cachedBackend = cmd;
-        cachedAt = nowFn();
-        return list;
+        sysList = list;
+        sysBackend = cmd;
+        break;
       }
     }
-    cachedVoices = [];
-    cachedBackend = null;
+    const combined = [...piperList, ...sysList];
+    cachedVoices = combined;
+    cachedBackend = piperList.length ? 'piper' : sysBackend;
     cachedAt = nowFn();
-    return [];
+    return combined;
   }
 
   function killProc(proc) {
@@ -160,6 +344,9 @@ function createLinuxTts(deps = {}) {
       return true;
     }
     killProc(cur.proc);
+    if (cur.tmpWav) {
+      try { fsMod.unlinkSync(cur.tmpWav); } catch (_) {}
+    }
     if (cur.backend === 'spd-say') {
       const p = new Promise(resolve => {
         try {
@@ -191,6 +378,16 @@ function createLinuxTts(deps = {}) {
     if (!backend) backend = cachedBackend || 'spd-say';
     const lang = String(opts.lang || '').trim();
 
+    if (backend === 'piper') {
+      let modelPath = rawVoice;
+      if (modelPath && !modelPath.endsWith('.onnx')) {
+        const hit = findPiperVoices().find(v => v.voiceURI === `linux:piper:${modelPath}`);
+        if (hit) modelPath = hit.rawVoice;
+      }
+      const lenScale = clamp(1 / rate, 0.5, 2.0, 1.0).toFixed(2);
+      return { backend: 'piper', modelPath, lenScale, volume, text };
+    }
+
     if (backend === 'espeak-ng' || backend === 'espeak') {
       const wpm = Math.max(80, Math.min(450, Math.round(175 * rate)));
       const ep = Math.max(0, Math.min(99, Math.round(50 * pitch)));
@@ -219,13 +416,52 @@ function createLinuxTts(deps = {}) {
     return { backend: 'spd-say', cmd: 'spd-say', args, stdinText: null };
   }
 
+  function runChild(cmd, args, opts, token) {
+    return new Promise(resolve => {
+      let errBuf = '';
+      let proc;
+      try {
+        proc = spawnFn(cmd, args, opts);
+      } catch (err) {
+        return resolve({ ok: false, error: err && err.message ? err.message : String(err) });
+      }
+      token.proc = proc;
+      if (proc.stderr && typeof proc.stderr.on === 'function') {
+        proc.stderr.on('data', chunk => {
+          if (errBuf.length < 512) errBuf += String(chunk || '');
+        });
+      }
+      proc.on('error', err => {
+        if (token.canceled) return resolve({ ok: true, canceled: true });
+        resolve({ ok: false, error: err && err.message ? err.message : String(err) });
+      });
+      proc.on('close', code => {
+        if (token.canceled) return resolve({ ok: true, canceled: true });
+        resolve({
+          ok: code === 0,
+          code,
+          error: code === 0 ? '' : (errBuf.trim() || `${cmd} exited with code ${code}`)
+        });
+      });
+      if (opts.stdinText != null && proc.stdin) {
+        try {
+          proc.stdin.on('error', () => {});
+          proc.stdin.end(opts.stdinText);
+        } catch (_) {}
+      }
+    });
+  }
+
   async function speak(opts = {}) {
     const text = cleanSpeechText(opts.text);
     if (!text) return { ok: true };
     const mySeq = ++seq;
     if (active) {
       const prev = finishActive({ ok: true, canceled: true });
-      if (prev) killProc(prev.proc);
+      if (prev) {
+        killProc(prev.proc);
+        if (prev.tmpWav) { try { fsMod.unlinkSync(prev.tmpWav); } catch (_) {} }
+      }
       if (prev && prev.backend === 'spd-say') {
         const p = new Promise(resolve => {
           try {
@@ -246,9 +482,51 @@ function createLinuxTts(deps = {}) {
     if (mySeq !== seq) return { ok: true, canceled: true };
 
     const spec = buildCommand(opts, text);
+    if (spec.backend === 'piper') {
+      const piperBin = findPiperBinary();
+      const player = findAudioPlayer();
+      if (!piperBin || !player || !spec.modelPath) {
+        return { ok: false, error: 'Piper neural voice engine or audio player is not available' };
+      }
+      const wavPath = path.join(os.tmpdir(), `timotheos-tts-${process.pid}-${mySeq}.wav`);
+      return new Promise(resolve => {
+        let settled = false;
+        const token = {
+          seq: mySeq,
+          backend: 'piper',
+          proc: null,
+          tmpWav: wavPath,
+          canceled: false,
+          settle(res) {
+            if (settled) return;
+            settled = true;
+            try { fsMod.unlinkSync(wavPath); } catch (_) {}
+            if (active === token) active = null;
+            resolve(res);
+          }
+        };
+        active = token;
+        const piperDir = path.dirname(piperBin);
+        const env = Object.assign({}, process.env, {
+          LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH ? `${piperDir}:${process.env.LD_LIBRARY_PATH}` : piperDir
+        });
+        (async () => {
+          const synth = await runChild(piperBin, ['--model', spec.modelPath, '--length-scale', spec.lenScale, '--output_file', wavPath], {
+            stdio: ['pipe', 'ignore', 'pipe'],
+            env,
+            stdinText: spec.text + '\n'
+          }, token);
+          if (token.canceled || mySeq !== seq) return token.settle({ ok: true, canceled: true });
+          if (!synth.ok) return token.settle(synth);
+          if (spec.volume < 0.99) scaleWavVolumeInPlace(wavPath, spec.volume);
+          const play = await runChild(player, [wavPath], { stdio: ['ignore', 'ignore', 'pipe'] }, token);
+          token.settle(play);
+        })();
+      });
+    }
+
     return new Promise(resolve => {
       let settled = false;
-      let errBuf = '';
       const token = {
         seq: mySeq,
         backend: spec.backend,
@@ -257,57 +535,117 @@ function createLinuxTts(deps = {}) {
         settle(res) {
           if (settled) return;
           settled = true;
+          if (active === token) active = null;
           resolve(res);
         }
       };
       active = token;
-
-      let proc;
-      try {
-        proc = spawnFn(spec.cmd, spec.args, {
-          stdio: [spec.stdinText != null ? 'pipe' : 'ignore', 'ignore', 'pipe']
-        });
-      } catch (err) {
-        if (active === token) active = null;
-        token.settle({ ok: false, error: err && err.message ? err.message : String(err) });
-        return;
-      }
-      token.proc = proc;
-
-      if (proc.stderr && typeof proc.stderr.on === 'function') {
-        proc.stderr.on('data', chunk => {
-          if (errBuf.length < 512) errBuf += String(chunk || '');
-        });
-      }
-      proc.on('error', err => {
-        if (active === token) active = null;
-        if (token.canceled) return token.settle({ ok: true, canceled: true });
-        token.settle({ ok: false, error: err && err.message ? err.message : String(err) });
-      });
-      proc.on('close', code => {
-        if (active === token) active = null;
-        if (token.canceled) return token.settle({ ok: true, canceled: true });
-        token.settle({
-          ok: code === 0,
-          code,
-          error: code === 0 ? '' : (errBuf.trim() || `${spec.cmd} exited with code ${code}`)
-        });
-      });
-
-      if (spec.stdinText != null && proc.stdin) {
-        try {
-          proc.stdin.on('error', () => {});
-          proc.stdin.end(spec.stdinText);
-        } catch (_) {}
-      }
+      runChild(spec.cmd, spec.args, {
+        stdio: [spec.stdinText != null ? 'pipe' : 'ignore', 'ignore', 'pipe'],
+        stdinText: spec.stdinText
+      }, token).then(res => token.settle(res));
     });
   }
 
+  function downloadFile(url, destPath, onProg, hops = 0) {
+    if (hops > 8) return Promise.reject(new Error('Too many redirects'));
+    return new Promise((resolve, reject) => {
+      const mod = url.startsWith('http://') ? http : https;
+      const req = mod.get(url, { headers: { 'User-Agent': 'Timotheos/Linux-TTS' } }, res => {
+        if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+          res.resume();
+          const next = new URL(res.headers.location, url).toString();
+          return downloadFile(next, destPath, onProg, hops + 1).then(resolve, reject);
+        }
+        if (res.statusCode !== 200) {
+          res.resume();
+          return reject(new Error(`HTTP ${res.statusCode} while downloading`));
+        }
+        const total = Number(res.headers['content-length']) || 0;
+        let got = 0;
+        const tmp = destPath + '.part';
+        fsMod.mkdirSync(path.dirname(destPath), { recursive: true });
+        const ws = fsMod.createWriteStream(tmp);
+        res.on('data', chunk => {
+          got += chunk.length;
+          if (onProg && total > 0) onProg(Math.min(100, Math.round((got / total) * 100)), got, total);
+        });
+        ws.on('finish', () => {
+          ws.close(() => {
+            try {
+              fsMod.renameSync(tmp, destPath);
+              resolve(destPath);
+            } catch (e) { reject(e); }
+          });
+        });
+        const fail = err => {
+          try { ws.destroy(); } catch (_) {}
+          try { fsMod.unlinkSync(tmp); } catch (_) {}
+          reject(err);
+        };
+        res.on('error', fail);
+        ws.on('error', fail);
+        res.pipe(ws);
+      });
+      req.on('error', reject);
+      req.setTimeout(60000, () => req.destroy(new Error('Download timed out')));
+    });
+  }
+
+  async function installPiperVoice(voiceId = 'en_US-lessac-medium', onProgress = null) {
+    const item = PIPER_CATALOG.find(v => v.id === voiceId) || PIPER_CATALOG[0];
+    if (!findAudioPlayer()) {
+      return { ok: false, error: 'No Linux audio player found (pw-play, paplay, or aplay required).' };
+    }
+    const piperRoot = path.join(dataDir, 'piper');
+    const modelsDir = path.join(piperRoot, 'models');
+    fsMod.mkdirSync(modelsDir, { recursive: true });
+    const emit = (stage, pct, text) => { if (typeof onProgress === 'function') try { onProgress({ stage, pct, text }); } catch (_) {} };
+
+    try {
+      if (!findPiperBinary()) {
+        const tgz = path.join(piperRoot, 'piper.tar.gz');
+        emit('engine', 0, 'Downloading Piper natural speech engine…');
+        await downloadFile(piperTarUrl(), tgz, pct => emit('engine', pct, `Downloading Piper engine… ${pct}%`));
+        emit('extract', 100, 'Extracting Piper engine…');
+        await new Promise((resolve, reject) => {
+          execFileFn('tar', ['-xzf', tgz, '-C', piperRoot], { timeout: 60000 }, err => (err ? reject(err) : resolve()));
+        });
+        try { fsMod.unlinkSync(tgz); } catch (_) {}
+        const bin = findPiperBinary();
+        if (bin) { try { fsMod.chmodSync(bin, 0o755); } catch (_) {} }
+        if (!findPiperBinary()) return { ok: false, error: 'Piper binary was not found after extraction.' };
+      }
+
+      const onnxDest = path.join(modelsDir, item.id + '.onnx');
+      const jsonDest = path.join(modelsDir, item.id + '.onnx.json');
+      if (!fsMod.existsSync(jsonDest)) {
+        emit('config', 0, `Downloading ${item.name} config…`);
+        await downloadFile(item.jsonUrl, jsonDest);
+      }
+      if (!fsMod.existsSync(onnxDest)) {
+        emit('model', 0, `Downloading ${item.name} (~${item.sizeMB} MB)…`);
+        await downloadFile(item.onnxUrl, onnxDest, pct => emit('model', pct, `Downloading ${item.name}… ${pct}%`));
+      }
+      cachedVoices = null;
+      cachedAt = 0;
+      const list = await voices(true);
+      const installed = list.find(v => v.voiceURI === `linux:piper:${item.id}`) || describePiperModel(onnxDest);
+      emit('done', 100, `${item.name} is ready.`);
+      return { ok: true, voice: installed };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+  }
+
   return {
+    setDataDir,
     voices,
     speak,
     stop,
-    buildCommand
+    buildCommand,
+    piperCatalog,
+    installPiperVoice
   };
 }
 
@@ -316,8 +654,12 @@ const defaultInstance = createLinuxTts();
 module.exports = {
   ...defaultInstance,
   createLinuxTts,
+  PIPER_CATALOG,
+  piperTarUrl,
   parseSpdVoices,
   parseEspeakVoices,
   parseFliteVoices,
+  describePiperModel,
+  scaleWavVolumeInPlace,
   cleanSpeechText
 };

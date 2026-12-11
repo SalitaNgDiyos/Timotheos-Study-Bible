@@ -468,7 +468,7 @@
       return `<button class="laymenu-btn" data-preset="${id}">${thumb(p.layout)}<span class="laymenu-txt"><b>${esc(ttl)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
     }).join('');
     const savedObj = state.settings.savedLayouts || {};
-    const saved = Object.keys(savedObj).map(n => `<button class="laymenu-btn" data-saved="${esc(n)}">${thumb(savedObj[n])}<span class="laymenu-txt"><b>${esc(n)}</b></span></button>`).join('');
+    const saved = Object.keys(savedObj).map(n => `<div class="laymenu-row"><button class="laymenu-btn" data-saved="${esc(n)}">${thumb(savedObj[n])}<span class="laymenu-txt"><b>${esc(n)}</b></span></button><button type="button" class="laymenu-act" data-saved-ren="${esc(n)}" title="Rename “${esc(n)}”" aria-label="Rename ${esc(n)}">✎</button><button type="button" class="laymenu-act laymenu-del" data-saved-del="${esc(n)}" title="Remove “${esc(n)}”" aria-label="Remove ${esc(n)}">−</button></div>`).join('');
     body.innerHTML = `<div class="mh">Panels <span class="small">(click, hold &amp; drag)</span></div>${warn}${rows}
       <div class="msep"></div><div class="mh">Arranging</div>
       <button data-act="detach" class="${detOn ? 'on' : ''}">${TimotheosIcons.icon(detOn ? 'check' : 'detach', 15)}Edit Layout <span class="small">(leave empty spaces)</span></button>
@@ -505,6 +505,8 @@
     body.querySelector('[data-act="clearall"]').onclick = () => { TimotheosDock.clearAll(); fillPanelsMenu(); };
     body.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { usePresetLayout(b.dataset.preset); fillPanelsMenu(); });
     body.querySelectorAll('[data-saved]').forEach(b => b.onclick = () => { useSavedLayout(b.dataset.saved); fillPanelsMenu(); });
+    body.querySelectorAll('[data-saved-ren]').forEach(b => b.onclick = e => { e.stopPropagation(); renameSavedLayout(b.dataset.savedRen); });
+    body.querySelectorAll('[data-saved-del]').forEach(b => b.onclick = e => { e.stopPropagation(); deleteSavedLayout(b.dataset.savedDel); });
     body.querySelector('[data-act="save"]').onclick = () => { saveLayoutAs(); };
   }
   function autoSaveCustomLayouts() {
@@ -538,6 +540,12 @@
     save({ activeLayoutKey: 'saved:' + name });
     renderLayoutStrip();
   }
+  function refreshLayoutMenus() {
+    renderSavedLayouts();
+    renderLayoutStrip();
+    const m = $('#layMenu');
+    if (m && !m.classList.contains('hidden')) fillPanelsMenu();
+  }
   async function deleteSavedLayout(name) {
     const all = (state && state.settings && state.settings.savedLayouts) || {};
     if (!all[name]) return false;
@@ -548,8 +556,43 @@
     const patch = { savedLayouts: next };
     if (state.settings.activeLayoutKey === 'saved:' + name) patch.activeLayoutKey = '';
     save(patch);
-    renderSavedLayouts();
-    renderLayoutStrip();
+    refreshLayoutMenus();
+    return true;
+  }
+  async function renameSavedLayout(oldName) {
+    const all = (state && state.settings && state.settings.savedLayouts) || {};
+    if (!Object.prototype.hasOwnProperty.call(all, oldName)) return false;
+    const p = TimotheosModules.modal('Rename layout', `<label class="field">New name for this layout <input id="layRenameInput" type="text" value="${esc(oldName)}"></label>`,
+      [{ label: 'Cancel', value: null }, { label: 'Rename', value: 'ok', primary: true }]);
+    setTimeout(() => { const inp = document.getElementById('layRenameInput'); if (inp) { inp.focus(); inp.select(); } }, 20);
+    const v = await p;
+    const newName = v === 'ok' ? (document.getElementById('layRenameInput') ? document.getElementById('layRenameInput').value.trim() : '') : '';
+    if (!newName || newName === oldName) return false;
+    if (Object.prototype.hasOwnProperty.call(all, newName)) {
+      if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash(`A layout named “${newName}” already exists.`);
+      return false;
+    }
+    const next = {};
+    for (const k of Object.keys(all)) next[k === oldName ? newName : k] = all[k];
+    const patch = { savedLayouts: next };
+    if (state.settings.activeLayoutKey === 'saved:' + oldName) patch.activeLayoutKey = 'saved:' + newName;
+    save(patch);
+    refreshLayoutMenus();
+    return true;
+  }
+  function reorderSavedLayouts(fromName, toName) {
+    if (!fromName || !toName || fromName === toName) return false;
+    const all = (state && state.settings && state.settings.savedLayouts) || {};
+    const keys = Object.keys(all);
+    const fromIdx = keys.indexOf(fromName);
+    const toIdx = keys.indexOf(toName);
+    if (fromIdx < 0 || toIdx < 0) return false;
+    keys.splice(fromIdx, 1);
+    keys.splice(toIdx, 0, fromName);
+    const next = {};
+    for (const k of keys) next[k] = all[k];
+    save({ savedLayouts: next });
+    refreshLayoutMenus();
     return true;
   }
   async function saveLayoutAs() {
@@ -558,15 +601,15 @@
     if (!name) return;
     const all = Object.assign({}, state.settings.savedLayouts || {}); all[name] = TimotheosDock.state();
     save({ savedLayouts: all, activeLayoutKey: 'saved:' + name });
-    renderSavedLayouts();
-    renderLayoutStrip();
+    refreshLayoutMenus();
   }
   function renderSavedLayouts() {
     const ul = $('#savedLayouts'); if (!ul) return;
     const all = state.settings.savedLayouts || {};
     const thumb = lay => TimotheosDock.thumbnailSvg ? TimotheosDock.thumbnailSvg(lay, { width: 56, height: 42 }) : '';
-    ul.innerHTML = Object.keys(all).map(n => `<li>${thumb(all[n])}<span class="saved-name">${esc(n)}</span><button data-use="${esc(n)}">Use</button><button data-del="${esc(n)}" title="Delete this layout">×</button></li>`).join('');
+    ul.innerHTML = Object.keys(all).map(n => `<li>${thumb(all[n])}<span class="saved-name">${esc(n)}</span><button data-use="${esc(n)}">Use</button><button data-ren="${esc(n)}" title="Rename this layout">Rename</button><button data-del="${esc(n)}" title="Delete this layout">×</button></li>`).join('');
     ul.querySelectorAll('[data-use]').forEach(b => b.onclick = () => useSavedLayout(b.dataset.use));
+    ul.querySelectorAll('[data-ren]').forEach(b => b.onclick = () => renameSavedLayout(b.dataset.ren));
     ul.querySelectorAll('[data-del]').forEach(b => b.onclick = () => deleteSavedLayout(b.dataset.del));
   }
   function layoutStripPos() {
@@ -598,7 +641,7 @@
     const savedNames = Object.keys(savedObj);
     const savedTabs = savedNames.map(name => {
       const key = 'saved:' + name;
-      return `<button type="button" class="laytab${actKey === key ? ' on' : ''}" data-lkey="${esc(key)}" data-saved="${esc(name)}" title="Saved layout: ${esc(name)}">${esc(name)}</button>`;
+      return `<button type="button" class="laytab${actKey === key ? ' on' : ''}" draggable="true" data-lkey="${esc(key)}" data-saved="${esc(name)}" title="Saved layout: ${esc(name)} (drag to reorder · right-click to rename or remove)">${esc(name)}</button>`;
     });
     const activeSavedName = actKey.startsWith('saved:') ? actKey.slice(6) : '';
     const canRemove = savedNames.length > 0;
@@ -611,7 +654,56 @@
         <button type="button" class="laybtn" data-lact="pos" title="${esc(posLabels[pos] || 'Move layout strip')} (right-click for options)" aria-label="Move layout strip">⇄</button>
       </div>`;
     strip.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => usePresetLayout(b.dataset.preset));
-    strip.querySelectorAll('[data-saved]').forEach(b => b.onclick = () => useSavedLayout(b.dataset.saved));
+    let draggedSaved = null;
+    const closeLayCtx = () => { const old = document.getElementById('layTabCtx'); if (old) old.remove(); };
+    const openLayCtx = (name, x, y) => {
+      closeLayCtx();
+      const menu = document.createElement('div');
+      menu.id = 'layTabCtx';
+      menu.className = 'layctx';
+      menu.innerHTML = `<button type="button" data-cact="ren">✎ Rename “${esc(name)}”…</button><button type="button" data-cact="del">− Remove “${esc(name)}”…</button>`;
+      document.body.appendChild(menu);
+      const mr = menu.getBoundingClientRect();
+      menu.style.left = Math.max(6, Math.min(x, innerWidth - mr.width - 8)) + 'px';
+      menu.style.top = Math.max(6, Math.min(y, innerHeight - mr.height - 8)) + 'px';
+      menu.onclick = ev => {
+        const btn = ev.target.closest('button'); if (!btn) return;
+        closeLayCtx();
+        if (btn.dataset.cact === 'ren') renameSavedLayout(name);
+        else if (btn.dataset.cact === 'del') deleteSavedLayout(name);
+      };
+      const away = ev => { if (!menu.contains(ev.target)) { closeLayCtx(); document.removeEventListener('pointerdown', away, true); } };
+      setTimeout(() => document.addEventListener('pointerdown', away, true), 0);
+    };
+    strip.querySelectorAll('[data-saved]').forEach(b => {
+      b.onclick = () => useSavedLayout(b.dataset.saved);
+      b.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        openLayCtx(b.dataset.saved, e.clientX, e.clientY);
+      });
+      b.addEventListener('dragstart', e => {
+        draggedSaved = b.dataset.saved;
+        b.classList.add('dragging');
+        if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', draggedSaved); }
+      });
+      b.addEventListener('dragover', e => {
+        if (!draggedSaved || draggedSaved === b.dataset.saved) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        b.classList.add('drag-over');
+      });
+      b.addEventListener('dragleave', () => b.classList.remove('drag-over'));
+      b.addEventListener('drop', e => {
+        e.preventDefault();
+        b.classList.remove('drag-over');
+        const from = draggedSaved || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+        if (from && from !== b.dataset.saved) reorderSavedLayouts(from, b.dataset.saved);
+      });
+      b.addEventListener('dragend', () => {
+        draggedSaved = null;
+        strip.querySelectorAll('.laytab.dragging, .laytab.drag-over').forEach(el => el.classList.remove('dragging', 'drag-over'));
+      });
+    });
     strip.querySelector('[data-lact="add"]').onclick = () => saveLayoutAs();
     strip.querySelector('[data-lact="pos"]').onclick = () => setLayoutStripPos(nextPos);
     strip.querySelector('[data-lact="del"]').onclick = async () => {

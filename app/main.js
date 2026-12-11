@@ -949,9 +949,27 @@ app.whenReady().then(async () => {
   handle('plans:restart', plan => plans.restart(plan));
   handle('clipboard:write', (text, html) => { clipboard.write(html ? { text, html } : { text }); return true; });
   handle('print', () => new Promise(res => win.webContents.print({}, ok => res(ok))));
-  handle('tts:voices', () => (linuxTts ? linuxTts.voices() : []));
-  handle('tts:speak', o => (linuxTts ? linuxTts.speak(o || {}) : { ok: false, error: 'unsupported' }));
+  const ensureLinuxTtsDir = () => { if (linuxTts) linuxTts.setDataDir(path.join(app.getPath('userData'), 'voices')); };
+  handle('tts:voices', () => { ensureLinuxTtsDir(); return linuxTts ? linuxTts.voices() : []; });
+  handle('tts:speak', o => { ensureLinuxTtsDir(); return linuxTts ? linuxTts.speak(o || {}) : { ok: false, error: 'unsupported' }; });
   handle('tts:stop', () => (linuxTts ? linuxTts.stop() : true));
+  handle('tts:piperCatalog', () => {
+    if (!linuxTts) return { hasEngine: false, hasPlayer: false, voices: [] };
+    ensureLinuxTtsDir();
+    return linuxTts.piperCatalog();
+  });
+  ipcMain.handle('tts:installPiper', async (e, voiceId) => {
+    try {
+      if (!linuxTts) return { ok: false, error: 'unsupported' };
+      ensureLinuxTtsDir();
+      const data = await linuxTts.installPiperVoice(voiceId, p => {
+        try { if (e && e.sender && !e.sender.isDestroyed()) e.sender.send('tts:progress', p); } catch (_) {}
+      });
+      return { ok: true, data };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+  });
   handle('lookup', (kind, key, bibleId) => lib.lookup(kind, key, bibleId));
   handle('ref:parse', s => canon.parseRef(s));
   handle('canon:books', () => canon.BOOKS.map(b => canon.book(b[0])));

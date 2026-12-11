@@ -518,6 +518,7 @@
     };
     return langs.map(l => `<div class="ttsrow"><span>${esc(NAMES[l] || l)}</span>${sel(l)}<button type="button" class="tb" data-try="${l}" title="Try this voice">▶</button></div>`).join('');
   }
+  let piperProgWired = false;
   async function fillOptions(root) {
     if (!root) return;
     linuxCache = null;
@@ -526,10 +527,20 @@
     const langs = [...new Set(['en', 'fil', langOf(inf.lang), ...Object.keys(c.voices)])];
     const pct = v => Math.round(v * 100) + '%';
     const refTxt = r => r ? refName(r) : '';
+    const piperCat = (isLinuxHost() && api.ttsPiperCatalog) ? await api.ttsPiperCatalog().catch(() => null) : null;
+    const hasNaturalLinux = all.some(v => v.backend === 'piper');
+    const piperBox = (isLinuxHost() && piperCat && piperCat.voices && piperCat.voices.length) ? `
+      <h4>Natural voice for Linux (offline)</h4>
+      <p class="small">${hasNaturalLinux ? 'A natural Piper neural voice is installed and runs 100% offline. You can add another voice below.' : 'Default Linux system voices (espeak-ng) sound robotic. Download a free Piper natural neural voice once (~63 MB) for human-sounding offline Read Aloud.'}</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+        <select id="ttsPiperPick" style="flex:1;min-width:180px">${piperCat.voices.map(v => `<option value="${esc(v.id)}">${esc(v.name)}${v.installed ? ' (installed ✓)' : ` (~${v.sizeMB} MB)`}</option>`).join('')}</select>
+        <button type="button" class="primary" id="ttsPiperInstall">Download &amp; Use Natural Voice</button>
+      </div>
+      <p class="small" id="ttsPiperStatus" aria-live="polite"></p>` : '';
     const hintTail = isLinuxHost() && !all.length
-      ? 'Install speech-dispatcher (spd-say) or espeak-ng on Linux to enable voices.'
+      ? 'Download a natural Piper voice below, or install speech-dispatcher (spd-say) / espeak-ng on Linux.'
       : 'More voices come with the device\'s own speech settings.';
-    root.innerHTML = `${have() ? `<p class="small">${all.length} voice${all.length === 1 ? '' : 's'} found on this device. A Bible is read in the voice chosen for its language. ${hintTail}</p>` : '<p class="note">Reading aloud is not available on this device.</p>'}
+    root.innerHTML = `${have() ? `<p class="small">${all.length} voice${all.length === 1 ? '' : 's'} found on this device. A Bible is read in the voice chosen for its language. ${hintTail}</p>` : '<p class="note">Reading aloud is not available on this device.</p>'}${piperBox}
       <h4>Language and voice</h4>
       <div class="orow"><span class="olbl">Read in</span><select id="ttsLang"><option value="">Automatic (the language of the Bible)</option>${Object.entries(NAMES).map(([k, n]) => `<option value="${k}"${c.lang === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
       <div class="ttslangs">${voiceRows(all, c, langs)}</div>
@@ -569,9 +580,44 @@
       else if (t.id === 'ttsPitch') { set('pitch', +t.value); root.querySelector('#ttsPitchV').textContent = (+t.value).toFixed(2); }
       else if (t.id === 'ttsRate') { set('rate', +t.value); root.querySelector('#ttsRateV').textContent = (+t.value).toFixed(2); }
     };
-    root.onclick = e => {
+    if (!piperProgWired && api && api.onTtsProgress) {
+      piperProgWired = true;
+      api.onTtsProgress(p => {
+        const st = document.getElementById('ttsPiperStatus');
+        if (st && p && p.text) st.textContent = p.text;
+      });
+    }
+    root.onclick = async e => {
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.try) sample(t.dataset.try);
+      else if (t.id === 'ttsPiperInstall') {
+        if (window.TimotheosNet && !TimotheosNet.isAllowed(state.settings)) {
+          if (TimotheosNet.requireOnline && !(await TimotheosNet.requireOnline('Download Natural Voice'))) return;
+        }
+        const pick = root.querySelector('#ttsPiperPick');
+        const st = root.querySelector('#ttsPiperStatus');
+        const id = pick ? pick.value : 'en_US-lessac-medium';
+        t.disabled = true;
+        if (st) st.textContent = 'Starting download…';
+        try {
+          const r = await api.ttsInstallPiper(id);
+          if (r && r.ok && r.voice) {
+            const n = cfg();
+            const l = langOf(r.voice.lang);
+            n.voices[l] = r.voice.voiceURI;
+            store(n);
+            linuxCache = null;
+            flash(`${r.voice.name} installed and selected`);
+            await fillOptions(root);
+            return;
+          }
+          if (st) st.textContent = (r && r.error) || 'Download failed.';
+        } catch (err) {
+          if (st) st.textContent = err && err.message ? err.message : 'Download failed.';
+        } finally {
+          t.disabled = false;
+        }
+      }
       else if (t.dataset.cur) { const r = { ...refOfView(state.active) }; set(t.dataset.cur, { b: r.b, c: r.c, v: r.v }); root.querySelector(t.dataset.cur === 'from' ? '#ttsFrom' : '#ttsTo').value = refTxt(r); }
       else if (t.id === 'ttsGo') { const o = document.getElementById('optionsDlg'); if (o) o.classList.add('hidden'); speakView(state.active, null); }
       else if (t.id === 'ttsStop') stop();
