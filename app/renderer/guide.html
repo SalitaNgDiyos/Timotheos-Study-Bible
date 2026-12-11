@@ -198,6 +198,9 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.190</h3>
+<ul><li><b>Faster Book Search across all platforms (0.6.190).</b> Replaced per-topic SQLite queries with keyset-paged batch reads, pushed ASCII keyword/Boolean filters into SQLite <code>WHERE</code> clauses with a raw-text pre-check before RTF/HTML conversion, and skipped unnecessary Unicode <code>NFD</code> folding on English punctuation — dramatically speeding up Book Search on Android and cold searches on Desktop.</li></ul>
+
 <h3>New in 0.6.189</h3>
 <ul><li><b>Pop-out window dragging (0.6.189).</b> Fixed popped-out panel windows on Desktop so you can drag them freely by their title bar across your screen or onto another monitor while keeping the caption buttons and Bible picker clickable.</li>
 <li><b>Portable Mode archives &amp; in-place updates (0.6.189).</b> Linux <code>.tar.gz</code> and Windows <code>_Portable.zip</code> downloads now extract ready to run in Portable Mode with <code>portable.json</code> and an isolated <code>Timotheos Data</code> folder (plus <code>Start-Timotheos.sh</code> on Linux), letting regular <code>Neon</code> and <code>Timotheos XPC</code> run side by side with separate settings while updating cleanly in place via <i>Check for updates</i>.</li>
@@ -1032,6 +1035,9 @@
 
 <section id="p-updates"><h2>Updates</h2>
 <p>A new version number of Timotheos is released once a day, at 12 am Manila time, on days with changes. Fixes made during the day come at once as <b>builds</b> of the same version (for example <i>0.6.130 · build 812</i>): the card at start-up and <i>More → Help → Check for updates</i> offer them, so you can update whenever you choose. Untick <i>Include today's builds</i> there to get only the daily releases.</p>
+<h3>New in 0.6.190</h3>
+<ul><li><b>Faster Book Search (0.6.190).</b> Replaced per-topic SQLite queries with batched keyset reads, SQLite <code>WHERE</code> prefiltering, and raw-text pre-checks before RTF/HTML conversion, making Book Search dramatically faster on Android and cold Desktop searches.</li></ul>
+
 <h3>New in 0.6.189</h3>
 <ul><li><b>Portable Mode archives &amp; in-place updates (0.6.189).</b> Linux <code>.tar.gz</code> and Windows <code>_Portable.zip</code> archives now start straight in Portable Mode with isolated <code>Timotheos Data</code> folders and update cleanly in place via <i>Check for updates</i>.</li>
 <li><b>RichView book and commentary formatting (0.6.189).</b> Fixed nested bullet and numbered lists, hanging indents, bullet glyphs (solid <code>&bull;</code> and hollow <code>&cir;</code>), and paragraph spacing in theWord <code>.twm</code> books, commentaries, and dictionaries.</li></ul></section>
