@@ -93,8 +93,18 @@ const TimotheosBookViews = (() => {
 
   function syncTitle(i, title) {
     const lbl = title || labelOf((list()[i] || {}).mod) || 'Book Module';
-    if (window.TimotheosDock) TimotheosDock.retitle('bm' + i, lbl);
+    const sec = paneEls[i];
+    const pid = (sec && sec.dataset && sec.dataset.panel) || ('bm' + i);
+    if (window.TimotheosDock) {
+      TimotheosDock.retitle('bm' + i, lbl);
+      if (pid !== 'bm' + i) TimotheosDock.retitle(pid, lbl);
+    }
     document.querySelectorAll(`.dcap .bmbible[data-bm-idx="${i}"]`).forEach(x => { x.textContent = lbl; });
+    const grp = sec && sec.closest && sec.closest('.dgroup');
+    if (grp) {
+      const btn = grp.querySelector('.dcap .bmbible');
+      if (btn) { btn.dataset.bmIdx = String(i); btn.textContent = lbl; }
+    }
   }
 
   function bmOpenSet(mod) {
@@ -300,10 +310,11 @@ const TimotheosBookViews = (() => {
       return;
     }
     rs.mod = modId;
+    rs.title = info.title || info.abbr || (m && m.name) || 'Book Module';
     rs.topics = await api.bookTopics(modId).catch(() => []);
     const items = list();
     if (items[i]) { items[i] = { ...items[i], mod: modId }; store([...items]); }
-    syncTitle(i, info.title || info.abbr || m && m.name || 'Book Module');
+    syncTitle(i, rs.title);
     const tb = sec.querySelector('.bmtoday');
     if (tb) tb.classList.toggle('hidden', info.kind !== 'devotional');
     const ubar = sec.querySelector('.bmuser');
@@ -717,6 +728,7 @@ const TimotheosBookViews = (() => {
     activeIdx = target;
     await openModule(target, modId, tid, true);
     if (window.TimotheosDock && TimotheosDock.activate) TimotheosDock.activate('bm' + target);
+    syncTitle(target, (runState[target] && runState[target].title) || labelOf(modId));
     const bodyEl = paneEls[target] && paneEls[target].querySelector('.bmbody');
     if (bodyEl && words && window.TimotheosBookSearch && TimotheosBookSearch.markIn) {
       TimotheosBookSearch.markIn(bodyEl, words);

@@ -120,9 +120,12 @@ check(/async function openVoiceMenu\(/.test(speechSrc) && /openVoiceMenu/.test(a
   && /id="libVoice"/.test(html) && /#libVoice/.test(modSrc),
   'voice dropdown arrow beside speaker icon wired in Bible View, Book Module, and Library via TimotheosSpeech.openVoiceMenu');
 
-// 10. Batch fixes: vref popup renderParagraphs, panel-anchored #ttsbar, navy_paper .upnotes light text, text-only panel zoom, delta bmsplitter
-check(/TWRender\.renderParagraphs\(colRows/.test(appSrc) && /\.vprev\s+sup\.vnum/.test(wbCss),
-  'versePreview uses TWRender.renderParagraphs so verse numbers stay inline inside poetry/indented blocks');
+// 10. Batch fixes: vref popup renderChapter, panel-anchored #ttsbar, navy_paper .upnotes light text, text-only panel zoom, delta bmsplitter
+const TWRenderMod = require(path.join(ROOT, 'app/renderer/render.js'));
+const vprevSample = TWRenderMod.renderChapter([{ v: 2, cells: ['<PI1>Because we were born by mere chance,'] }], {}, {}, { col: 0, curV: -1, b: 69, vnPos: 'inline' });
+check(/TWRender\.renderChapter\(colRows/.test(appSrc) && /\.vprev\s+sup\.vnum/.test(wbCss)
+  && /<div class="pblk"[^>]*data-pi="1"[^>]*><span class="pv"[^>]*><sup class="vnum">2<\/sup>Because we were born/.test(vprevSample),
+  'versePreview uses TWRender.renderChapter so verse numbers stay inline inside poetry/indented blocks');
 check(/function setBarHost\(/.test(speechSrc) && /function positionBar\(/.test(speechSrc) && /new ResizeObserver/.test(speechSrc),
   'speech-ui.js anchors #ttsbar play pill to the bottom of the active panel and tracks resizes');
 check(/:root\[data-skin="navy_paper"\]\s*\.modal\s*\.box\s*\.upnotes[\s\S]{0,160}color:\s*#edf1f6/.test(wbCss),
@@ -132,6 +135,8 @@ check(/function applyTextZoomEl\(/.test(appSrc) && /el\.style\.zoom\s*=\s*''/.te
   'non-Bible panel zoom scales text size only via --pz / font-size instead of CSS style.zoom');
 check(/w0\s*\+\s*ev\.clientX\s*-\s*x0/.test(bvSrc) && /sideEl\.offsetWidth/.test(bvSrc),
   'Book Module sidebar divider uses pointer-delta math (w0 + ev.clientX - x0) to track the cursor accurately');
+check(/\.bmsplit\.bm-noside\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*!important;\s*\}/.test(wbCss),
+  'Retracted Book Module sidebar collapses to single minmax(0, 1fr) track so .bmbody fills full width');
 
 // 11. All-platform search verse menus, Android full-search pinch-zoom, phone search back-nav, cross-Bible fallback
 const searchUiSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/search-ui.js'), 'utf8');
@@ -147,5 +152,20 @@ check(/async function findBibleWithBook\(/.test(appSrc) && /switchPaneBible\(sta
 const bsearchSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/bsearch-ui.js'), 'utf8');
 check(/async function openSearchHit\(/.test(bvSrc) && /TimotheosBookViews\.openSearchHit\(/.test(bsearchSrc) && /if \(!first && nodeFirst\)/.test(bsearchSrc),
   'book search hits route to active Book Module panel (and Library when open) and center on the first match');
+
+// 12. Maximize title-bar button, Library module persistence, pop-out re-dock, Greek/Hebrew font size offsets, Book Module title sync
+const popSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/popwin.js'), 'utf8');
+const mainSrc = fs.readFileSync(path.join(ROOT, 'app/main.js'), 'utf8');
+const styleCss = fs.readFileSync(path.join(ROOT, 'app/renderer/style.css'), 'utf8');
+check(/:not\(\[data-act="close"\]\):not\(\[data-act="max"\]\)/.test(wbCss),
+  'Maximize/Restore button is directly visible on desktop panel title bars');
+check(/async function restoreLibraryState\(/.test(modSrc) && /libState/.test(modSrc) && /restoreLibraryState/.test(appSrc),
+  'Library panel persists and restores its last displayed module and topic on restart');
+check(/function dockBack\(/.test(popSrc) && /win:dockBackPop/.test(mainSrc) && /data-act="redock"/.test(dockSrc) && /html\.popwin \.dcap \.dbtns > \.dbtn\[data-act="redock"\]/.test(wbCss),
+  'Popped-out panel windows include a Dock back into main window action');
+check(/id="greekSizeDelta"/.test(html) && /id="hebrewSizeDelta"/.test(html) && /greekSizeDelta:\s*0,\s*hebrewSizeDelta:\s*0/.test(optSrc) && /--greek-size-delta/.test(styleCss) && /--hebrew-size-delta/.test(styleCss),
+  'Greek and Hebrew font size offset controls default to 0 pt and apply via CSS variables');
+check(/grp\.querySelector\('\.dcap \.bmbible'\)/.test(bvSrc) && /syncTitle\(target,\s*\(runState\[target\]/.test(bvSrc),
+  'Book Module header title syncs directly to the newly opened module on Book Search click');
 
 console.log(`book_module_panel: ${ok} ok, 0 failed`);

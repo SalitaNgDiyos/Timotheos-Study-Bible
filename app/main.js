@@ -528,6 +528,18 @@ app.whenReady().then(async () => {
     return { ok: true, maximized: !w.isDestroyed() && w.isMaximized() };
   });
   handle('win:openPop', (label, relUrl, opts) => openPopWin(label, relUrl, opts || {}));
+  ipcMain.handle('win:dockBackPop', (e, payload) => {
+    const data = Object.assign({ t: 'dockBack' }, payload || {});
+    if (win && !win.isDestroyed()) {
+      try { win.webContents.send('pop:msg', data); } catch (_) {}
+      try { if (win.isMinimized()) win.restore(); win.focus(); } catch (_) {}
+    }
+    const pw = BrowserWindow.fromWebContents(e.sender);
+    if (pw && pw !== win && !pw.isDestroyed()) {
+      try { pw.close(); } catch (_) {}
+    }
+    return true;
+  });
   handle('win:openDialog', (dlg, arg, opts) => openDialogWin(dlg, arg, opts || {}));
   ipcMain.handle('win:icon', (e, variant) => {
     try {

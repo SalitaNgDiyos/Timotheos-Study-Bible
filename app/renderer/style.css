@@ -241,6 +241,8 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .hebrew { font-family: 'Ezra SIL', 'SBL Hebrew', 'Cardo', serif; }
 :root[data-mod-greek-color="1"] :is(.lookup, .bmbody, .cmtbody, #popup) .mod-greek { color: var(--mod-greek-color) !important; }
 :root[data-mod-hebrew-color="1"] :is(.lookup, .bmbody, .cmtbody, #popup) .mod-hebrew { color: var(--mod-hebrew-color) !important; }
+:root[data-greek-delta="1"] .greek, :root[data-greek-delta="1"] .mod-greek { font-size: calc(1em + var(--greek-size-delta, 0pt)); }
+:root[data-hebrew-delta="1"] .hebrew, :root[data-hebrew-delta="1"] .mod-hebrew { font-size: calc(1em + var(--hebrew-size-delta, 0pt)); }
 .blu { color: var(--strong); }
 .small { font-size: 11.5px; color: var(--muted); }
 
