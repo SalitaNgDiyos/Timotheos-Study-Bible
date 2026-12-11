@@ -111,7 +111,6 @@ check(typeof ctx.window.TimotheosDock.closeBookModView === 'function' && ctx.win
   'dock.js exports closeBookModView and isBookMod helper');
 
 // 9. Book Module close commits immediately, duplicate singleton panel guard, and quick voice switcher dropdown
-const speechSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/speech-ui.js'), 'utf8');
 check(/TimotheosDock\.closeBookModView\(i,\s*oldLen\)[\s\S]*?TimotheosDock\.register\(\{\s*id:\s*'bm'\s*\+\s*k[\s\S]*?TimotheosDock\.remove\('bm'\s*\+\s*\(oldLen\s*-\s*1\)\)/.test(bvSrc),
   'bookview.js close(i) re-registers shifted bm* panels and calls TimotheosDock.remove() so closing commits immediately');
 check(/onlyIfHidden/.test(dockSrc) && /isAlreadyOpen/.test(optSrc) && /disabled class="dim"/.test(dockSrc),
