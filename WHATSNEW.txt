@@ -1,5 +1,6 @@
 Timotheos macOS 0.6.189
 
+- Cross-Bible link fallback: clicking a footnote or verse link for a book missing from the active Bible (e.g. Sirach or OT links in AMB NT) now searches installed Bibles that contain the verse and opens it there (with Back returning to your original Bible) instead of jumping to a random verse in the first book.
 - Dedicated Timotheos macOS release track (`Timotheos-macOS` branch, tag `timotheos-macos`): builds signed-ready Apple Silicon (`arm64`) and Intel (`x64`) `.dmg` disk images plus lightweight ~14 MB `app.asar` fast updates, with native macOS Piper Natural Voices (`afplay`) and all-platform right-click / long-hold search verse menus.
 
 - UI & readability fixes: verse-link popups now render via `TWRender.renderParagraphs` so verse numbers stay inline inside poetry/indented blocks just like Bible View; Read Aloud play pill (`#ttsbar`) now anchors to the bottom of the panel where voice mode was activated; fixed dark text on the Navy & Paper Folder "What is new" release-notes box (now crisp light `#edf1f6`); non-Bible panel zoom now scales text size only (no longer zooming sidebars, inputs, splitters, or scrollbars) and supports `Ctrl + mouse wheel` on Book Module panels; fixed Book Module sidebar divider alignment when dragging.
