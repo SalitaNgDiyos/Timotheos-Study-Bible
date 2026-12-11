@@ -2,6 +2,20 @@
  * Copyright (C) 2026 Edmund P. Valdez */
 'use strict';
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
+const fs = require('fs');
+const path = require('path');
+
+function canPatchAppAsar() {
+  try {
+    const resDir = path.join(path.dirname(process.execPath), 'resources');
+    if (!fs.existsSync(path.join(resDir, 'app.asar'))) return false;
+    if (process.platform === 'linux') return true;
+    fs.accessSync(resDir, fs.constants.W_OK);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
 
 async function call(ch, ...args) {
   const r = await ipcRenderer.invoke(ch, ...args);
@@ -139,6 +153,8 @@ contextBridge.exposeInMainWorld('TimotheosHost', {
     appImage: !!process.env.APPIMAGE,
     portable: process.env.TIMOTHEOS_IS_PORTABLE === '1',
     isElectron: true,
+    electronVersion: (process.versions && process.versions.electron) || '',
+    canPatchAsar: canPatchAppAsar(),
     env: { TIMOTHEOS_REPOS: process.env.TIMOTHEOS_REPOS || '' },
   }),
   net: {
