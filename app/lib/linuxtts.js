@@ -43,31 +43,47 @@ function sanitizePiperConfig(modelPath, fsMod = fs) {
   }
 }
 
+const HF_PIPER_BASE = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/';
+const piperEntry = (id, name, lang, sizeMB, rel, group) => ({
+  id, name, lang, sizeMB, group,
+  onnxUrl: `${HF_PIPER_BASE}${rel}.onnx`,
+  jsonUrl: `${HF_PIPER_BASE}${rel}.onnx.json`
+});
+
 const PIPER_CATALOG = [
-  {
-    id: 'en_US-lessac-medium',
-    name: 'English (US) – Lessac (Natural)',
-    lang: 'en-US',
-    sizeMB: 63,
-    onnxUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx',
-    jsonUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json'
-  },
-  {
-    id: 'en_US-amy-medium',
-    name: 'English (US) – Amy (Natural)',
-    lang: 'en-US',
-    sizeMB: 63,
-    onnxUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx',
-    jsonUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json'
-  },
-  {
-    id: 'en_GB-alan-medium',
-    name: 'English (UK) – Alan (Natural)',
-    lang: 'en-GB',
-    sizeMB: 63,
-    onnxUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx',
-    jsonUrl: 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx.json'
-  }
+  // English (US)
+  piperEntry('en_US-lessac-medium',     'English (US) – Lessac (Female, Natural)',         'en-US',  60, 'en/en_US/lessac/medium/en_US-lessac-medium',         'English (US)'),
+  piperEntry('en_US-lessac-high',       'English (US) – Lessac (Female, High Quality)',    'en-US', 109, 'en/en_US/lessac/high/en_US-lessac-high',             'English (US)'),
+  piperEntry('en_US-ryan-medium',       'English (US) – Ryan (Male, Natural)',             'en-US',  60, 'en/en_US/ryan/medium/en_US-ryan-medium',             'English (US)'),
+  piperEntry('en_US-ryan-high',         'English (US) – Ryan (Male, High Quality)',        'en-US', 115, 'en/en_US/ryan/high/en_US-ryan-high',                 'English (US)'),
+  piperEntry('en_US-amy-medium',        'English (US) – Amy (Female, Natural)',            'en-US',  60, 'en/en_US/amy/medium/en_US-amy-medium',               'English (US)'),
+  piperEntry('en_US-joe-medium',        'English (US) – Joe (Male, Natural)',              'en-US',  60, 'en/en_US/joe/medium/en_US-joe-medium',               'English (US)'),
+  piperEntry('en_US-john-medium',       'English (US) – John (Male, Natural)',             'en-US',  61, 'en/en_US/john/medium/en_US-john-medium',             'English (US)'),
+  piperEntry('en_US-bryce-medium',      'English (US) – Bryce (Male, Natural)',            'en-US',  61, 'en/en_US/bryce/medium/en_US-bryce-medium',           'English (US)'),
+  piperEntry('en_US-kristin-medium',    'English (US) – Kristin (Female, Natural)',        'en-US',  61, 'en/en_US/kristin/medium/en_US-kristin-medium',       'English (US)'),
+  piperEntry('en_US-kathleen-medium',   'English (US) – Kathleen (Female, Natural)',       'en-US',  60, 'en/en_US/kathleen/medium/en_US-kathleen-medium',     'English (US)'),
+  piperEntry('en_US-hfc_male-medium',   'English (US) – HFC Male (Natural)',               'en-US',  60, 'en/en_US/hfc_male/medium/en_US-hfc_male-medium',     'English (US)'),
+  piperEntry('en_US-hfc_female-medium', 'English (US) – HFC Female (Natural)',             'en-US',  60, 'en/en_US/hfc_female/medium/en_US-hfc_female-medium', 'English (US)'),
+  // English (UK)
+  piperEntry('en_GB-alan-medium',                'English (UK) – Alan (Male, Natural)',             'en-GB',  60, 'en/en_GB/alan/medium/en_GB-alan-medium',                                   'English (UK)'),
+  piperEntry('en_GB-cori-medium',                'English (UK) – Cori (Female, Natural)',           'en-GB',  60, 'en/en_GB/cori/medium/en_GB-cori-medium',                                   'English (UK)'),
+  piperEntry('en_GB-cori-high',                  'English (UK) – Cori (Female, High Quality)',      'en-GB', 109, 'en/en_GB/cori/high/en_GB-cori-high',                                       'English (UK)'),
+  piperEntry('en_GB-alba-medium',                'English (UK) – Alba (Scottish Female, Natural)',  'en-GB',  60, 'en/en_GB/alba/medium/en_GB-alba-medium',                                   'English (UK)'),
+  piperEntry('en_GB-jenny_dioco-medium',         'English (UK) – Jenny Dioco (Female, Natural)',    'en-GB',  60, 'en/en_GB/jenny_dioco/medium/en_GB-jenny_dioco-medium',                     'English (UK)'),
+  piperEntry('en_GB-northern_english_male-medium','English (UK) – Northern Male (Natural)',         'en-GB',  60, 'en/en_GB/northern_english_male/medium/en_GB-northern_english_male-medium', 'English (UK)'),
+  // Greek & Hebrew
+  piperEntry('el_GR-rapunzelina-medium', 'Greek – Rapunzelina (Natural)',                  'el-GR',  60, 'el/el_GR/rapunzelina/medium/el_GR-rapunzelina-medium', 'Greek & Hebrew'),
+  piperEntry('el_GR-joy-medium',         'Greek – Joy (Natural)',                          'el-GR',  61, 'el/el_GR/joy/medium/el_GR-joy-medium',                 'Greek & Hebrew'),
+  piperEntry('he_IL-saspeech-medium',    'Hebrew – SASpeech (Natural)',                    'he-IL',  60, 'he/he_IL/saspeech/medium/he_IL-saspeech-medium',       'Greek & Hebrew'),
+  // Other languages
+  piperEntry('es_ES-davefx-medium',      'Spanish (Spain) – DaveFX (Male, Natural)',       'es-ES',  60, 'es/es_ES/davefx/medium/es_ES-davefx-medium',           'Other languages'),
+  piperEntry('es_MX-claude-high',        'Spanish (Mexico) – Claude (High Quality)',       'es-MX',  60, 'es/es_MX/claude/high/es_MX-claude-high',               'Other languages'),
+  piperEntry('fr_FR-siwis-medium',       'French – Siwis (Female, Natural)',               'fr-FR',  60, 'fr/fr_FR/siwis/medium/fr_FR-siwis-medium',             'Other languages'),
+  piperEntry('de_DE-thorsten-medium',    'German – Thorsten (Male, Natural)',              'de-DE',  60, 'de/de_DE/thorsten/medium/de_DE-thorsten-medium',       'Other languages'),
+  piperEntry('pt_BR-faber-medium',       'Portuguese (Brazil) – Faber (Male, Natural)',    'pt-BR',  60, 'pt/pt_BR/faber/medium/pt_BR-faber-medium',             'Other languages'),
+  piperEntry('it_IT-paola-medium',       'Italian – Paola (Female, Natural)',              'it-IT',  60, 'it/it_IT/paola/medium/it_IT-paola-medium',             'Other languages'),
+  piperEntry('zh_CN-huayan-medium',      'Chinese – Huayan (Female, Natural)',             'zh-CN',  60, 'zh/zh_CN/huayan/medium/zh_CN-huayan-medium',           'Other languages'),
+  piperEntry('id_ID-news_tts-medium',    'Indonesian – News (Natural)',                    'id-ID',  60, 'id/id_ID/news_tts/medium/id_ID-news_tts-medium',       'Other languages')
 ];
 
 function piperTarUrl(arch = process.arch, platform = process.platform) {

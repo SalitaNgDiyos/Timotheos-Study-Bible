@@ -16,7 +16,8 @@ const COLORS = {
   clInfoBk: "#ffffe1", clBtnFace: "#f0f0f0", clHighlight: "#3399ff",
 };
 const PLAINFONT = /^(arial|tahoma|segoe ui|times new roman|verdana|calibri|ms sans serif|microsoft sans serif|courier new)$/i;
-const win1252 = new TextDecoder("windows-1252"), utf8 = new TextDecoder("utf-8"), utf16 = new TextDecoder("utf-16le");
+const win1252 = new TextDecoder("windows-1252"), utf8 = new TextDecoder("utf-8"), utf8Fatal = new TextDecoder("utf-8", { fatal: true }), utf16 = new TextDecoder("utf-16le");
+const decodeHeader = (bytes) => { try { return utf8Fatal.decode(bytes); } catch { return win1252.decode(bytes); } };
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function keepRvfFont(name, opts) {
@@ -430,7 +431,7 @@ function rvfToHtml(b, inherited, opts = {}) {
   line();
   let guard = 0;
   while (i < n && guard++ < 1e6) {
-    const h = win1252.decode(line());
+    const h = decodeHeader(line());
     if (!h.trim()) continue;
     const m = /^(-?\d+) (-?\d+) (-?\d+) (-?\d+) (-?\d+) ?(.*)$/s.exec(h);
     if (!m) break;
@@ -483,7 +484,7 @@ function rvfToHtml(b, inherited, opts = {}) {
       continue;
     }
     if (type === -2) {
-      anchor = win1252.decode(lines[0] || new Uint8Array()).trim();
+      anchor = decodeHeader(lines[0] || new Uint8Array()).trim();
       continue;
     }
     if (type === -11) {

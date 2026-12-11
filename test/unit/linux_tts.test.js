@@ -154,12 +154,17 @@ async function run() {
 
   // 6. Piper neural TTS catalog, model naming, and buildCommand
   {
-    check(Array.isArray(PIPER_CATALOG) && PIPER_CATALOG.some(v => v.id === 'en_US-lessac-medium')
+    check(Array.isArray(PIPER_CATALOG) && PIPER_CATALOG.length >= 25
+      && PIPER_CATALOG.some(v => v.id === 'en_US-lessac-medium')
+      && PIPER_CATALOG.some(v => v.id === 'en_US-ryan-high')
+      && PIPER_CATALOG.some(v => v.id === 'en_GB-cori-high')
+      && PIPER_CATALOG.some(v => v.id === 'el_GR-rapunzelina-medium')
+      && PIPER_CATALOG.some(v => v.id === 'he_IL-saspeech-medium')
       && /piper_linux_x86_64\.tar\.gz$/.test(piperTarUrl('x64', 'linux'))
       && /piper_windows_amd64\.zip$/.test(piperTarUrl('x64', 'win32'))
       && /piper_macos_aarch64\.tar\.gz$/.test(piperTarUrl('arm64', 'darwin'))
       && /piper_macos_x64\.tar\.gz$/.test(piperTarUrl('x64', 'darwin')),
-      'PIPER_CATALOG includes natural voices and resolves official Linux, Windows, and macOS archives');
+      'PIPER_CATALOG includes 29 curated natural voices (US/UK/Greek/Hebrew/international) and resolves official Linux, Windows, and macOS archives');
     const winCat = createLinuxTts({ platform: 'win32' }).piperCatalog();
     const macCat = createLinuxTts({ platform: 'darwin' }).piperCatalog();
     check(winCat.hasPlayer === true && macCat.hasPlayer === true,
