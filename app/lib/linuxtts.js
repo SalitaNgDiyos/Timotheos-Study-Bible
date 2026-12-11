@@ -11,8 +11,37 @@ const cp = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const http = require('http');
-const https = require('https');
+
+function loadNodeMod(name) {
+  return typeof require === 'function' ? require(name) : null;
+}
+
+/** Piper 1.2.0 crashes if phoneme_id_map contains multi-codepoint keys (e.g. "aɪ" in en_US-amy / en_GB-alan).
+ *  Strip any multi-codepoint entries in place so all Piper voices work cleanly. */
+function sanitizePiperConfig(modelPath, fsMod = fs) {
+  const jsonPath = String(modelPath || '').endsWith('.json') ? String(modelPath) : `${modelPath}.json`;
+  try {
+    if (!fsMod.existsSync(jsonPath)) return false;
+    const raw = fsMod.readFileSync(jsonPath, 'utf8');
+    const cfg = JSON.parse(raw);
+    if (!cfg || !cfg.phoneme_id_map || typeof cfg.phoneme_id_map !== 'object') return false;
+    let changed = false;
+    for (const k of Object.keys(cfg.phoneme_id_map)) {
+      if ([...k].length > 1) {
+        delete cfg.phoneme_id_map[k];
+        changed = true;
+      }
+    }
+    if (changed) {
+      const tmp = jsonPath + '.tmp';
+      fsMod.writeFileSync(tmp, JSON.stringify(cfg, null, 2), 'utf8');
+      fsMod.renameSync(tmp, jsonPath);
+    }
+    return changed;
+  } catch (_) {
+    return false;
+  }
+}
 
 const PIPER_CATALOG = [
   {
@@ -507,6 +536,7 @@ function createLinuxTts(deps = {}) {
         };
         active = token;
         const piperDir = path.dirname(piperBin);
+        sanitizePiperConfig(spec.modelPath, fsMod);
         const env = Object.assign({}, process.env, {
           LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH ? `${piperDir}:${process.env.LD_LIBRARY_PATH}` : piperDir
         });
@@ -550,7 +580,8 @@ function createLinuxTts(deps = {}) {
   function downloadFile(url, destPath, onProg, hops = 0) {
     if (hops > 8) return Promise.reject(new Error('Too many redirects'));
     return new Promise((resolve, reject) => {
-      const mod = url.startsWith('http://') ? http : https;
+      const mod = loadNodeMod(url.startsWith('http://') ? 'http' : 'https');
+      if (!mod) return reject(new Error('HTTP client unavailable'));
       const req = mod.get(url, { headers: { 'User-Agent': 'Timotheos/Linux-TTS' } }, res => {
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
           res.resume();
@@ -623,6 +654,7 @@ function createLinuxTts(deps = {}) {
         emit('config', 0, `Downloading ${item.name} config…`);
         await downloadFile(item.jsonUrl, jsonDest);
       }
+      sanitizePiperConfig(jsonDest, fsMod);
       if (!fsMod.existsSync(onnxDest)) {
         emit('model', 0, `Downloading ${item.name} (~${item.sizeMB} MB)…`);
         await downloadFile(item.onnxUrl, onnxDest, pct => emit('model', pct, `Downloading ${item.name}… ${pct}%`));
@@ -660,6 +692,7 @@ module.exports = {
   parseEspeakVoices,
   parseFliteVoices,
   describePiperModel,
+  sanitizePiperConfig,
   scaleWavVolumeInPlace,
   cleanSpeechText
 };

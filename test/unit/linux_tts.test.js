@@ -12,6 +12,7 @@ const {
   createLinuxTts,
   PIPER_CATALOG,
   piperTarUrl,
+  sanitizePiperConfig,
   parseSpdVoices,
   parseEspeakVoices,
   parseFliteVoices,
@@ -164,6 +165,23 @@ async function run() {
     }, 'Hello');
     check(pCmd.backend === 'piper' && pCmd.lenScale === '0.80' && pCmd.modelPath === '/tmp/en_US-lessac-medium.onnx',
       'buildCommand computes Piper length-scale inverse of rate (1.25 -> 0.80)');
+
+    // sanitizePiperConfig strips multi-codepoint phoneme_id_map keys that crash piper 1.2.0
+    const os = require('os');
+    const tmpModel = path.join(os.tmpdir(), 'timotheos-piper-test-' + Date.now() + '.onnx');
+    const tmpJson = tmpModel + '.json';
+    fs.writeFileSync(tmpJson, JSON.stringify({
+      audio: { sample_rate: 22050 },
+      phoneme_id_map: { 'a': [14], 'ɪ': [74], 'aɪ': [161], 'aʊ': [162], 'oʊ': [165] }
+    }));
+    const changed1 = sanitizePiperConfig(tmpModel);
+    const cleaned = JSON.parse(fs.readFileSync(tmpJson, 'utf8'));
+    const changed2 = sanitizePiperConfig(tmpModel);
+    try { fs.unlinkSync(tmpJson); } catch {}
+    check(changed1 === true && changed2 === false
+      && cleaned.phoneme_id_map['a'] && cleaned.phoneme_id_map['ɪ']
+      && !('aɪ' in cleaned.phoneme_id_map) && !('aʊ' in cleaned.phoneme_id_map) && !('oʊ' in cleaned.phoneme_id_map),
+      'sanitizePiperConfig strips multi-codepoint diphthong keys while preserving single-codepoint phonemes');
   }
 
   // 7. Main, Preload, and Renderer wiring checks
