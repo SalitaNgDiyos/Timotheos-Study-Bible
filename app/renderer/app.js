@@ -1894,17 +1894,47 @@ window.stepPopupZoom = stepPopupZoom;
 function wirePopupResize() {
   const p = $('#popup');
   applySavedPopupSize();
-  p.addEventListener('click', e => { const b = e.target.closest('[data-pz]'); if (b) { e.stopPropagation(); popupHold = true; stepPopupZoom(b.dataset.pz === '+' ? 1 : -1); setTimeout(() => { popupHold = false; }, 400); } });
+  p.addEventListener('click', e => {
+    const b = e.target.closest('[data-pz]');
+    if (b) { e.stopPropagation(); popupHold = true; stepPopupZoom(b.dataset.pz === '+' ? 1 : -1); setTimeout(() => { popupHold = false; }, 400); return; }
+    const rst = e.target.closest('[data-pz-reset]');
+    if (rst) {
+      e.stopPropagation();
+      popupHold = true;
+      const a = TimotheosOptions.appearance();
+      a.vrefPopupMax = null;
+      save({ appearance: a });
+      rst.classList.add('hidden');
+      p.classList.remove('sized'); p.style.width = ''; p.style.height = '';
+      fitPopup();
+      if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash('Verse popup max size reset');
+      setTimeout(() => { popupHold = false; }, 300);
+    }
+  });
   p.addEventListener('mousedown', e => {
     const r = p.getBoundingClientRect();
     if (e.clientX < r.right - 18 || e.clientY < r.bottom - 18) return;
     popupHold = true; clearTimeout(hideTimer);
+    p.style.maxWidth = (window.innerWidth - 20) + 'px';
+    p.style.maxHeight = (window.innerHeight - 20) + 'px';
     p.style.width = p.offsetWidth + 'px'; p.style.height = p.offsetHeight + 'px'; p.classList.add('sized');
     const up = () => {
       document.removeEventListener('mouseup', up, true);
       setTimeout(() => { popupHold = false; }, 50);
-      if (p.classList.contains('fitted')) { p.style.width = p.offsetWidth + 'px'; p.style.height = p.offsetHeight + 'px'; p.classList.add('sized'); }   // a verse-link popup: the size lasts until it closes; the next one fits its own text again
-      else {   // a word popup (Strong's, morphology, footnote): Timotheos remembers the size, as before
+      if (p.classList.contains('fitted')) {
+        // a verse-link popup: remember the user's max limit size while keeping minimum size automated
+        const w = Math.max(220, Math.round(p.offsetWidth));
+        const h = Math.max(90, Math.round(p.offsetHeight));
+        const a = TimotheosOptions.appearance();
+        a.vrefPopupMax = { w, h };
+        p.style.width = w + 'px'; p.style.height = h + 'px';
+        p.style.maxWidth = w + 'px'; p.style.maxHeight = h + 'px';
+        p.classList.add('sized');
+        save({ appearance: a });
+        const rst = p.querySelector('[data-pz-reset]');
+        if (rst) rst.classList.remove('hidden');
+        if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash(`Verse popup max size saved (${w} × ${h})`);
+      } else {   // a word popup (Strong's, morphology, footnote): Timotheos remembers the size, as before
         const a = TimotheosOptions.appearance(); a.popupSize = { w: p.offsetWidth, h: p.offsetHeight };
         p.style.width = a.popupSize.w + 'px'; p.style.height = a.popupSize.h + 'px'; p.classList.add('sized');
         save({ appearance: a });
@@ -1930,7 +1960,9 @@ function applySavedPopupSize() {
 /** o.fit: a verse-link popup, which takes the size of its verse (fitPopup); without it a word popup, placed the old way */
 function showPopupHtml(el, html, o = {}) {
   clearTimeout(hideTimer);
-  const p = $('#popup'); p.innerHTML = `<div class="pzbar"><button type="button" data-pz="-" title="Smaller text in popups (Ctrl + mouse wheel down)">A−</button><span class="pzv"></span><button type="button" data-pz="+" title="Larger text in popups (Ctrl + mouse wheel up)">A+</button></div><div class="pzbody">${html}</div>`;
+  const p = $('#popup');
+  const hasMax = !!(o.fit && TimotheosOptions.appearance().vrefPopupMax);
+  p.innerHTML = `<div class="pzbar"><button type="button" data-pz="-" title="Smaller text in popups (Ctrl + mouse wheel down)">A−</button><span class="pzv"></span><button type="button" data-pz="+" title="Larger text in popups (Ctrl + mouse wheel up)">A+</button>${o.fit ? `<button type="button" data-pz-reset class="${hasMax ? '' : 'hidden'}" title="Reset verse popup max size to automatic">↺</button>` : ''}</div><div class="pzbody">${html}</div>`;
   const pb = p.querySelector('.pzbody');
   if (pb && window.TimotheosColorAdjust) TimotheosColorAdjust.applyToContainer(pb);
   p.classList.toggle('fitted', !!o.fit);
@@ -1943,30 +1975,34 @@ function showPopupHtml(el, html, o = {}) {
   p.style.left = x + 'px'; p.style.top = y + 'px';
   const ph = p.offsetHeight; if (y + ph > H - 10) p.style.top = Math.max(10, r.top - ph - 6) + 'px';
 }
-/** The popup takes the size of its own text (a short verse is small, a long one grows), inside the window as far as it goes:
- *  it first gets wider, in steps, so it stays low; it sits below the word, or above it, wherever the whole text fits, and it
- *  only scrolls when even the widest, tallest place in the window is too small. The corner at its foot still resizes it by hand. */
+/** The popup takes the size of its own text (a short verse is small, a long one grows), capped by any user-set vrefPopupMax
+ *  (and the window bounds). Minimum size stays automated; dragging the resize corner persists the max limit. */
 let popupAnchor = null;
 function fitPopup() {
   const p = $('#popup'); if (!p || !popupAnchor) return;
   const r = popupAnchor, W = window.innerWidth, H = window.innerHeight, M = 10, G = 6;
+  const savedMax = (TimotheosOptions.appearance().vrefPopupMax) || null;
+  const maxW = Math.min(W - 2 * M, savedMax && savedMax.w ? Math.max(220, Math.round(savedMax.w)) : (W - 2 * M));
+  const maxH = Math.min(H - 2 * M, savedMax && savedMax.h ? Math.max(90, Math.round(savedMax.h)) : (H - 2 * M));
   p.style.visibility = 'hidden'; p.classList.remove('hidden');
-  p.style.maxWidth = (W - 2 * M) + 'px'; p.style.maxHeight = 'none'; p.style.height = 'auto';
-  const room = Math.max(r.top - M - G, H - r.bottom - M - G);                       // the taller side of the word
-  const steps = [...new Set([340, 440, 540, 660, 800, W - 2 * M].map(w => Math.min(w, W - 2 * M)))].sort((a, b) => a - b);
+  p.style.maxWidth = maxW + 'px'; p.style.maxHeight = 'none'; p.style.height = 'auto';
+  const room = Math.min(maxH, Math.max(r.top - M - G, H - r.bottom - M - G));      // the taller side, capped by user maxH
+  const steps = [...new Set([340, 440, 540, 660, 800, maxW].map(w => Math.min(w, maxW)))].sort((a, b) => a - b);
   let w = steps[steps.length - 1], h = 0;
-  p.style.width = 'auto'; p.style.maxWidth = Math.min(340, W - 2 * M) + 'px';        // a very short text is not stretched to a box
-  if (p.offsetHeight <= room) { steps.length = 0; w = p.offsetWidth; }
-  p.style.maxWidth = (W - 2 * M) + 'px';
+  p.style.width = 'auto'; p.style.maxWidth = Math.min(340, maxW) + 'px';            // short text stays compact (automated minimum)
+  if (p.offsetHeight <= room) { steps.length = 0; w = Math.min(p.offsetWidth, maxW); }
+  p.style.maxWidth = maxW + 'px';
   for (const cand of steps) { p.style.width = cand + 'px'; h = p.offsetHeight; if (h <= room) { w = cand; break; } if (cand === steps[steps.length - 1]) w = cand; }
-  p.style.width = w + 'px'; h = p.offsetHeight; w = p.offsetWidth;
+  p.style.width = w + 'px'; h = p.offsetHeight; w = Math.min(p.offsetWidth, maxW);
+  const effH = Math.min(h, maxH);
   const below = H - r.bottom - M - G, above = r.top - M - G;
-  let y, mh = null;
-  if (h <= below) y = r.bottom + G;
-  else if (h <= above) y = r.top - G - h;
-  else if (h <= H - 2 * M) y = Math.min(Math.max(M, r.bottom + G), H - M - h);       // does not fit on either side: lie over the word, but whole
-  else { y = M; mh = H - 2 * M; }                                                  // bigger than the window: scroll
-  p.style.maxHeight = mh ? mh + 'px' : 'none'; if (mh) p.style.height = mh + 'px';
+  let y, mh = h > maxH ? maxH : null;
+  if (effH <= below) y = r.bottom + G;
+  else if (effH <= above) y = r.top - G - effH;
+  else if (effH <= H - 2 * M) y = Math.min(Math.max(M, r.bottom + G), H - M - effH);
+  else { y = M; mh = Math.min(maxH, H - 2 * M); }
+  p.style.maxHeight = mh ? mh + 'px' : (savedMax ? maxH + 'px' : 'none');
+  if (mh) p.style.height = mh + 'px';
   p.style.left = Math.min(Math.max(M, r.left), W - w - M) + 'px'; p.style.top = y + 'px';
   p.style.visibility = '';
 }

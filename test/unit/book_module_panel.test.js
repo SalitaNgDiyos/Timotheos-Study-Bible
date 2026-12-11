@@ -96,6 +96,10 @@ check(/function openTopicContextMenu\(/.test(modSrc) && /function renameTopicDia
 check(/\.bmbody\[data-lh="1"\][\s\S]{0,160}p\.rvp[\s\S]{0,120}line-height:\s*var\(--bm-lh\)\s*!important/.test(wbCss)
   && bvSrc.includes("bodyEl.style.setProperty('--bm-lh'") && /\.topics\s+li\s*\{[^}]*line-height:\s*1\.35;/.test(styleCss),
   'Book Module line spacing overrides RVF/RTF paragraph defaults via --bm-lh and .topics li uses crisp 1.35 line-height');
+check(/a\.vrefPopupMax\s*=\s*\{\s*w,\s*h\s*\}/.test(appSrc)
+  && /savedMax\s*=\s*\(TimotheosOptions\.appearance\(\)\.vrefPopupMax\)/.test(appSrc)
+  && /data-pz-reset/.test(appSrc),
+  'vref link popups persist user-resized max size (vrefPopupMax) while keeping minimum size automated and offering ↺ reset');
 
 // 8. Simulate multi-instance Book Module array registration via dock.js sandbox
 const ctx = {
