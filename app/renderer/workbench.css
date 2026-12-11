@@ -771,6 +771,10 @@ body.centered:not(.phone) .bv > .bvbody > .bvtext { padding-bottom: 12px; box-si
 .pskfont { display: flex; align-items: center; gap: 6px; padding: 3px 10px 6px; }
 .pskfont select { flex: 1; min-width: 0; }
 .pskmenu { min-width: 330px; max-width: 360px; }
+.pskhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: grab; user-select: none; }
+.pskhead:active { cursor: grabbing; }
+.pskclose { border: 0; background: transparent; color: inherit; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 4px; cursor: pointer; opacity: .75; }
+.pskclose:hover { background: color-mix(in srgb, currentColor 14%, transparent); opacity: 1; }
 
 /* Bible search: choose the Bibles */
 .bpick .bpicklist { max-height: 170px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--card); margin-top: 4px; }
@@ -842,7 +846,7 @@ html.phone #detachBtn { display: none !important; }
 
 /* panel colours: headings and titles, notes / hints / field labels */
 .pbgc .view, .pbgc .bvtext, .pbgc .lookup, .pbgc .cmtbody, .pbgc .searchout, .pbgc .results, .pbgc .bsresults { background-color: var(--pbg); }
-.pheadc h1, .pheadc h2, .pheadc h3, .pheadc h4, .pheadc .mh, .pheadc th, .pheadc .paneHead { color: var(--phead); }
+.pheadc h1, .pheadc h2, .pheadc h3, .pheadc h4, .pheadc .mh, .pheadc th, .pheadc .paneHead, .pheadc .heading { color: var(--phead); }
 .pnotec label, .pnotec .small, .pnotec .hint, .pnotec .muted, .pnotec .note { color: var(--pnote); }
 
 /* topic list: can be dragged to the edge of the panel and so hidden completely */
@@ -1156,7 +1160,9 @@ body.dragging .dlink { pointer-events: none; }
 
 /* a popped-out window (popwin.js): only its panel, without the main window's title bar, toolbar and status bar */
 html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin .dbtn[data-act="float"], html.popwin .dbtn[data-act="max"], html.popwin .dbtn[data-act="close"], html.popwin .dbtn[data-act="pop"] { display: none !important; }
-html.popwin .dcap { -webkit-app-region: drag; min-height: 29px !important; height: 29px !important; padding-right: max(136px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))) !important; cursor: grab; }
+html.popwin #workbench { padding: 0 !important; }
+html.popwin #grid > .dgroup { border: 0 !important; border-radius: 0 !important; }
+html.popwin .dcap { -webkit-app-region: drag; box-sizing: border-box !important; min-height: 29px !important; height: 29px !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-right: max(136px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))) !important; background: var(--bar, var(--card)) !important; border-bottom: 1px solid var(--line); align-items: center; cursor: grab; }
 html.popwin .dcap button:not(.dtab), html.popwin .dcap input, html.popwin .dcap select, html.popwin .dcap .dbtns, html.popwin .dcap .bvbible, html.popwin .dcap .bmbible, html.popwin .dcap .dnav, html.popwin .dcap .bvrename { -webkit-app-region: no-drag; }
 
 /* a side toolbar (the Bible view's icons on the left) that is too short shows a double arrow at its foot instead of a

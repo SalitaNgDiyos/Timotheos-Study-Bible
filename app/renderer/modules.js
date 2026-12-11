@@ -1279,6 +1279,14 @@ function wireModules() {
     if (popupMode === 0) return;
     if (popupMode === 2 && !e.ctrlKey) return;
 
+    const txtPop = parseTwTextPopup(href);
+    if (txtPop != null) {
+      await new Promise(r => setTimeout(r, 180));
+      if (!a.matches(':hover')) return;
+      window.showPopupHtml(a, `<div class="entry">${esc(txtPop).replace(/\r?\n/g, '<br>')}</div>`, { fit: true });
+      return;
+    }
+
     if (/^tw:\/\/bible/i.test(href)) {
       const bm = /^tw:\/\/bible\.([^?#]*)/i.exec(href);
       const modSpec = bm ? bm[1] : '*';
@@ -1322,6 +1330,15 @@ function wireModules() {
   });
 }
 
+function parseTwTextPopup(href) {
+  const s = String(href || '').trim();
+  if (!/^tw:\/\//i.test(s)) return null;
+  const m = /[?&]txt=([^#]*)$/i.exec(s);
+  if (!m) return null;
+  let raw = m[1].replace(/&(?:popup|id|t|tid)=[^&]*$/i, '');
+  try { raw = decodeURIComponent(raw); } catch (_) { /* keep raw */ }
+  return raw.trim() ? raw : null;
+}
 async function restoreLibraryState() {
   if (lib.cur) return;
   const saved = state.settings && state.settings.libState;
@@ -1329,4 +1346,4 @@ async function restoreLibraryState() {
   if (!(state.modules.books || []).some(b => b.id === saved.mod)) return;
   await openBookModule(saved.mod, saved.tid != null ? saved.tid : null, false, null, { quiet: true });
 }
-window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
+window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, parseTwTextPopup, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
