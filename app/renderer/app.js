@@ -1009,7 +1009,7 @@ function paneHtml() {
         <button data-a="menu" class="bvmenubtn" title="What this view shows, and its options" aria-haspopup="true">${TimotheosIcons.icon('menu', 16)}</button>
         <span class="bvsep"></span>
         <button data-a="copyv" title="Copy the current verse (Ctrl+C)">${TimotheosIcons.icon('copy', 15)}</button>
-        <button data-a="speak" class="bvspeak" title="Read aloud from the active verse (press again to stop). Voice, speed, repeat: Options → Read aloud">${TimotheosIcons.icon('speaker', 15)}</button>
+        <span class="bv-speak-wrap"><button data-a="speak" class="bvspeak" title="Read aloud from the active verse (press again to stop).">${TimotheosIcons.icon('speaker', 14)}</button><button data-a="voice" class="bvvoice" title="Switch Read Aloud voice" aria-label="Switch Read Aloud voice">▾</button></span>
         <button data-a="info" title="Bible info: about this module">${TimotheosIcons.icon('info', 15)}</button>
         <button data-a="link" class="bvlink" title="Sync: move together with the other Bible views (click to let this view read on by itself)">${TimotheosIcons.icon('link', 15)}</button>
         <button data-a="parset" class="bvparbtn" title="Parallel Bible sets: switch this view between a single Bible and a Parallel set" aria-pressed="false">${TimotheosIcons.icon('parallel', 15)}</button>
@@ -1198,6 +1198,7 @@ function wireViews() {
       });
     }
     if (act === 'speak') return window.TimotheosSpeech && TimotheosSpeech.speakView(i, a);
+    if (act === 'voice') return window.TimotheosSpeech && TimotheosSpeech.openVoiceMenu && TimotheosSpeech.openVoiceMenu(a, { viewIdx: i });
     if (act === 'opts') return viewOptions(i, a);
     if (act === 'bible') return TimotheosViewUI.bibleMenu(a, i, false);
     if (act === 'parset') return window.TimotheosParallel && TimotheosParallel.openPaneSetMenu && TimotheosParallel.openPaneSetMenu(a, i);

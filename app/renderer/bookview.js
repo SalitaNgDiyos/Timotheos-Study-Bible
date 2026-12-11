@@ -401,6 +401,7 @@ const TimotheosBookViews = (() => {
         <button type="button" class="lbtn bmtoday hidden" title="Today's reading" aria-label="Today's reading">${TimotheosIcons.icon('study', 16)}</button>
         <span class="lsep"></span>
         <button type="button" class="lbtn bmspeak" title="Read this topic aloud (again: stop)" aria-label="Read aloud" disabled>${TimotheosIcons.icon('speaker', 16)}</button>
+        <button type="button" class="lbtn bmvoice tts-dd" title="Switch Read Aloud voice" aria-label="Switch Read Aloud voice">▾</button>
         <button type="button" class="lbtn bmcopy" title="Copy this topic" aria-label="Copy topic" disabled>${TimotheosIcons.icon('copy', 15)}</button>
         <button type="button" class="lbtn bmprint" title="Print this topic" aria-label="Print" disabled>${TimotheosIcons.icon('print', 16)}</button>
         <button type="button" class="lbtn bmexport" title="Export topics (.docx, .rtf, .html, .txt)" aria-label="Export topics" disabled>${TimotheosIcons.icon('import', 16)}</button>
@@ -445,6 +446,11 @@ const TimotheosBookViews = (() => {
     sec.querySelector('.bmspeak').onclick = e => {
       const k = idx(), rs = runState[k];
       if (rs && rs.mod && window.TimotheosSpeech) TimotheosSpeech.speakTopic(e.currentTarget, sec.querySelector('.bmbody'), rs.mod);
+    };
+    sec.querySelector('.bmvoice').onclick = e => {
+      const k = idx(), rs = runState[k];
+      const m = rs && rs.mod ? state.infos.get(rs.mod) : null;
+      if (window.TimotheosSpeech && TimotheosSpeech.openVoiceMenu) TimotheosSpeech.openVoiceMenu(e.currentTarget, { lang: m && m.lang });
     };
     sec.querySelector('.bmcopy').onclick = () => {
       const b = sec.querySelector('.bmbody');
@@ -635,12 +641,19 @@ const TimotheosBookViews = (() => {
   function close(i) {
     const cur = list();
     if (i < 0 || i >= cur.length) return;
-    if (window.TimotheosDock && TimotheosDock.closeBookModView) TimotheosDock.closeBookModView(i, cur.length);
-    const next = cur.filter((_, k) => k !== i);
-    paneEls.splice(i, 1);
+    const oldLen = cur.length;
+    if (window.TimotheosDock && TimotheosDock.closeBookModView) TimotheosDock.closeBookModView(i, oldLen);
+    const [closedEl] = paneEls.splice(i, 1);
     runState.splice(i, 1);
-    paneEls.forEach((sec, k) => { sec.dataset.bmi = k; });
+    if (closedEl && closedEl.parentNode) closedEl.remove();
+    const next = cur.filter((_, k) => k !== i);
+    paneEls.forEach((sec, k) => {
+      sec.dataset.bmi = k;
+      const ttl = labelOf((next[k] || {}).mod);
+      if (window.TimotheosDock) TimotheosDock.register({ id: 'bm' + k, title: ttl, icon: 'book', cap: 'lib', el: sec });
+    });
     store(next);
+    if (window.TimotheosDock && TimotheosDock.remove) TimotheosDock.remove('bm' + (oldLen - 1));
     ensurePanes();
   }
 

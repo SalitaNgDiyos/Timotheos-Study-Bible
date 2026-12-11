@@ -626,8 +626,73 @@
   }
   /** the old "Read Aloud: Voices…" menu entry: the settings page */
   function voicesDialog() { if (window.TimotheosOptions) TimotheosOptions.open('speech'); }
+  /** quick dropdown menu beside any Read Aloud speaker icon to switch voices in one click */
+  async function openVoiceMenu(anchor, opts) {
+    document.querySelectorAll('.tts-vmenu').forEach(x => x.remove());
+    opts = opts || {};
+    const c = cfg();
+    let lang = c.lang || '';
+    if (!lang && opts.lang) lang = langOf(opts.lang);
+    if (!lang && typeof opts.viewIdx === 'number') {
+      const v = views()[opts.viewIdx];
+      const inf = v && state.infos ? state.infos.get(v.bible) : null;
+      if (inf && inf.lang) lang = langOf(inf.lang);
+    }
+    if (!lang) {
+      const inf = state.infos ? state.infos.get(((views()[state.active] || {}).bible)) : null;
+      lang = langOf(inf && inf.lang);
+    }
+    linuxCache = null;
+    const all = await voices();
+    const curUri = (c.voices && c.voices[lang]) || '';
+    const isNat = v => v.backend === 'piper' || /natural|neural|online/i.test(v.name || '');
+    const same = all.filter(v => sameLang(v.lang, lang)).sort((a, b) => (isNat(b) ? 1 : 0) - (isNat(a) ? 1 : 0));
+    const rest = all.filter(v => !sameLang(v.lang, lang)).sort((a, b) => (isNat(b) ? 1 : 0) - (isNat(a) ? 1 : 0));
+    const m = document.createElement('div');
+    m.className = 'menu tts-vmenu';
+    m.setAttribute('role', 'menu');
+    const row = (uri, label, sub, checked) =>
+      `<button type="button" role="menuitemradio" aria-checked="${checked ? 'true' : 'false'}" class="${checked ? 'on' : ''}" data-uri="${esc(uri)}"><span class="ttsv-chk">${checked ? '✓' : ''}</span><span class="ttsv-lbl">${esc(label)}</span>${sub ? `<span class="small">${esc(sub)}</span>` : ''}</button>`;
+    const parts = [];
+    parts.push(`<div class="mh">Voice (${esc(NAMES[lang] || lang)})</div>`);
+    parts.push(row('', 'Automatic', '', !curUri));
+    if (same.length) {
+      for (const v of same) parts.push(row(v.voiceURI, (isNat(v) ? '★ ' : '') + v.name, v.lang || '', curUri === v.voiceURI));
+    } else if (!all.length) {
+      parts.push(`<div class="small" style="padding:4px 8px">No voices found yet.</div>`);
+    }
+    if (rest.length) {
+      parts.push('<div class="msep"></div><div class="mh">Other languages</div>');
+      for (const v of rest.slice(0, 30)) parts.push(row(v.voiceURI, (isNat(v) ? '★ ' : '') + v.name, v.lang || '', curUri === v.voiceURI));
+    }
+    parts.push('<div class="msep"></div><button type="button" data-act="opts"><span class="ttsv-chk"></span><span class="ttsv-lbl">More voice settings…</span></button>');
+    m.innerHTML = parts.join('');
+    document.body.appendChild(m);
+    const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 80, bottom: 80, right: 80 };
+    const mw = m.offsetWidth || 240, mh = m.offsetHeight || 220;
+    const left = Math.max(4, Math.min(r.left, window.innerWidth - mw - 4));
+    const top = (r.bottom + 4 + mh > window.innerHeight - 4) ? Math.max(4, r.top - mh - 4) : (r.bottom + 4);
+    m.style.left = Math.round(left) + 'px';
+    m.style.top = Math.round(top) + 'px';
+    const off = () => { m.remove(); document.removeEventListener('mousedown', away, true); document.removeEventListener('keydown', key, true); };
+    const away = e => { if (!m.contains(e.target) && (!anchor || !anchor.contains(e.target))) off(); };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); off(); } };
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, anchor, off);
+    setTimeout(() => { document.addEventListener('mousedown', away, true); document.addEventListener('keydown', key, true); }, 0);
+    m.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      off();
+      if (b.dataset.act === 'opts') { voicesDialog(); return; }
+      const uri = b.dataset.uri || '';
+      const n = cfg();
+      if (uri) n.voices[lang] = uri; else delete n.voices[lang];
+      store(n);
+      const picked = all.find(v => v.voiceURI === uri);
+      flash('Voice: ' + (picked ? picked.name : 'Automatic'));
+    });
+  }
   /** the player's buttons, for the phone screens' own players: 'prev' | 'pause' | 'next' | 'stop' */
   function control(t) { const b = document.getElementById('ttsbar'); const x = b && b.querySelector(`[data-t="${t}"]`); if (x) x.click(); else if (t === 'stop') stop(); }
   function setCfg(k, v) { const n = cfg(); n[k] = v; store(n); emit(); }
-  window.TimotheosSpeech = { askBackground, speakView, speakTopic, voicesDialog, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
+  window.TimotheosSpeech = { askBackground, speakView, speakTopic, voicesDialog, openVoiceMenu, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
 })();

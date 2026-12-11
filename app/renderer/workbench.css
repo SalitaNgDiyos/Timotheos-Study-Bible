@@ -1385,3 +1385,71 @@ html.popwin .dcap button:not(.dtab), html.popwin .dcap input, html.popwin .dcap 
   background: #f5f7fb;
   color: #18202b;
 }
+
+/* Quick voice switcher dropdown beside speaker icons */
+.bvside .bv-speak-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  flex: none;
+}
+.bvside .bv-speak-wrap .bvspeak {
+  width: 18px;
+  height: 24px;
+  border-radius: 5px 0 0 5px;
+}
+.bvside .bv-speak-wrap .bvvoice {
+  width: 10px;
+  height: 24px;
+  font-size: 9px;
+  line-height: 1;
+  border-radius: 0 5px 5px 0;
+  opacity: 0.78;
+}
+.bvside .bv-speak-wrap .bvvoice:hover { opacity: 1; }
+.lbtn.tts-dd {
+  width: 16px;
+  min-width: 16px;
+  padding: 0 2px;
+  margin-left: -3px;
+  font-size: 10px;
+  line-height: 1;
+  opacity: 0.8;
+}
+.lbtn.tts-dd:hover { opacity: 1; }
+.tts-vmenu {
+  position: fixed;
+  z-index: 320;
+  min-width: 230px;
+  max-width: 340px;
+  max-height: 65vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.tts-vmenu button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+.tts-vmenu .ttsv-chk {
+  width: 14px;
+  flex: none;
+  text-align: center;
+  color: var(--accent);
+  font-weight: 700;
+}
+.tts-vmenu .ttsv-lbl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dadd-menu button.dim {
+  opacity: 0.5;
+  cursor: default;
+}
