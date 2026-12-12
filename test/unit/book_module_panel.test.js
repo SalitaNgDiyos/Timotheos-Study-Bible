@@ -168,9 +168,10 @@ check(/grp\.querySelector\('\.dcap \.bmbible'\)/.test(bvSrc) && /syncTitle\(targ
   'Book Module header title syncs directly to the newly opened module on Book Search click');
 const pskSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/panelskin-ui.js'), 'utf8');
 check(/sticky:\s*true/.test(pskSrc) && /class="pskclose"/.test(pskSrc) && /'--heading'/.test(pskSrc)
+  && /psktextfont/.test(pskSrc) && /pskuifont/.test(pskSrc) && /'--pbtn'/.test(pskSrc) && /\.pbtnc \.tb/.test(wbCss)
   && /\.dcap \.bvbible/.test(pskSrc) && /\.dcap \.bmbible/.test(pskSrc)
   && /\.pbgc \.bmbody/.test(wbCss) && /\.pheadc \.heading/.test(wbCss),
-  'Panel own fonts & colours popup stays open until × is clicked and fixes Tab name, Headings reset, and Book Module background');
+  'Panel own fonts & colours popup stays open until × is clicked, separates Bible/Reading font from Buttons & UI font/color, and fixes Tab name, Headings reset, and Book Module background');
 const mpSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/multipanel.js'), 'utf8');
 check(/<script src="multipanel\.js"><\/script>/.test(html)
   && /function buildLib\(/.test(mpSrc) && /function buildSearch\(/.test(mpSrc)
@@ -190,5 +191,23 @@ const rvfSample = Buffer.concat([
 const rvfOut = rvfToHtml(rvfSample, { text: [{ jump: true }], para: [{}], list: [] });
 check(rvfOut.includes('href="tw://dct.dictionarytemplate?t=ἄλφα"') && /function parseTwTextPopup\(/.test(modSrc) && /parseTwTextPopup/.test(appSrc),
   'RVF decodes UTF-8 Unicode tw:// link targets (e.g. ἄλφα) and modules.js/app.js handle tw://*.*?txt= text popups');
+check(/async function confirmAndDeleteModule\(/.test(appSrc)
+  && /data-a="delmod"/.test(appSrc) && /act === 'delmod'/.test(appSrc)
+  && /class="lbtn bmdelmod"/.test(bvSrc) && /id="libDelMod"/.test(html)
+  && /mp-lib-del/.test(mpSrc) && /onModuleDeleted/.test(modSrc),
+  'Bible View, Book Module, and Library panels have a Trash delete button wired through confirmAndDeleteModule()');
+const sideOvfSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/sideovf.js'), 'utf8');
+const reportSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/report.js'), 'utf8');
+check(/takeRecords\(\)/.test(sideOvfSrc) && /_lastHovfW/.test(sideOvfSrc) && /lgLastW/.test(modSrc),
+  'sideovf.js and modules.js guard ResizeObserver/MutationObserver against infinite layout loops on side-panel toggle');
+check(/crash-report\.json/.test(mainSrc) && /unresponsive/.test(mainSrc) && /render-process-gone/.test(mainSrc)
+  && /main-thread stall/.test(reportSrc) && /function view\(/.test(reportSrc) && /aboutReportView/.test(appSrc),
+  'Crash & hang tracker persists breadcrumbs, stalls, unresponsive/gone events to crash-report.json with About viewer');
+check(!/:root\[data-skin="navy_paper"\]\s*\.modal\s*\.box\s+table\b\s*\{/.test(wbCss)
+  && !/:root\[data-skin="navy_paper"\]\s*\.modal\s*\.box\s+\.aboutt\b\s*,/.test(wbCss)
+  && /:root\[data-skin="navy_paper"\]\s*\.modal\s*\.box\s+button\.primary/.test(wbCss)
+  && /:root\[data-skin="navy_paper"\]\s*\.dcap\s*\.dbtn\s*,[\s\S]{0,120}var\(--captext/.test(wbCss)
+  && /:root\[data-skin="navy_paper"\]\.popwin\s*\.dcap\s*\.dbtn/.test(wbCss),
+  'Navy & Paper Folder skin keeps transparent modal tables, icons, and panel caption buttons high-contrast');
 
 console.log(`book_module_panel: ${ok} ok, 0 failed`);
