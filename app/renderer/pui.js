@@ -1176,6 +1176,7 @@
         try {
           const r = await api.ttsInstallPiper(id);
           if (r && r.ok && r.voice) {
+            if (S.clearVoiceCache) S.clearVoiceCache();
             const langKey = S.langOf(r.voice.lang) || 'en';
             const n = S.cfg(); n.voices = Object.assign({}, n.voices); n.voices[langKey] = r.voice.voiceURI; S.setCfg('voices', n.voices);
             flash('Natural voice ready: ' + r.voice.name);
