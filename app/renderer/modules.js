@@ -429,11 +429,14 @@ async function openBookModule(id, topicId, addHistory = true, anchor = null, opt
   try { info = await api.bookOpen(id); } catch (e) { $('#libBody').innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const m = (state.modules.books || []).find(b => b.id === id); if (m) Object.assign(m, info);
   if (info.locked) { $('#libTopics').innerHTML = ''; $('#libBody').innerHTML = `<div class="entry"><h4>${esc(info.title)}</h4><p class="note">This module cannot be opened in Timotheos: ${esc(info.reason)}.</p></div>`; return; }
-  if (lib.cur !== id) {
+  if (lib.cur !== id || (opts && opts.force)) {
     lib.cur = id; lib.topics = await api.bookTopics(id);
-    await fillLibSelect(); $('#libMod').value = id; $('#libFilter').value = ''; renderLibGroups();
-    renderTopicList(lib.topics);
+    await fillLibSelect(); $('#libMod').value = id; if (!(opts && opts.force)) $('#libFilter').value = ''; renderLibGroups();
+    const fltVal = ($('#libFilter') && $('#libFilter').value || '').trim();
+    if (fltVal) $('#libFilter').dispatchEvent(new Event('input'));
+    else renderTopicList(lib.topics);
   }
+  if (topicId != null && lib.topics.length && !lib.topics.some(t => String(t.id) === String(topicId))) topicId = null;
   const prevLib = state.settings && state.settings.libState;
   if (!prevLib || prevLib.mod !== id) save({ libState: { mod: id, tid: topicId != null ? topicId : null } });
   $('#libToday').classList.toggle('hidden', info.kind !== 'devotional');
@@ -1294,7 +1297,7 @@ function wireModules() {
     if (txtPop != null) {
       await new Promise(r => setTimeout(r, 180));
       if (!a.matches(':hover')) return;
-      window.showPopupHtml(a, `<div class="entry">${esc(txtPop).replace(/\r?\n/g, '<br>')}</div>`, { fit: true });
+      window.showPopupHtml(a, `<div class="entry">${esc(txtPop).replace(/\r\n|\r|\n/g, '<br>')}</div>`, { fit: true });
       return;
     }
 
@@ -1341,6 +1344,19 @@ function wireModules() {
   });
 }
 
+const CP1252_80_9F = [
+  0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
+  0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008D, 0x017D, 0x008F,
+  0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+  0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178,
+];
+function decodeRtfHexEscapes(str) {
+  return String(str || '').replace(/\\'([0-9a-fA-F]{2})/g, (_, hex) => {
+    const code = parseInt(hex, 16);
+    if (code >= 0x80 && code <= 0x9F) return String.fromCharCode(CP1252_80_9F[code - 0x80]);
+    return String.fromCharCode(code);
+  });
+}
 function parseTwTextPopup(href) {
   const s = String(href || '').trim();
   if (!/^tw:\/\//i.test(s)) return null;
@@ -1348,6 +1364,7 @@ function parseTwTextPopup(href) {
   if (!m) return null;
   let raw = m[1].replace(/&(?:popup|id|t|tid)=[^&]*$/i, '');
   try { raw = decodeURIComponent(raw); } catch (_) { /* keep raw */ }
+  raw = decodeRtfHexEscapes(raw);
   return raw.trim() ? raw : null;
 }
 async function restoreLibraryState() {
