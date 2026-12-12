@@ -251,7 +251,7 @@ const TimotheosBookViews = (() => {
     const hasMod = !!rs.mod;
     const hasTopic = hasMod && rs.curTid != null;
     for (const sel of ['.bmspeak', '.bmcopy', '.bmprint']) { const b = sec.querySelector(sel); if (b) b.disabled = !hasTopic; }
-    for (const sel of ['.bmexport', '.bminfo', '.bmcompress']) { const b = sec.querySelector(sel); if (b) b.disabled = !hasMod; }
+    for (const sel of ['.bmexport', '.bminfo', '.bmcompress', '.bmdelmod']) { const b = sec.querySelector(sel); if (b) b.disabled = !hasMod; }
   }
 
   async function showTopic(i, tid, addHistory = true, anchor = null) {
@@ -419,6 +419,7 @@ const TimotheosBookViews = (() => {
         <button type="button" class="lbtn bmexport" title="Export topics (.docx, .rtf, .html, .txt)" aria-label="Export topics" disabled>${TimotheosIcons.icon('import', 16)}</button>
         <button type="button" class="lbtn bminfo" title="Properties of this module (view and edit)" aria-label="Properties" disabled>${TimotheosIcons.icon('info', 16)}</button>
         <button type="button" class="lbtn bmcompress" title="Make this module file smaller" aria-label="Compress module" disabled>${TimotheosIcons.icon('compress', 16)}</button>
+        <button type="button" class="lbtn bmdelmod" title="Delete this module file…" aria-label="Delete module" disabled>${TimotheosIcons.icon('trash', 15)}</button>
         <span class="lsep"></span>
         <button type="button" class="lbtn bmzout" title="Smaller text (Ctrl + mouse wheel down)" aria-label="Smaller text">${TimotheosIcons.icon('textDown', 15)}</button>
         <button type="button" class="lbtn bmzin" title="Larger text (Ctrl + mouse wheel up)" aria-label="Larger text">${TimotheosIcons.icon('textUp', 15)}</button>
@@ -478,6 +479,7 @@ const TimotheosBookViews = (() => {
     };
     sec.querySelector('.bminfo').onclick = () => { const k = idx(), rs = runState[k]; if (rs && rs.mod && window.TimotheosProps) TimotheosProps.open(rs.mod); };
     sec.querySelector('.bmcompress').onclick = () => { const k = idx(), rs = runState[k]; if (rs && rs.mod && window.TimotheosProps) TimotheosProps.open(rs.mod, 'file'); };
+    sec.querySelector('.bmdelmod').onclick = () => { const k = idx(), rs = runState[k]; if (rs && rs.mod && window.confirmAndDeleteModule) window.confirmAndDeleteModule(rs.mod); };
     sec.querySelector('.bmzout').onclick = () => { if (typeof zoomPanel === 'function') zoomPanel('bm' + idx(), -1); };
     sec.querySelector('.bmzin').onclick = () => { if (typeof zoomPanel === 'function') zoomPanel('bm' + idx(), 1); };
     sec.querySelector('.bmfcolor').onclick = e => {
@@ -678,9 +680,15 @@ const TimotheosBookViews = (() => {
     ensurePanes();
     for (let i = 0; i < items.length; i++) {
       const cfg = items[i];
-      if (!cfg || !cfg.mod) {
+      const stillThere = cfg && cfg.mod && allLibraryBooks().some(b => b.id === cfg.mod);
+      if (!cfg || !cfg.mod || !stillThere) {
         const first = allLibraryBooks()[0];
         if (first) await openModule(i, first.id, null, false);
+        else {
+          if (runState[i]) { runState[i].mod = null; runState[i].topics = []; runState[i].curTid = null; }
+          syncTitle(i, 'Book Module');
+          updateButtons(i);
+        }
         continue;
       }
       if (!runState[i] || runState[i].mod !== cfg.mod || !runState[i].topics.length) {

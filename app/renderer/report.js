@@ -6,12 +6,25 @@
  * them on the clipboard as plain text, with the version, the device and how the Bible views are set, so that a fault
  * seen on one device can be understood on another. Nothing is sent anywhere and nothing is written to disk. */
 (function () {
-  const errs = [], taps = [], t0 = Date.now();
+  const errs = [], taps = [], stalls = [], t0 = Date.now();
+  let prevCrash = null, crashPath = '', dirty = false;
   const at = () => '+' + ((Date.now() - t0) / 1000).toFixed(1) + 's';
-  const keep = (list, line, max) => { list.push(line); if (list.length > max) list.shift(); };
+  const keep = (list, line, max) => { list.push(line); if (list.length > max) list.shift(); dirty = true; };
   const short = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
-  window.addEventListener('error', e => keep(errs, `${at()} ${short(e.message, 200)} @ ${short((e.filename || '').split('/').pop(), 40)}:${e.lineno || 0}`, 20));
-  window.addEventListener('unhandledrejection', e => keep(errs, `${at()} promise: ${short(e.reason && (e.reason.message || e.reason), 200)}`, 20));
+  const flushSoon = () => {
+    if (!window.api || !api.reportWrite) return;
+    api.reportWrite({
+      updatedAt: new Date().toISOString(),
+      uptimeSec: +((Date.now() - t0) / 1000).toFixed(1),
+      version: (window.state && state.settings && state.settings.version) || '?',
+      taps: taps.slice(-25),
+      errs: errs.slice(-20),
+      stalls: stalls.slice(-15)
+    }).catch(() => {});
+    dirty = false;
+  };
+  window.addEventListener('error', e => { keep(errs, `${at()} ${short(e.message, 200)} @ ${short((e.filename || '').split('/').pop(), 40)}:${e.lineno || 0}`, 20); flushSoon(); });
+  window.addEventListener('unhandledrejection', e => { keep(errs, `${at()} promise: ${short(e.reason && (e.reason.message || e.reason), 200)}`, 20); flushSoon(); });
   const name = el => {
     if (!el || !el.closest) return '';
     const b = el.closest('button, a, select, input, [role="button"], [data-a], [data-x], [data-c], [data-t], .pv, .dtab') || el;
@@ -22,6 +35,27 @@
     return `${b.tagName.toLowerCase()}${cls ? '.' + cls.split(' ').join('.') : ''}${d ? ' [' + d + ']' : ''}${lbl ? ' "' + lbl + '"' : ''}`;
   };
   document.addEventListener('click', e => keep(taps, `${at()} ${name(e.target)}`, 25), true);
+  // Renderer freeze/hang watchdog: records any main-thread stall > 4s along with the last action
+  let lastBeat = Date.now();
+  setInterval(() => {
+    const now = Date.now(), gap = now - lastBeat;
+    lastBeat = now;
+    if (gap > 4000) {
+      keep(stalls, `${at()} main-thread stall ${gap}ms after: ${taps[taps.length - 1] || '(startup)'}`, 15);
+      flushSoon();
+    } else if (dirty) {
+      flushSoon();
+    }
+  }, 2000);
+  window.addEventListener('pagehide', flushSoon);
+  setTimeout(() => {
+    if (window.api && api.reportRead) {
+      api.reportRead().then(r => {
+        if (r && r.prev) prevCrash = r.prev;
+        if (r && r.file) crashPath = r.file;
+      }).catch(() => {});
+    }
+  }, 600);
 
   const hasFont = f => {
     try {
@@ -55,6 +89,17 @@
     L.push(`Last taps and clicks (${taps.length}):`); taps.forEach(t => L.push('  ' + t));
     L.push('');
     L.push(`Errors in this run (${errs.length}):`); (errs.length ? errs : ['  none']).forEach(t => L.push(errs.length ? '  ' + t : t));
+    if (stalls.length) { L.push(''); L.push(`Main-thread stalls (${stalls.length}):`); stalls.forEach(t => L.push('  ' + t)); }
+    if (prevCrash && (!prevCrash.cleanExit || (prevCrash.events && prevCrash.events.length) || (prevCrash.renderer && ((prevCrash.renderer.errs && prevCrash.renderer.errs.length) || (prevCrash.renderer.stalls && prevCrash.renderer.stalls.length))))) {
+      L.push('');
+      L.push(`Previous session crash/hang log (cleanExit=${!!prevCrash.cleanExit}, started=${prevCrash.startedAt || '?'}, updated=${prevCrash.updatedAt || '?'}):`);
+      if (prevCrash.events && prevCrash.events.length) prevCrash.events.forEach(ev => L.push(`  [main] ${ev.at} ${ev.kind}: ${ev.detail}`));
+      const pr = prevCrash.renderer || {};
+      if (pr.taps && pr.taps.length) { L.push('  Previous last actions:'); pr.taps.slice(-10).forEach(t => L.push('    ' + t)); }
+      if (pr.stalls && pr.stalls.length) { L.push('  Previous stalls:'); pr.stalls.forEach(t => L.push('    ' + t)); }
+      if (pr.errs && pr.errs.length) { L.push('  Previous errors:'); pr.errs.forEach(t => L.push('    ' + t)); }
+    }
+    if (crashPath) L.push(`\nCrash log file: ${crashPath}`);
     return L.join('\n');
   }
   async function copy() {
@@ -62,5 +107,16 @@
     try { await api.copyText(t); if (window.flashMsg) flashMsg('Problem report copied. Paste it where you report the problem.'); return true; }
     catch (e) { if (window.TimotheosModules) TimotheosModules.modal('Problem report', `<p>Copying was not possible here. Select the text and copy it:</p><pre class="legaltext sel">${t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])}</pre>`, [{ label: 'OK', value: true, primary: true }], true); return false; }
   }
-  window.TimotheosReport = { text, copy, errors: () => errs.slice(), taps: () => taps.slice() };
+  function view() {
+    const t = text();
+    if (!window.TimotheosModules) return copy();
+    const btns = [{ label: 'Copy report', value: 'copy', primary: true }];
+    if (window.api && api.reportOpenFolder) btns.push({ label: 'Open log folder', value: 'folder' });
+    btns.push({ label: 'Close', value: 'close' });
+    TimotheosModules.modal('Crash & Problem Report Tracker', `<pre class="legaltext sel">${t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])}</pre>`, btns, true).then(res => {
+      if (res === 'copy') copy();
+      else if (res === 'folder' && window.api && api.reportOpenFolder) api.reportOpenFolder();
+    });
+  }
+  window.TimotheosReport = { text, copy, view, errors: () => errs.slice(), taps: () => taps.slice(), stalls: () => stalls.slice(), prevCrash: () => prevCrash };
 })();

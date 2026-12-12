@@ -60,6 +60,7 @@ const TimotheosMultiPanels = (() => {
     sec.innerHTML = `<div class="mp-bar">
         <select class="mp-sel mp-lib-mod" title="Choose a library module"></select>
         <input type="search" class="mp-inp mp-lib-flt" placeholder="Filter topics…" spellcheck="false">
+        <button type="button" class="mp-btn mp-lib-del" title="Delete this module file…" aria-label="Delete module">${TimotheosIcons.icon('trash', 14)}</button>
       </div>
       <div class="mp-split">
         <ul class="topics mp-lib-topics"></ul>
@@ -122,6 +123,8 @@ const TimotheosMultiPanels = (() => {
 
     sel.onchange = () => { if (sel.value) openMod(sel.value, null); };
     flt.oninput = () => renderTopics(flt.value);
+    const delBtn = sec.querySelector('.mp-lib-del');
+    if (delBtn) delBtn.onclick = () => { if (cfg.mod && window.confirmAndDeleteModule) window.confirmAndDeleteModule(cfg.mod); };
     ul.onclick = e => {
       const li = e.target.closest('li[data-tid]');
       if (!li || !cfg.mod) return;
@@ -131,9 +134,11 @@ const TimotheosMultiPanels = (() => {
 
     const refresh = () => {
       fillMods();
-      if (cfg.mod) openMod(cfg.mod, cfg.tid);
+      const books = (state.modules && state.modules.books) || [];
+      if (cfg.mod && books.some(b => b.id === cfg.mod && !b.hidden)) openMod(cfg.mod, cfg.tid);
       else {
-        const first = ((state.modules && state.modules.books) || []).find(b => !b.hidden);
+        cfg.mod = null; cfg.tid = null;
+        const first = books.find(b => !b.hidden);
         if (first) { sel.value = first.id; openMod(first.id, null); }
       }
     };

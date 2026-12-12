@@ -377,7 +377,17 @@ function fitLibGroups() {
     if (box.scrollWidth <= box.clientWidth + 1) break;
   }
 }
-if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => fitLibGroups()); const watch = () => { const b = document.getElementById('libGroups'); if (b) ro.observe(b); else setTimeout(watch, 500); }; setTimeout(watch, 0); }
+if (typeof ResizeObserver === 'function') {
+  let lgRaf = 0, lgLastW = -1;
+  const ro = new ResizeObserver(() => {
+    const b = document.getElementById('libGroups');
+    if (!b || b.clientWidth === lgLastW) return;
+    lgLastW = b.clientWidth;
+    if (!lgRaf) lgRaf = requestAnimationFrame(() => { lgRaf = 0; fitLibGroups(); });
+  });
+  const watch = () => { const b = document.getElementById('libGroups'); if (b) ro.observe(b); else setTimeout(watch, 500); };
+  setTimeout(watch, 0);
+}
 function closeLibMenus() { document.querySelectorAll('.lgmenu').forEach(m => m.remove()); document.querySelectorAll('.lgtile.open').forEach(t => t.classList.remove('open')); const mm = $('#libMoreMenu'); if (mm) mm.classList.add('hidden'); const mb = $('#libMoreBtn'); if (mb) mb.classList.remove('on'); }
 function openGroupMenu(tile) {
   const was = tile.classList.contains('open'); closeLibMenus(); if (was) return;
@@ -730,6 +740,7 @@ function wireLibrary() {
   $('#libToday').onclick = () => openBookModule(lib.cur);
   $('#libInfo').onclick = () => { if (lib.cur) TimotheosProps.open(lib.cur); };
   $('#libCompress').onclick = () => { if (lib.cur) TimotheosProps.open(lib.cur, 'file'); };
+  if ($('#libDelMod')) $('#libDelMod').onclick = () => { if (lib.cur && window.confirmAndDeleteModule) window.confirmAndDeleteModule(lib.cur); };
   $('#libPrev').onclick = () => stepTopic(-1);
   $('#libNext').onclick = () => stepTopic(1);
   // [A1-A3] User module authoring buttons in Library bar
@@ -1530,4 +1541,12 @@ async function restoreLibraryState() {
   if (!(state.modules.books || []).some(b => b.id === saved.mod)) return;
   await openBookModule(saved.mod, saved.tid != null ? saved.tid : null, false, null, { quiet: true });
 }
-window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, parseTwBibleRef, parseTwTextPopup, isTwBookHref, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
+async function onModuleDeleted(id) {
+  if (lib.cur !== id) return;
+  lib.cur = null; lib.curTid = null; lib.topics = [];
+  if ($('#libTopics')) $('#libTopics').innerHTML = '';
+  if ($('#libBody')) $('#libBody').innerHTML = '<div class="entry"><p class="hint">Choose a module from the Library groups above.</p></div>';
+  if (window.TimotheosDock) TimotheosDock.retitle('lib', 'Library');
+  if (state.settings && state.settings.libState && state.settings.libState.mod === id) save({ libState: null });
+}
+window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, parseTwBibleRef, parseTwTextPopup, isTwBookHref, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, onModuleDeleted, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
