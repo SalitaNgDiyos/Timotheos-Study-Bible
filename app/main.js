@@ -1088,9 +1088,10 @@ app.whenReady().then(async () => {
     const u = String(url || '');
     if (!/^https?:\/\//i.test(u)) return { ok: false, error: 'Only http(s) URLs are allowed.' };
     const safeName = path.basename(String(filename || 'download.bin')).replace(/[\/:*?"<>|]+/g, '_') || 'download.bin';
+    const diskName = /\.asar$/i.test(safeName) ? safeName + '.pkg' : safeName;
     const dlDir = path.join(os.tmpdir(), 'timotheos-downloads');
     fs.mkdirSync(dlDir, { recursive: true });
-    const dest = path.join(dlDir, safeName);
+    const dest = path.join(dlDir, diskName);
     const ac = new AbortController();
     const key = reqId || dest;
     activeDownloads.set(key, { ac, dest });
@@ -1133,7 +1134,7 @@ app.whenReady().then(async () => {
   handle('net:install', async filePath => {
     const fp = path.resolve(String(filePath || ''));
     if (!rawFs.existsSync(fp)) throw new Error('Downloaded installer file not found.');
-    if (/\.asar$/i.test(fp)) {
+    if (/\.asar(?:\.pkg)?$/i.test(fp)) {
       const st = rawFs.statSync(fp);
       if (st.size < 100 * 1024) throw new Error('Downloaded app.asar update is unexpectedly small.');
       const exeDir = path.dirname(process.execPath);

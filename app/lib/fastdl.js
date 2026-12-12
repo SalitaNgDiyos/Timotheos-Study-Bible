@@ -65,12 +65,18 @@ async function downloadFile(url, dest, opts = {}) {
     try { if (probe.body && probe.body.cancel) await probe.body.cancel(); } catch (_) {}
     const ranges = planRanges(total, maxChunks, opts.minChunkBytes);
     if (ranges) {
-      const fh = await fs.promises.open(dest, 'w');
+      const tmpDest = dest + '.part';
+      const fd = fs.openSync(tmpDest, 'w');
+      let fdClosed = false;
+      const closeFd = () => { if (!fdClosed) { fdClosed = true; try { fs.closeSync(fd); } catch (_) {} } };
+      const writeAt = (buf, offset, len, pos) => new Promise((resolve, reject) => {
+        fs.write(fd, buf, offset, len, pos, (err, written) => (err ? reject(err) : resolve(written)));
+      });
       let done = 0;
       const workerAc = new AbortController();
       const onOuterAbort = () => workerAc.abort();
       if (signal) {
-        if (signal.aborted) { await fh.close().catch(() => {}); throw Object.assign(new Error('Aborted'), { name: 'AbortError' }); }
+        if (signal.aborted) { closeFd(); try { fs.unlinkSync(tmpDest); } catch (_) {} throw Object.assign(new Error('Aborted'), { name: 'AbortError' }); }
         signal.addEventListener('abort', onOuterAbort, { once: true });
       }
       try {
@@ -83,7 +89,7 @@ async function downloadFile(url, dest, opts = {}) {
           }, stallMs);
           reader.read().then(v => { clearTimeout(t); resolve(v); }, err => { clearTimeout(t); reject(err); });
         });
-        await fh.truncate(total);
+        fs.ftruncateSync(fd, total);
         await Promise.all(ranges.map(async ({ start, end }) => {
           let pos = start;
           let curUrl = finalUrl;
@@ -114,7 +120,7 @@ async function downloadFile(url, dest, opts = {}) {
                 const buf = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
                 const limit = Math.min(buf.length, end - pos + 1);
                 if (limit > 0) {
-                  await fh.write(buf, 0, limit, pos);
+                  await writeAt(buf, 0, limit, pos);
                   pos += limit;
                   done += limit;
                   emit(done, total);
@@ -130,14 +136,18 @@ async function downloadFile(url, dest, opts = {}) {
             }
           }
         }));
+        closeFd();
+        fs.renameSync(tmpDest, dest);
         emit(done, total, true);
         return { dest, done, total, parallel: true, streams: ranges.length };
       } catch (err) {
         workerAc.abort();
+        closeFd();
+        try { fs.unlinkSync(tmpDest); } catch (_) {}
         throw err;
       } finally {
         if (signal) signal.removeEventListener('abort', onOuterAbort);
-        await fh.close().catch(() => {});
+        closeFd();
       }
     }
   } else if (probe && probe.ok && probe.status === 200) {
