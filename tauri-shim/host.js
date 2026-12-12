@@ -340,7 +340,13 @@ const net = {
     return how;
   },
 };
-window.TimotheosHost = { isMobile, isAndroid, isTablet, info: () => info, seedBundled, net, openPanelsWindow, pop: POP, openPopWindow, popClose: label => popCh && popCh.postMessage({ t: 'close', label }) };
+const tv = {
+  start: opts => invoke('tv_start', { port: (opts && opts.port) || 8765 }),
+  stop: () => invoke('tv_stop'),
+  update: slide => invoke('tv_update', { payload: typeof slide === 'string' ? slide : JSON.stringify(slide || {}) }),
+  status: () => invoke('tv_status'),
+};
+window.TimotheosHost = { isMobile, isAndroid, isTablet, info: () => info, seedBundled, net, tv, openPanelsWindow, pop: POP, openPopWindow, popClose: label => popCh && popCh.postMessage({ t: 'close', label }) };
 
 /* ---------- window buttons, dragging, size memory (computer only) ---------- */
 function windowButtons() {

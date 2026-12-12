@@ -125,6 +125,13 @@ contextBridge.exposeInMainWorld('TimotheosHost', {
   isAndroid: false,
   pop: isPopQuery,
   openPopWindow: (label, url, opts) => call('win:openPop', label, url, opts || {}),
+  tv: {
+    start: opts => call('tv:start', opts || {}),
+    stop: () => call('tv:stop'),
+    update: slide => call('tv:update', slide),
+    status: () => call('tv:status'),
+    openLocal: () => call('tv:openLocal'),
+  },
   info: () => ({
     platform: process.platform,
     arch: process.arch,
