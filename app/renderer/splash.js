@@ -2,8 +2,8 @@
  * Copyright (C) 2026 Edmund P. Valdez */
 'use strict';
 /* Animated mobile startup splash screen for Timotheos:
- * - Light-skinned app: Calligraphic Ink on Parchment (#faf7f0), 50% zoom, 1x speed, Solar Gold rising sunrays
- * - Dark-skinned app:  Luminous Veil on Obsidian (#0d0f13), 50% zoom, 1x speed, Dawn Amber rising sunrays
+ * - Light-skinned app: Calligraphic Ink on Parchment (#faf7f0), 60% zoom, 1x speed, Solar Gold rising sunrays
+ * - Dark-skinned app:  Luminous Veil on Obsidian (#0d0f13), 60% zoom, 1x speed, Dawn Amber rising sunrays
  * Sequence (3.6s): C-curve eagle-to-dove swoop -> 3-flap bobbing hover -> vertex morph into 3/4 sideways open Bible
  * (1/3 wordmark width) -> curling cigar smoke synchronized with fine upper-half rising sunrays behind Timotheos. */
 (function () {
@@ -253,8 +253,8 @@
     const onDone = opts && typeof opts.onDone === 'function' ? opts.onDone : null;
     const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-    // Light skin: Mockup II (Calligraphic Ink) + Parchment + Solar Gold rays + 50% zoom
-    // Dark skin:  Mockup III (Luminous Veil) + Obsidian + Dawn Amber rays + 50% zoom
+    // Light skin: Mockup II (Calligraphic Ink) + Parchment + Solar Gold rays + 60% zoom
+    // Dark skin:  Mockup III (Luminous Veil) + Obsidian + Dawn Amber rays + 60% zoom
     const pal = dark ? {
       mode: 'm3',
       bg: '#0d0f13', bgGlow: '#1a1e28', text: '#f1e8d2',
@@ -337,8 +337,8 @@
     // Full-bleed background
     el('rect', { x: 0, y: 0, width: 800, height: 500, fill: 'url(#twsp_bg)' }, svg);
 
-    // 50% zoom composition centered at (400, 250)
-    const zoomGroup = el('g', { transform: 'translate(400, 250) scale(0.5) translate(-400, -250)' }, svg);
+    // 60% zoom composition centered at (400, 250)
+    const zoomGroup = el('g', { transform: 'translate(400, 250) scale(0.6) translate(-400, -250)' }, svg);
 
     const auraCircle = el('circle', { cx: 525, cy: 86, r: 150, fill: 'url(#twsp_aura)', opacity: 0 }, zoomGroup);
 
