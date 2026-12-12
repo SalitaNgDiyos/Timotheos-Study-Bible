@@ -1135,7 +1135,20 @@
     const vname = l => { const v = all.find(x => x.voiceURI === (c.voices || {})[l]); return v ? v.name : 'Automatic'; };
     const sl = (k, l, min, max, stp, val, fmt) => `<div class="sl"><span>${l}</span><input type="range" data-k="${k}" min="${min}" max="${max}" step="${stp}" value="${val}"><em>${fmt(val)}</em></div>`;
     const pct = v => Math.round(v * 100) + '%', two = v => (+v).toFixed(2);
-    box.innerHTML = `${S.have() ? '' : '<p class="phint">Reading aloud is not available on this device.</p>'}
+    const piperCat = (window.api && api.ttsPiperCatalog) ? await api.ttsPiperCatalog().catch(() => null) : null;
+    const piperList = (piperCat && Array.isArray(piperCat.voices)) ? piperCat.voices : [];
+    const piperBox = piperList.length ? `
+      <h4 class="sec">Natural voices (Piper · ~21 MB offline)</h4>
+      <div class="glist" style="padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select data-ppick style="flex:1;min-width:170px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)">
+            ${piperList.map(v => `<option value="${esc(v.id)}">${esc(v.group)} · ${esc(v.name)}${v.installed ? ' ✓' : ''}</option>`).join('')}
+          </select>
+          <button type="button" class="pill gold" data-pinst>Download &amp; Use</button>
+        </div>
+        <div class="phint" data-pstat style="margin:0"></div>
+      </div>` : '';
+    box.innerHTML = `${S.have() ? '' : '<p class="phint">Reading aloud is not available on this device.</p>'}${piperBox}
       <div class="glist">${langs.map(l => `<button type="button" class="prr" data-l="${l}">${ic('speaker', 20)}<span>${esc(S.NAMES[l] || l)}</span><small>${esc(vname(l))} ${ic('chevR', 16)}</small></button>`).join('')}<button type="button" class="prr" data-addl>${ic('plus', 20)}<span>Another language</span><small>${ic('chevR', 16)}</small></button></div>
       <div class="glist">${sl('volume', 'Volume', 0, 1, 0.05, c.volume == null ? 1 : c.volume, pct)}${sl('pitch', 'Pitch', 0.5, 2, 0.05, c.pitch || 1, two)}${sl('rate', 'Tempo', 0.5, 2, 0.05, c.rate || 1, two)}</div>
       <h4 class="sec">When a chapter ends</h4><div class="pseg">${[['bible', 'Read on'], ['chapter', 'Repeat chapter'], ['range', 'Range']].map(([k, l]) => `<button type="button" data-mode="${k}" class="${c.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -1143,7 +1156,39 @@
       <div class="pills"><button type="button" class="pill gold" data-go>${ic('play', 16)} Read the chapter now</button><button type="button" class="pill" data-try>${ic('speaker', 16)} Try the voice</button></div>`;
     box.oninput = e => { const t = e.target.closest('[data-k]'); if (!t) return; S.setCfg(t.dataset.k, +t.value); t.nextElementSibling.textContent = t.dataset.k === 'volume' ? pct(+t.value) : two(+t.value); };
     box.onchange = async e => { const t = e.target.closest('[data-r]'); if (!t) return; const r = t.value.trim() ? await api.parseRef(t.value).catch(() => null) : null; if (t.value.trim() && !r) { flash('Not a reference: ' + t.value); return; } S.setCfg(t.dataset.r, r ? { b: r.b, c: r.c, v: r.v } : null); t.value = r ? rn(r) : ''; };
-    box.onclick = e => {
+    if (window.api && api.onTtsProgress && !box._piperWired) {
+      box._piperWired = true;
+      api.onTtsProgress(p => {
+        const st = box.querySelector('[data-pstat]');
+        if (st && p && p.msg) st.textContent = p.msg;
+      });
+    }
+    box.onclick = async e => {
+      const pinst = e.target.closest('[data-pinst]');
+      if (pinst && window.api && api.ttsInstallPiper) {
+        const pick = box.querySelector('[data-ppick]');
+        const st = box.querySelector('[data-pstat]');
+        const id = pick && pick.value;
+        if (!id) return;
+        pinst.disabled = true;
+        if (st) st.textContent = 'Starting download…';
+        try {
+          const r = await api.ttsInstallPiper(id);
+          if (r && r.ok && r.voice) {
+            const langKey = S.langOf(r.voice.lang) || 'en';
+            const n = S.cfg(); n.voices = Object.assign({}, n.voices); n.voices[langKey] = r.voice.voiceURI; S.setCfg('voices', n.voices);
+            flash('Natural voice ready: ' + r.voice.name);
+            await readAloudInto(box);
+          } else {
+            if (st) st.textContent = (r && r.error) || 'Download failed';
+            pinst.disabled = false;
+          }
+        } catch (err) {
+          if (st) st.textContent = String(err && err.message || err);
+          pinst.disabled = false;
+        }
+        return;
+      }
       const m = e.target.closest('[data-mode]'); if (m) { S.setCfg('mode', m.dataset.mode); $$('[data-mode]', box).forEach(x => x.classList.toggle('on', x === m)); box.querySelector('.rng').classList.toggle('dim', m.dataset.mode !== 'range'); return; }
       const l = e.target.closest('[data-l]'); if (l) return voicePicker(l.dataset.l, all, () => readAloudInto(box));
       if (e.target.closest('[data-addl]')) { const s = sheet(`<div class="rows">${Object.entries(S.NAMES).filter(([k]) => !langs.includes(k)).map(([k, n]) => `<button type="button" class="prr" data-al="${k}"><span>${esc(n)}</span></button>`).join('')}</div>`, { title: 'Another language' }); s.onclick = ev => { const a = ev.target.closest('[data-al]'); if (!a) return; closeSheet(); voicePicker(a.dataset.al, all, () => readAloudInto(box)); }; return; }

@@ -62,6 +62,7 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(Bars(), "TwBars")
     webView.addJavascriptInterface(Files(), "TwFiles")
     webView.addJavascriptInterface(Speech(), "TwSpeech")
+    webView.addJavascriptInterface(PiperBridge(), "TwPiper")
     // what the reading service says goes to the page (window.__twTts), as long as the page is there
     SpeechState.sink = { json -> runOnUiThread { web?.evaluateJavascript("window.__twTts && window.__twTts($json)", null) } }
   }
@@ -207,6 +208,49 @@ class MainActivity : TauriActivity() {
           try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (x: Exception) { /* no settings screen */ }
         }
       }
+    }
+  }
+
+  inner class PiperBridge {
+    private fun emitDone(reqId: String, json: String) {
+      val safeId = org.json.JSONObject.quote(reqId)
+      runOnUiThread { web?.evaluateJavascript("window.__twPiperDone && window.__twPiperDone($safeId, $json)", null) }
+    }
+    private fun emitProgress(json: String) {
+      runOnUiThread { web?.evaluateJavascript("window.__twPiperProgress && window.__twPiperProgress($json)", null) }
+    }
+    @JavascriptInterface fun catalog(): String = PiperEngine.catalogJson(this@MainActivity)
+    @JavascriptInterface fun installed(): String = PiperEngine.installedVoicesJson(this@MainActivity)
+    @JavascriptInterface fun stop() { PiperEngine.stop() }
+    @JavascriptInterface
+    fun install(reqId: String, id: String) {
+      Thread {
+        val res = PiperEngine.installVoice(this@MainActivity, id) { prog -> emitProgress(prog) }
+        emitDone(reqId, res.toString())
+      }.start()
+    }
+    @JavascriptInterface
+    fun speak(reqId: String, voiceId: String, text: String, rate: Float, volume: Float) {
+      Thread {
+        val res = PiperEngine.speakLocal(this@MainActivity, voiceId, text, rate, volume)
+        emitDone(reqId, res.toString())
+      }.start()
+    }
+    @JavascriptInterface
+    fun synthWav(reqId: String, voiceId: String, backend: String, lang: String, text: String, rate: Float, volume: Float) {
+      Thread {
+        val f = if (backend == "piper" || voiceId.startsWith("piper:")) {
+          PiperEngine.synthPiperWav(this@MainActivity, voiceId, text, rate, volume)
+        } else {
+          PiperEngine.synthSystemWav(this@MainActivity, voiceId, lang, text, rate)
+        }
+        val res = if (f != null && f.isFile) {
+          org.json.JSONObject().put("ok", true).put("path", f.absolutePath)
+        } else {
+          org.json.JSONObject().put("ok", false).put("error", "Could not synthesize audio")
+        }
+        emitDone(reqId, res.toString())
+      }.start()
     }
   }
 
