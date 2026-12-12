@@ -339,7 +339,8 @@ jobs:
           done
           ls -la out
           head -1 WHATSNEW.txt | grep -q "Timotheos $V" || { echo "WHATSNEW.txt must begin with: Timotheos $V"; exit 1; }
-          { cat WHATSNEW.txt; echo; echo "Build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
+          git fetch --depth=12 origin "$GITHUB_REF_NAME" 2>/dev/null || true
+          { head -1 WHATSNEW.txt; echo; git log --no-merges --pretty=format:"- %s" -n 8; echo; echo; echo "Build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
           gh release delete neon -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
           gh release delete electron -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
           gh release delete test -R "$GITHUB_REPOSITORY" --cleanup-tag -y || true
