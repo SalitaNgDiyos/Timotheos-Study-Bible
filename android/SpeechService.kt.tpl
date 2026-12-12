@@ -251,11 +251,15 @@ class SpeechService : Service() {
     } else {
       gen++
       try { tts?.stop() } catch (e: Exception) { /* idle */ }
+      try { PiperEngine.stop() } catch (_: Throwable) {}
     }
     refreshUi(); publish(); emitState()
   }
 
+  private fun isPiper(): Boolean = voiceId.startsWith("piper:")
+
   private fun withEngine(run: () -> Unit) {
+    if (isPiper()) { run(); return }
     if (ready) { run(); return }
     whenReady = Runnable { run() }
     if (tts == null) {
@@ -308,19 +312,84 @@ class SpeechService : Service() {
   }
 
   private fun speakFrom(n: Int) {
-    val t = tts ?: return
     gen++
-    try { t.stop() } catch (e: Exception) { /* idle */ }
+    val g = gen
+    try { tts?.stop() } catch (e: Exception) { /* idle */ }
+    try { PiperEngine.stop() } catch (_: Throwable) {}
     if (!requestFocus()) { /* speak anyway: some devices refuse focus while another app plays */ }
-    applyVoice()
     cur = n; queued = n - 1
     focusAt = System.currentTimeMillis()
+    if (isPiper()) {
+      startPiperLoop(g, n)
+      return
+    }
+    if (tts == null) return
+    applyVoice()
     fill()
+  }
+
+  private fun startPiperLoop(g: Int, startIdx: Int) {
+    Thread {
+      var idx = startIdx
+      while (g == gen && playing && !paused) {
+        val piece: JSONObject? = synchronized(piecesLock) {
+          if (pieces.isEmpty()) null
+          else if (loop) pieces[idx % pieces.size]
+          else if (idx < pieces.size) pieces[idx]
+          else null
+        }
+        if (piece == null) {
+          if (!loop && hasMore) {
+            main.post { if (g == gen && !paused) SpeechState.emit("{\"t\":\"need\"}") }
+            var waited = 0
+            while (waited < 8000 && g == gen && playing && !paused) {
+              val hasNow = synchronized(piecesLock) { idx < pieces.size }
+              if (hasNow) break
+              try { Thread.sleep(150) } catch (_: InterruptedException) { break }
+              waited += 150
+            }
+            val readyNow = synchronized(piecesLock) { idx < pieces.size }
+            if (readyNow) continue
+          }
+          if (g == gen && playing && !paused) {
+            main.post {
+              if (g == gen && playing && !paused) {
+                SpeechState.emit("{\"t\":\"end\"}")
+                finish("ended")
+              }
+            }
+          }
+          break
+        }
+        val curIdx = idx
+        queued = curIdx
+        main.post { started(g, curIdx) }
+        val txt = piece.optString("t", "").trim()
+        if (txt.isNotEmpty()) {
+          val res = PiperEngine.speakLocal(applicationContext, voiceId, txt, rate, volume)
+          if (g != gen || !playing || paused) break
+          if (!res.optBoolean("ok", true) && !res.optBoolean("canceled", false)) {
+            val errMsg = res.optString("error", "Piper speech error").replace("\"", "'")
+            main.post {
+              if (g == gen) {
+                SpeechState.emit("{\"t\":\"err\",\"msg\":\"$errMsg\"}")
+                finish("error")
+              }
+            }
+            break
+          }
+        }
+        if (g != gen || !playing || paused) break
+        cur = curIdx
+        idx++
+      }
+    }.apply { isDaemon = true; start() }
   }
 
   private fun total(): Int = if (loop) Int.MAX_VALUE else pieces.size
 
   private fun fill() {
+    if (isPiper()) return
     val t = tts ?: return
     val g = gen
     while (queued + 1 < total() && queued + 1 < cur + 3) {
@@ -404,6 +473,7 @@ class SpeechService : Service() {
     if (!playing || paused) return
     paused = true; gen++
     try { tts?.stop() } catch (e: Exception) { /* idle */ }
+    try { PiperEngine.stop() } catch (_: Throwable) {}
     refreshUi(); publish(); emitState()
   }
 
@@ -420,6 +490,7 @@ class SpeechService : Service() {
   private fun finish(why: String) {
     playing = false; paused = false; gen++
     try { tts?.stop() } catch (e: Exception) { /* idle */ }
+    try { PiperEngine.stop() } catch (_: Throwable) {}
     abandonFocus()
     releaseWake()
     try { session?.isActive = false } catch (e: Exception) { /* gone */ }
