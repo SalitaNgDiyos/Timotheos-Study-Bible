@@ -287,6 +287,47 @@ const api = {
   appCmd: (cmd, arg) => call('app:cmd', cmd, arg),
   onMenu: fn => on('menu', fn), syncOut: p => call('sync:out', p), onExternalSync: fn => on('external:sync', fn),
 };
+
+/* ---------- Android built-in Piper natural voices + TV WAV synthesis bridge ---------- */
+let piperReqSeq = 0;
+const piperWaiting = new Map();
+const piperProgListeners = [];
+window.__twPiperDone = (id, data) => {
+  const fn = piperWaiting.get(id);
+  if (fn) { piperWaiting.delete(id); try { fn(data); } catch (_) {} }
+};
+window.__twPiperProgress = p => {
+  for (const fn of piperProgListeners) { try { fn(p); } catch (_) {} }
+};
+function callTwPiper(fnName, ...args) {
+  return new Promise(resolve => {
+    const P = window.TwPiper;
+    if (!P || typeof P[fnName] !== 'function') return resolve({ ok: false, error: 'Piper engine unavailable' });
+    const reqId = 'pr_' + (++piperReqSeq);
+    piperWaiting.set(reqId, resolve);
+    try { P[fnName](reqId, ...args); } catch (e) { piperWaiting.delete(reqId); resolve({ ok: false, error: String(e && e.message || e) }); }
+  });
+}
+if (isAndroid) {
+  api.ttsVoices = async () => {
+    try {
+      const P = window.TwPiper;
+      const list = P && P.installed ? JSON.parse(P.installed() || '[]') : [];
+      return { backend: 'piper', voices: Array.isArray(list) ? list : [] };
+    } catch (_) { return { backend: 'piper', voices: [] }; }
+  };
+  api.ttsPiperCatalog = async () => {
+    try {
+      const P = window.TwPiper;
+      return P && P.catalog ? JSON.parse(P.catalog() || '{"voices":[]}') : { voices: [] };
+    } catch (_) { return { voices: [] }; }
+  };
+  api.ttsInstallPiper = id => callTwPiper('install', String(id || ''));
+  api.ttsSpeak = o => callTwPiper('speak', String((o && (o.voiceURI || o.rawVoice)) || ''), String((o && o.text) || ''), Number((o && o.rate) || 1), o && o.volume != null ? Number(o.volume) : 1);
+  api.ttsSynthWav = o => callTwPiper('synthWav', String((o && (o.voiceURI || o.rawVoice)) || ''), String((o && o.backend) || ''), String((o && o.lang) || ''), String((o && o.text) || ''), Number((o && o.rate) || 1), o && o.volume != null ? Number(o.volume) : 1);
+  api.ttsStop = async () => { try { if (window.TwPiper && window.TwPiper.stop) window.TwPiper.stop(); } catch (_) {} return { ok: true }; };
+  api.onTtsProgress = fn => { if (typeof fn === 'function') piperProgListeners.push(fn); };
+}
 window.api = api;
 // The Bible that comes with Timotheos (bundled/amb.nt, Ang Malayang Biblia, by the author of Timotheos): written to a
 // temporary folder so that the ordinary import can take it. app.js asks for it once, when no Bible is installed at all.
@@ -344,9 +385,10 @@ const tv = {
   start: opts => invoke('tv_start', { port: (opts && opts.port) || 8765 }),
   stop: () => invoke('tv_stop'),
   update: slide => invoke('tv_update', { payload: typeof slide === 'string' ? slide : JSON.stringify(slide || {}) }),
+  setAudio: (id, wavPath) => invoke('tv_set_audio', { id: String(id || ''), path: wavPath || null }),
   status: () => invoke('tv_status'),
 };
-window.TimotheosHost = { isMobile, isAndroid, isTablet, info: () => info, seedBundled, net, tv, openPanelsWindow, pop: POP, openPopWindow, popClose: label => popCh && popCh.postMessage({ t: 'close', label }) };
+window.TimotheosHost = { isMobile, isAndroid, isTablet, piperTts: !!(isAndroid && typeof window !== 'undefined' && window.TwPiper), info: () => info, seedBundled, net, tv, openPanelsWindow, pop: POP, openPopWindow, popClose: label => popCh && popCh.postMessage({ t: 'close', label }) };
 
 /* ---------- window buttons, dragging, size memory (computer only) ---------- */
 function windowButtons() {

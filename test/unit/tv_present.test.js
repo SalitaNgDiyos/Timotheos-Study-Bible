@@ -47,6 +47,15 @@ test('tv-server serves slide HTML, state JSON, and updates cleanly', async () =>
     assert.equal(parsed.heading, 'John 3:16');
     assert.equal(parsed.bible, 'KJV');
     assert.equal(parsed.template, 'parchment');
+
+    srv.setAudio('a1', Buffer.from('RIFFdemoWAVE'));
+    const audRes = await httpGet(`http://127.0.0.1:${st.port}/audio/a1.wav`);
+    assert.equal(audRes.status, 200);
+    assert.equal(audRes.body, 'RIFFdemoWAVE');
+
+    const doneRes = await httpGet(`http://127.0.0.1:${st.port}/audio-done?id=a1`);
+    assert.equal(doneRes.status, 200);
+    assert.equal(srv.status().doneAudioId, 'a1');
   } finally {
     const after = await srv.stop();
     assert.equal(after.running, false);
@@ -96,4 +105,11 @@ test('TV presentation wiring exists for Electron, Tauri/Android, and build:web',
   assert.match(hostJs, /invoke\('tv_start'/);
   assert.match(buildWeb, /http:\s*shim\('empty\.js'\)/);
   assert.match(preload, /start:\s*opts => call\('tv:start'/);
+  assert.match(preload, /setAudio:\s*\(id, wavPath\) => call\('tv:setAudio'/);
+  assert.match(rust, /fn tv_set_audio\(/);
+  assert.match(hostJs, /invoke\('tv_set_audio'/);
+  assert.ok(fs.existsSync(path.join(ROOT, 'android', 'PiperEngine.kt.tpl')));
+  const piperKt = fs.readFileSync(path.join(ROOT, 'android', 'PiperEngine.kt.tpl'), 'utf8');
+  assert.match(piperKt, /OfflineTtsVitsModelConfig/);
+  assert.match(piperKt, /fun synthSystemWav\(/);
 });

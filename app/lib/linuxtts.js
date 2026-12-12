@@ -698,10 +698,46 @@ function createLinuxTts(deps = {}) {
     }
   }
 
+  async function synthesizeWav(opts = {}) {
+    const text = cleanSpeechText(opts.text);
+    if (!text) return { ok: false, error: 'Empty text' };
+    if (!opts.backend && !cachedBackend) await voices();
+    const spec = buildCommand(opts, text);
+    if (spec.backend !== 'piper') {
+      return { ok: false, error: 'No Piper voice installed for TV audio streaming' };
+    }
+    const piperBin = findPiperBinary();
+    if (!piperBin || !spec.modelPath) {
+      return { ok: false, error: 'Piper neural voice engine is not available' };
+    }
+    const wavPath = path.join(os.tmpdir(), `timotheos-tv-tts-${process.pid}-${Date.now()}-${++seq}.wav`);
+    const piperDir = path.dirname(piperBin);
+    sanitizePiperConfig(spec.modelPath, fsMod);
+    const env = Object.assign({}, process.env);
+    if (platform === 'win32') env.PATH = process.env.PATH ? `${piperDir}${path.delimiter}${process.env.PATH}` : piperDir;
+    else if (platform === 'darwin') env.DYLD_LIBRARY_PATH = process.env.DYLD_LIBRARY_PATH ? `${piperDir}:${process.env.DYLD_LIBRARY_PATH}` : piperDir;
+    else env.LD_LIBRARY_PATH = process.env.LD_LIBRARY_PATH ? `${piperDir}:${process.env.LD_LIBRARY_PATH}` : piperDir;
+    const token = { proc: null, canceled: false };
+    const synth = await runChild(piperBin, ['--model', spec.modelPath, '--length-scale', spec.lenScale, '--output_file', wavPath], {
+      stdio: ['pipe', 'ignore', 'pipe'],
+      env,
+      cwd: piperDir,
+      windowsHide: true,
+      stdinText: spec.text + '\n'
+    }, token);
+    if (!synth.ok) {
+      try { fsMod.unlinkSync(wavPath); } catch (_) {}
+      return synth;
+    }
+    if (spec.volume < 0.99) scaleWavVolumeInPlace(wavPath, spec.volume);
+    return { ok: true, path: wavPath };
+  }
+
   return {
     setDataDir,
     voices,
     speak,
+    synthesizeWav,
     stop,
     buildCommand,
     piperCatalog,
