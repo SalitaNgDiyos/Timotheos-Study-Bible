@@ -313,8 +313,8 @@ if (isAndroid) {
     try {
       const P = window.TwPiper;
       const list = P && P.installed ? JSON.parse(P.installed() || '[]') : [];
-      return { backend: 'piper', voices: Array.isArray(list) ? list : [] };
-    } catch (_) { return { backend: 'piper', voices: [] }; }
+      return Array.isArray(list) ? list : [];
+    } catch (_) { return []; }
   };
   api.ttsPiperCatalog = async () => {
     try {
