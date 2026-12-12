@@ -583,6 +583,7 @@ app.whenReady().then(async () => {
     return tvServer ? await tvServer.stop() : { running: false, port: 0, urls: [], primaryUrl: '', clients: 0 };
   });
   handle('tv:update', slide => (tvServer ? tvServer.update(slide) : { running: false }));
+  handle('tv:setAudio', (id, wavPath) => (tvServer ? tvServer.setAudio(id, wavPath) : { running: false }));
   handle('tv:status', () => (tvServer ? tvServer.status() : { running: false, port: 0, urls: [], primaryUrl: '', clients: 0 }));
   handle('tv:openLocal', async () => {
     if (!tvServer) tvServer = require('./lib/tv-server').createTvServer(path.join(__dirname, 'renderer', 'tv-slide.html'));
@@ -1048,6 +1049,7 @@ app.whenReady().then(async () => {
   const ensureLinuxTtsDir = () => { if (linuxTts) linuxTts.setDataDir(path.join(app.getPath('userData'), 'voices')); };
   handle('tts:voices', () => { ensureLinuxTtsDir(); return linuxTts ? linuxTts.voices() : []; });
   handle('tts:speak', o => { ensureLinuxTtsDir(); return linuxTts ? linuxTts.speak(o || {}) : { ok: false, error: 'unsupported' }; });
+  handle('tts:synthWav', o => { ensureLinuxTtsDir(); return (linuxTts && linuxTts.synthesizeWav) ? linuxTts.synthesizeWav(o || {}) : { ok: false, error: 'unsupported' }; });
   handle('tts:stop', () => (linuxTts ? linuxTts.stop() : true));
   handle('tts:piperCatalog', () => {
     if (!linuxTts) return { hasEngine: false, hasPlayer: false, voices: [] };
