@@ -136,6 +136,18 @@ html, body {
 #verseText .vn:first-child { margin-left: 0; }
 #verseText .woj { color: var(--woj-color, #ff8b8b); }
 #verseText em, #verseText i { font-style: italic; opacity: 0.94; }
+#slide.mode-book #verseText { text-align: left; line-height: 1.46; }
+#slide.mode-book #verseText p { margin: 0 0 0.55em 0; }
+#slide.mode-book #verseText p:last-child { margin-bottom: 0; }
+#slide.mode-book #verseText h3, #slide.mode-book #verseText h4 {
+  color: var(--head-color, #e8c26b);
+  font-size: 1.08em;
+  margin: 0.35em 0 0.3em 0;
+}
+#slide.mode-book #verseText ul, #slide.mode-book #verseText ol {
+  margin: 0 0 0.55em 1.25em;
+}
+#slide.mode-book #verseText li { margin-bottom: 0.28em; }
 
 /* Blank-screen subtle watermark */
 #blankMark {
@@ -389,6 +401,7 @@ html, body {
   }
 
   function renderVersesHtml(st) {
+    if (st.mode === 'book' && st.bookHtml) return st.bookHtml;
     const verses = Array.isArray(st.verses) ? st.verses : [];
     const showNums = st.showVerseNums === true || (st.showVerseNums !== false && verses.length > 1);
     if (!verses.length) return esc(st.text || '');
@@ -445,12 +458,13 @@ html, body {
     if (st.audio && st.audio.id) playTvAudio(st.audio);
     else if (st.audio === null) { lastAudioId = ''; stopTvAudio(); }
 
-    const contentKey = JSON.stringify([st.heading || '', st.bible || '', st.verses || [], st.text || '', st.showVerseNums, st.fontScale]);
+    const contentKey = JSON.stringify([st.mode || 'bible', st.heading || '', st.bible || '', st.bookHtml || '', st.verses || [], st.text || '', st.showVerseNums, st.fontScale]);
     if (contentKey === lastKey) return;
     const firstRender = !lastKey;
     lastKey = contentKey;
 
     const commit = () => {
+      slide.classList.toggle('mode-book', st.mode === 'book');
       refHeading.textContent = st.heading || 'Timotheos';
       bibleBadge.textContent = st.bible || '';
       verseText.innerHTML = renderVersesHtml(st) || 'Select any verse in Timotheos to present it here.';
