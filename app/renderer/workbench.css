@@ -794,14 +794,18 @@ body.centered:not(.phone) .bv > .bvbody > .bvtext { padding-bottom: 12px; box-si
 .mmrow .mmloc { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .mmrow .mmdel:hover { border-color: #b3261e; color: #b3261e; }
 .pskrow { display: flex; align-items: center; gap: 6px; padding: 3px 10px; }
-.pskl { width: 74px; }
-.pskc { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
-.pskc .swc { width: 15px; height: 15px; }
-.pskc input[type=color] { width: 24px; height: 20px; padding: 0; border: 0; background: none; }
-.pskx { font-size: 10px; padding: 0 5px; }
+.pskl { width: 82px; flex: none; font-size: 12px; }
+.pskc { display: flex; flex-wrap: nowrap; align-items: center; gap: 3px; }
+.pskc .swc { width: 14px; height: 14px; flex: none; }
+.pskc input[type=color] { width: 22px; height: 18px; padding: 0; border: 0; background: none; flex: none; }
+.pskx { font-size: 10px; padding: 0 5px; flex: none; }
 .pskfont { display: flex; align-items: center; gap: 6px; padding: 3px 10px 6px; }
 .pskfont select { flex: 1; min-width: 0; }
-.pskmenu { min-width: 330px; max-width: 360px; }
+.pskmenu { min-width: 370px; max-width: 410px; }
+.pskhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: grab; user-select: none; }
+.pskhead:active { cursor: grabbing; }
+.pskclose { border: 0; background: transparent; color: inherit; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 4px; cursor: pointer; opacity: .75; }
+.pskclose:hover { background: color-mix(in srgb, currentColor 14%, transparent); opacity: 1; }
 
 /* Bible search: choose the Bibles */
 .bpick .bpicklist { max-height: 170px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--card); margin-top: 4px; }
@@ -875,6 +879,7 @@ html.phone #detachBtn { display: none !important; }
 .pbgc .view, .pbgc .bvtext, .pbgc .lookup, .pbgc .cmtbody, .pbgc .searchout, .pbgc .results, .pbgc .bsresults { background-color: var(--pbg); }
 .pheadc h1, .pheadc h2, .pheadc h3, .pheadc h4, .pheadc .mh, .pheadc th, .pheadc .paneHead { color: var(--phead); }
 .pnotec label, .pnotec .small, .pnotec .hint, .pnotec .muted, .pnotec .note { color: var(--pnote); }
+.pbtnc button, .pbtnc .tb, .pbtnc .lbtn, .pbtnc svg.ic { color: var(--pbtn); }
 
 /* topic list: can be dragged to the edge of the panel and so hidden completely */
 #libSide { min-width: 0; overflow: hidden; }
@@ -1239,48 +1244,72 @@ html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin
 :root[data-skin="navy_paper"] .optfoot,
 :root[data-skin="navy_paper"] .optnav,
 :root[data-skin="navy_paper"] .skincard,
-:root[data-skin="navy_paper"] .modal .box button:not(.opthead-btn),
+:root[data-skin="navy_paper"] .modal .box button:not(.opthead-btn):not(.primary):not(.updbtn),
 :root[data-skin="navy_paper"] .modal .box input,
 :root[data-skin="navy_paper"] .modal .box select,
 :root[data-skin="navy_paper"] .modal .box textarea,
 :root[data-skin="navy_paper"] .modal .box .modmgr,
-:root[data-skin="navy_paper"] .modal .box .folders,
 :root[data-skin="navy_paper"] .modal .box .poplist,
-:root[data-skin="navy_paper"] .modal .box .popgroup,
-:root[data-skin="navy_paper"] .modal .box .cvstep,
 :root[data-skin="navy_paper"] .modal .box .cpprev,
 :root[data-skin="navy_paper"] .modal .box .vpick,
 :root[data-skin="navy_paper"] .modal .box .dlrow,
-:root[data-skin="navy_paper"] .modal .box .dlcard,
-:root[data-skin="navy_paper"] .modal .box .aboutt,
-:root[data-skin="navy_paper"] .modal .box .upnotes,
-:root[data-skin="navy_paper"] .modal .box .ppcard,
-:root[data-skin="navy_paper"] .modal .box table,
-:root[data-skin="navy_paper"] .modal .box pre {
+:root[data-skin="navy_paper"] .modal .box .dlcard {
   --text: #18202b;
   --muted: #485466;
   --heading: #131b26;
   color: #18202b;
 }
-:root[data-skin="navy_paper"] .modal .box .opthead button {
+:root[data-skin="navy_paper"] .modal .box button.primary,
+:root[data-skin="navy_paper"] .placedlg button.primary {
+  color: #161410;
+}
+:root[data-skin="navy_paper"] .modal .box button.updbtn {
+  color: #ffffff;
+}
+:root[data-skin="navy_paper"] .modal .box .upnotes,
+:root[data-skin="navy_paper"] .modal .box pre {
+  --text: #edf1f6;
+  --muted: #b8c6db;
+  color: #edf1f6;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+:root[data-skin="navy_paper"] .modal .box .opthead button,
+:root[data-skin="navy_paper"] #panelsMenu.panels-dlg .pm-dlg-head button {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
   color: #edf1f6;
 }
-:root[data-skin="navy_paper"] .modal .box .aboutt a,
+:root[data-skin="navy_paper"] #panelsMenu.panels-dlg .pm-dlg-head button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
 :root[data-skin="navy_paper"] .modal .box .dlrow a,
 :root[data-skin="navy_paper"] .modal .box .cpprev a {
   color: #245896;
 }
+:root[data-skin="navy_paper"] .modal .box table.imp tr.st-imported td:first-child,
+:root[data-skin="navy_paper"] .modal .box table.imp tr.st-updated td:first-child {
+  color: #8bd18f;
+}
 :root[data-skin="navy_paper"] .dcap .dbtn,
 :root[data-skin="navy_paper"] .dcap .dbtns button,
 :root[data-skin="navy_paper"] .dcap .dbtn svg {
-  color: #e6eef8 !important;
-  opacity: .92;
+  color: var(--captext, #18202b) !important;
+  opacity: .88;
 }
 :root[data-skin="navy_paper"] .dcap .dbtn:hover,
 :root[data-skin="navy_paper"] .dcap .dbtns button:hover {
-  color: #ffffff !important;
+  color: #10161f !important;
   opacity: 1;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(24, 32, 43, 0.12);
+}
+:root[data-skin="navy_paper"].popwin .dcap .dbtn,
+:root[data-skin="navy_paper"].popwin .dcap .dbtns button,
+:root[data-skin="navy_paper"].popwin .dcap .dbtn svg,
+:root[data-skin="navy_paper"].popwin .dcap .bvbible,
+:root[data-skin="navy_paper"].popwin .dcap .bmbible {
+  color: var(--tooltext, #edf1f6) !important;
 }
 
 /* Navy & Paper Folder: fix elements that inherit dark navy --bg on light paper surfaces */
@@ -1294,12 +1323,6 @@ html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin
   background: rgba(255, 255, 255, 0.14);
   color: #edf1f6;
   border-color: rgba(255, 255, 255, 0.28);
-}
-:root[data-skin="navy_paper"] .modal .box table kbd,
-:root[data-skin="navy_paper"] .modal .box .aboutt kbd {
-  background: #e6ebf2;
-  color: #2f3d52;
-  border-color: #c2ccd9;
 }
 :root[data-skin="navy_paper"] .toast {
   background: #1d273b;
@@ -1336,4 +1359,25 @@ html.popwin .titlebar, html.popwin .toolbar, html.popwin .statusbar, html.popwin
 :root[data-skin="navy_paper"] .modupd-list {
   background: #f5f7fb;
   color: #18202b;
+}
+
+.dadd-menu button.dim { opacity: 0.5; cursor: default; }
+.vprev sup.vnum {
+  font-size: 0.72em;
+  vertical-align: super;
+  margin-right: 3px;
+  cursor: default;
+}
+[data-pz="1"] {
+  font-size: calc(var(--pane-size, 14px) * var(--pz, 1)) !important;
+}
+[data-pz="1"] .lookup,
+[data-pz="1"] .results li,
+[data-pz="1"] .hit p,
+[data-pz="1"] .entry {
+  font-size: 1em;
+}
+[data-pz="1"] .lookup h4,
+[data-pz="1"].lookup h4 {
+  font-size: 1.08em;
 }

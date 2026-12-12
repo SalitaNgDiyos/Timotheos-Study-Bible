@@ -1,5 +1,6 @@
 Timotheos Tablet S 0.6.191
 
+- Splash zoom & Tablet Workbench parity: zoomed startup splash animation 20% larger (lossless vector SVG 50% -> 60% scale); ported side-panel toggle hang fix (sideovf.js), sticky Own fonts & colours popup + Buttons/UI font & color row, Navy & Paper contrast/icon fixes, Library last module/topic restore, panel Trash delete buttons, text-only non-Bible panel zoom, Add Panel singleton guard, and RTF Greek/Hebrew script tagging.
 - Navigation options menu: replaced Show/Hide navigation bars at the top with Read aloud, inserted Library right below Choose Bible, and removed Reset pill position.
 - Link & RVF fixes: added `tw://*.*?txt=` inline text popup links (hover & tap/click) and fixed UTF-8 Unicode `tw://` links and anchors in `.rvf` modules.
 - Fast Book Search & hit centering: ported keyset-paged SQLite-prefiltered Book Search speedup from Neon, and fixed Book Search `markIn()` to center on the first match in document order.
