@@ -236,7 +236,7 @@ function initDock() {
 /* ---------------- text size per panel (A− / A+ buttons, Ctrl + mouse wheel) ---------------- */
 const ZOOM_TARGETS = {
   tree: ['#bibleTree'], study: ['#studyBody'],
-  cmt: ['#cmtBody'], lib: ['.libsplit', '#libFeed'],
+  cmt: ['#cmtBody'], lib: ['#libBody', '#libFeed'],
   search: ['#searchResults', '#searchBooks', '#searchStats', '#bsResults', '#vsResults'],
   mod: []   // the three screens: book, dictionary and commentary text (and verse text in search results), see --mod-zoom
 };
@@ -255,9 +255,21 @@ function zoomPanel(id, d) {
   a.zoom[id] = z; save({ appearance: a }); applyZoom();
   TimotheosStudy.flash(`${ZOOM_NAMES[id] || id} text ${Math.round(z * 100)}%`);
 }
+function applyTextZoomEl(el, zf) {
+  if (!el) return;
+  el.style.zoom = '';
+  const n = +zf || 1;
+  if (Math.abs(n - 1) < 0.001) {
+    el.style.removeProperty('--pz');
+    delete el.dataset.pz;
+  } else {
+    el.style.setProperty('--pz', String(n));
+    el.dataset.pz = '1';
+  }
+}
 function applyZoom() {
   const z = TimotheosOptions.appearance().zoom || {};
-  for (const [id, sels] of Object.entries(ZOOM_TARGETS)) for (const s of sels) { const el = $(s); if (el) el.style.zoom = z[id] || 1; }
+  for (const [id, sels] of Object.entries(ZOOM_TARGETS)) for (const s of sels) applyTextZoomEl($(s), z[id] || 1);
   document.documentElement.style.setProperty('--mod-zoom', z.mod || 1);
 }
 window.applyZoom = applyZoom;
@@ -429,6 +441,7 @@ async function refreshModules(list) {
   for (const v of vs) await ensureInfo(v.bible);
   renderModuleList(); renderDictSelects(); renderPopupSelects(); renderFolders(); renderModuleManager();
   TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); if (window.TimotheosSearch && TimotheosSearch.fillBibleList) TimotheosSearch.fillBibleList();
+  if (TimotheosModules.restoreLibraryState) TimotheosModules.restoreLibraryState();
   const describeLater = () => { if ((state.modules.books || []).some(b => !b.opened)) api.describeModules().then(l => { state.allModules = Object.assign(l, { errors: state.modules.errors }); state.modules = visibleModules(state.allModules); renderDictSelects(); renderModuleManager(); TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); }).catch(() => {}); };
   $('#empty').classList.toggle('hidden', ids.length > 0);
   const ei = $('#emptyImport'); if (ei && !ei.onclick) ei.onclick = () => runCommand('import');
@@ -1815,16 +1828,24 @@ async function versePreview(b, c, v1, v2, modSpec) {
   const rows = data.rows.filter(r => r.v >= v1 && r.v <= v2);
   const modAttr = modSpec && modSpec !== '*' ? modSpec : '*';
   const refLabel = `${esc(data.book.name)} ${c}:${v1}${v2 > v1 ? '–' + v2 : ''}`;
+  const renderCol = (idx, inf) => {
+    const colRows = rows.filter(r => r.cells[idx] != null).map(r => ({ v: r.v, cells: [r.cells[idx]] }));
+    if (!colRows.length) return '<div class="src">Not in this Bible</div>';
+    if (TWRender.renderChapter) {
+      return TWRender.renderChapter(colRows, inf || EMPTY_MOD, show, { col: idx, curV: -1, b, vnPos: 'inline' });
+    }
+    return colRows.map(r => `<sup class="vnum">${r.v}</sup> ${TWRender.render(r.cells[0], inf || EMPTY_MOD, show, { fn: { n: 0 }, b })}`).join(' ');
+  };
   if (targetIds.length === 1) {
     const inf = state.infos.get(targetIds[0]);
     const showAbbr = modSpec && modSpec !== '*' && inf;
-    return `<div class="entry vprev"><h4><a class="link" data-href="tw://bible.${esc(modAttr)}?id=${b}.${c}.${v1}">${refLabel}${showAbbr ? ` (${esc(inf.abbr)})` : ''}</a></h4>${rows.map(r => r.cells[0] != null ? `<sup>${r.v}</sup> ${TWRender.render(r.cells[0], inf || EMPTY_MOD, show, { fn: { n: 0 }, b })}` : '').filter(Boolean).join(' ') || '<div class="src">Not in this Bible</div>'}</div>`;
+    return `<div class="entry vprev"><h4><a class="link" data-href="tw://bible.${esc(modAttr)}?id=${b}.${c}.${v1}">${refLabel}${showAbbr ? ` (${esc(inf.abbr)})` : ''}</a></h4>${renderCol(0, inf)}</div>`;
   }
   const cols = targetIds.map((id, idx) => {
     const inf = state.infos.get(id);
     const abbr = inf ? inf.abbr : id.replace(/^[^:]+:/, '');
     const title = inf ? inf.title : abbr;
-    const body = rows.map(r => r.cells[idx] != null ? `<sup>${r.v}</sup> ${TWRender.render(r.cells[idx], inf || EMPTY_MOD, show, { fn: { n: 0 }, b })}` : '').filter(Boolean).join(' ') || '<div class="src">Not in this Bible</div>';
+    const body = renderCol(idx, inf);
     return `<div class="ppcol"><div class="pphead" title="${esc(title)}"><a class="link" data-href="tw://bible.${esc(abbr)}?id=${b}.${c}.${v1}">${esc(abbr)}</a></div><div class="ppbody">${body}</div></div>`;
   }).join('');
   return `<div class="entry vprev"><h4><a class="link" data-href="tw://bible.*?id=${b}.${c}.${v1}">${refLabel}</a></h4><div class="ppar">${cols}</div></div>`;
