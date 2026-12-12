@@ -6,26 +6,30 @@
 // except the request itself; a newer version is shown with "Download and install" (Windows, Android, Linux: the file is fetched here, checked against its SHA-256 fingerprint, then given to the installer) and a button that opens its download page.
 const TimotheosUpdates = (() => {
   const E = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const DEFAULT = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/latest';
-  const TEST = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/test';   // today's build: every fix since the last release (the public release is made at 12 am Manila time)
-  const TABLET_S_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/tablet-s';
-  const TIMOTHEOS_XPC_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/timotheos-xpc';
-  const ELECTRON_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/electron';
+  const DEFAULT = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/latest';
+  const TEST = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/test';   // today's build: every fix since the last release (the public release is made at 12 am Manila time)
+  const TABLET_S_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/tablet-s';
+  const TIMOTHEOS_XPC_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/timotheos-xpc';
+  const TIMOTHEOS_MACOS_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/timotheos-macos';
+  const ELECTRON_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/electron';
   const isElectronApp = () => !!(navigator.userAgent && /Electron\//i.test(navigator.userAgent));
   const isAndroidApp = () => !!(window.TimotheosHost && TimotheosHost.isAndroid) || ((window.TimotheosHost && TimotheosHost.info() || {}).platform === 'android');
   const isTabletS = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'tablet-s');
   const isTabletSRelease = item => !!(item && (/^tablet-s$/i.test(String(item.tag_name || '')) || /^timotheos\s+tablet\s+s\b/i.test(String(item.name || ''))));
   const isTimotheosXpc = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'timotheos-xpc');
   const isTimotheosXpcRelease = item => !!(item && (/^timotheos-xpc$/i.test(String(item.tag_name || '')) || /^timotheos\s+xpc\b/i.test(String(item.name || ''))));
-  const appTitle = () => (isTimotheosXpc() ? 'Timotheos XPC' : isTabletS() ? 'Timotheos Tablet S' : 'Timotheos');
+  const isTimotheosMacOs = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'timotheos-macos');
+  const isTimotheosMacOsRelease = item => !!(item && (/^timotheos-macos$/i.test(String(item.tag_name || '')) || /^timotheos\s+macos\b/i.test(String(item.name || ''))));
+  const appTitle = () => (isTimotheosXpc() ? 'Timotheos XPC' : isTimotheosMacOs() ? 'Timotheos macOS' : isTabletS() ? 'Timotheos Tablet S' : 'Timotheos');
   const channel = () => (isAndroidApp() ? 'android' : 'electron');
-  const PAGE = 'https://github.com/SalitaNgDiyos/Timotheos/releases';
+  const PAGE = 'https://github.com/SalitaNgDiyos/Timotheos-Study-Bible/releases';
   const net = () => (window.TimotheosHost && TimotheosHost.net) || null;
   const env = () => { try { return JSON.parse((TimotheosHost.info().env || {}).TIMOTHEOS_REPOS || '{}'); } catch (e) { return {}; } };
   const place = () => env().updates || DEFAULT;
   const testPlace = () => env().test || TEST;
   const tabletSPlace = () => env().tabletS || TABLET_S_TAG;
   const timotheosXpcPlace = () => env().timotheosXpc || TIMOTHEOS_XPC_TAG;
+  const timotheosMacOsPlace = () => env().timotheosMacOs || TIMOTHEOS_MACOS_TAG;
   const parts = v => (String(v || '').match(/\d+/g) || []).slice(0, 4).map(Number);
   /** 1 when a is newer than b, -1 when older, 0 when the same (version, then build: "0.6.130.812" is build 812 of 0.6.130) */
   function compare(a, b) { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } if (!x[3] || !y[3]) return 0; const d = x[3] - y[3]; return d ? (d > 0 ? 1 : -1) : 0; }
@@ -130,6 +134,8 @@ const TimotheosUpdates = (() => {
     // Dedicated experimental / tablet tracks: fetch strictly from their own branch release tags
     if (isTimotheosXpc()) {
       await tryFetch(timotheosXpcPlace(), true);
+    } else if (isTimotheosMacOs()) {
+      await tryFetch(timotheosMacOsPlace(), true);
     } else if (isTabletS()) {
       await tryFetch(tabletSPlace(), true);
     } else {
@@ -142,7 +148,7 @@ const TimotheosUpdates = (() => {
           if (Array.isArray(arr) && arr.length) {
             listOk = true;
             for (const item of arr) {
-              if (isTabletSRelease(item) || isTimotheosXpcRelease(item)) continue;   // regular builds never pull dedicated branch tracks
+              if (isTabletSRelease(item) || isTimotheosXpcRelease(item) || isTimotheosMacOsRelease(item)) continue;   // regular builds never pull dedicated branch tracks
               const isT = item.tag_name === 'test' || !!item.prerelease;
               if (isT && !withTest) continue;
               const r = read(JSON.stringify(item));
@@ -237,7 +243,7 @@ const TimotheosUpdates = (() => {
     const s = state.settings || {};
     if (window.TimotheosNet && !TimotheosNet.isAllowed(s)) return;
     if (s.updAuto === false || !net() || quiet()) return;
-    let r; try { r = await ask(isTabletS() || isTimotheosXpc()); } catch (e) { return; }   // official release only on Neon; dedicated branch builds check their own release tag
+    let r; try { r = await ask(isTabletS() || isTimotheosXpc() || isTimotheosMacOs() || daily()); } catch (e) { return; }   // follow "Include today's builds" on Neon; dedicated branch builds check their own release tag
     if (compare(keyOf(r), here()) <= 0) return;
     if (!fileFor(r)) return;   // skip platform-only releases that have no installer/APK for this device
     if (s.updIgnore && compare(s.updIgnore, keyOf(r)) >= 0) return;   // "Ignore": this version is not offered again (a newer one is)
