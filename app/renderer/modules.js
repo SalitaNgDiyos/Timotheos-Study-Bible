@@ -720,6 +720,19 @@ async function showTopic(id, tid, addHistory = true, anchor = null) {
   TimotheosTools.applyMarks($('#libBody'));
   if (window.TimotheosColorAdjust) TimotheosColorAdjust.applyToContainer($('#libBody'));
   $('#libBody').scrollTop = 0;
+  if (window.TimotheosTv && TimotheosTv.onBookTopicChanged) {
+    const scroller = $('#libBody').closest('.pgbody') || $('#libBody');
+    TimotheosTv.onBookTopicChanged({ topic: t.subject || '', modTitle: info.title || info.abbr || 'Library', bodyEl: $('#libBody'), scrollEl: scroller });
+  }
+  if (!$('#libBody')._tvScrollWired) {
+    $('#libBody')._tvScrollWired = true;
+    $('#libBody').addEventListener('scroll', () => {
+      if (!window.TimotheosTv || !TimotheosTv.onBookScrolled) return;
+      const e = $('#libBody .entry');
+      const curInfo = (state.modules.books || []).find(b => b.id === lib.cur) || {};
+      TimotheosTv.onBookScrolled({ topic: (e && e.dataset.subject) || '', modTitle: curInfo.title || curInfo.abbr || 'Library', bodyEl: $('#libBody'), scrollEl: $('#libBody') });
+    }, { passive: true });
+  }
   document.querySelectorAll('#libTopics li.cur').forEach(x => x.classList.remove('cur'));
   const li = document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(tid))}"]`) || document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
   if (li) { revealTopic(li); li.classList.add('cur'); li.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }

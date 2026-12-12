@@ -280,6 +280,17 @@ const TimotheosBookViews = (() => {
       if (window.TimotheosTools) TimotheosTools.applyMarks(bodyEl);
       applyLook(i);
       bodyEl.scrollTop = 0;
+      if (window.TimotheosTv && TimotheosTv.onBookTopicChanged) {
+        TimotheosTv.onBookTopicChanged({ topic: t.subject || '', modTitle: rs.title || labelOf(rs.mod), bodyEl, scrollEl: bodyEl });
+      }
+      if (!bodyEl._tvScrollWired) {
+        bodyEl._tvScrollWired = true;
+        bodyEl.addEventListener('scroll', () => {
+          if (window.TimotheosTv && TimotheosTv.onBookScrolled) {
+            TimotheosTv.onBookScrolled({ topic: rs.curSubj || '', modTitle: rs.title || labelOf(rs.mod), bodyEl, scrollEl: bodyEl });
+          }
+        }, { passive: true });
+      }
       if (effectiveAnchor) {
         const startName = String(effectiveAnchor).replace(/-.*$/, '');
         const trg = bodyEl.querySelector(`[id="bkm:${CSS.escape(startName)}"]`) || bodyEl.querySelector(`[id="bkm:${CSS.escape(effectiveAnchor)}"]`);
