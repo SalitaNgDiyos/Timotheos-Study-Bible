@@ -179,6 +179,10 @@
       for (let ci = 0; ci < cs.length;) {
         while (ctl.paused && alive(my) && !ctl.target) await sleep(150);
         if (!alive(my) || ctl.jump || ctl.target) break;
+        if (window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio() && TimotheosTv.prefetchVerseAudio) {
+          const nextTxt = cs[ci + 1] || (pieces[k + 1] && chunks(String(pieces[k + 1].text || '').replace(/\s+/g, ' ').trim())[0]);
+          if (nextTxt) setTimeout(() => { if (alive(my)) TimotheosTv.prefetchVerseAudio(nextTxt, v, cfg()); }, 180);
+        }
         await sayOne(cs[ci], v);
         while (ctl.paused && alive(my) && !ctl.target) { await sleep(150); if (!ctl.paused && !ctl.target) ci--; }   // after a pause the same piece is read again
         ci++;
