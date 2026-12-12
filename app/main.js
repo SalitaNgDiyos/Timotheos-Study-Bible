@@ -525,6 +525,7 @@ app.whenReady().then(async () => {
     return tvServer ? await tvServer.stop() : { running: false, port: 0, urls: [], primaryUrl: '', clients: 0 };
   });
   handle('tv:update', slide => (tvServer ? tvServer.update(slide) : { running: false }));
+  handle('tv:setAudio', (id, wavPath) => (tvServer ? tvServer.setAudio(id, wavPath) : { running: false }));
   handle('tv:status', () => (tvServer ? tvServer.status() : { running: false, port: 0, urls: [], primaryUrl: '', clients: 0 }));
   handle('tv:openLocal', async () => {
     if (!tvServer) tvServer = require('./lib/tv-server').createTvServer(path.join(__dirname, 'renderer', 'tv-slide.html'));

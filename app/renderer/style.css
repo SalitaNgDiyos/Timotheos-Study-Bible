@@ -1842,3 +1842,6 @@ html.dlgwin .optbox {
 .tv-live-pill .tvp-btn.on { background: #d49b24; color: #0b111c; border-color: #d49b24; font-weight: 700; }
 .tv-live-pill .tvp-stop { background: rgba(210, 48, 48, 0.85); border-color: rgba(255,120,120,0.4); }
 html.sk .tv-live-pill { bottom: 64px; }
+.tv-audio-row { padding: 8px 10px; border-radius: 8px; background: var(--bg, #f4f4f4); border: 1px solid var(--line, #ccc); }
+.tv-chk { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.4; cursor: pointer; }
+.tv-chk input { margin-top: 2px; flex-shrink: 0; }

@@ -16,13 +16,36 @@
   const store = c => save({ tts: c || cfg() });
   const flash = m => TimotheosStudy.flash(m);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const have = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+  const isLinuxHost = () => !!(window.TimotheosHost && window.TimotheosHost.linuxTts && window.api && api.ttsVoices && api.ttsSpeak && api.ttsStop);
+  const hasPiperHost = () => !!(window.TimotheosHost && (window.TimotheosHost.piperTts || window.TimotheosHost.linuxTts) && window.api && api.ttsVoices && api.ttsSpeak && api.ttsStop);
+  const haveWeb = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+  const have = () => hasPiperHost() || haveWeb();
+  let linuxCache = null;
+
+  function compactVoices(list) {
+    if (!Array.isArray(list) || list.length <= 400) return list || [];
+    const chosen = new Set(Object.values((cfg().voices) || {}).filter(Boolean));
+    const out = list.filter(v => chosen.has(v.voiceURI) || !String(v.name || '').includes('+') || /\+(female1|male1)$/i.test(v.name || '') || /natural|neural|online/i.test(v.name || ''));
+    return out.length ? out : list.slice(0, 300);
+  }
 
   async function voices() {
-    if (!have()) return [];
-    let v = speechSynthesis.getVoices(); if (v.length) return v;
-    await new Promise(r => { const t = setTimeout(r, 3000); speechSynthesis.addEventListener('voiceschanged', () => { clearTimeout(t); r(); }, { once: true }); });
-    return speechSynthesis.getVoices();
+    let nativeList = [];
+    if (hasPiperHost()) {
+      if (!linuxCache || !linuxCache.length) {
+        linuxCache = await api.ttsVoices().catch(() => []);
+      }
+      nativeList = Array.isArray(linuxCache) ? linuxCache : [];
+      if (isLinuxHost()) return nativeList.filter(v => v && v.backend === 'piper');
+    }
+    if (!haveWeb()) return nativeList;
+    let v = speechSynthesis.getVoices();
+    if (!v.length) {
+      await new Promise(r => { const t = setTimeout(r, isLinuxHost() ? 1000 : 3000); speechSynthesis.addEventListener('voiceschanged', () => { clearTimeout(t); r(); }, { once: true }); });
+      v = speechSynthesis.getVoices();
+    }
+    const webList = compactVoices(v);
+    return nativeList.length ? [...nativeList, ...webList] : webList;
   }
   async function voiceFor(lang) {
     const all = await voices(); const want = cfg().voices[lang];
@@ -41,10 +64,15 @@
     if (box) box._prog = Date.now() + 900;
     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
+  function cancelSpeech() {
+    if (hasPiperHost() && api.ttsStop) api.ttsStop().catch(() => {});
+    if (window.TimotheosTv && TimotheosTv.stopAudio) TimotheosTv.stopAudio();
+    try { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); } catch (e) { /* none */ }
+  }
   function stop() {
     run++; busy = false; desk = null; ctl = { paused: false, jump: 0, target: null };
     if (ns) { ns = null; nativeCall('stop'); }
-    try { speechSynthesis.cancel(); } catch (e) { /* none */ }
+    cancelSpeech();
     marks(false); document.querySelectorAll('.ttsbtn.on').forEach(e => e.classList.remove('on'));
     const b = document.getElementById('ttsbar'); if (b) b.classList.add('hidden');
     document.querySelectorAll('[data-ttsgo]').forEach(x => x.classList.remove('on'));
@@ -53,13 +81,42 @@
   let lastLabel = '';
   function emit(label) { if (label != null) lastLabel = label; document.documentElement.classList.toggle('tts-on', busy); window.dispatchEvent(new CustomEvent('tw-tts', { detail: { busy, paused: ctl.paused, label: lastLabel } })); }
   function sayOne(text, v) {
+    const c = cfg();
+    if (window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio()) {
+      return TimotheosTv.playVerseAudio(text, v, c);
+    }
+    if (v && v.backend && hasPiperHost()) {
+      return new Promise(res => {
+        let settled = false;
+        const done = () => { if (settled) return; settled = true; clearTimeout(wd); res(); };
+        const limit = Math.max(15000, Math.min(90000, Math.round(text.length * 160 / (c.rate || 1))));
+        const wd = setTimeout(() => { cancelSpeech(); done(); }, limit);
+        api.ttsSpeak({
+          text,
+          voiceURI: v.voiceURI,
+          rawVoice: v.rawVoice || v.name,
+          backend: v.backend,
+          lang: v.lang,
+          rate: c.rate || 1,
+          pitch: c.pitch || 1,
+          volume: c.volume == null ? 1 : c.volume
+        }).then(r => {
+          if (r && r.ok === false && !r.canceled && busy && !ctl.paused && !ctl.jump && !ctl.target) {
+            flash(r.error || 'Could not start speech output on Linux');
+            stop();
+          }
+          done();
+        }, () => done());
+      });
+    }
+    if (!haveWeb()) return Promise.resolve();
     return new Promise(res => {
       let settled = false;
       const done = () => { if (settled) return; settled = true; clearTimeout(wd); res(); };
-      const c = cfg(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang;
+      const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang;
       u.rate = c.rate || 1; u.pitch = c.pitch || 1; u.volume = c.volume == null ? 1 : c.volume;
       const limit = Math.max(15000, Math.min(90000, Math.round(text.length * 160 / (u.rate || 1))));
-      const wd = setTimeout(() => { try { speechSynthesis.cancel(); } catch (e) { /* none */ } done(); }, limit);
+      const wd = setTimeout(() => { cancelSpeech(); done(); }, limit);
       u.onend = done; u.onerror = done; speechSynthesis.speak(u);
     });
   }
@@ -88,8 +145,8 @@
           return;
         }
         if (t.dataset.t === 'stop') stop();
-        else if (t.dataset.t === 'pause') { ctl.paused = !ctl.paused; t.innerHTML = ctl.paused ? SVG.play : SVG.pause; if (ctl.paused) { try { speechSynthesis.cancel(); } catch (x) { /* none */ } } emit(); }
-        else { ctl.jump = t.dataset.t === 'next' ? 1 : -1; try { speechSynthesis.cancel(); } catch (x) { /* none */ } }
+        else if (t.dataset.t === 'pause') { ctl.paused = !ctl.paused; t.innerHTML = ctl.paused ? SVG.play : SVG.pause; if (ctl.paused) cancelSpeech(); emit(); }
+        else { ctl.jump = t.dataset.t === 'next' ? 1 : -1; cancelSpeech(); }
       });
       document.body.appendChild(b);
     }
@@ -100,14 +157,20 @@
   /** read pieces one after another, marking each element while it is read; true when all were read */
   async function speakPieces(pieces, lang, my, label) {
     const v = await voiceFor(lang);
-    if (!v) { flash(have() ? `No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud` : 'Reading aloud is not available on this device'); return false; }
+    if (!v) { flash(isLinuxHost() ? 'No Piper natural voice installed yet – download one in Options → Read aloud' : (have() ? `No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud` : 'Reading aloud is not available on this device')); return false; }
     let k = 0;
     while (k < pieces.length) {
       if (!alive(my)) return false;
       const p = pieces[k]; const t = String(p.text || '').replace(/\s+/g, ' ').trim();
       if (!t) { k++; continue; }
       marks(false);
-      if (desk && p.ref) desk.cur = p.ref;
+      if (desk && p.ref) {
+        desk.cur = p.ref;
+        if (window.TimotheosTv && TimotheosTv.isLive && TimotheosTv.isLive() && p.ref.v) {
+          if (state && state.ref) state.ref.v = p.ref.v;
+          TimotheosTv.onActiveVerseChanged();
+        }
+      }
       if (p.els && p.els.length) { for (const x of p.els) x.classList.add('speaking'); scrollQuiet(p.els[0]); }
       else if (p.el) { p.el.classList.add('speaking'); scrollQuiet(p.el); }
       bar(p.label || label);
@@ -188,7 +251,10 @@
     let bibleId = (views()[i] || {}).bible;
     const inf = state.infos.get(bibleId) || {};
     let lang = c.lang || langOf(inf.lang);
-    if (nat()) return speakNative(i, mode, range, lang, btn);
+    const chosenForNat = nat() ? await voiceFor(lang) : null;
+    const bypassNat = (window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio())
+      || (chosenForNat && chosenForNat.backend === 'piper');
+    if (nat() && !bypassNat) return speakNative(i, mode, range, lang, btn);
     const my = ++run; busy = true; ctl = { paused: false, jump: 0, target: null };
     desk = { kind: 'view', i, mode, range, lang, btn, bibleId, cur: null };
     if (btn) btn.classList.add('on', 'ttsbtn');
@@ -396,7 +462,7 @@
   function onUserNavigate(paneIdx, ref) {
     if (!busy || !ref || ref.b == null || ref.c == null) return;
     const v = ref.v || 1;
-    if (nat()) {
+    if (nat() && ns) {
       const s = ns;
       if (!s || s.kind !== 'view') return;
       if (paneIdx !== s.i && (typeof sameMove !== 'function' || !sameMove(paneIdx, s.i))) return;
@@ -426,7 +492,7 @@
     const curBibleId = (views()[desk.i] || {}).bible;
     if (desk.cur && desk.cur.b === ref.b && desk.cur.c === ref.c && desk.cur.v === v && desk.bibleId === curBibleId) return;
     ctl.target = { b: ref.b, c: ref.c, v, bibleId: curBibleId };
-    try { speechSynthesis.cancel(); } catch (e) { /* none */ }
+    cancelSpeech();
   }
   async function speakTopicNative(pieces, lang, title, btn) {
     const v = await voiceFor(lang);
@@ -470,14 +536,41 @@
     };
     return langs.map(l => `<div class="ttsrow"><span>${esc(NAMES[l] || l)}</span>${sel(l)}<button type="button" class="tb" data-try="${l}" title="Try this voice">▶</button></div>`).join('');
   }
+  let piperProgWired = false;
   async function fillOptions(root) {
     if (!root) return;
+    linuxCache = null;
     const all = await voices(); const c = cfg();
     const inf = state.infos.get(((views()[state.active] || {}).bible)) || {};
     const langs = [...new Set(['en', 'fil', langOf(inf.lang), ...Object.keys(c.voices)])];
     const pct = v => Math.round(v * 100) + '%';
     const refTxt = r => r ? refName(r) : '';
-    root.innerHTML = `${have() ? `<p class="small">${all.length} voice${all.length === 1 ? '' : 's'} found on this device. A Bible is read in the voice chosen for its language. More voices come with the device's own speech settings.</p>` : '<p class="note">Reading aloud is not available on this device.</p>'}
+    const piperCat = (hasPiperHost() && api.ttsPiperCatalog) ? await api.ttsPiperCatalog().catch(() => null) : null;
+    const hasNaturalPiper = all.some(v => v.backend === 'piper');
+    const piperPickHtml = () => {
+      const vs = (piperCat && piperCat.voices) || [];
+      const groups = new Map();
+      for (const v of vs) {
+        const g = v.group || 'Voices';
+        if (!groups.has(g)) groups.set(g, []);
+        groups.get(g).push(v);
+      }
+      return [...groups.entries()].map(([g, items]) =>
+        `<optgroup label="${esc(g)}">${items.map(v => `<option value="${esc(v.id)}">${esc(v.name)}${v.installed ? ' (installed ✓)' : ` (~${v.sizeMB} MB)`}</option>`).join('')}</optgroup>`
+      ).join('');
+    };
+    const piperBox = (hasPiperHost() && piperCat && piperCat.voices && piperCat.voices.length) ? `
+      <h4>Natural voices (offline)</h4>
+      <p class="small">${hasNaturalPiper ? 'A natural Piper neural voice is installed and runs 100% offline. You can add another voice below.' : 'Download a free Piper natural neural voice once (~60 MB) for human-sounding offline Read Aloud on Linux, Windows, and macOS.'}</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+        <select id="ttsPiperPick" style="flex:1;min-width:180px">${piperPickHtml()}</select>
+        <button type="button" class="primary" id="ttsPiperInstall">Download &amp; Use Natural Voice</button>
+      </div>
+      <p class="small" id="ttsPiperStatus" aria-live="polite"></p>` : '';
+    const hintTail = isLinuxHost()
+      ? (all.length ? 'More natural Piper voices can be downloaded below.' : 'Download a natural Piper voice below to enable Read Aloud on Linux.')
+      : 'More voices come with the device\'s own speech settings.';
+    root.innerHTML = `${have() ? `<p class="small">${all.length} voice${all.length === 1 ? '' : 's'} found on this device. A Bible is read in the voice chosen for its language. ${hintTail}</p>` : '<p class="note">Reading aloud is not available on this device.</p>'}${piperBox}
       <h4>Language and voice</h4>
       <div class="orow"><span class="olbl">Read in</span><select id="ttsLang"><option value="">Automatic (the language of the Bible)</option>${Object.entries(NAMES).map(([k, n]) => `<option value="${k}"${c.lang === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
       <div class="ttslangs">${voiceRows(all, c, langs)}</div>
@@ -517,9 +610,41 @@
       else if (t.id === 'ttsPitch') { set('pitch', +t.value); root.querySelector('#ttsPitchV').textContent = (+t.value).toFixed(2); }
       else if (t.id === 'ttsRate') { set('rate', +t.value); root.querySelector('#ttsRateV').textContent = (+t.value).toFixed(2); }
     };
-    root.onclick = e => {
+    if (!piperProgWired && api && api.onTtsProgress) {
+      piperProgWired = true;
+      api.onTtsProgress(p => {
+        const st = document.getElementById('ttsPiperStatus');
+        if (st && p && p.text) st.textContent = p.text;
+      });
+    }
+    root.onclick = async e => {
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.try) sample(t.dataset.try);
+      else if (t.id === 'ttsPiperInstall') {
+        const pick = root.querySelector('#ttsPiperPick');
+        const st = root.querySelector('#ttsPiperStatus');
+        const id = pick ? pick.value : 'en_US-lessac-medium';
+        t.disabled = true;
+        if (st) st.textContent = 'Starting download…';
+        try {
+          const r = await api.ttsInstallPiper(id);
+          if (r && r.ok && r.voice) {
+            const n = cfg();
+            const l = langOf(r.voice.lang);
+            n.voices[l] = r.voice.voiceURI;
+            store(n);
+            linuxCache = null;
+            flash(`${r.voice.name} installed and selected`);
+            await fillOptions(root);
+            return;
+          }
+          if (st) st.textContent = (r && r.error) || 'Download failed.';
+        } catch (err) {
+          if (st) st.textContent = err && err.message ? err.message : 'Download failed.';
+        } finally {
+          t.disabled = false;
+        }
+      }
       else if (t.dataset.cur) { const r = { ...refOfView(state.active) }; set(t.dataset.cur, { b: r.b, c: r.c, v: r.v }); root.querySelector(t.dataset.cur === 'from' ? '#ttsFrom' : '#ttsTo').value = refTxt(r); }
       else if (t.id === 'ttsGo') { const o = document.getElementById('optionsDlg'); if (o) o.classList.add('hidden'); speakView(state.active, null); }
       else if (t.id === 'ttsStop') stop();
