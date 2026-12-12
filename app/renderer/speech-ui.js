@@ -291,9 +291,7 @@
     let bibleId = (views()[i] || {}).bible;
     const inf = state.infos.get(bibleId) || {};
     let lang = c.lang || langOf(inf.lang);
-    const chosenForNat = nat() ? await voiceFor(lang) : null;
-    const bypassNat = (window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio())
-      || (chosenForNat && chosenForNat.backend === 'piper');
+    const bypassNat = !!(window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio());
     if (nat() && !bypassNat) return speakNative(i, mode, range, lang, btn);
     const my = ++run; busy = true; ctl = { paused: false, jump: 0, target: null };
     desk = { kind: 'view', i, mode, range, lang, btn, bibleId, cur: null };
