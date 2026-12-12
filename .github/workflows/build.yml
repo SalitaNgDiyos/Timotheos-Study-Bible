@@ -249,6 +249,7 @@ jobs:
           mkdir -p src-tauri/gen/android/app/libs
           curl -4 -fL --retry 3 "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-static-link-onnxruntime-1.13.8.aar" -o src-tauri/gen/android/app/libs/sherpa-onnx.aar
           sed -i '0,/^dependencies {/s//dependencies {\n    implementation("androidx.core:core-ktx:1.13.1")\n    implementation(files("libs\/sherpa-onnx.aar"))\n    implementation("org.apache.commons:commons-compress:1.27.1")/' "$G"
+          printf '\n-keep class com.k2fsa.sherpa.onnx.** { *; }\n-keepclassmembers class com.k2fsa.sherpa.onnx.** { *; }\n-keep class org.timotheos.bible.PiperEngine { *; }\n-keep class org.timotheos.bible.PiperEngine$* { *; }\n' >> src-tauri/gen/android/app/proguard-rules.pro
           grep -n -A4 "^dependencies {" "$G"
           # Fetch latest eBible.org Brenton LXX (most recent UpdateDate: eng-Brenton) and English Majority Text Version (engemtv) for the LXX+Byz APK
           mkdir -p bundled-lxxbyz signed
