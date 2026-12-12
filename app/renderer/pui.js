@@ -203,29 +203,28 @@
     return true;
   }
   function navPillMenu() {
-    const barsHidden = root.classList.contains('sk-baroff');
-    const hasPos = !!(state.settings && state.settings.navPillPos);
+    const speaking = !!(window.TimotheosSpeech && TimotheosSpeech.isSpeaking());
     const s = sheet(`<div class="rows">
-      ${lastBook && lastBook.id ? `<button type="button" class="prr" data-pm="lastbook">${ic('book', 20)}<span>${esc(lastBook.title || 'Last book')}</span><small>Return to book</small></button>` : ''}
-      <button type="button" class="prr" data-pm="bars">${ic('eye', 20)}<span>${barsHidden ? 'Show navigation bars' : 'Hide navigation bars'}</span></button>
+      <button type="button" class="prr" data-pm="read">${ic('speaker', 20)}<span>${speaking ? 'Stop reading aloud' : 'Read aloud'}</span></button>
       <button type="button" class="prr" data-pm="view">${ic('text', 20)}<span>Reading view</span><small>text size, Strong’s, colours</small></button>
       <button type="button" class="prr" data-pm="bible">${ic('book', 20)}<span>Choose Bible</span><small>${esc(bibleAbbr())}</small></button>
+      <button type="button" class="prr" data-pm="library">${ic('library', 20)}<span>Library</span></button>
+      ${lastBook && lastBook.id ? `<button type="button" class="prr" data-pm="lastbook">${ic('book', 20)}<span>${esc(lastBook.title || 'Last book')}</span><small>Return to book</small></button>` : ''}
       <button type="button" class="prr" data-pm="go">${ic('search', 20)}<span>Go to verse…</span></button>
       <button type="button" class="prr" data-pm="search">${ic('search', 20)}<span>Search</span></button>
       <button type="button" class="prr" data-pm="opts">${ic('gear', 20)}<span>Options</span></button>
-      ${hasPos ? `<button type="button" class="prr" data-pm="resetpos">${ic('refresh', 20)}<span>Reset pill position</span></button>` : ''}
     </div>`, { title: 'Navigation options' });
     s.onclick = e => {
       const b = e.target.closest('[data-pm]'); if (!b) return;
       const a = b.dataset.pm; closeSheet();
-      if (a === 'lastbook') setTimeout(() => openLastBook(), 60);
-      else if (a === 'bars') { if (window.PUI_bars) window.PUI_bars(!barsHidden); }
+      if (a === 'read') { if (window.TimotheosSpeech) { if (TimotheosSpeech.isSpeaking()) TimotheosSpeech.stop(); else TimotheosSpeech.speakView(state.active, null); } }
       else if (a === 'view') setTimeout(() => readingSheet(), 60);
       else if (a === 'bible') setTimeout(() => chooseBible(), 60);
+      else if (a === 'library') setTimeout(() => library(), 60);
+      else if (a === 'lastbook') setTimeout(() => openLastBook(), 60);
       else if (a === 'go') setTimeout(() => goSheetGrid(), 60);
       else if (a === 'search') setTimeout(() => search(), 60);
       else if (a === 'opts') runCommand('options');
-      else if (a === 'resetpos') { save({ navPillPos: null }); placePill(); }
     };
   }
   function navDraw() {
