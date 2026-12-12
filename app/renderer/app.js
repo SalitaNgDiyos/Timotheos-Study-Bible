@@ -834,15 +834,20 @@ async function switchPaneBible(i, bible, fromNav = false, targetRef = null) {
     const prevInf = state.infos.get(prevBible);
     const prevRef = { ...refOfView(i) };
     const inf = await ensureInfo(bible);
-    // 0.6.188: a Bible that does not have the book being read (e.g. Wisdom of Solomon in a 66-book Greek module) is not opened: before, the view
-    // silently jumped to the first book it has (Genesis) with the same chapter and verse number. The reader stays where it is and is told why.
+    // If the target Bible does not contain the current book (e.g. switching between NT-only and OT-only Bibles),
+    // allow the switch and prompt the user to choose Book -> Chapter -> Verse in the newly selected Bible.
+    let missingCurBook = false;
+    let fallbackRef = null;
     if (!targetRef && inf && inf.books && Object.keys(inf.books).length) {
       const cur = i === state.active && state.ref ? state.ref : refOfView(i);
       if (cur && cur.b && !inf.books[cur.b]) {
-        const bk = state.nav.find(x => x.id === cur.b);
-        flashMsg(`${inf.abbr || inf.title || 'That Bible'} has no ${bk ? (bk.name || bk.abbr) : 'such book'}, so you stay in ${(prevInf && (prevInf.abbr || prevInf.title)) || 'this Bible'} at ${refName(cur)}.`);
-        renderModuleList(); statusMods(); syncNavControls();
-        return;
+        missingCurBook = true;
+        const firstBookId = Object.keys(inf.books).map(Number).filter(n => !isNaN(n)).sort((a, b) => a - b)[0];
+        if (firstBookId) {
+          const chArr = inf.books[firstBookId] || [];
+          const firstChapIdx = chArr.findIndex(n => n > 0);
+          fallbackRef = { b: firstBookId, c: firstChapIdx >= 0 ? firstChapIdx + 1 : 1, v: 1 };
+        }
       }
     }
     delete v.label; // a name you gave belongs to the Bible it was given for
@@ -862,23 +867,36 @@ async function switchPaneBible(i, bible, fromNav = false, targetRef = null) {
       }
       window.dispatchEvent(new CustomEvent('timotheos-bible-switch', { detail: { i, from: prevBible, to: bible, ref: prevRef } }));
     }
-    const wantRef = targetRef || (i === state.active && state.ref ? { ...state.ref } : { ...refOfView(i) });
+    const wantRef = targetRef || fallbackRef || (i === state.active && state.ref ? { ...state.ref } : { ...refOfView(i) });
     if (i === state.active) {
       state.ref = { b: wantRef.b, c: wantRef.c, v: wantRef.v || 1 };
       if (!v.linked) v.ref = { ...state.ref }; else state.linkRef = { ...state.ref };
-    } else if (!v.linked && targetRef) {
+    } else if (!v.linked && (targetRef || fallbackRef)) {
       v.ref = { b: wantRef.b, c: wantRef.c, v: wantRef.v || 1 };
     }
+    const promptPickRef = () => {
+      if (!missingCurBook) return;
+      const bLabel = (inf && (inf.abbr || inf.title)) || 'Bible';
+      setTimeout(() => {
+        if (document.documentElement.classList.contains('sk') && window.PUI && PUI.goSheetGrid) {
+          PUI.goSheetGrid({ askVerse: true, title: `${esc(bLabel)} — <em>Book · Chapter · Verse</em>` });
+        } else if (window.TimotheosNav && TimotheosNav.openNavPopover) {
+          const anchor = document.querySelector(`.bv[data-i="${i}"] .navpill`) || document.querySelector('.dgroup.isbv .navpill') || document.querySelector('.navpill');
+          TimotheosNav.openNavPopover('book', anchor, i);
+        }
+      }, 80);
+    };
     const hasWantChap = !inf || (wantRef.c === 0
       ? !!(inf.chapter0 && inf.chapter0[wantRef.b] > 0)
       : !!(inf.books && inf.books[wantRef.b] && inf.books[wantRef.b][wantRef.c - 1] > 0));
     const navChanged = !prevInf || !inf || booksSig(prevInf) !== booksSig(inf) || isTlBible(prevBible) !== isTlBible(bible) || !!prevInf.arranged !== !!inf.arranged;
-    if ((targetRef || !hasWantChap) && i === state.active) {
+    if ((targetRef || fallbackRef || !hasWantChap) && i === state.active) {
       renderModuleList(); statusMods();
       if (navChanged || !hasWantChap) await rebuildNav();
       await go({ b: wantRef.b, c: wantRef.c, v: wantRef.v || 1, history: false, keepFwd: !!fromNav }, false);
       storeViews();
       if (window.TimotheosSkins && TimotheosSkins.refresh) TimotheosSkins.refresh();
+      promptPickRef();
       return;
     }
     renderModuleList(); statusMods();
@@ -889,6 +907,7 @@ async function switchPaneBible(i, bible, fromNav = false, targetRef = null) {
       syncNavControls();
     }
     if (window.TimotheosSkins && TimotheosSkins.refresh) TimotheosSkins.refresh();
+    promptPickRef();
   } finally {
     bibleSwitchBusy = Math.max(0, bibleSwitchBusy - 1);
   }
