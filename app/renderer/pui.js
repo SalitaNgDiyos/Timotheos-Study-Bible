@@ -742,7 +742,7 @@
   function goSheetGrid(o = {}) {   // o.book: open straight on that book's chapters
     const groups = [...new Set(navList().map(b => b.grp))]; const hasAp = groups.some(g => g === 'AP' || g === 'APX');
     const cur = bookOf(state.ref.b);
-    const s = sheet(`<div class="pseg" data-seg>${[['OT', 'Old Testament'], ['all', 'All'], ['NT', 'New'], ...(hasAp ? [['AP', 'Apocrypha']] : [])].map(([k, l]) => `<button type="button" data-f="${k}" class="${k === 'all' ? 'on' : ''}">${l}</button>`).join('')}</div><div class="gbody"></div>`, { title: 'Go to <em>Book · Chapter · Verse</em>', cls: 'go tall' });
+    const s = sheet(`<div class="pseg" data-seg>${[['OT', 'Old Testament'], ['all', 'All'], ['NT', 'New'], ...(hasAp ? [['AP', 'Apocrypha']] : [])].map(([k, l]) => `<button type="button" data-f="${k}" class="${k === 'all' ? 'on' : ''}">${l}</button>`).join('')}</div><div class="gbody"></div>`, { title: o.title || 'Go to <em>Book · Chapter · Verse</em>', cls: 'go tall' });
     const body = s.querySelector('.gbody'); let f = 'all', selB = 0, selC = 0;
     const showBooks = () => { body.innerHTML = `<div class="bgrid">${books(f).map(b => `<button type="button" data-b="${b.id}" class="${cur && b.id === cur.id ? 'hl' : ''}">${esc(b.abbr || b.name)}</button>`).join('')}</div>`; const h = body.querySelector('.hl'); if (h) h.scrollIntoView({ block: 'center' }); };
     const chLblP = (b, c) => +c === 0 ? (+b === 71 ? 'Prol.' : '0') : c;
@@ -754,7 +754,7 @@
       const t = e.target.closest('[data-f]'); if (t) { f = t.dataset.f; $$('[data-f]', s).forEach(x => x.classList.toggle('on', x === t)); return showBooks(); }
       if (e.target.closest('[data-backb]')) return showBooks();
       if (e.target.closest('[data-backc]')) return showCh(selB);
-      const c = e.target.closest('[data-c]'); if (c) { closeSheet(); return go({ b: selB, c: +c.dataset.c, v: 1 }); }
+      const c = e.target.closest('[data-c]'); if (c) { if (o.askVerse) return showVs(selB, +c.dataset.c); closeSheet(); return go({ b: selB, c: +c.dataset.c, v: 1 }); }
       const v = e.target.closest('[data-v]'); if (v) { closeSheet(); return go({ b: selB, c: selC, v: +v.dataset.v }); }
       const b = e.target.closest('[data-b]'); if (b) return showCh(+b.dataset.b);
     });
