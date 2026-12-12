@@ -135,3 +135,10 @@ test('updates.js uses Timotheos-Study-Bible URL, filters timotheos-macos, and ch
   assert.match(updSrc, /isTimotheosMac(?:Os)?Release/);
   assert.match(updSrc, /await ask\(isTabletS\(\) \|\| isTimotheosXpc\(\) \|\| isTimotheosMac(?:Os)?\(\) \|\| daily\(\)\)/);
 });
+
+test('Android api.ttsVoices returns an array so installed Piper voices show in language list', () => {
+  const hostSrc = fs.readFileSync(path.join(ROOT, 'tauri-shim', 'host.js'), 'utf8');
+  const spSrc = fs.readFileSync(path.join(ROOT, 'app', 'renderer', 'speech-ui.js'), 'utf8');
+  assert.match(hostSrc, /api\.ttsVoices = async \(\) =>[\s\S]*?return Array\.isArray\(list\) \? list : \[\];/);
+  assert.match(spSrc, /clearVoiceCache:\s*\(\)\s*=>\s*\{\s*linuxCache = null;\s*\}/);
+});
