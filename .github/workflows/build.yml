@@ -45,6 +45,7 @@ jobs:
           echo "MainActivity: $MA"
           sed 's/__PKG__/org.timotheos.bible/' android/MainActivity.kt.tpl > "$MA"
           sed 's/__PKG__/org.timotheos.bible/' android/SpeechService.kt.tpl > "$(dirname "$MA")/SpeechService.kt"
+          sed 's/__PKG__/org.timotheos.bible/' android/PiperEngine.kt.tpl > "$(dirname "$MA")/PiperEngine.kt"
           MF=src-tauri/gen/android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.INTERNET' "$MF" || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET" />\n    <application#' "$MF"
           grep -q 'REQUEST_INSTALL_PACKAGES' "$MF" || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application#' "$MF"
@@ -55,7 +56,10 @@ jobs:
           done
           sed -i 's#</application>#    <service android:name="org.timotheos.bible.SpeechService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>#' "$MF"
           G=src-tauri/gen/android/app/build.gradle.kts
-          sed -i '0,/^dependencies {/s//dependencies {\n    implementation("androidx.core:core-ktx:1.13.1")/' "$G"
+          mkdir -p src-tauri/gen/android/app/libs
+          curl -4 -fL --retry 3 "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-static-link-onnxruntime-1.13.8.aar" -o src-tauri/gen/android/app/libs/sherpa-onnx.aar
+          sed -i '0,/^dependencies {/s//dependencies {\n    implementation("androidx.core:core-ktx:1.13.1")\n    implementation(files("libs\/sherpa-onnx.aar"))\n    implementation("org.apache.commons:commons-compress:1.27.1")/' "$G"
+          grep -n -A4 "^dependencies {" "$G"
           mkdir -p bundled-lxxbyz signed
           curl -4 -fL "https://ebible.org/Scriptures/eng-Brenton_usfm.zip" -o bundled-lxxbyz/eng-Brenton_usfm.zip
           curl -4 -fL "https://ebible.org/Scriptures/engemtv_usfm.zip" -o bundled-lxxbyz/engemtv_usfm.zip

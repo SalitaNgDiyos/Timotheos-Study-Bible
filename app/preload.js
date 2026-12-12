@@ -129,6 +129,7 @@ contextBridge.exposeInMainWorld('TimotheosHost', {
     start: opts => call('tv:start', opts || {}),
     stop: () => call('tv:stop'),
     update: slide => call('tv:update', slide),
+    setAudio: (id, wavPath) => call('tv:setAudio', id, wavPath),
     status: () => call('tv:status'),
     openLocal: () => call('tv:openLocal'),
   },
