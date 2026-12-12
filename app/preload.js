@@ -149,6 +149,9 @@ contextBridge.exposeInMainWorld('TimotheosHost', {
   piperTts: true,
   pop: isPopQuery,
   openPopWindow: (label, url, opts) => call('win:openPop', label, url, opts || {}),
+  reportRead: () => call('report:read'),
+  reportWrite: data => call('report:write', data),
+  reportOpenFolder: () => call('report:openFolder'),
   info: () => ({
     platform: process.platform,
     arch: process.arch,

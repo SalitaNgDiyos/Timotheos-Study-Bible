@@ -362,9 +362,55 @@ function createWindow() {
     }, 3000));
   }
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.on('unresponsive', () => recordCrashEvent('window-unresponsive', 'Renderer window stopped responding'));
+  win.on('responsive', () => recordCrashEvent('window-responsive', 'Renderer window became responsive again'));
+  win.webContents.on('render-process-gone', (ev, d) => recordCrashEvent('render-process-gone', `${d && d.reason ? d.reason : 'unknown'} (exitCode=${d && d.exitCode})`));
   // the menus are drawn in the page (renderer/titlebar.js) so they follow the skin; no native menu bar
   Menu.setApplicationMenu(null);
 }
+
+let crashState = {
+  startedAt: new Date().toISOString(),
+  cleanExit: false,
+  pid: process.pid,
+  platform: process.platform,
+  arch: process.arch,
+  events: [],
+  renderer: null,
+  prev: null
+};
+const crashFile = () => path.join(DATA_DIR(), 'crash-report.json');
+function writeCrashFile() {
+  try {
+    const out = {
+      startedAt: crashState.startedAt,
+      updatedAt: new Date().toISOString(),
+      cleanExit: !!crashState.cleanExit,
+      pid: crashState.pid,
+      platform: crashState.platform,
+      arch: crashState.arch,
+      events: crashState.events.slice(-30),
+      renderer: crashState.renderer
+    };
+    fs.writeFileSync(crashFile(), JSON.stringify(out, null, 2), 'utf8');
+  } catch (_) {}
+}
+function initCrashTracker() {
+  try {
+    if (fs.existsSync(crashFile())) {
+      const prev = JSON.parse(fs.readFileSync(crashFile(), 'utf8'));
+      if (prev && (!prev.cleanExit || (Array.isArray(prev.events) && prev.events.length))) crashState.prev = prev;
+    }
+  } catch (_) {}
+  writeCrashFile();
+}
+function recordCrashEvent(kind, detail) {
+  crashState.events.push({ at: new Date().toISOString(), kind, detail: String(detail || '').slice(0, 500) });
+  if (crashState.events.length > 30) crashState.events.shift();
+  writeCrashFile();
+}
+process.on('uncaughtException', err => recordCrashEvent('main-uncaughtException', err && (err.stack || err.message || err)));
+process.on('unhandledRejection', reason => recordCrashEvent('main-unhandledRejection', reason && (reason.stack || reason.message || reason)));
 
 const SKIN_BARS = { parchment: ['#ebe6db', '#2c2822', false], office: ['#dfe7f2', '#1d2633', false], sampaguita: ['#ffffff', '#1d2420', false],
   narra: ['#3b2a1e', '#f6ebdd', false], sepia: ['#e3d4b6', '#3a2e1f', false], slate: ['#16181b', '#e6e2d9', true], midnight: ['#0b101b', '#e4e9f5', true], dusk: ['#0f1318', '#e5e9ef', true] };
@@ -528,6 +574,14 @@ app.whenReady().then(async () => {
     return { ok: true, maximized: !w.isDestroyed() && w.isMaximized() };
   });
   handle('win:openPop', (label, relUrl, opts) => openPopWin(label, relUrl, opts || {}));
+  handle('report:read', () => ({ prev: crashState.prev, current: { startedAt: crashState.startedAt, events: crashState.events }, file: crashFile() }));
+  handle('report:write', payload => { if (payload && typeof payload === 'object') { crashState.renderer = payload; writeCrashFile(); } return true; });
+  handle('report:openFolder', () => {
+    const f = crashFile();
+    if (fs.existsSync(f) && shell.showItemInFolder) shell.showItemInFolder(f);
+    else shell.openPath(DATA_DIR());
+    return f;
+  });
   handle('win:openDialog', (dlg, arg, opts) => openDialogWin(dlg, arg, opts || {}));
   ipcMain.handle('win:icon', (e, variant) => {
     try {
@@ -1370,11 +1424,12 @@ app.whenReady().then(async () => {
     } catch (_) {}
   }
 
+  initCrashTracker();
   createWindow();
   if (win && win.webContents) win.webContents.once('did-finish-load', () => { setTimeout(() => { syncWinReady = true; }, 800); });
   setTimeout(() => { scanArchiveFolders({ notifyEmpty: true }).catch(() => { /* later */ }); }, 4000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
-app.on('before-quit', () => { if (linuxTts) linuxTts.stop().catch(() => {}); if (lib) lib.saveCache(true); saveSettings(true); });
-app.on('window-all-closed', () => { if (linuxTts) linuxTts.stop().catch(() => {}); if (lib) lib.saveCache(true); saveSettings(true); if (process.platform !== 'darwin') app.quit(); });
+app.on('before-quit', () => { crashState.cleanExit = true; writeCrashFile(); if (linuxTts) linuxTts.stop().catch(() => {}); if (lib) lib.saveCache(true); saveSettings(true); });
+app.on('window-all-closed', () => { crashState.cleanExit = true; writeCrashFile(); if (linuxTts) linuxTts.stop().catch(() => {}); if (lib) lib.saveCache(true); saveSettings(true); if (process.platform !== 'darwin') app.quit(); });
