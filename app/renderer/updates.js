@@ -223,7 +223,7 @@ const TimotheosUpdates = (() => {
   /* ---- the quiet look at start-up: nothing is shown unless a newer version exists (and was not ignored) ---- */
   const quiet = () => { try { const i = TimotheosHost.info(), r = env(); return !!(i.env && i.env.TIMOTHEOS_SCRIPT) && r.startup !== true; } catch (e) { return true; } };   // the test runs do not go looking
   /** the lines of a release's notes that say what changed (not the build line GitHub adds) */
-  const noteLines = t => String(t || '').split(/\r?\n/).map(l => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(l => l && !/^Timotheos(?:\s+Tablet\s+S)?\s+\d/i.test(l) && !/^(Test build|Build) \d/.test(l) && !/^Not a finished release/.test(l)).slice(0, 8);
+  const noteLines = t => String(t || '').split(/\r?\n/).map(l => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(l => l && !/^Timotheos(?:\s+(?:Tablet\s+S|XPC|macOS))?\s+(?:\d|build\s+\d)/i.test(l) && !/^(Test build|Build) \d/i.test(l) && !/^Not a finished release/.test(l)).slice(0, 8);
   function notice(r) {
     if (document.getElementById('updNotice')) return;
     const f = fileFor(r), canGet = !!(f && net()), lines = noteLines(r.notes);
