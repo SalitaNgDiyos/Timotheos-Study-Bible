@@ -61,6 +61,9 @@ object PiperEngine {
   private val engineLock = Any()
   private var loadedId: String = ""
   private var ttsEngine: OfflineTts? = null
+  private val sysTtsLock = Any()
+  private var sysTts: TextToSpeech? = null
+  private var sysTtsReady = false
   @Volatile private var activeTrack: AudioTrack? = null
   private val stopFlag = AtomicBoolean(false)
 
@@ -273,44 +276,60 @@ object PiperEngine {
     }
   }
 
+  private fun ensureSysTts(ctx: Context): TextToSpeech? {
+    synchronized(sysTtsLock) {
+      if (sysTts != null && sysTtsReady) return sysTts
+      try { sysTts?.shutdown() } catch (_: Throwable) {}
+      sysTts = null
+      sysTtsReady = false
+      val latch = CountDownLatch(1)
+      var ok = false
+      val inst = TextToSpeech(ctx.applicationContext) { status ->
+        ok = (status == TextToSpeech.SUCCESS)
+        latch.countDown()
+      }
+      if (!latch.await(8, TimeUnit.SECONDS) || !ok) {
+        try { inst.shutdown() } catch (_: Throwable) {}
+        return null
+      }
+      sysTts = inst
+      sysTtsReady = true
+      return inst
+    }
+  }
+
   fun synthSystemWav(ctx: Context, voiceId: String?, lang: String?, text: String, rate: Float): File? {
     val clean = text.trim()
     if (clean.isEmpty()) return null
+    val t = ensureSysTts(ctx) ?: return null
     val outFile = File(ctx.cacheDir, "tv_sys_${System.currentTimeMillis()}.wav")
-    val initLatch = CountDownLatch(1)
-    var okInit = false
-    var tts: TextToSpeech? = null
-    tts = TextToSpeech(ctx) { status ->
-      okInit = (status == TextToSpeech.SUCCESS)
-      initLatch.countDown()
-    }
-    try {
-      if (!initLatch.await(8, TimeUnit.SECONDS) || !okInit) return null
-      val t = tts ?: return null
-      t.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
-      if (!voiceId.isNullOrBlank()) {
-        val found = t.voices?.firstOrNull { it.name == voiceId }
-        if (found != null) t.voice = found
-      } else if (!lang.isNullOrBlank()) {
-        t.language = Locale.forLanguageTag(lang)
+    synchronized(sysTtsLock) {
+      try {
+        t.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
+        if (!voiceId.isNullOrBlank()) {
+          val found = t.voices?.firstOrNull { it.name == voiceId }
+          if (found != null) t.voice = found
+        } else if (!lang.isNullOrBlank()) {
+          t.language = Locale.forLanguageTag(lang)
+        }
+        val doneLatch = CountDownLatch(1)
+        var synthOk = false
+        val uttId = "twtv_" + System.currentTimeMillis()
+        t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+          override fun onStart(id: String?) {}
+          override fun onDone(id: String?) { if (id == uttId) { synthOk = true; doneLatch.countDown() } }
+          @Deprecated("Deprecated in Java")
+          override fun onError(id: String?) { if (id == uttId) doneLatch.countDown() }
+          override fun onError(id: String?, errorCode: Int) { if (id == uttId) doneLatch.countDown() }
+        })
+        val params = Bundle()
+        val r = t.synthesizeToFile(clean, params, outFile, uttId)
+        if (r != TextToSpeech.SUCCESS) return null
+        doneLatch.await(25, TimeUnit.SECONDS)
+        return if (synthOk && outFile.isFile && outFile.length() > 44) outFile else null
+      } catch (_: Throwable) {
+        return null
       }
-      val doneLatch = CountDownLatch(1)
-      var synthOk = false
-      val uttId = "twtv_" + System.currentTimeMillis()
-      t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-        override fun onStart(id: String?) {}
-        override fun onDone(id: String?) { if (id == uttId) { synthOk = true; doneLatch.countDown() } }
-        @Deprecated("Deprecated in Java")
-        override fun onError(id: String?) { if (id == uttId) doneLatch.countDown() }
-        override fun onError(id: String?, errorCode: Int) { if (id == uttId) doneLatch.countDown() }
-      })
-      val params = Bundle()
-      val r = t.synthesizeToFile(clean, params, outFile, uttId)
-      if (r != TextToSpeech.SUCCESS) return null
-      doneLatch.await(25, TimeUnit.SECONDS)
-      return if (synthOk && outFile.isFile && outFile.length() > 44) outFile else null
-    } finally {
-      try { tts?.stop(); tts?.shutdown() } catch (_: Exception) {}
     }
   }
 

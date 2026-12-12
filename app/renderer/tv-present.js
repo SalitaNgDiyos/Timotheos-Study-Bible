@@ -25,6 +25,7 @@
   let curAudio = null;
   let audioSeq = 0;
   let audioCancel = null;
+  let prefetchJob = null;
 
   function hostTv() {
     return window.TimotheosHost && window.TimotheosHost.tv ? window.TimotheosHost.tv : null;
@@ -243,6 +244,7 @@
 
   function stopAudio() {
     if (audioCancel) { const fn = audioCancel; audioCancel = null; fn(); }
+    prefetchJob = null;
     curAudio = null;
     const tv = hostTv();
     if (tv && live) {
@@ -250,6 +252,16 @@
       pushSlide();
     }
     renderPill();
+  }
+
+  function prefetchVerseAudio(text, v, c) {
+    if (!shouldRouteAudio() || !text) return;
+    const key = `${text}|${(v && v.voiceURI) || ''}|${(c && c.rate) || 1}`;
+    if (prefetchJob && prefetchJob.key === key) return;
+    prefetchJob = {
+      key,
+      promise: synthVerseWav(text, v, c).catch(() => null),
+    };
   }
 
   async function synthVerseWav(text, v, c) {
@@ -274,8 +286,16 @@
     const tv = hostTv();
     if (!tv || !live || !tv.setAudio) return;
     if (audioCancel) { const fn = audioCancel; audioCancel = null; fn(); }
+    clearTimeout(pushTimer);
     const id = `a${Date.now()}_${++audioSeq}`;
-    const wavPath = await synthVerseWav(text, v, c).catch(() => null);
+    const key = `${text}|${(v && v.voiceURI) || ''}|${(c && c.rate) || 1}`;
+    let wavPath = null;
+    if (prefetchJob && prefetchJob.key === key) {
+      const job = prefetchJob;
+      prefetchJob = null;
+      wavPath = await job.promise;
+    }
+    if (!wavPath) wavPath = await synthVerseWav(text, v, c).catch(() => null);
     if (!wavPath) return;
     await tv.setAudio(id, wavPath).catch(() => {});
     curAudio = { id, url: `/audio/${id}.wav` };
@@ -300,7 +320,7 @@
           const st = await tv.status();
           if (st && st.doneAudioId === id) finish();
         } catch (_) {}
-      }, 220);
+      }, 60);
     });
   }
 
@@ -665,6 +685,7 @@
     clearBookMode,
     shouldRouteAudio,
     playVerseAudio,
+    prefetchVerseAudio,
     stopAudio,
     isLive: () => live,
     TEMPLATES,
