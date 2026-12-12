@@ -62,7 +62,7 @@
 
   function cleanVerseNode(node) {
     const clone = node.cloneNode(true);
-    clone.querySelectorAll('sup, .strong, .strongs, .morph, .lemma, .vno, .vnum, .vn, .cm, .cl, .fnlist, .rabbr, .src, .hide, .il-col-orig, .il-orig, .xrs, .xr, .fn, .xref, .unote, .noteicon, .heading, .hd, .vhead, h1, h2, h3, h4, button, [data-strong], [data-morph], [data-lemma]').forEach(el => el.remove());
+    clone.querySelectorAll('sup, .strong, .strongs, .morph, .lemma, .vno, .vnum, .vn, .cm, .cl, .fnlist, .rabbr, .src, .hide, .il-col-orig, .il-orig, .xrs, .xr, .fn, .xref, .unote, .noteicon, .heading, .hd, .vhead, h1, h2, h3, h4, button').forEach(el => el.remove());
     // Keep only safe inline formatting (Words of Jesus & italics)
     const walk = el => {
       let out = '';
