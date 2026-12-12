@@ -33,7 +33,8 @@
     let nativeList = [];
     if (hasPiperHost()) {
       if (!linuxCache || !linuxCache.length) {
-        linuxCache = await api.ttsVoices().catch(() => []);
+        const res = await api.ttsVoices().catch(() => []);
+        linuxCache = Array.isArray(res) ? res : (res && Array.isArray(res.voices) ? res.voices : []);
       }
       nativeList = Array.isArray(linuxCache) ? linuxCache : [];
       if (isLinuxHost()) return nativeList.filter(v => v && v.backend === 'piper');
@@ -656,5 +657,6 @@
   /** the player's buttons, for the phone screens' own players: 'prev' | 'pause' | 'next' | 'stop' */
   function control(t) { const b = document.getElementById('ttsbar'); const x = b && b.querySelector(`[data-t="${t}"]`); if (x) x.click(); else if (t === 'stop') stop(); }
   function setCfg(k, v) { const n = cfg(); n[k] = v; store(n); emit(); }
-  window.TimotheosSpeech = { askBackground, speakView, speakTopic, voicesDialog, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
+  window.TimotheosSpeech = {
+    clearVoiceCache: () => { linuxCache = null; }, askBackground, speakView, speakTopic, voicesDialog, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
 })();
