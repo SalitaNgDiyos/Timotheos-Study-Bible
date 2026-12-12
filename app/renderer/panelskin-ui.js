@@ -17,10 +17,19 @@
   function apply(id) {
     const el = elOf(id); if (!el) return;
     const k = skins()[id] || {};
-    for (const p of ['--font-ui', '--font-text', '--text', '--heading', '--strong', '--fn', '--textbg', '--pbg', '--muted', '--vnum']) el.style.removeProperty(p);
+    for (const p of ['--font-ui', '--font-text', '--text', '--heading', '--strong', '--fn', '--textbg', '--pbg', '--muted', '--vnum', '--pbtn']) el.style.removeProperty(p);
     el.style.fontFamily = ''; el.style.color = '';
-    if (k.font) { const f = `'TwGreek', 'TwHebrew', '${String(k.font).replace(/['\\]/g, '')}', sans-serif`; el.style.fontFamily = f; el.style.setProperty('--font-ui', f); el.style.setProperty('--font-text', f); }
+    if (k.font) {
+      const f = `'TwGreek', 'TwHebrew', '${String(k.font).replace(/['\\]/g, '')}', serif`;
+      el.style.setProperty('--font-text', f);
+    }
+    if (k.uiFont) {
+      const uf = `'${String(k.uiFont).replace(/['\\]/g, '')}', system-ui, sans-serif`;
+      el.style.fontFamily = uf;
+      el.style.setProperty('--font-ui', uf);
+    }
     if (k.color) { el.style.color = k.color; el.style.setProperty('--text', k.color); if (!k.head) el.style.setProperty('--heading', k.color); }
+    if (k.btn) el.style.setProperty('--pbtn', k.btn);
     if (k.head) el.style.setProperty('--heading', k.head);
     if (k.note) el.style.setProperty('--muted', k.note);
     if (k.vnum) el.style.setProperty('--vnum', k.vnum);
@@ -29,8 +38,8 @@
     if (k.bg) { el.style.setProperty('--textbg', k.bg); el.style.setProperty('--pbg', k.bg); }
     el.classList.toggle('pbgc', !!k.bg);
     el.style.zoom = k.scale && k.scale !== 1 ? k.scale : '';
-    el.classList.toggle('pskin', !!(k.font || k.color || k.link || k.bg || k.head || k.note || k.vnum || k.tab || k.scale));
-    el.classList.toggle('pheadc', !!k.head); el.classList.toggle('pnotec', !!k.note);
+    el.classList.toggle('pskin', !!(k.font || k.uiFont || k.color || k.btn || k.link || k.bg || k.head || k.note || k.vnum || k.tab || k.scale));
+    el.classList.toggle('pheadc', !!k.head); el.classList.toggle('pnotec', !!k.note); el.classList.toggle('pbtnc', !!k.btn);
     el.style.setProperty('--phead', k.head || ''); el.style.setProperty('--pnote', k.note || '');
     // the tab name sits in the caption of the area, which belongs to the panel in front
     const grp = el.closest('.dgroup'); const tab = grp && grp.querySelector(`.dtab[data-id="${id}"]`);
@@ -53,15 +62,19 @@
 
   function menu(id, btn) {
     const k = skins()[id] || {}; const fonts = TimotheosOptions.fonts();
+    const fontOpts = val => `<option value="">As in Options</option>${fonts.map(f => `<option value="${esc(f)}" style="font-family:'${esc(String(f).replace(/['\\]/g, ''))}'"${f === val ? ' selected' : ''}>${esc(f)}</option>`).join('')}`;
+    const textFontLbl = /^bv\d+$/.test(id) ? 'Bible text font' : 'Reading text font';
     const row = (key, label) => `<div class="pskrow" data-k="${key}"><span class="pskl">${label}</span><span class="pskc">${QUICK.map(c => `<button type="button" class="swc" data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}<input type="color" value="${/^#[0-9a-f]{6}$/i.test(k[key] || '') ? k[key] : '#808080'}" title="Any colour"><button type="button" class="pskx" title="As in the skin">✕</button></span></div>`;
     paneMenu(btn, `<div class="mh pskhead"><span>${esc(nameOf(id))} – own fonts and colours</span><button type="button" class="pskclose" title="Close" aria-label="Close">×</button></div>
-      <label class="pskfont">Font <select><option value="">As in Options</option>${fonts.map(f => `<option value="${esc(f)}" style="font-family:'${esc(String(f).replace(/['\\]/g, ''))}'"${f === k.font ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></label>
+      <label class="pskfont">${textFontLbl} <select class="psktextfont">${fontOpts(k.font)}</select></label>
+      <label class="pskfont">Buttons &amp; UI font <select class="pskuifont">${fontOpts(k.uiFont)}</select></label>
       <label class="pskfont" title="Makes the whole panel (its fonts, buttons and boxes) smaller or larger">Size of everything in this panel <input type="range" class="pskscale" min="60" max="220" step="5" value="${Math.round((k.scale || 1) * 100)}"> <b class="pskpct">${Math.round((k.scale || 1) * 100)}%</b></label>
-      ${row('color', 'Text')}${row('tab', 'Tab name')}${row('head', 'Headings &amp; titles')}${row('note', 'Notes, hints &amp; field labels')}${row('vnum', 'Verse numbers')}${row('link', 'Verse links')}${row('bg', 'Page Background Color')}
+      ${row('color', 'Text')}${row('btn', 'Buttons &amp; icons')}${row('tab', 'Tab name')}${row('head', 'Headings &amp; titles')}${row('note', 'Notes, hints &amp; field labels')}${row('vnum', 'Verse numbers')}${row('link', 'Verse links')}${row('bg', 'Page Background Color')}
       <div class="swrow"><button type="button" class="pskdef" title="This panel goes back to the colours of the skin">Default Colors</button></div>`, m => {
       m.classList.add('pskmenu');
       const sc = m.querySelector('.pskscale'); sc.oninput = () => { m.querySelector('.pskpct').textContent = sc.value + '%'; set(id, 'scale', +sc.value === 100 ? null : +sc.value / 100); };
-      m.querySelector('select').onchange = e => set(id, 'font', e.target.value || null);
+      m.querySelector('.psktextfont').onchange = e => set(id, 'font', e.target.value || null);
+      m.querySelector('.pskuifont').onchange = e => set(id, 'uiFont', e.target.value || null);
       const head = m.querySelector('.pskhead');
       if (head) {
         head.addEventListener('pointerdown', ev => {
@@ -92,7 +105,7 @@
         }
         else if (e.target.closest('.pskdef')) {
           defaults(id);
-          const sel = m.querySelector('select'); if (sel) sel.value = '';
+          m.querySelectorAll('.pskfont select').forEach(sel => { sel.value = ''; });
           if (sc) { sc.value = '100'; m.querySelector('.pskpct').textContent = '100%'; }
           m.querySelectorAll('.pskrow input[type="color"]').forEach(inp => { inp.value = '#808080'; });
         }
