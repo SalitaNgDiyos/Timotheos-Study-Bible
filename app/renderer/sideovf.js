@@ -7,32 +7,43 @@
 (() => {
   const SEL = '.bvside:not(.parside)';
   const ARROW = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l5 5 5-5"/><path d="M7 13l5 5 5-5"/></svg>';
-  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => fit(e.target))) : null;
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => {
+    const el = e.target; if (!el || !el.isConnected) return;
+    const h = el.clientHeight; if (el._lastSovfH === h) return;
+    el._lastSovfH = h; requestAnimationFrame(() => fit(el));
+  })) : null;
   const seen = new WeakSet();
+  const fitting = new WeakSet();
   const items = bar => [...bar.children].filter(c => !c.classList.contains('sovf') && !c.classList.contains('hidden') && getComputedStyle(c).display !== 'none' || c.classList.contains('ovf'));
   function fit(bar) {
-    if (!bar.isConnected) return;
-    let arrow = bar.querySelector(':scope > .sovf');
-    const kids = items(bar);
-    kids.forEach(c => c.classList.remove('ovf'));
-    if (arrow) arrow.classList.add('hidden');
-    if (bar.scrollHeight <= bar.clientHeight + 1) return;   // everything fits: no arrow
-    if (!arrow) {
-      arrow = document.createElement('button'); arrow.type = 'button'; arrow.className = 'sovf'; arrow.title = 'More buttons'; arrow.setAttribute('aria-label', 'More buttons'); arrow.innerHTML = ARROW;
-      arrow.addEventListener('click', e => { e.stopPropagation(); openList(bar, arrow); });
-      bar.appendChild(arrow);
+    if (!bar || !bar.isConnected || fitting.has(bar)) return;
+    fitting.add(bar);
+    try {
+      let arrow = bar.querySelector(':scope > .sovf');
+      const kids = items(bar);
+      kids.forEach(c => c.classList.remove('ovf'));
+      if (arrow) arrow.classList.add('hidden');
+      if (bar.scrollHeight <= bar.clientHeight + 1) return;   // everything fits: no arrow
+      if (!arrow) {
+        arrow = document.createElement('button'); arrow.type = 'button'; arrow.className = 'sovf'; arrow.title = 'More buttons'; arrow.setAttribute('aria-label', 'More buttons'); arrow.innerHTML = ARROW;
+        arrow.addEventListener('click', e => { e.stopPropagation(); openList(bar, arrow); });
+        bar.appendChild(arrow);
+      }
+      arrow.classList.remove('hidden');
+      // fold from the foot up until the arrow fits under the last icon that stays
+      const limit = () => bar.clientHeight - arrow.offsetHeight - 8;
+      const visible = items(bar).filter(c => c !== arrow);
+      for (let i = visible.length - 1; i >= 0; i--) {
+        const c = visible[i]; if (c.offsetTop + c.offsetHeight <= limit()) break;
+        c.classList.add('ovf');
+      }
+      // a separator left at the foot is folded too
+      const left = items(bar).filter(c => c !== arrow && !c.classList.contains('ovf'));
+      const last = left[left.length - 1]; if (last && last.classList.contains('bvsep')) last.classList.add('ovf');
+    } finally {
+      if (bar._sovfMO) bar._sovfMO.takeRecords();
+      fitting.delete(bar);
     }
-    arrow.classList.remove('hidden');
-    // fold from the foot up until the arrow fits under the last icon that stays
-    const limit = () => bar.clientHeight - arrow.offsetHeight - 8;
-    const visible = items(bar).filter(c => c !== arrow);
-    for (let i = visible.length - 1; i >= 0; i--) {
-      const c = visible[i]; if (c.offsetTop + c.offsetHeight <= limit()) break;
-      c.classList.add('ovf');
-    }
-    // a separator left at the foot is folded too
-    const left = items(bar).filter(c => c !== arrow && !c.classList.contains('ovf'));
-    const last = left[left.length - 1]; if (last && last.classList.contains('bvsep')) last.classList.add('ovf');
   }
   function closeList() { document.querySelectorAll('.sovfmenu').forEach(m => m.remove()); }
   function openList(bar, arrow) {
@@ -60,7 +71,12 @@
     document.querySelectorAll(SEL).forEach(bar => {
       if (seen.has(bar)) return; seen.add(bar); bar.dataset.sovfId = 's' + (++n);
       if (ro) ro.observe(bar);
-      new MutationObserver(() => requestAnimationFrame(() => fit(bar))).observe(bar, { childList: true, attributes: true, subtree: false, attributeFilter: ['class', 'style'] });
+      const mo = new MutationObserver(() => {
+        if (fitting.has(bar) || bar._sovfRaf) return;
+        bar._sovfRaf = requestAnimationFrame(() => { bar._sovfRaf = 0; fit(bar); });
+      });
+      bar._sovfMO = mo;
+      mo.observe(bar, { childList: true, attributes: true, subtree: false, attributeFilter: ['class', 'style'] });
       requestAnimationFrame(() => fit(bar));
     });
   }
@@ -83,7 +99,13 @@
   ].join(', ');
   const HARROW = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l5 5-5 5"/><path d="M13 7l5 5-5 5"/></svg>';
   const hseen = new WeakSet();
-  const hro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => hfit(e.target))) : null;
+  const hro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => {
+    const el = e.target; if (!el || !el.isConnected) return;
+    const w = el.clientWidth; if (el._lastHovfW === w) return;
+    el._lastHovfW = w;
+    if (!el._hovfRaf) el._hovfRaf = requestAnimationFrame(() => { el._hovfRaf = 0; hfit(el); });
+  })) : null;
+  const hfitting = new WeakSet();
   let hn = 0;
 
   function hclose() { document.querySelectorAll('.hovf-menu').forEach(m => m.remove()); }
@@ -145,28 +167,34 @@
   }
 
   function hfit(bar) {
-    if (!bar || !bar.isConnected || document.documentElement.classList.contains('sk')) return;
+    if (!bar || !bar.isConnected || hfitting.has(bar) || document.documentElement.classList.contains('sk')) return;
     if (bar.classList.contains('hidden') || !bar.clientWidth) return;
-    bar.classList.add('hovf-bar');
-    let arrow = bar.querySelector(':scope > .hovf-btn');
-    const btns = hfoldables(bar);
-    btns.forEach(b => b.classList.remove('hovf-hid'));
-    if (arrow) arrow.classList.add('hidden');
-    if (bar.scrollWidth <= bar.clientWidth + 1 || btns.length < 2) return;
-    if (!arrow) {
-      arrow = document.createElement('button');
-      arrow.type = 'button';
-      arrow.className = 'hovf-btn';
-      arrow.title = 'More tools';
-      arrow.setAttribute('aria-label', 'More tools');
-      arrow.innerHTML = HARROW;
-      arrow.addEventListener('click', e => { e.stopPropagation(); hopen(bar, arrow); });
-      bar.appendChild(arrow);
-    }
-    arrow.classList.remove('hidden');
-    for (let i = btns.length - 1; i >= 1; i--) {
-      btns[i].classList.add('hovf-hid');
-      if (bar.scrollWidth <= bar.clientWidth + 1) break;
+    hfitting.add(bar);
+    try {
+      bar.classList.add('hovf-bar');
+      let arrow = bar.querySelector(':scope > .hovf-btn');
+      const btns = hfoldables(bar);
+      btns.forEach(b => b.classList.remove('hovf-hid'));
+      if (arrow) arrow.classList.add('hidden');
+      if (bar.scrollWidth <= bar.clientWidth + 1 || btns.length < 2) return;
+      if (!arrow) {
+        arrow = document.createElement('button');
+        arrow.type = 'button';
+        arrow.className = 'hovf-btn';
+        arrow.title = 'More tools';
+        arrow.setAttribute('aria-label', 'More tools');
+        arrow.innerHTML = HARROW;
+        arrow.addEventListener('click', e => { e.stopPropagation(); hopen(bar, arrow); });
+        bar.appendChild(arrow);
+      }
+      arrow.classList.remove('hidden');
+      for (let i = btns.length - 1; i >= 1; i--) {
+        btns[i].classList.add('hovf-hid');
+        if (bar.scrollWidth <= bar.clientWidth + 1) break;
+      }
+    } finally {
+      if (bar._hovfMO) bar._hovfMO.takeRecords();
+      hfitting.delete(bar);
     }
   }
 
@@ -177,7 +205,12 @@
       hseen.add(bar);
       bar.dataset.hovfId = 'h' + (++hn);
       if (hro) hro.observe(bar);
-      new MutationObserver(() => requestAnimationFrame(() => hfit(bar))).observe(bar, { childList: true, attributes: true, subtree: true, attributeFilter: ['class'] });
+      const mo = new MutationObserver(() => {
+        if (hfitting.has(bar) || bar._hovfRaf) return;
+        bar._hovfRaf = requestAnimationFrame(() => { bar._hovfRaf = 0; hfit(bar); });
+      });
+      bar._hovfMO = mo;
+      mo.observe(bar, { childList: true, attributes: false });
       requestAnimationFrame(() => hfit(bar));
     });
   }

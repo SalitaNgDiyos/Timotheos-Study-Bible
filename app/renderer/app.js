@@ -514,6 +514,33 @@ function renderModuleManager() {
   const nh = rows.filter(r => r.hidden).length;
   const c = $('#modMgrCount'); if (c) c.textContent = `${rows.length} modules${nh ? ` · ${nh} out of the lists` : ''}`;
 }
+async function confirmAndDeleteModule(id) {
+  if (!id) return false;
+  const r = (state.allModules.bibles || []).concat(state.allModules.books || []).find(m => m.id === id) || {};
+  if (r.notebook || /^nb:/.test(id)) {
+    TimotheosModules.messageBox('Cannot delete', 'This module is built from your own notes and has no file on disk.');
+    return false;
+  }
+  const label = r.title || r.name || id;
+  const mob = document.documentElement.classList.contains('mobile');
+  const ok = mob
+    ? await TimotheosModules.confirmBox('Uninstall the module', `Uninstall <b>${esc(label)}</b>?<br><span class="small">Its file is deleted from this device. To get it back, import it again.</span>`)
+    : await TimotheosModules.confirmBox('Delete the module file', `Permanently delete <b>${esc(label)}</b> from your hard drive?<br><span class="small">This cannot be undone. The file (or module folder) is removed from Timotheos and deleted from disk.</span>`);
+  if (!ok) return false;
+  try {
+    const nextList = await api.deleteModuleFile(id);
+    if (window.TimotheosParallel && TimotheosParallel.pruneBible) TimotheosParallel.pruneBible(id);
+    if (window.TimotheosModules && TimotheosModules.onModuleDeleted) TimotheosModules.onModuleDeleted(id);
+    await refreshModules(nextList);
+    flashMsg((mob ? 'Uninstalled: ' : 'Deleted from hard drive: ') + label);
+    return true;
+  } catch (err) {
+    TimotheosModules.messageBox('Could not delete', esc(err.message));
+    return false;
+  }
+}
+window.confirmAndDeleteModule = confirmAndDeleteModule;
+
 function wireModuleManager() {
   const box = $('#modMgr'); if (!box) return;
   $('#modFilter').oninput = renderModuleManager;
@@ -532,21 +559,7 @@ function wireModuleManager() {
       catch (err) { TimotheosModules.messageBox('Could not open folder', esc(err.message)); }
       return;
     }
-    if (e.target.closest('.mmdel')) {
-      const r = (state.allModules.bibles || []).concat(state.allModules.books || []).find(m => m.id === id) || {};
-      const mob = document.documentElement.classList.contains('mobile');
-      const ok = mob
-        ? await TimotheosModules.confirmBox('Uninstall the module', `Uninstall <b>${esc(r.name || id)}</b>?<br><span class="small">Its file is deleted from this device. To get it back, import it again.</span>`)
-        : await TimotheosModules.confirmBox('Delete the module file', `Permanently delete <b>${esc(r.name || id)}</b> from your hard drive?<br><span class="small">This cannot be undone. The file (or module folder) is removed from Timotheos and deleted from disk.</span>`);
-      if (!ok) return;
-      try {
-        const nextList = await api.deleteModuleFile(id);
-        if (window.TimotheosParallel && TimotheosParallel.pruneBible) TimotheosParallel.pruneBible(id);
-        await refreshModules(nextList);
-        flashMsg((mob ? 'Uninstalled: ' : 'Deleted from hard drive: ') + (r.name || id));
-      }
-      catch (err) { TimotheosModules.messageBox('Could not delete', esc(err.message)); }
-    }
+    if (e.target.closest('.mmdel')) await confirmAndDeleteModule(id);
   });
 }
 
@@ -968,6 +981,7 @@ function paneHtml() {
         <button data-a="copyv" title="Copy the current verse (Ctrl+C)">${TimotheosIcons.icon('copy', 15)}</button>
         <button data-a="speak" class="bvspeak" title="Read aloud from the active verse (press again to stop). Voice, speed, repeat: Options → Read aloud">${TimotheosIcons.icon('speaker', 15)}</button>
         <button data-a="info" title="Bible info: about this module">${TimotheosIcons.icon('info', 15)}</button>
+        <button data-a="delmod" title="Delete this Bible module file…">${TimotheosIcons.icon('trash', 15)}</button>
         <button data-a="link" class="bvlink" title="Sync: move together with the other Bible views (click to let this view read on by itself)">${TimotheosIcons.icon('link', 15)}</button>
         <button data-a="grab" class="bvgrab" data-grab="v" title="Drag to scroll: when on, hold the left mouse button on this view's text and drag to scroll it (Shift+drag selects text; the middle button always drags)" aria-pressed="false">${TimotheosIcons.icon('hand', 15)}</button>
         <button data-a="wpop" class="bvwpop" title="" aria-pressed="false"><span class="wpglyph">Ωא</span></button>
@@ -1153,6 +1167,7 @@ function wireViews() {
     if (act === 'bible') return TimotheosViewUI.bibleMenu(a, i, false);
     if (act === 'menu') return TimotheosViewUI.mainMenu(a, i);
     if (act === 'info') return TimotheosProps.open(v.bible);
+    if (act === 'delmod') return confirmAndDeleteModule(v.bible);
     if (act === 'fcolor') return TimotheosViewUI.colorMenu(a, 'Font colour of this view', v.color, c => { if (c) v.color = c; else delete v.color; storeViews(); ensurePanes(); });
     if (act === 'selbg') return TimotheosViewUI.colorMenu(a, 'Background of the active verse', v.selBg, c => { if (c) v.selBg = c; else delete v.selBg; storeViews(); ensurePanes(); });
     if (act === 'pen') return TimotheosViewUI.penMenu(a);
@@ -2157,7 +2172,7 @@ function about() {
     <tr><th>Source code</th><td>The complete source code of this version is free for anyone who has this program: <a class="link" data-href="https://github.com/SalitaNgDiyos/Timotheos">https://github.com/SalitaNgDiyos/Timotheos</a> (each release there is named with its build number and commit).</td></tr>
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
     <tr><th>Updates</th><td><button type="button" class="pill" id="aboutUpdates">Check for updates</button> <span class="small">Looks up the newest release on GitHub: when you press this, and quietly when Timotheos starts (you can turn that off there).</span></td></tr>
-    <tr><th>Problem report</th><td><button type="button" class="pill" id="aboutReport">Copy problem report</button> <span class="small">The version, this device, how the Bible views are set, the last buttons used and any errors, as text to paste when you report a problem. Nothing is sent.</span></td></tr>
+    <tr><th>Problem report</th><td><button type="button" class="pill" id="aboutReport">Copy problem report</button> <button type="button" class="pill" id="aboutReportView">View crash tracker…</button> <span class="small">The version, this device, how the Bible views are set, the last buttons used, any stalls/crashes, and errors. Nothing is sent.</span></td></tr>
     <tr><th>Program folder</th><td><code class="sel">${esc(s.appDir || '')}</code></td></tr>
     <tr><th>Your data folder</th><td><code class="sel">${esc(s.userDataDir || '')}</code>${s.portable ? ' (portable mode)' : ''}</td></tr>
     <tr><th>Module folders</th><td>${(s.moduleFolders || []).map(esc).join('<br>') || 'none'}</td></tr></table>
@@ -2173,6 +2188,7 @@ function about() {
       TimotheosModules.modal({ LICENSE: 'Licence – AGPL-3.0-or-later', 'THIRD-PARTY-LICENSES': 'Third-party notices', NOTICE: 'Notice', fonts: 'Font licences' }[k], `<pre class="legaltext">${esc(body)}</pre>`, [{ label: 'OK', value: true, primary: true }], true);
     });
     const rp = $('#aboutReport'); if (rp) rp.onclick = () => TimotheosReport.copy();
+    const rpv = $('#aboutReportView'); if (rpv) rpv.onclick = () => { if (TimotheosReport.view) TimotheosReport.view(); else TimotheosReport.copy(); };
     const ub = $('#aboutUpdates'); if (ub) ub.onclick = () => { const c = document.querySelector('#modalBtns button'); if (c) c.click(); setTimeout(() => runCommand('checkUpdates'), 120); };
     const q = $('#aboutVerse'); if (!q) return;
     const flip = () => { const l = q.dataset.l === 'fil' ? 'en' : 'fil'; q.dataset.l = l; q.innerHTML = verse(l); save({ aboutVerse: l }); };
