@@ -37,6 +37,9 @@ function createTvServer(htmlPath) {
   });
   const clients = new Set();
   let pingTimer = null;
+  let audioId = '';
+  let audioBuf = null;
+  let doneAudioId = '';
 
   function loadHtml() {
     try {
@@ -58,7 +61,29 @@ function createTvServer(htmlPath) {
       primaryUrl: urls[0],
       localUrl: `http://127.0.0.1:${port}`,
       clients: clients.size,
+      audioId,
+      doneAudioId,
     };
+  }
+
+  function setAudio(id, wavPathOrBuf) {
+    audioId = String(id || '');
+    doneAudioId = '';
+    if (!wavPathOrBuf) {
+      audioBuf = null;
+      return status();
+    }
+    if (Buffer.isBuffer(wavPathOrBuf)) {
+      audioBuf = wavPathOrBuf;
+    } else if (typeof wavPathOrBuf === 'string') {
+      try {
+        audioBuf = fs.readFileSync(wavPathOrBuf);
+        try { fs.unlinkSync(wavPathOrBuf); } catch (_) {}
+      } catch (_) {
+        audioBuf = null;
+      }
+    }
+    return status();
   }
 
   function broadcast(jsonStr) {
@@ -117,6 +142,29 @@ function createTvServer(htmlPath) {
         req.on('close', () => clients.delete(res));
         return;
       }
+      if (urlPath === '/audio-done') {
+        const q = String((req && req.url) || '').split('?')[1] || '';
+        const m = /(?:^|&)id=([^&]+)/.exec(q);
+        if (m) doneAudioId = decodeURIComponent(m[1]);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+        res.end('{"ok":true}');
+        return;
+      }
+      if (urlPath.startsWith('/audio/')) {
+        if (audioBuf && audioBuf.length) {
+          res.writeHead(200, {
+            'Content-Type': 'audio/wav',
+            'Content-Length': audioBuf.length,
+            'Cache-Control': 'no-store',
+            'Access-Control-Allow-Origin': '*',
+          });
+          res.end(audioBuf);
+        } else {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('No audio');
+        }
+        return;
+      }
       if (urlPath === '/' || urlPath === '/index.html') {
         const html = loadHtml();
         res.writeHead(200, {
@@ -162,7 +210,7 @@ function createTvServer(htmlPath) {
     return status();
   }
 
-  return { start, stop, update, status, getLanIps };
+  return { start, stop, update, setAudio, status, getLanIps };
 }
 
 module.exports = { createTvServer, getLanIps };
