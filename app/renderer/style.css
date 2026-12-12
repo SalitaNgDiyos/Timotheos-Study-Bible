@@ -1827,25 +1827,70 @@ html.dlgwin .optbox {
 
 .tv-live-pill {
   position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 8800;
-  display: inline-flex; align-items: center; gap: 6px; max-width: calc(100vw - 20px);
-  padding: 6px 10px; border-radius: 999px;
-  background: rgba(14, 22, 38, 0.94); color: #f6f8fc;
-  border: 1px solid rgba(235, 200, 116, 0.42);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
-  font-size: 12.5px;
+  display: inline-flex; align-items: center; gap: 8px;
+  width: auto; max-width: calc(100vw - 20px);
+  padding: 8px 14px; border-radius: 999px;
+  background: rgba(14, 22, 38, 0.96); color: #f6f8fc;
+  border: 1px solid rgba(235, 200, 116, 0.45);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  font-size: 13.5px;
 }
-.tv-live-pill .tvp-status { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 11px; letter-spacing: 0.04em; color: #7ee787; white-space: nowrap; }
+.tv-live-pill .tvp-row-top,
+.tv-live-pill .tvp-row-btns { display: contents; }
+.tv-live-pill .tvp-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 11.5px; letter-spacing: 0.04em; color: #7ee787; white-space: nowrap; }
 .tv-live-pill.is-blank .tvp-status { color: #f2cc60; }
-.tv-live-pill .tvp-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.tv-live-pill .tvp-ref { font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ebc874; }
+.tv-live-pill .tvp-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.tv-live-pill .tvp-ref { font-weight: 600; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ebc874; }
 .tv-live-pill .tvp-btn {
-  border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff;
-  border-radius: 6px; padding: 3px 7px; font-size: 12px; cursor: pointer; white-space: nowrap;
+  border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.10); color: #fff;
+  border-radius: 8px; padding: 6px 11px; min-height: 34px; font-size: 13.5px; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
 }
-.tv-live-pill .tvp-btn:hover { background: rgba(255,255,255,0.18); }
+.tv-live-pill .tvp-btn:hover { background: rgba(255,255,255,0.20); }
+.tv-live-pill .tvp-btn:active { transform: scale(0.97); }
 .tv-live-pill .tvp-btn.on { background: #d49b24; color: #0b111c; border-color: #d49b24; font-weight: 700; }
-.tv-live-pill .tvp-stop { background: rgba(210, 48, 48, 0.85); border-color: rgba(255,120,120,0.4); }
-html.sk .tv-live-pill { bottom: 64px; }
+.tv-live-pill .tvp-stop { background: rgba(210, 48, 48, 0.88); border-color: rgba(255,120,120,0.45); }
+
+html.sk .tv-live-pill,
+html.phone .tv-live-pill,
+html.mobile .tv-live-pill {
+  bottom: calc(var(--nav-h, 0px) + 64px);
+  width: calc(100vw - 16px); max-width: 560px;
+  border-radius: 16px;
+  padding: 10px 12px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+}
+html.sk .tv-live-pill .tvp-row-top,
+html.phone .tv-live-pill .tvp-row-top,
+html.mobile .tv-live-pill .tvp-row-top {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+}
+html.sk .tv-live-pill .tvp-ref,
+html.phone .tv-live-pill .tvp-ref,
+html.mobile .tv-live-pill .tvp-ref {
+  flex: 1 1 auto; max-width: none; font-size: 14.5px;
+}
+html.sk .tv-live-pill .tvp-row-btns,
+html.phone .tv-live-pill .tvp-row-btns,
+html.mobile .tv-live-pill .tvp-row-btns {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; width: 100%;
+}
+html.sk .tv-live-pill .tvp-btn,
+html.phone .tv-live-pill .tvp-btn,
+html.mobile .tv-live-pill .tvp-btn {
+  min-height: 44px; padding: 8px 6px; font-size: 14.5px; border-radius: 10px;
+}
+html.sk .tv-live-pill .tvp-row-top .tvp-btn,
+html.phone .tv-live-pill .tvp-row-top .tvp-btn,
+html.mobile .tv-live-pill .tvp-row-top .tvp-btn {
+  min-height: 36px; padding: 6px 11px; font-size: 13.5px;
+}
+html.sk .tv-live-pill .tvp-nav,
+html.phone .tv-live-pill .tvp-nav,
+html.mobile .tv-live-pill .tvp-nav {
+  font-size: 18px;
+}
 .tv-audio-row { padding: 8px 10px; border-radius: 8px; background: var(--bg, #f4f4f4); border: 1px solid var(--line, #ccc); }
 .tv-chk { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.4; cursor: pointer; }
 .tv-chk input { margin-top: 2px; flex-shrink: 0; }
