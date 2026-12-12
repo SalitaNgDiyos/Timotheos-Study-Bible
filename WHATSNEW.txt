@@ -1,2 +1,3 @@
 Timotheos 0.6.192
 
+- Cross-platform parity & splash zoom: zoomed the startup splash screen animation 20% larger (lossless vector SVG 50% -> 60% scale), and ported verse-key commentary lookup in bookmod.js, modId metadata in library.js, and Greek/Hebrew script font tagging in rtf.js.

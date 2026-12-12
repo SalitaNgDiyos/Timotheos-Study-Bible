@@ -128,9 +128,12 @@ function openTheWord(db, tabs, stub) {
   let kind = { 1: 'dictionary', 2: 'commentary', 3: 'book', 4: 'map' }[type] || stub.kind;
   if (tabs.devotion) kind = 'devotional';
   if (/\.rdp\.twm$/i.test(stub.name)) kind = 'readingplan';
+  const fontFamilyName = s => String(s || '').split(/[,;]/)[0].trim().toLowerCase();
   const fontOpts = {
     preserveFonts: cfg['preserve.fonts'] === '1',
     preserveFontsList: (cfg['preserve.fonts.list'] || '').split(/[,;]/).map(s => s.trim().toLowerCase()).filter(Boolean),
+    greekFont: fontFamilyName(cfg['build.greek.font'] || cfg['font.greek'] || ''),
+    hebrewFont: fontFamilyName(cfg['build.hebrew.font'] || cfg['font.hebrew'] || ''),
   };
   const mod = Object.assign(stub, {
     format: 'theWord', kind, cfg, fontOpts,
@@ -382,7 +385,16 @@ function openTheWord(db, tabs, stub) {
   }
 
   function lookup(key) {
-    if (!tabs.topics || !key) return null;
+    if (!key) return null;
+    const vm = /^(\d+)\.(\d+)(?:\.(\d+))?(?:-\d+\.\d+\.\d+)?$/.exec(String(key).trim());
+    if (vm && mod.hasVerseSync) {
+      const hit = forVerse(+vm[1], +vm[2], (vm[3] && +vm[3] > 0) ? +vm[3] : 1);
+      if (hit) {
+        const t = topic(hit.id);
+        if (t) { if (hit.anchor) t.anchor = hit.anchor; return t; }
+      }
+    }
+    if (!tabs.topics) return null;
     ensureStats();
     const keys = [key];
     const m = /^([GH])0*(\d+)([a-z]?)$/i.exec(key);
@@ -777,6 +789,15 @@ function openESword(db, tabs, stub) {
     return s;
   }
   function lookup(key) {
+    if (!key) return null;
+    const vm = /^(\d+)\.(\d+)(?:\.(\d+))?(?:-\d+\.\d+\.\d+)?$/.exec(String(key).trim());
+    if (vm && kind === 'commentary') {
+      const hit = forVerse(+vm[1], +vm[2], (vm[3] && +vm[3] > 0) ? +vm[3] : 1);
+      if (hit) {
+        const t = topic(hit.id);
+        if (t) { if (hit.anchor) t.anchor = hit.anchor; return t; }
+      }
+    }
     if (!byKey) return null;
     const keys = [key];
     const m = /^([GH])0*(\d+)([a-z]?)$/i.exec(key);
@@ -977,6 +998,15 @@ function openMySword(db, tabs, stub) {
     return s;
   }
   function lookup(key) {
+    if (!key) return null;
+    const vm = /^(\d+)\.(\d+)(?:\.(\d+))?(?:-\d+\.\d+\.\d+)?$/.exec(String(key).trim());
+    if (vm && kind === 'commentary') {
+      const hit = forVerse(+vm[1], +vm[2], (vm[3] && +vm[3] > 0) ? +vm[3] : 1);
+      if (hit) {
+        const t = topic(hit.id);
+        if (t) { if (hit.anchor) t.anchor = hit.anchor; return t; }
+      }
+    }
     if (!byKey) return null;
     const keys = [key];
     const m = /^([GH])0*(\d+)([a-z]?)$/i.exec(key);
