@@ -432,15 +432,19 @@
     const speaking = !!(window.TimotheosSpeech && TimotheosSpeech.isSpeaking && TimotheosSpeech.isSpeaking());
     pillEl.classList.toggle('is-blank', blank);
     pillEl.innerHTML = `
-      <span class="tvp-status"><span class="tvp-dot"></span>${blank ? 'BLANK' : 'TV LIVE'}</span>
-      <span class="tvp-ref" title="Currently shown on TV">${esc(heading)}</span>
-      <button type="button" class="tvp-btn${speaking ? ' on' : ''}" data-act="speak" title="${speaking ? 'Stop Read Aloud' : 'Read aloud on TV'}">${speaking ? '🔊 Stop' : '🔊 Read'}</button>
-      <button type="button" class="tvp-btn" data-act="prev" title="Previous verse">◀</button>
-      <button type="button" class="tvp-btn" data-act="next" title="Next verse">▶</button>
-      <button type="button" class="tvp-btn" data-act="range" title="Verses per slide (click to cycle 1 / 2 / 3)">${p.rangeCount}v</button>
-      <button type="button" class="tvp-btn${blank ? ' on' : ''}" data-act="blank" title="${blank ? 'Show verse on TV' : 'Blank TV screen'}">${blank ? 'Show' : 'Blank'}</button>
-      <button type="button" class="tvp-btn" data-act="cfg" title="TV address & templates">⚙</button>
-      <button type="button" class="tvp-btn tvp-stop" data-act="stop" title="Stop presenting">■</button>
+      <div class="tvp-row-top">
+        <span class="tvp-status"><span class="tvp-dot"></span>${blank ? 'BLANK' : 'TV LIVE'}</span>
+        <span class="tvp-ref" title="Currently shown on TV">${esc(heading)}</span>
+        <button type="button" class="tvp-btn tvp-ico" data-act="cfg" title="TV address &amp; templates" aria-label="TV settings">⚙</button>
+        <button type="button" class="tvp-btn tvp-stop" data-act="stop" title="Stop presenting" aria-label="Stop presenting">■ Stop</button>
+      </div>
+      <div class="tvp-row-btns">
+        <button type="button" class="tvp-btn tvp-nav" data-act="prev" title="${bookCtx ? 'Previous topic' : 'Previous verse'}">◀</button>
+        <button type="button" class="tvp-btn tvp-nav" data-act="next" title="${bookCtx ? 'Next topic' : 'Next verse'}">▶</button>
+        <button type="button" class="tvp-btn${speaking ? ' on' : ''}" data-act="speak" title="${speaking ? 'Stop Read Aloud' : 'Read aloud on TV'}">${speaking ? '🔊 Stop' : '🔊 Read'}</button>
+        <button type="button" class="tvp-btn" data-act="range" title="Verses per slide (tap to cycle 1 / 2 / 3)">${p.rangeCount}v</button>
+        <button type="button" class="tvp-btn${blank ? ' on' : ''}" data-act="blank" title="${blank ? 'Show slide on TV' : 'Blank TV screen'}">${blank ? 'Show' : 'Blank'}</button>
+      </div>
     `;
     pillEl.onclick = e => {
       const b = e.target.closest('button[data-act]');
