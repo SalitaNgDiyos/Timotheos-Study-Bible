@@ -1,0 +1,415 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+ * Copyright (C) 2026 Edmund P. Valdez */
+'use strict';
+/* Local Wi-Fi Smart TV / Projector slide presentation controller.
+ * Works identically on Android (Tauri Rust LAN server) and PC (Electron Node LAN server). */
+/* global api, state, views, viewName, save, selectVerse, step, flashMsg, esc */
+(function () {
+  const TEMPLATES = [
+    { id: 'navy_gold', name: 'Royal Navy & Gold', bg: 'linear-gradient(135deg,#163056,#050b16)', head: '#ebc874', fg: '#f8f5ee' },
+    { id: 'parchment', name: 'Warm Parchment', bg: 'linear-gradient(135deg,#fbf7ec,#e3d3b4)', head: '#6f2d1e', fg: '#1f1914' },
+    { id: 'sanctuary', name: 'Evening Sky', bg: 'linear-gradient(135deg,#10172c,#3a2330)', head: '#f4d08a', fg: '#faf6f0' },
+    { id: 'slate', name: 'Deep Slate', bg: 'linear-gradient(135deg,#242934,#0c0e12)', head: '#8cc4ff', fg: '#ffffff' },
+    { id: 'projector', name: 'Projector Black', bg: '#000000', head: '#ffd866', fg: '#ffffff' },
+    { id: 'forest', name: 'Olive & Cedar', bg: 'linear-gradient(135deg,#19372c,#06100c)', head: '#dfd09f', fg: '#f4f7f2' },
+  ];
+
+  let live = false;
+  let blank = false;
+  let serverInfo = null;
+  let modalEl = null;
+  let pillEl = null;
+  let pushTimer = null;
+
+  function hostTv() {
+    return window.TimotheosHost && window.TimotheosHost.tv ? window.TimotheosHost.tv : null;
+  }
+
+  function prefs() {
+    const p = (state && state.settings && state.settings.tvPresent) || {};
+    return {
+      template: TEMPLATES.some(t => t.id === p.template) ? p.template : 'navy_gold',
+      rangeCount: [1, 2, 3].includes(+p.rangeCount) ? +p.rangeCount : 1,
+      fontScale: Math.max(0.7, Math.min(1.4, Number(p.fontScale) || 1)),
+      showVerseNums: ['auto', 'on', 'off'].includes(p.showVerseNums) ? p.showVerseNums : 'auto',
+      bgImage: typeof p.bgImage === 'string' ? p.bgImage : '',
+    };
+  }
+
+  function savePrefs(patch) {
+    const next = Object.assign(prefs(), patch || {});
+    if (state && state.settings) state.settings.tvPresent = next;
+    if (typeof save === 'function') save({ tvPresent: next });
+    if (live) pushSlide();
+    renderPill();
+    return next;
+  }
+
+  function activeBookName(bookId) {
+    if (state && Array.isArray(state.nav)) {
+      const bk = state.nav.find(x => x.id === bookId);
+      if (bk && bk.name) return bk.name;
+    }
+    if (window.refName && state && state.ref) {
+      return String(window.refName(state.ref) || '').replace(/\s+\d+:\d+.*$/, '').trim();
+    }
+    return `Book ${bookId}`;
+  }
+
+  function cleanVerseNode(node) {
+    const clone = node.cloneNode(true);
+    clone.querySelectorAll('.vnum, .vn, .strongs, .morph, .lemma, .il-col-orig, .il-orig, .xrs, .xr, sup.fn, sup.xref, .fn, .unote, .noteicon, .heading, .hd, .vhead, h1, h2, h3, h4, button').forEach(el => el.remove());
+    // Keep only safe inline formatting (Words of Jesus & italics)
+    const walk = el => {
+      let out = '';
+      for (const ch of el.childNodes) {
+        if (ch.nodeType === 3) {
+          out += esc(ch.nodeValue || '');
+        } else if (ch.nodeType === 1) {
+          const tag = ch.tagName.toLowerCase();
+          if (tag === 'br') { out += ' '; continue; }
+          const inner = walk(ch);
+          if (!inner) continue;
+          if (ch.classList && ch.classList.contains('woj')) out += `<span class="woj">${inner}</span>`;
+          else if (tag === 'em' || tag === 'i' || (ch.classList && ch.classList.contains('added'))) out += `<em>${inner}</em>`;
+          else out += inner;
+        }
+      }
+      return out;
+    };
+    const html = walk(clone).replace(/\s+/g, ' ').trim();
+    const text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    return { html, text };
+  }
+
+  function collectActiveSlide() {
+    const p = prefs();
+    const ref = (state && state.ref) || { b: 1, c: 1, v: 1 };
+    const idx = (state && state.active) || 0;
+    const bible = (typeof viewName === 'function' ? viewName(idx) : '') || '';
+    const pane = document.querySelector(`.bv[data-i="${idx}"] .bvtext`) || document.querySelector('.bv .bvtext');
+    const verses = [];
+    if (pane) {
+      const startV = Math.max(1, +ref.v || 1);
+      for (let k = 0; k < p.rangeCount; k++) {
+        const vNum = startV + k;
+        const row = pane.querySelector(`[data-v="${vNum}"]`);
+        if (!row) break;
+        const cleaned = cleanVerseNode(row);
+        if (cleaned.text) verses.push({ v: vNum, text: cleaned.text, html: cleaned.html });
+      }
+    }
+    const vStart = verses.length ? verses[0].v : (+ref.v || 1);
+    const vEnd = verses.length ? verses[verses.length - 1].v : vStart;
+    const bName = activeBookName(ref.b);
+    const heading = vEnd > vStart ? `${bName} ${ref.c}:${vStart}–${vEnd}` : `${bName} ${ref.c}:${vStart}`;
+    const showVerseNums = p.showVerseNums === 'on' ? true : (p.showVerseNums === 'off' ? false : verses.length > 1);
+    return {
+      heading,
+      bible,
+      verses,
+      text: verses.map(x => x.text).join(' '),
+      template: p.template,
+      fontScale: p.fontScale,
+      showVerseNums,
+      bgImage: p.bgImage || '',
+      blank,
+      updatedAt: Date.now(),
+    };
+  }
+
+  async function pushSlide() {
+    const tv = hostTv();
+    if (!tv || !live) return;
+    try {
+      const slide = collectActiveSlide();
+      await tv.update(slide);
+      renderPill(slide.heading);
+    } catch (_) { /* ignore transient send errors */ }
+  }
+
+  function onActiveVerseChanged() {
+    if (!live) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(pushSlide, 40);
+  }
+
+  async function startPresenting() {
+    const tv = hostTv();
+    if (!tv) {
+      if (typeof flashMsg === 'function') flashMsg('TV presentation is not available on this host.');
+      return null;
+    }
+    try {
+      serverInfo = await tv.start({ port: 8765 });
+      live = true;
+      blank = false;
+      await pushSlide();
+      renderPill();
+      renderModalBody();
+      if (typeof flashMsg === 'function' && serverInfo && serverInfo.primaryUrl) {
+        flashMsg(`Presenting to TV at ${serverInfo.primaryUrl}`);
+      }
+      return serverInfo;
+    } catch (e) {
+      if (typeof flashMsg === 'function') flashMsg('Could not start TV server: ' + (e && e.message || e));
+      return null;
+    }
+  }
+
+  async function stopPresenting() {
+    const tv = hostTv();
+    live = false;
+    blank = false;
+    serverInfo = null;
+    if (tv) { try { await tv.stop(); } catch (_) {} }
+    renderPill();
+    renderModalBody();
+    if (typeof flashMsg === 'function') flashMsg('Stopped TV presentation');
+  }
+
+  function stepVerse(delta) {
+    const idx = (state && state.active) || 0;
+    const pane = document.querySelector(`.bv[data-i="${idx}"] .bvtext`) || document.querySelector('.bv .bvtext');
+    if (!pane || !state || !state.ref) return;
+    const p = prefs();
+    const curV = +state.ref.v || 1;
+    const targetV = curV + (delta > 0 ? p.rangeCount : -p.rangeCount);
+    if (pane.querySelector(`[data-v="${targetV}"]`)) {
+      if (typeof selectVerse === 'function') selectVerse(targetV, true);
+    } else if (delta > 0 && pane.querySelector(`[data-v="${curV + 1}"]`)) {
+      if (typeof selectVerse === 'function') selectVerse(curV + 1, true);
+    } else if (delta < 0 && curV > 1 && pane.querySelector(`[data-v="${Math.max(1, targetV)}"]`)) {
+      if (typeof selectVerse === 'function') selectVerse(Math.max(1, targetV), true);
+    } else if (typeof step === 'function') {
+      step(delta > 0 ? 1 : -1);
+    }
+  }
+
+  function renderPill(refText) {
+    if (!live) {
+      if (pillEl) { pillEl.remove(); pillEl = null; }
+      return;
+    }
+    if (!pillEl) {
+      pillEl = document.createElement('div');
+      pillEl.id = 'tvLivePill';
+      pillEl.className = 'tv-live-pill';
+      pillEl.setAttribute('role', 'region');
+      pillEl.setAttribute('aria-label', 'TV presentation controls');
+      document.body.appendChild(pillEl);
+    }
+    const p = prefs();
+    const heading = refText || collectActiveSlide().heading || 'TV Live';
+    pillEl.classList.toggle('is-blank', blank);
+    pillEl.innerHTML = `
+      <span class="tvp-status"><span class="tvp-dot"></span>${blank ? 'BLANK' : 'TV LIVE'}</span>
+      <span class="tvp-ref" title="Currently shown on TV">${esc(heading)}</span>
+      <button type="button" class="tvp-btn" data-act="prev" title="Previous verse">◀</button>
+      <button type="button" class="tvp-btn" data-act="next" title="Next verse">▶</button>
+      <button type="button" class="tvp-btn" data-act="range" title="Verses per slide (click to cycle 1 / 2 / 3)">${p.rangeCount}v</button>
+      <button type="button" class="tvp-btn${blank ? ' on' : ''}" data-act="blank" title="${blank ? 'Show verse on TV' : 'Blank TV screen'}">${blank ? 'Show' : 'Blank'}</button>
+      <button type="button" class="tvp-btn" data-act="cfg" title="TV address & templates">⚙</button>
+      <button type="button" class="tvp-btn tvp-stop" data-act="stop" title="Stop presenting">■</button>
+    `;
+    pillEl.onclick = e => {
+      const b = e.target.closest('button[data-act]');
+      if (!b) return;
+      const a = b.dataset.act;
+      if (a === 'prev') stepVerse(-1);
+      else if (a === 'next') stepVerse(1);
+      else if (a === 'range') savePrefs({ rangeCount: (prefs().rangeCount % 3) + 1 });
+      else if (a === 'blank') { blank = !blank; pushSlide(); renderPill(); }
+      else if (a === 'cfg') openModal();
+      else if (a === 'stop') stopPresenting();
+    };
+  }
+
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read image'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Invalid image file'));
+        img.onload = () => {
+          const maxW = 1280, maxH = 720;
+          let w = img.naturalWidth || maxW, h = img.naturalHeight || maxH;
+          const r = Math.min(1, maxW / w, maxH / h);
+          w = Math.max(1, Math.round(w * r));
+          h = Math.max(1, Math.round(h * r));
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          const ctx = cv.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL('image/jpeg', 0.78));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderModalBody() {
+    if (!modalEl) return;
+    const p = prefs();
+    const tv = hostTv();
+    const canLocalWin = !!(tv && typeof tv.openLocal === 'function');
+    const url = serverInfo && serverInfo.primaryUrl ? serverInfo.primaryUrl : '';
+    const extraUrls = (serverInfo && Array.isArray(serverInfo.urls) ? serverInfo.urls : []).filter(u => u !== url);
+    const body = modalEl.querySelector('.tv-modal-body');
+    if (!body) return;
+    body.innerHTML = `
+      <div class="tv-hero">
+        <div class="tv-hero-row">
+          <div>
+            <div class="tv-hero-title">${live ? 'Presenting on local Wi-Fi' : 'Present verses to any Smart TV'}</div>
+            <div class="tv-hero-sub">${live
+              ? 'Open this address in your Smart TV browser (and bookmark it). Every verse you tap appears immediately.'
+              : 'Connect your phone or PC and Smart TV to the same Wi-Fi. No TV app needed — 100% offline.'}</div>
+          </div>
+          <button type="button" class="tv-primary${live ? ' stop' : ''}" id="tvToggleBtn">${live ? '■ Stop Presenting' : '▶ Start Presenting'}</button>
+        </div>
+        ${live && url ? `
+          <div class="tv-url-box">
+            <code id="tvUrlCode">${esc(url)}</code>
+            <button type="button" class="tv-sec-btn" id="tvCopyUrlBtn">Copy</button>
+            ${canLocalWin ? `<button type="button" class="tv-sec-btn" id="tvOpenWinBtn" title="Open a fullscreen Presenter window for a 2nd monitor or HDMI projector">Open Presenter Window</button>` : ''}
+          </div>
+          ${extraUrls.length ? `<div class="tv-extra-urls">Other local addresses: ${extraUrls.map(u => `<code>${esc(u)}</code>`).join(' · ')}</div>` : ''}
+        ` : ''}
+      </div>
+
+      <div class="tv-sec">
+        <div class="tv-sec-lbl">Background Template</div>
+        <div class="tv-tpl-grid">
+          ${TEMPLATES.map(t => `
+            <button type="button" class="tv-tpl-card${p.template === t.id && !p.bgImage ? ' on' : ''}" data-tpl="${t.id}" style="background:${t.bg}">
+              <span class="tv-tpl-head" style="color:${t.head}">John 3:16</span>
+              <span class="tv-tpl-line" style="color:${t.fg}">For God so loved the world…</span>
+              <span class="tv-tpl-name">${esc(t.name)}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="tv-bg-row">
+          <label class="tv-sec-btn tv-file-lbl">
+            Choose Custom Background Image…
+            <input type="file" id="tvBgFile" accept="image/*" hidden>
+          </label>
+          ${p.bgImage ? `<button type="button" class="tv-sec-btn" id="tvBgClear">Clear Custom Image</button><span class="tv-bg-ok">Custom image active</span>` : ''}
+        </div>
+      </div>
+
+      <div class="tv-sec tv-opts-grid">
+        <div class="tv-opt">
+          <div class="tv-sec-lbl">Verses per slide</div>
+          <div class="tv-seg">
+            ${[1, 2, 3].map(n => `<button type="button" class="${p.rangeCount === n ? 'on' : ''}" data-range="${n}">${n === 1 ? '1 verse' : n + ' verses'}</button>`).join('')}
+          </div>
+        </div>
+        <div class="tv-opt">
+          <div class="tv-sec-lbl">Text size</div>
+          <div class="tv-seg">
+            <button type="button" data-fstep="-0.1">A−</button>
+            <button type="button" data-freset="1">${Math.round(p.fontScale * 100)}%</button>
+            <button type="button" data-fstep="0.1">A+</button>
+          </div>
+        </div>
+        <div class="tv-opt">
+          <div class="tv-sec-lbl">Verse numbers</div>
+          <div class="tv-seg">
+            <button type="button" class="${p.showVerseNums === 'auto' ? 'on' : ''}" data-vnum="auto">Auto (2+)</button>
+            <button type="button" class="${p.showVerseNums === 'on' ? 'on' : ''}" data-vnum="on">Always</button>
+            <button type="button" class="${p.showVerseNums === 'off' ? 'on' : ''}" data-vnum="off">Hide</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const toggleBtn = body.querySelector('#tvToggleBtn');
+    if (toggleBtn) toggleBtn.onclick = () => (live ? stopPresenting() : startPresenting());
+    const copyBtn = body.querySelector('#tvCopyUrlBtn');
+    if (copyBtn) copyBtn.onclick = () => {
+      if (window.api && api.copyText) api.copyText(url);
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+      if (typeof flashMsg === 'function') flashMsg('Copied TV address: ' + url);
+    };
+    const openWinBtn = body.querySelector('#tvOpenWinBtn');
+    if (openWinBtn && canLocalWin) openWinBtn.onclick = () => tv.openLocal().catch(() => {});
+
+    body.querySelectorAll('[data-tpl]').forEach(btn => {
+      btn.onclick = () => { savePrefs({ template: btn.dataset.tpl, bgImage: '' }); renderModalBody(); };
+    });
+    const bgFile = body.querySelector('#tvBgFile');
+    if (bgFile) bgFile.onchange = async () => {
+      const f = bgFile.files && bgFile.files[0];
+      if (!f) return;
+      try {
+        const dataUrl = await compressImageFile(f);
+        savePrefs({ bgImage: dataUrl });
+        renderModalBody();
+      } catch (e) {
+        if (typeof flashMsg === 'function') flashMsg('Could not load background image.');
+      }
+    };
+    const bgClear = body.querySelector('#tvBgClear');
+    if (bgClear) bgClear.onclick = () => { savePrefs({ bgImage: '' }); renderModalBody(); };
+
+    body.querySelectorAll('[data-range]').forEach(btn => {
+      btn.onclick = () => { savePrefs({ rangeCount: +btn.dataset.range }); renderModalBody(); };
+    });
+    body.querySelectorAll('[data-fstep]').forEach(btn => {
+      btn.onclick = () => {
+        const next = Math.max(0.7, Math.min(1.4, Math.round((prefs().fontScale + parseFloat(btn.dataset.fstep)) * 10) / 10));
+        savePrefs({ fontScale: next });
+        renderModalBody();
+      };
+    });
+    const fReset = body.querySelector('[data-freset]');
+    if (fReset) fReset.onclick = () => { savePrefs({ fontScale: 1 }); renderModalBody(); };
+    body.querySelectorAll('[data-vnum]').forEach(btn => {
+      btn.onclick = () => { savePrefs({ showVerseNums: btn.dataset.vnum }); renderModalBody(); };
+    });
+  }
+
+  function closeModal() {
+    if (modalEl) { modalEl.remove(); modalEl = null; }
+  }
+
+  async function openModal() {
+    const tv = hostTv();
+    if (tv && typeof tv.status === 'function') {
+      try {
+        const st = await tv.status();
+        if (st && st.running) { live = true; serverInfo = st; renderPill(); }
+      } catch (_) {}
+    }
+    if (modalEl) { renderModalBody(); return; }
+    modalEl = document.createElement('div');
+    modalEl.id = 'tvPresentModal';
+    modalEl.className = 'tv-modal-backdrop';
+    modalEl.innerHTML = `
+      <div class="tv-modal" role="dialog" aria-label="Present to Smart TV">
+        <div class="tv-modal-head">
+          <h3>Present to Smart TV / Projector</h3>
+          <button type="button" class="tv-close" aria-label="Close">×</button>
+        </div>
+        <div class="tv-modal-body"></div>
+      </div>
+    `;
+    modalEl.addEventListener('click', e => { if (e.target === modalEl) closeModal(); });
+    modalEl.querySelector('.tv-close').onclick = closeModal;
+    document.body.appendChild(modalEl);
+    renderModalBody();
+  }
+
+  window.TimotheosTv = {
+    openModal,
+    closeModal,
+    startPresenting,
+    stopPresenting,
+    onActiveVerseChanged,
+    isLive: () => live,
+    TEMPLATES,
+  };
+})();

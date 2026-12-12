@@ -327,6 +327,7 @@ const TimotheosBookViews = (() => {
     if (flt) flt.value = '';
     renderTopics(i, rs.topics);
     let pickTid = tid;
+    if (pickTid != null && rs.topics.length && !rs.topics.some(t => String(t.id) === String(pickTid))) pickTid = null;
     if (pickTid == null && info.kind === 'devotional') {
       const d = new Date();
       const td = await api.devotionsToday(d.getMonth() + 1, d.getDate()).catch(() => []);
@@ -675,7 +676,7 @@ const TimotheosBookViews = (() => {
     ensurePanes();
   }
 
-  async function refreshAll() {
+  async function refreshAll(force = false) {
     const items = list();
     ensurePanes();
     for (let i = 0; i < items.length; i++) {
@@ -691,8 +692,8 @@ const TimotheosBookViews = (() => {
         }
         continue;
       }
-      if (!runState[i] || runState[i].mod !== cfg.mod || !runState[i].topics.length) {
-        await openModule(i, cfg.mod, cfg.tid || null, false);
+      if (force || !runState[i] || runState[i].mod !== cfg.mod || !runState[i].topics.length) {
+        await openModule(i, cfg.mod, cfg.tid || (runState[i] && runState[i].curTid) || null, false);
       } else {
         syncTitle(i, labelOf(cfg.mod));
       }

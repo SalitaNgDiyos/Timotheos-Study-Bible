@@ -1,0 +1,439 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+     Copyright (C) 2026 Edmund P. Valdez -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Timotheos · TV Presentation</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: #060d1a; color: #f7f4ec;
+  font-family: Georgia, "Times New Roman", "Liberation Serif", serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* Fullscreen 16:9-friendly stage with TV-safe overscan margins */
+#stage {
+  position: relative; width: 100vw; height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 6.5vh 7.5vw;
+  transition: background 0.6s ease, color 0.45s ease;
+  overflow: hidden;
+}
+
+/* Optional custom background image + soft readability scrim */
+#bgImg {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  opacity: 0; transition: opacity 0.6s ease;
+  z-index: 0;
+}
+#bgImg.on { opacity: 1; }
+#bgScrim {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(6, 10, 20, 0.56) 0%, rgba(4, 7, 15, 0.80) 100%);
+  opacity: 0; transition: opacity 0.5s ease;
+  z-index: 1;
+}
+#bgScrim.on { opacity: 1; }
+
+/* Subtle decorative frame for slide polish */
+#frame {
+  position: absolute; inset: 3.4vh 3.8vw;
+  border-radius: 18px;
+  border: 1px solid var(--frame-border, rgba(232, 194, 107, 0.22));
+  pointer-events: none;
+  z-index: 2;
+  transition: border-color 0.5s ease, opacity 0.5s ease;
+}
+
+/* Slide content container */
+#slide {
+  position: relative; z-index: 3;
+  width: 100%; max-width: 1560px; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+#slide.fading { opacity: 0; transform: translateY(8px); }
+#slide.blank { opacity: 0; transform: scale(0.985); pointer-events: none; }
+
+/* Heading block: Book Chapter:Verse + Translation Badge */
+#headWrap {
+  display: flex; flex-direction: column; align-items: center;
+  margin-bottom: 3.2vh;
+  flex-shrink: 0;
+}
+#headRow {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-wrap: wrap; gap: 0.55em;
+}
+#refHeading {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: clamp(22px, 3.3vw, 54px);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--head-color, #e8c26b);
+  text-shadow: var(--text-shadow, 0 2px 16px rgba(0, 0, 0, 0.45));
+  line-height: 1.15;
+}
+#bibleBadge {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: clamp(13px, 1.45vw, 24px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.22em 0.65em;
+  border-radius: 999px;
+  color: var(--badge-fg, #0b192e);
+  background: var(--badge-bg, #e8c26b);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+#bibleBadge:empty { display: none; }
+#rule {
+  width: clamp(90px, 14vw, 220px);
+  height: 3px;
+  margin-top: 1.8vh;
+  border-radius: 999px;
+  background: var(--rule-bg, linear-gradient(90deg, transparent, #e8c26b, transparent));
+  opacity: 0.85;
+}
+
+/* Verse body area (measured by auto-fit script) */
+#bodyBox {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  padding: 0 1vw;
+}
+#verseText {
+  width: 100%;
+  font-family: var(--body-font, Georgia, "Times New Roman", "Liberation Serif", serif);
+  font-size: 52px;
+  line-height: 1.42;
+  font-weight: 400;
+  color: var(--body-color, #f7f4ec);
+  text-shadow: var(--text-shadow, 0 2px 20px rgba(0, 0, 0, 0.48));
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+#verseText .vn {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.52em;
+  font-weight: 700;
+  vertical-align: super;
+  margin-right: 0.22em;
+  margin-left: 0.28em;
+  color: var(--head-color, #e8c26b);
+  opacity: 0.92;
+}
+#verseText .vn:first-child { margin-left: 0; }
+#verseText .woj { color: var(--woj-color, #ff8b8b); }
+#verseText em, #verseText i { font-style: italic; opacity: 0.94; }
+
+/* Blank-screen subtle watermark */
+#blankMark {
+  position: absolute; z-index: 3;
+  inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.45s ease;
+  text-align: center;
+}
+#blankMark.on { opacity: 1; }
+#blankMark .bm-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(26px, 3.6vw, 56px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--head-color, #e8c26b);
+  opacity: 0.38;
+}
+
+/* ---- Templates ---- */
+#stage[data-tpl="navy_gold"] {
+  background: radial-gradient(ellipse at 50% 25%, #163056 0%, #0b192e 55%, #050b16 100%);
+  --head-color: #ebc874;
+  --badge-bg: #ebc874;
+  --badge-fg: #091527;
+  --body-color: #f8f5ee;
+  --woj-color: #ff9a9a;
+  --rule-bg: linear-gradient(90deg, transparent, #ebc874, transparent);
+  --frame-border: rgba(235, 200, 116, 0.24);
+  --text-shadow: 0 3px 22px rgba(0, 0, 0, 0.52);
+  --body-font: Georgia, "Times New Roman", "Liberation Serif", serif;
+}
+#stage[data-tpl="parchment"] {
+  background: radial-gradient(ellipse at 50% 35%, #fbf7ec 0%, #f1e7d2 62%, #e3d3b4 100%);
+  --head-color: #6f2d1e;
+  --badge-bg: #6f2d1e;
+  --badge-fg: #fbf7ec;
+  --body-color: #1f1914;
+  --woj-color: #9e1b1b;
+  --rule-bg: linear-gradient(90deg, transparent, #8b5a2b, transparent);
+  --frame-border: rgba(111, 45, 30, 0.22);
+  --text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  --body-font: Georgia, "Times New Roman", "Liberation Serif", serif;
+}
+#stage[data-tpl="sanctuary"] {
+  background: linear-gradient(155deg, #10172c 0%, #1f2242 46%, #3a2330 78%, #211520 100%);
+  --head-color: #f4d08a;
+  --badge-bg: rgba(244, 208, 138, 0.92);
+  --badge-fg: #1b1628;
+  --body-color: #faf6f0;
+  --woj-color: #ffa5a5;
+  --rule-bg: linear-gradient(90deg, transparent, #f4d08a, transparent);
+  --frame-border: rgba(244, 208, 138, 0.22);
+  --text-shadow: 0 3px 22px rgba(0, 0, 0, 0.55);
+  --body-font: Georgia, "Times New Roman", "Liberation Serif", serif;
+}
+#stage[data-tpl="slate"] {
+  background: radial-gradient(ellipse at 50% 20%, #242934 0%, #14171d 65%, #0c0e12 100%);
+  --head-color: #8cc4ff;
+  --badge-bg: #8cc4ff;
+  --badge-fg: #0e131a;
+  --body-color: #ffffff;
+  --woj-color: #ff9494;
+  --rule-bg: linear-gradient(90deg, transparent, #8cc4ff, transparent);
+  --frame-border: rgba(140, 196, 255, 0.18);
+  --text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+  --body-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+#stage[data-tpl="projector"] {
+  background: #000000;
+  --head-color: #ffd866;
+  --badge-bg: #ffd866;
+  --badge-fg: #000000;
+  --body-color: #ffffff;
+  --woj-color: #ff7a7a;
+  --rule-bg: linear-gradient(90deg, transparent, #ffd866, transparent);
+  --frame-border: rgba(255, 255, 255, 0.10);
+  --text-shadow: none;
+  --body-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+#stage[data-tpl="forest"] {
+  background: radial-gradient(ellipse at 50% 25%, #19372c 0%, #0d2019 58%, #06100c 100%);
+  --head-color: #dfd09f;
+  --badge-bg: #dfd09f;
+  --badge-fg: #0a1913;
+  --body-color: #f4f7f2;
+  --woj-color: #ff9c9c;
+  --rule-bg: linear-gradient(90deg, transparent, #dfd09f, transparent);
+  --frame-border: rgba(223, 208, 159, 0.22);
+  --text-shadow: 0 3px 20px rgba(0, 0, 0, 0.5);
+  --body-font: Georgia, "Times New Roman", "Liberation Serif", serif;
+}
+/* Custom image mode always uses bright crisp text over dark scrim */
+#stage.has-bg {
+  --head-color: #f5d887;
+  --badge-bg: #f5d887;
+  --badge-fg: #0b111c;
+  --body-color: #ffffff;
+  --woj-color: #ff9c9c;
+  --rule-bg: linear-gradient(90deg, transparent, #f5d887, transparent);
+  --frame-border: rgba(255, 255, 255, 0.25);
+  --text-shadow: 0 3px 24px rgba(0, 0, 0, 0.78);
+}
+
+/* Auto-hiding Fullscreen button + offline indicator */
+#fsBtn {
+  position: fixed; right: 20px; bottom: 18px; z-index: 20;
+  padding: 9px 16px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.28);
+  background: rgba(10, 15, 25, 0.72); color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  backdrop-filter: blur(8px);
+  opacity: 0.92; transition: opacity 0.4s ease;
+}
+#fsBtn.hide { opacity: 0; pointer-events: none; }
+#connPill {
+  position: fixed; left: 20px; bottom: 18px; z-index: 20;
+  padding: 6px 12px; border-radius: 999px;
+  background: rgba(180, 40, 40, 0.85); color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px; font-weight: 600;
+  display: none;
+}
+#connPill.on { display: inline-block; }
+</style>
+</head>
+<body>
+<div id="stage" data-tpl="navy_gold">
+  <div id="bgImg"></div>
+  <div id="bgScrim"></div>
+  <div id="frame"></div>
+  <div id="slide">
+    <div id="headWrap">
+      <div id="headRow">
+        <h1 id="refHeading">Timotheos</h1>
+        <span id="bibleBadge"></span>
+      </div>
+      <div id="rule"></div>
+    </div>
+    <div id="bodyBox">
+      <div id="verseText">Select any verse in Timotheos to present it here.</div>
+    </div>
+  </div>
+  <div id="blankMark"><div class="bm-title">Timotheos</div></div>
+</div>
+<button id="fsBtn" type="button">⛶ Fullscreen</button>
+<div id="connPill">Reconnecting…</div>
+<script>
+(function () {
+  'use strict';
+  const stage = document.getElementById('stage');
+  const bgImg = document.getElementById('bgImg');
+  const bgScrim = document.getElementById('bgScrim');
+  const slide = document.getElementById('slide');
+  const refHeading = document.getElementById('refHeading');
+  const bibleBadge = document.getElementById('bibleBadge');
+  const bodyBox = document.getElementById('bodyBox');
+  const verseText = document.getElementById('verseText');
+  const blankMark = document.getElementById('blankMark');
+  const fsBtn = document.getElementById('fsBtn');
+  const connPill = document.getElementById('connPill');
+
+  let lastKey = '';
+  let curState = null;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderVersesHtml(st) {
+    const verses = Array.isArray(st.verses) ? st.verses : [];
+    const showNums = st.showVerseNums === true || (st.showVerseNums !== false && verses.length > 1);
+    if (!verses.length) return esc(st.text || '');
+    return verses.map(v => {
+      const numHtml = showNums && v.v != null ? `<sup class="vn">${esc(v.v)}</sup>` : '';
+      const body = v.html ? v.html : esc(v.text || '');
+      return numHtml + body;
+    }).join(' ');
+  }
+
+  function fitText(fontScale) {
+    const scale = Math.max(0.65, Math.min(1.5, Number(fontScale) || 1));
+    const maxW = bodyBox.clientWidth;
+    const maxH = bodyBox.clientHeight;
+    if (maxW < 40 || maxH < 40) return;
+    let lo = Math.round(18 * scale);
+    let hi = Math.round(Math.min(108, Math.max(44, maxH * 0.16)) * scale);
+    if (lo > hi) lo = Math.max(16, hi - 10);
+    let best = lo;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      verseText.style.fontSize = mid + 'px';
+      if (verseText.scrollHeight <= maxH && verseText.scrollWidth <= maxW + 2) {
+        best = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    verseText.style.fontSize = best + 'px';
+  }
+
+  function applyState(st) {
+    if (!st || typeof st !== 'object') return;
+    curState = st;
+    const tpl = st.template || 'navy_gold';
+    stage.dataset.tpl = tpl;
+
+    if (st.bgImage) {
+      bgImg.style.backgroundImage = `url("${String(st.bgImage).replace(/"/g, '\\"')}")`;
+      bgImg.classList.add('on');
+      bgScrim.classList.add('on');
+      stage.classList.add('has-bg');
+    } else {
+      bgImg.classList.remove('on');
+      bgScrim.classList.remove('on');
+      stage.classList.remove('has-bg');
+    }
+
+    const isBlank = !!st.blank;
+    slide.classList.toggle('blank', isBlank);
+    blankMark.classList.toggle('on', isBlank);
+
+    const contentKey = JSON.stringify([st.heading || '', st.bible || '', st.verses || [], st.text || '', st.showVerseNums, st.fontScale]);
+    if (contentKey === lastKey) return;
+    const firstRender = !lastKey;
+    lastKey = contentKey;
+
+    const commit = () => {
+      refHeading.textContent = st.heading || 'Timotheos';
+      bibleBadge.textContent = st.bible || '';
+      verseText.innerHTML = renderVersesHtml(st) || 'Select any verse in Timotheos to present it here.';
+      fitText(st.fontScale);
+      slide.classList.remove('fading');
+    };
+    if (firstRender || isBlank) {
+      commit();
+    } else {
+      slide.classList.add('fading');
+      setTimeout(commit, 150);
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    if (curState) fitText(curState.fontScale);
+  });
+
+  /* Fullscreen toggle + auto-hide button */
+  let hideTimer = null;
+  function bumpFsBtn() {
+    fsBtn.classList.remove('hide');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => fsBtn.classList.add('hide'), 4200);
+  }
+  fsBtn.onclick = () => {
+    if (!document.fullscreenElement) {
+      (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen || function () {}).call(document.documentElement);
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document);
+    }
+    bumpFsBtn();
+  };
+  document.addEventListener('fullscreenchange', () => {
+    fsBtn.textContent = document.fullscreenElement ? '✕ Exit Fullscreen' : '⛶ Fullscreen';
+    bumpFsBtn();
+  });
+  ['mousemove', 'keydown', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, bumpFsBtn, { passive: true }));
+  bumpFsBtn();
+
+  /* Initial state fetch + live SSE stream + resilient polling fallback */
+  function fetchState() {
+    fetch('/state.json', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d) { connPill.classList.remove('on'); applyState(d); } })
+      .catch(() => {});
+  }
+  fetchState();
+
+  function connectSse() {
+    if (typeof EventSource === 'undefined') return;
+    const es = new EventSource('/events');
+    es.onopen = () => connPill.classList.remove('on');
+    es.onmessage = e => {
+      connPill.classList.remove('on');
+      try { applyState(JSON.parse(e.data)); } catch (_) {}
+    };
+    es.onerror = () => {
+      connPill.classList.add('on');
+      try { es.close(); } catch (_) {}
+      setTimeout(connectSse, 2500);
+    };
+  }
+  connectSse();
+  setInterval(fetchState, 4000);
+})();
+</script>
+</body>
+</html>
