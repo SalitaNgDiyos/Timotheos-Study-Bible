@@ -128,3 +128,10 @@ test('TV presenter strips Strongs, morph, and sup tags from tagged Bibles', () =
   assert.match(tvSrc, /sup,\s*\.strong,/);
   assert.match(tvSrc, /\[data-strong\]/);
 });
+
+test('updates.js uses Timotheos-Study-Bible URL, filters timotheos-macos, and checks daily builds on startup', () => {
+  const updSrc = fs.readFileSync(path.join(ROOT, 'app', 'renderer', 'updates.js'), 'utf8');
+  assert.match(updSrc, /SalitaNgDiyos\/Timotheos-Study-Bible\/releases/);
+  assert.match(updSrc, /isTimotheosMac(?:Os)?Release/);
+  assert.match(updSrc, /await ask\(isTabletS\(\) \|\| isTimotheosXpc\(\) \|\| isTimotheosMac(?:Os)?\(\) \|\| daily\(\)\)/);
+});

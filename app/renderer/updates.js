@@ -6,12 +6,12 @@
 // except the request itself; a newer version is shown with "Download and install" (Windows, Android, Linux: the file is fetched here, checked against its SHA-256 fingerprint, then given to the installer) and a button that opens its download page.
 const TimotheosUpdates = (() => {
   const E = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const DEFAULT = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/latest';
-  const TEST = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/test';   // today's build: every fix since the last release (the public release is made at 12 am Manila time)
-  const TABLET_S_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/tablet-s';
-  const TIMOTHEOS_XPC_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/timotheos-xpc';
-  const TIMOTHEOS_MAC_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/timotheos-macos';
-  const ELECTRON_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/electron';
+  const DEFAULT = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/latest';
+  const TEST = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/test';   // today's build: every fix since the last release (the public release is made at 12 am Manila time)
+  const TABLET_S_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/tablet-s';
+  const TIMOTHEOS_XPC_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/timotheos-xpc';
+  const TIMOTHEOS_MAC_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/timotheos-macos';
+  const ELECTRON_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/electron';
   const isElectronApp = () => !!(navigator.userAgent && /Electron\//i.test(navigator.userAgent));
   const isAndroidApp = () => !!(window.TimotheosHost && TimotheosHost.isAndroid) || ((window.TimotheosHost && TimotheosHost.info() || {}).platform === 'android');
   const isTabletS = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'tablet-s');
@@ -22,7 +22,7 @@ const TimotheosUpdates = (() => {
   const isTimotheosMacRelease = item => !!(item && (/^timotheos-macos$/i.test(String(item.tag_name || '')) || /^timotheos\s+macos\b/i.test(String(item.name || ''))));
   const appTitle = () => (isTimotheosMac() ? 'Timotheos macOS' : isTimotheosXpc() ? 'Timotheos XPC' : isTabletS() ? 'Timotheos Tablet S' : 'Timotheos');
   const channel = () => (isAndroidApp() ? 'android' : 'electron');
-  const PAGE = 'https://github.com/SalitaNgDiyos/Timotheos/releases';
+  const PAGE = 'https://github.com/SalitaNgDiyos/Timotheos-Study-Bible/releases';
   const net = () => (window.TimotheosHost && TimotheosHost.net) || null;
   const env = () => { try { return JSON.parse((TimotheosHost.info().env || {}).TIMOTHEOS_REPOS || '{}'); } catch (e) { return {}; } };
   const place = () => env().updates || DEFAULT;
