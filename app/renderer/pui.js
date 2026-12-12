@@ -882,9 +882,15 @@
     const top = p.body.querySelector('.mtop'), entry = p.body.querySelector('.mentry'), ebody = p.body.querySelector('.mebody');
     const backs = [borrow($('#libFilter'), top), borrow($('#libCount'), top), borrow($('#libTopics'), top), borrow($('#libBody'), ebody)];
     $('#libFilter').placeholder = 'Find a topic…';
-    const pageRef = stack[stack.length - 1]; pageRef.o.onClose = () => { rememberBook(); backs.reverse().forEach(f => f()); };
-    const showEntry = (on, keepScroll) => { entry.classList.toggle('hidden', !on); top.classList.toggle('hidden', on); if (!keepScroll) p.body.scrollTop = 0; rememberBook(); };
-    p.body.addEventListener('scroll', debounce(rememberBook, 180), { passive: true });
+    const pageRef = stack[stack.length - 1]; pageRef.o.onClose = () => { rememberBook(); if (window.TimotheosTv && TimotheosTv.clearBookMode) TimotheosTv.clearBookMode(); backs.reverse().forEach(f => f()); };
+    const tvBookTopic = () => { const e = $('#libBody .entry'); return (e && e.dataset.subject) || title; };
+    const syncBookTv = () => {
+      if (!window.TimotheosTv || !TimotheosTv.isLive || !TimotheosTv.isLive()) return;
+      if (entry.classList.contains('hidden')) return;
+      TimotheosTv.onBookScrolled({ topic: tvBookTopic(), modTitle: title, bodyEl: $('#libBody'), scrollEl: p.body });
+    };
+    const showEntry = (on, keepScroll) => { entry.classList.toggle('hidden', !on); top.classList.toggle('hidden', on); if (!keepScroll) p.body.scrollTop = 0; rememberBook(); if (on) setTimeout(syncBookTv, 80); };
+    p.body.addEventListener('scroll', debounce(() => { rememberBook(); syncBookTv(); }, 120), { passive: true });
     $('#libTopics').addEventListener('click', e => { const li = e.target.closest('li[data-tid]'); if (!li) return;
       if (li.classList.contains('parent') && e.clientX - li.getBoundingClientRect().left < parseInt(li.style.paddingLeft)) return;   // the arrow only opens or closes the branch
       setTimeout(() => showEntry(true), 0); });
