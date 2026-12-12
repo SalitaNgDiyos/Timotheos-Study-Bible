@@ -48,15 +48,25 @@ function rtfToHtml(rtf, opts = {}) {
   if (!rtf) return '';
   rtf = String(rtf);
   const inlineMode = !!opts.inline;
-  const fonts = {}; const colors = [null];
+  const fonts = {}; const fontNames = {}; const colors = [null];
   // pre-scan font table for charsets
   const ft = rtf.match(/\{\\fonttbl([\s\S]*?)\}\s*(?:\{\\colortbl|\\|\{\\\*)/);
   if (ft) for (const m of ft[1].matchAll(/\\f(\d+)[^;{}]*?\\fcharset(\d+)/g)) fonts[m[1]] = CHARSET_CP[+m[2]] || 'windows-1252';
   // font names: a "special" font or one preserved via preserve.fonts(.list) is kept as font-family
   const families = {};
-  if (ft) for (const m of ft[1].matchAll(/\{?\\f(\d+)((?:\\[a-z]+-?\d* ?)*)\s*([^;{}\\]+?)\s*;/g)) { const name = m[3].trim(); if (keepFont(name, opts)) families[m[1]] = name; }
+  if (ft) for (const m of ft[1].matchAll(/\{?\\f(\d+)((?:\\[a-z]+-?\d* ?)*)\s*([^;{}\\]+?)\s*;/g)) { const name = m[3].trim(); fontNames[m[1]] = name; if (keepFont(name, opts)) families[m[1]] = name; }
   // RTF fragments without a font table (e-Sword entries): the caller may say which code page each font uses
   else if (opts.fragmentFonts) Object.assign(fonts, opts.fragmentFonts);
+  const scriptOf = fId => {
+    if (fId === null || fId === undefined) return '';
+    const low = (fontNames[fId] || '').toLowerCase();
+    const cp = fonts[fId];
+    if (opts.greekFont && (low === opts.greekFont || low.startsWith(opts.greekFont))) return 'greek';
+    if (opts.hebrewFont && (low === opts.hebrewFont || low.startsWith(opts.hebrewFont))) return 'hebrew';
+    if (cp === 'windows-1253' || /^(sbl greek|bwgrk|sgreek|greek|galatia|kadmos|spionic|hellas|athena|twgreek)/i.test(low)) return 'greek';
+    if (cp === 'windows-1255' || /^(sbl hebrew|ezra sil|bwheb|shebrew|hebrew|twhebrew|cardo heb)/i.test(low)) return 'hebrew';
+    return '';
+  };
   const ct = rtf.match(/\{\\colortbl\s*;?([^}]*)\}/);
   if (ct) for (const part of ct[1].split(';')) {
     const r = /\\red(\d+)/.exec(part), g = /\\green(\d+)/.exec(part), b = /\\blue(\d+)/.exec(part);
@@ -79,7 +89,7 @@ function rtfToHtml(rtf, opts = {}) {
   let atLineStart = true;
 
   const effFs = st => (st.fs && (st.fs > 25 || st.fs < 18)) ? st.fs : '';
-  const sig = () => `${st.b}${st.i}${st.u}${st.s}${st.sup}${st.sub}${st.scaps}|${st.cf}|${st.cb}|${effFs(st)}|${st.f !== null && families[st.f] ? st.f : ''}`;
+  const sig = () => `${st.b}${st.i}${st.u}${st.s}${st.sup}${st.sub}${st.scaps}|${st.cf}|${st.cb}|${effFs(st)}|${st.f !== null && families[st.f] ? st.f : ''}|${scriptOf(st.f)}`;
 
   let greekRun = false, inBytes = false;
   function emitText(t) {
@@ -108,7 +118,9 @@ function rtfToHtml(rtf, opts = {}) {
       const bg = st.cb ? colors[st.cb] : null;
       if (bg && bg !== 'rgb(255,255,255)') css.push('background-color:' + bg);
       if (st.f !== null && families[st.f]) css.push(`font-family:'${families[st.f].replace(/['"<>]/g, '')}'`);
-      out += css.length ? `<span style="${css.join(';')}">` : '<span>';
+      const scr = scriptOf(st.f);
+      const clsAttr = scr === 'greek' ? ' class="greek mod-greek"' : scr === 'hebrew' ? ' class="hebrew mod-hebrew" dir="rtl"' : '';
+      out += (css.length || clsAttr) ? `<span${clsAttr}${css.length ? ` style="${css.join(';')}"` : ''}>` : '<span>';
       open = s;
     }
     out += esc(formatted);
