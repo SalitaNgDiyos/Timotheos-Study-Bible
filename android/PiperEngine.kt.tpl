@@ -72,10 +72,10 @@ object PiperEngine {
     var onnx: File? = null
     var tokens: File? = null
     var dataDir: File? = null
-    dir.walkTopDown().maxDepth(3).forEach { f ->
+    dir.walkTopDown().maxDepth(4).forEach { f ->
       if (f.isFile && f.name.endsWith(".onnx") && onnx == null) onnx = f
       else if (f.isFile && f.name == "tokens.txt" && tokens == null) tokens = f
-      else if (f.isDirectory && f.name == "espeak-ng-data" && dataDir == null) dataDir = f
+      else if (f.isDirectory && f.name == "espeak-ng-data" && File(f, "phontab").isFile && dataDir == null) dataDir = f
     }
     return if (onnx != null && tokens != null) Triple(onnx!!, tokens!!, dataDir) else null
   }
@@ -212,7 +212,7 @@ object PiperEngine {
     synchronized(engineLock) {
       if (ttsEngine != null && loadedId == id) return ttsEngine
       val files = findModelFiles(voiceDir(ctx, id)) ?: return null
-      try { ttsEngine?.release() } catch (_: Exception) {}
+      try { ttsEngine?.release() } catch (_: Throwable) {}
       ttsEngine = null
       loadedId = ""
       val vits = OfflineTtsVitsModelConfig(
@@ -221,7 +221,7 @@ object PiperEngine {
         dataDir = files.third?.absolutePath ?: ""
       )
       val cfg = OfflineTtsConfig(
-        model = OfflineTtsModelConfig(vits = vits, numThreads = 2, debug = false, provider = "cpu")
+        model = OfflineTtsModelConfig(vits = vits, numThreads = 1, debug = false, provider = "cpu")
       )
       ttsEngine = OfflineTts(assetManager = null, config = cfg)
       loadedId = id
@@ -259,14 +259,18 @@ object PiperEngine {
   }
 
   fun synthPiperWav(ctx: Context, voiceId: String, text: String, rate: Float, volume: Float): File? {
-    val clean = text.trim()
-    if (clean.isEmpty()) return null
-    val eng = ensureEngine(ctx, voiceId) ?: return null
-    val audio = eng.generate(text = clean, sid = 0, speed = rate.coerceIn(0.5f, 2.0f))
-    if (audio.samples.isEmpty()) return null
-    val outFile = File(ctx.cacheDir, "tv_piper_${System.currentTimeMillis()}.wav")
-    writeWav(outFile, audio.samples, audio.sampleRate, volume)
-    return outFile
+    return try {
+      val clean = text.trim()
+      if (clean.isEmpty()) return null
+      val eng = ensureEngine(ctx, voiceId) ?: return null
+      val audio = eng.generate(text = clean, sid = 0, speed = rate.coerceIn(0.5f, 2.0f))
+      if (audio.samples.isEmpty()) return null
+      val outFile = File(ctx.cacheDir, "tv_piper_${System.currentTimeMillis()}.wav")
+      writeWav(outFile, audio.samples, audio.sampleRate, volume)
+      outFile
+    } catch (_: Throwable) {
+      null
+    }
   }
 
   fun synthSystemWav(ctx: Context, voiceId: String?, lang: String?, text: String, rate: Float): File? {
@@ -357,8 +361,8 @@ object PiperEngine {
       } catch (_: Exception) {}
       if (activeTrack === track) activeTrack = null
       JSONObject().put("ok", true).put("canceled", stopFlag.get())
-    } catch (e: Exception) {
-      JSONObject().put("ok", false).put("error", e.message ?: "Speech error")
+    } catch (e: Throwable) {
+      JSONObject().put("ok", false).put("error", e.message ?: e.javaClass.simpleName)
     }
   }
 
