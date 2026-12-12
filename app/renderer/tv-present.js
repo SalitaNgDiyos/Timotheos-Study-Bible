@@ -20,6 +20,9 @@
   let modalEl = null;
   let pillEl = null;
   let pushTimer = null;
+  let curAudio = null;
+  let audioSeq = 0;
+  let audioCancel = null;
 
   function hostTv() {
     return window.TimotheosHost && window.TimotheosHost.tv ? window.TimotheosHost.tv : null;
@@ -33,6 +36,7 @@
       fontScale: Math.max(0.7, Math.min(1.4, Number(p.fontScale) || 1)),
       showVerseNums: ['auto', 'on', 'off'].includes(p.showVerseNums) ? p.showVerseNums : 'auto',
       bgImage: typeof p.bgImage === 'string' ? p.bgImage : '',
+      tvAudio: p.tvAudio !== false,
     };
   }
 
@@ -114,8 +118,76 @@
       showVerseNums,
       bgImage: p.bgImage || '',
       blank,
+      audio: curAudio,
       updatedAt: Date.now(),
     };
+  }
+
+  function shouldRouteAudio() {
+    return !!(live && prefs().tvAudio && hostTv() && typeof hostTv().setAudio === 'function');
+  }
+
+  function stopAudio() {
+    if (audioCancel) { const fn = audioCancel; audioCancel = null; fn(); }
+    curAudio = null;
+    const tv = hostTv();
+    if (tv && live) {
+      if (tv.setAudio) tv.setAudio('', null).catch(() => {});
+      pushSlide();
+    }
+    renderPill();
+  }
+
+  async function synthVerseWav(text, v, c) {
+    // 1. Desktop Electron Piper or Android native Piper/System TTS bridge
+    if (window.api && typeof api.ttsSynthWav === 'function') {
+      const r = await api.ttsSynthWav({
+        text,
+        voiceURI: v && v.voiceURI,
+        rawVoice: v && (v.rawVoice || v.name),
+        backend: v && v.backend,
+        lang: v && v.lang,
+        rate: (c && c.rate) || 1,
+        pitch: (c && c.pitch) || 1,
+        volume: c && c.volume != null ? c.volume : 1,
+      });
+      if (r && r.ok && r.path) return r.path;
+    }
+    return null;
+  }
+
+  async function playVerseAudio(text, v, c) {
+    const tv = hostTv();
+    if (!tv || !live || !tv.setAudio) return;
+    if (audioCancel) { const fn = audioCancel; audioCancel = null; fn(); }
+    const id = `a${Date.now()}_${++audioSeq}`;
+    const wavPath = await synthVerseWav(text, v, c).catch(() => null);
+    if (!wavPath) return;
+    await tv.setAudio(id, wavPath).catch(() => {});
+    curAudio = { id, url: `/audio/${id}.wav` };
+    await pushSlide();
+
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearInterval(poll);
+        clearTimeout(wd);
+        if (audioCancel === finish) audioCancel = null;
+        resolve();
+      };
+      audioCancel = finish;
+      const maxMs = Math.max(15000, Math.min(90000, Math.round(String(text || '').length * 165 / ((c && c.rate) || 1))));
+      const wd = setTimeout(finish, maxMs);
+      const poll = setInterval(async () => {
+        if (!live) return finish();
+        try {
+          const st = await tv.status();
+          if (st && st.doneAudioId === id) finish();
+        } catch (_) {}
+      }, 220);
+    });
   }
 
   async function pushSlide() {
@@ -201,10 +273,12 @@
     }
     const p = prefs();
     const heading = refText || collectActiveSlide().heading || 'TV Live';
+    const speaking = !!(window.TimotheosSpeech && TimotheosSpeech.isSpeaking && TimotheosSpeech.isSpeaking());
     pillEl.classList.toggle('is-blank', blank);
     pillEl.innerHTML = `
       <span class="tvp-status"><span class="tvp-dot"></span>${blank ? 'BLANK' : 'TV LIVE'}</span>
       <span class="tvp-ref" title="Currently shown on TV">${esc(heading)}</span>
+      <button type="button" class="tvp-btn${speaking ? ' on' : ''}" data-act="speak" title="${speaking ? 'Stop Read Aloud' : 'Read aloud on TV'}">${speaking ? '🔊 Stop' : '🔊 Read'}</button>
       <button type="button" class="tvp-btn" data-act="prev" title="Previous verse">◀</button>
       <button type="button" class="tvp-btn" data-act="next" title="Next verse">▶</button>
       <button type="button" class="tvp-btn" data-act="range" title="Verses per slide (click to cycle 1 / 2 / 3)">${p.rangeCount}v</button>
@@ -216,7 +290,13 @@
       const b = e.target.closest('button[data-act]');
       if (!b) return;
       const a = b.dataset.act;
-      if (a === 'prev') stepVerse(-1);
+      if (a === 'speak') {
+        if (window.TimotheosSpeech) {
+          if (TimotheosSpeech.isSpeaking && TimotheosSpeech.isSpeaking()) TimotheosSpeech.stop();
+          else if (TimotheosSpeech.speakView) TimotheosSpeech.speakView((state && state.active) || 0, null);
+        }
+      }
+      else if (a === 'prev') stepVerse(-1);
       else if (a === 'next') stepVerse(1);
       else if (a === 'range') savePrefs({ rangeCount: (prefs().rangeCount % 3) + 1 });
       else if (a === 'blank') { blank = !blank; pushSlide(); renderPill(); }
@@ -324,6 +404,13 @@
           </div>
         </div>
       </div>
+
+      <div class="tv-sec tv-audio-row">
+        <label class="tv-chk">
+          <input type="checkbox" id="tvAudioChk" ${p.tvAudio ? 'checked' : ''}>
+          <span><strong>Play Read Aloud on TV speakers</strong> — when you tap Read Aloud, the TV reads each verse aloud and advances automatically (tap <em>Enable TV Sound</em> once on the TV).</span>
+        </label>
+      </div>
     `;
 
     const toggleBtn = body.querySelector('#tvToggleBtn');
@@ -370,6 +457,8 @@
     body.querySelectorAll('[data-vnum]').forEach(btn => {
       btn.onclick = () => { savePrefs({ showVerseNums: btn.dataset.vnum }); renderModalBody(); };
     });
+    const audioChk = body.querySelector('#tvAudioChk');
+    if (audioChk) audioChk.onchange = () => savePrefs({ tvAudio: audioChk.checked });
   }
 
   function closeModal() {
@@ -403,12 +492,17 @@
     renderModalBody();
   }
 
+  window.addEventListener('tw-tts', () => { if (live) renderPill(); });
+
   window.TimotheosTv = {
     openModal,
     closeModal,
     startPresenting,
     stopPresenting,
     onActiveVerseChanged,
+    shouldRouteAudio,
+    playVerseAudio,
+    stopAudio,
     isLive: () => live,
     TEMPLATES,
   };

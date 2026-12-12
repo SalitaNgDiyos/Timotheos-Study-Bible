@@ -240,18 +240,34 @@ html, body {
   --text-shadow: 0 3px 24px rgba(0, 0, 0, 0.78);
 }
 
-/* Auto-hiding Fullscreen button + offline indicator */
-#fsBtn {
+/* Auto-hiding Fullscreen + Sound buttons + offline indicator */
+#tvControls {
   position: fixed; right: 20px; bottom: 18px; z-index: 20;
+  display: flex; align-items: center; gap: 10px;
+  opacity: 0.94; transition: opacity 0.4s ease;
+}
+#tvControls.hide { opacity: 0; pointer-events: none; }
+.tv-ctl-btn {
   padding: 9px 16px; border-radius: 999px;
   border: 1px solid rgba(255,255,255,0.28);
-  background: rgba(10, 15, 25, 0.72); color: #fff;
+  background: rgba(10, 15, 25, 0.76); color: #fff;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 14px; font-weight: 600; cursor: pointer;
   backdrop-filter: blur(8px);
-  opacity: 0.92; transition: opacity 0.4s ease;
 }
-#fsBtn.hide { opacity: 0; pointer-events: none; }
+#sndBtn.needs-unlock {
+  background: rgba(212, 155, 36, 0.92); color: #0a101d; border-color: #f5d887;
+}
+#speakBadge {
+  position: fixed; left: 20px; top: 18px; z-index: 20;
+  padding: 6px 13px; border-radius: 999px;
+  background: rgba(12, 22, 38, 0.72); color: #ebc874;
+  border: 1px solid rgba(235, 200, 116, 0.35);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px; font-weight: 600;
+  opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
+}
+#speakBadge.on { opacity: 0.92; }
 #connPill {
   position: fixed; left: 20px; bottom: 18px; z-index: 20;
   padding: 6px 12px; border-radius: 999px;
@@ -282,8 +298,13 @@ html, body {
   </div>
   <div id="blankMark"><div class="bm-title">Timotheos</div></div>
 </div>
-<button id="fsBtn" type="button">⛶ Fullscreen</button>
+<div id="tvControls">
+  <button id="sndBtn" class="tv-ctl-btn" type="button">🔊 Enable TV Sound</button>
+  <button id="fsBtn" class="tv-ctl-btn" type="button">⛶ Fullscreen</button>
+</div>
+<div id="speakBadge">🔊 Reading aloud…</div>
 <div id="connPill">Reconnecting…</div>
+<audio id="tvAudio" preload="auto"></audio>
 <script>
 (function () {
   'use strict';
@@ -296,11 +317,70 @@ html, body {
   const bodyBox = document.getElementById('bodyBox');
   const verseText = document.getElementById('verseText');
   const blankMark = document.getElementById('blankMark');
+  const tvControls = document.getElementById('tvControls');
+  const sndBtn = document.getElementById('sndBtn');
   const fsBtn = document.getElementById('fsBtn');
+  const speakBadge = document.getElementById('speakBadge');
   const connPill = document.getElementById('connPill');
+  const tvAudio = document.getElementById('tvAudio');
 
   let lastKey = '';
+  let lastAudioId = '';
+  let audioUnlocked = false;
+  let pendingAudio = null;
   let curState = null;
+
+  function notifyAudioDone(id) {
+    if (!id) return;
+    speakBadge.classList.remove('on');
+    fetch('/audio-done?id=' + encodeURIComponent(id), { method: 'POST' }).catch(() => {});
+  }
+
+  function stopTvAudio() {
+    pendingAudio = null;
+    speakBadge.classList.remove('on');
+    try { tvAudio.pause(); tvAudio.removeAttribute('src'); tvAudio.load(); } catch (_) {}
+  }
+
+  function playTvAudio(aud) {
+    if (!aud || !aud.id || !aud.url) { stopTvAudio(); return; }
+    if (aud.id === lastAudioId) return;
+    lastAudioId = aud.id;
+    pendingAudio = aud;
+    tvAudio.src = aud.url;
+    tvAudio.onended = () => { if (pendingAudio && pendingAudio.id === aud.id) pendingAudio = null; notifyAudioDone(aud.id); };
+    tvAudio.onerror = () => { if (pendingAudio && pendingAudio.id === aud.id) pendingAudio = null; notifyAudioDone(aud.id); };
+    const p = tvAudio.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        audioUnlocked = true;
+        sndBtn.classList.remove('needs-unlock');
+        sndBtn.textContent = '🔊 TV Sound On';
+        speakBadge.classList.add('on');
+      }).catch(() => {
+        sndBtn.classList.add('needs-unlock');
+        sndBtn.textContent = '🔊 Tap to Enable TV Sound';
+        tvControls.classList.remove('hide');
+      });
+    } else {
+      speakBadge.classList.add('on');
+    }
+  }
+
+  sndBtn.onclick = () => {
+    audioUnlocked = true;
+    sndBtn.classList.remove('needs-unlock');
+    sndBtn.textContent = '🔊 TV Sound On';
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { const ctx = new AC(); ctx.resume && ctx.resume(); }
+    } catch (_) {}
+    if (pendingAudio && pendingAudio.url) {
+      tvAudio.src = pendingAudio.url;
+      tvAudio.play().then(() => speakBadge.classList.add('on')).catch(() => {});
+    }
+    bumpFsBtn();
+  };
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -362,6 +442,9 @@ html, body {
     slide.classList.toggle('blank', isBlank);
     blankMark.classList.toggle('on', isBlank);
 
+    if (st.audio && st.audio.id) playTvAudio(st.audio);
+    else if (st.audio === null) { lastAudioId = ''; stopTvAudio(); }
+
     const contentKey = JSON.stringify([st.heading || '', st.bible || '', st.verses || [], st.text || '', st.showVerseNums, st.fontScale]);
     if (contentKey === lastKey) return;
     const firstRender = !lastKey;
@@ -386,12 +469,14 @@ html, body {
     if (curState) fitText(curState.fontScale);
   });
 
-  /* Fullscreen toggle + auto-hide button */
+  /* Fullscreen & Sound controls + auto-hide */
   let hideTimer = null;
   function bumpFsBtn() {
-    fsBtn.classList.remove('hide');
+    tvControls.classList.remove('hide');
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => fsBtn.classList.add('hide'), 4200);
+    hideTimer = setTimeout(() => {
+      if (!sndBtn.classList.contains('needs-unlock')) tvControls.classList.add('hide');
+    }, 4200);
   }
   fsBtn.onclick = () => {
     if (!document.fullscreenElement) {

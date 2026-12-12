@@ -1079,6 +1079,9 @@ struct TvShared {
     port: u16,
     version: u64,
     state_json: String,
+    audio_id: String,
+    audio_wav: Vec<u8>,
+    done_audio_id: String,
 }
 
 struct TvRuntime {
@@ -1094,6 +1097,9 @@ impl Default for TvRuntime {
                     port: 0,
                     version: 0,
                     state_json: r#"{"heading":"Timotheos","bible":"","verses":[],"text":"Select any verse in Timotheos to present it here.","template":"navy_gold","fontScale":1,"showVerseNums":false,"bgImage":"","blank":false}"#.to_string(),
+                    audio_id: String::new(),
+                    audio_wav: Vec::new(),
+                    done_audio_id: String::new(),
                 }),
                 std::sync::Condvar::new(),
             )),
@@ -1135,7 +1141,9 @@ fn tv_status_json(shared: &TvShared) -> serde_json::Value {
         "port": shared.port,
         "urls": urls,
         "primaryUrl": primary,
-        "localUrl": format!("http://127.0.0.1:{}", shared.port)
+        "localUrl": format!("http://127.0.0.1:{}", shared.port),
+        "audioId": shared.audio_id,
+        "doneAudioId": shared.done_audio_id
     })
 }
 
@@ -1148,14 +1156,41 @@ fn tv_handle_conn(mut stream: std::net::TcpStream, shared: std::sync::Arc<(std::
         _ => return,
     };
     let req = String::from_utf8_lossy(&buf[..n]);
-    let path = req
+    let raw_target = req
         .lines()
         .next()
         .and_then(|l| l.split_whitespace().nth(1))
-        .unwrap_or("/")
-        .split('?')
-        .next()
         .unwrap_or("/");
+    let (path, query) = match raw_target.split_once('?') {
+        Some((p, q)) => (p, q),
+        None => (raw_target, ""),
+    };
+
+    if path == "/audio-done" {
+        for kv in query.split('&') {
+            if let Some(v) = kv.strip_prefix("id=") {
+                let mut g = shared.0.lock().unwrap();
+                g.done_audio_id = v.to_string();
+            }
+        }
+        let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}");
+        return;
+    }
+
+    if path.starts_with("/audio/") {
+        let wav = { shared.0.lock().unwrap().audio_wav.clone() };
+        if !wav.is_empty() {
+            let hdr = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                wav.len()
+            );
+            let _ = stream.write_all(hdr.as_bytes());
+            let _ = stream.write_all(&wav);
+        } else {
+            let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 8\r\nConnection: close\r\n\r\nNo audio");
+        }
+        return;
+    }
 
     if path == "/state.json" {
         let body = { shared.0.lock().unwrap().state_json.clone() };
@@ -1281,6 +1316,23 @@ fn tv_update(rt: tauri::State<'_, TvRuntime>, payload: String) -> serde_json::Va
 }
 
 #[tauri::command]
+fn tv_set_audio(rt: tauri::State<'_, TvRuntime>, id: String, path: Option<String>) -> serde_json::Value {
+    let bytes = match path {
+        Some(ref p) if !p.is_empty() => {
+            let data = fs::read(p).unwrap_or_default();
+            let _ = fs::remove_file(p);
+            data
+        }
+        _ => Vec::new(),
+    };
+    let mut g = rt.shared.0.lock().unwrap();
+    g.audio_id = id;
+    g.audio_wav = bytes;
+    g.done_audio_id.clear();
+    tv_status_json(&g)
+}
+
+#[tauri::command]
 fn tv_status(rt: tauri::State<'_, TvRuntime>) -> serde_json::Value {
     let g = rt.shared.0.lock().unwrap();
     tv_status_json(&g)
@@ -1330,7 +1382,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![host_info, test_report, read_text_file, quit, write_b64, net_text, net_get, net_progress, net_stop, toggle_devtools, trace, net_sha256, update_run, net_request, oauth_auth, tv_start, tv_stop, tv_update, tv_status])
+        .invoke_handler(tauri::generate_handler![host_info, test_report, read_text_file, quit, write_b64, net_text, net_get, net_progress, net_stop, toggle_devtools, trace, net_sha256, update_run, net_request, oauth_auth, tv_start, tv_stop, tv_update, tv_set_audio, tv_status])
         .run(tauri::generate_context!())
         .expect("error while running Timotheos");
 }

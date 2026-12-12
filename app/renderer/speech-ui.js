@@ -66,6 +66,7 @@
   }
   function cancelSpeech() {
     if (hasPiperHost() && api.ttsStop) api.ttsStop().catch(() => {});
+    if (window.TimotheosTv && TimotheosTv.stopAudio) TimotheosTv.stopAudio();
     try { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); } catch (e) { /* none */ }
   }
   function stop() {
@@ -81,6 +82,9 @@
   function emit(label) { if (label != null) lastLabel = label; document.documentElement.classList.toggle('tts-on', busy); window.dispatchEvent(new CustomEvent('tw-tts', { detail: { busy, paused: ctl.paused, label: lastLabel } })); }
   function sayOne(text, v) {
     const c = cfg();
+    if (window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio()) {
+      return TimotheosTv.playVerseAudio(text, v, c);
+    }
     if (v && v.backend && hasPiperHost()) {
       return new Promise(res => {
         let settled = false;
@@ -160,7 +164,13 @@
       const p = pieces[k]; const t = String(p.text || '').replace(/\s+/g, ' ').trim();
       if (!t) { k++; continue; }
       marks(false);
-      if (desk && p.ref) desk.cur = p.ref;
+      if (desk && p.ref) {
+        desk.cur = p.ref;
+        if (window.TimotheosTv && TimotheosTv.isLive && TimotheosTv.isLive() && p.ref.v) {
+          if (state && state.ref) state.ref.v = p.ref.v;
+          TimotheosTv.onActiveVerseChanged();
+        }
+      }
       if (p.els && p.els.length) { for (const x of p.els) x.classList.add('speaking'); scrollQuiet(p.els[0]); }
       else if (p.el) { p.el.classList.add('speaking'); scrollQuiet(p.el); }
       bar(p.label || label);
@@ -241,7 +251,10 @@
     let bibleId = (views()[i] || {}).bible;
     const inf = state.infos.get(bibleId) || {};
     let lang = c.lang || langOf(inf.lang);
-    if (nat()) return speakNative(i, mode, range, lang, btn);
+    const chosenForNat = nat() ? await voiceFor(lang) : null;
+    const bypassNat = (window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio())
+      || (chosenForNat && chosenForNat.backend === 'piper');
+    if (nat() && !bypassNat) return speakNative(i, mode, range, lang, btn);
     const my = ++run; busy = true; ctl = { paused: false, jump: 0, target: null };
     desk = { kind: 'view', i, mode, range, lang, btn, bibleId, cur: null };
     if (btn) btn.classList.add('on', 'ttsbtn');
@@ -449,7 +462,7 @@
   function onUserNavigate(paneIdx, ref) {
     if (!busy || !ref || ref.b == null || ref.c == null) return;
     const v = ref.v || 1;
-    if (nat()) {
+    if (nat() && ns) {
       const s = ns;
       if (!s || s.kind !== 'view') return;
       if (paneIdx !== s.i && (typeof sameMove !== 'function' || !sameMove(paneIdx, s.i))) return;
