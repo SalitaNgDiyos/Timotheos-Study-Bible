@@ -97,10 +97,16 @@
       const startV = Math.max(1, +ref.v || 1);
       for (let k = 0; k < p.rangeCount; k++) {
         const vNum = startV + k;
-        const row = pane.querySelector(`[data-v="${vNum}"]`);
-        if (!row) break;
-        const cleaned = cleanVerseNode(row);
-        if (cleaned.text) verses.push({ v: vNum, text: cleaned.text, html: cleaned.html });
+        const rows = [...pane.querySelectorAll(`[data-v="${vNum}"]`)];
+        if (!rows.length) break;
+        const parts = rows.map(r => cleanVerseNode(r)).filter(x => x.text);
+        if (parts.length) {
+          verses.push({
+            v: vNum,
+            text: parts.map(x => x.text).join(' '),
+            html: parts.map(x => x.html).join(' '),
+          });
+        }
       }
     }
     const vStart = verses.length ? verses[0].v : (+ref.v || 1);
