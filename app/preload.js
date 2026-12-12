@@ -156,6 +156,13 @@ contextBridge.exposeInMainWorld('TimotheosHost', {
   reportWrite: data => call('report:write', data),
   reportOpenFolder: () => call('report:openFolder'),
   dockBackPopWindow: payload => call('win:dockBackPop', payload || {}),
+  tv: {
+    start: opts => call('tv:start', opts || {}),
+    stop: () => call('tv:stop'),
+    update: slide => call('tv:update', slide),
+    status: () => call('tv:status'),
+    openLocal: () => call('tv:openLocal'),
+  },
   info: () => ({
     platform: process.platform,
     arch: process.arch,

@@ -7,7 +7,11 @@
 (function () {
   const wb = () => document.getElementById('workbench');
   const mq = window.matchMedia('(max-width: 700px)');
-  let current = null, bar = null, queued = false, over = null, split = null;   // over: a panel shown as a drawer ({id, side}); split: a panel shown in the lower half
+  let current = null, bar = null, queued = false, over = null, split = null, tickTimer = null;   // over: a panel shown as a drawer ({id, side}); split: a panel shown in the lower half
+  function syncTickTimer(active) {
+    if (active && !tickTimer) tickTimer = setInterval(tick, 250);
+    else if (!active && tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  }
 
   function groups() { return [...document.querySelectorAll('#workbench > .dgroup, #workbench .dgroup')].filter(g => !g.closest('.dfloat')); }
   const idOf = g => { const t = g.querySelector('.dtab.on') || g.querySelector('.dtab'); return t ? t.dataset.id : null; };
@@ -26,7 +30,8 @@
       else if (!phone && menus.parentNode === tool) tb.insertBefore(menus, tb.querySelector('.tbdrag'));
     }
     if (tool) { const h = tool.offsetHeight; document.documentElement.style.setProperty('--phone-bar-h', phone && h > 20 ? h + 'px' : ''); }   // the coloured panel strips are as tall as the toolbar
-    if (!phone) { if (bar) bar.classList.add('hidden'); return; }
+    if (!phone) { syncTickTimer(false); if (bar) bar.classList.add('hidden'); return; }
+    syncTickTimer(true);
     const gs = groups(); if (!gs.length) return;
     if (!gs.some(g => holds(g, current))) { const first = gs.find(isBv) || gs[0]; current = idOf(first); }
     const isOver = g => !!over && holds(g, over.id) && !holds(g, current), isSplit = g => !!split && holds(g, split) && !holds(g, current) && !isOver(g);
@@ -128,7 +133,7 @@
     nav.innerHTML = mk('gBack', 'prev', 'Back to the previous screen') + mk('gFwd', 'next', 'Forward to the next screen');
     tool.insertBefore(nav, tool.querySelector('.grow'));
     document.getElementById('gBack').onclick = () => hgo(-1); document.getElementById('gFwd').onclick = () => hgo(1);
-    setInterval(tick, 250);
+    syncTickTimer(document.documentElement.classList.contains('phone'));
   });
   window.TimotheosPhone = {
     show: id => { current = id; over = null; queue(); },

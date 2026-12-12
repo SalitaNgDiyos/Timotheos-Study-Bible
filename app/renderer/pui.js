@@ -209,6 +209,7 @@
       ${lastBook && lastBook.id ? `<button type="button" class="prr" data-pm="lastbook">${ic('book', 20)}<span>${esc(lastBook.title || 'Last book')}</span><small>Return to book</small></button>` : ''}
       <button type="button" class="prr" data-pm="bars">${ic('eye', 20)}<span>${barsHidden ? 'Show navigation bars' : 'Hide navigation bars'}</span></button>
       <button type="button" class="prr" data-pm="view">${ic('text', 20)}<span>Reading view</span><small>text size, Strong’s, colours</small></button>
+      <button type="button" class="prr" data-pm="tv">${ic('eye', 20)}<span>Present to TV</span><small>show active verse on Smart TV</small></button>
       <button type="button" class="prr" data-pm="bible">${ic('book', 20)}<span>Choose Bible</span><small>${esc(bibleAbbr())}</small></button>
       <button type="button" class="prr" data-pm="go">${ic('search', 20)}<span>Go to verse…</span></button>
       <button type="button" class="prr" data-pm="search">${ic('search', 20)}<span>Search</span></button>
@@ -221,6 +222,7 @@
       if (a === 'lastbook') setTimeout(() => openLastBook(), 60);
       else if (a === 'bars') { if (window.PUI_bars) window.PUI_bars(!barsHidden); }
       else if (a === 'view') setTimeout(() => readingSheet(), 60);
+      else if (a === 'tv') setTimeout(() => { if (window.TimotheosTv) TimotheosTv.openModal(); }, 60);
       else if (a === 'bible') setTimeout(() => chooseBible(), 60);
       else if (a === 'go') setTimeout(() => goSheetGrid(), 60);
       else if (a === 'search') setTimeout(() => search(), 60);
