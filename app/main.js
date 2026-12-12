@@ -516,6 +516,33 @@ app.whenReady().then(async () => {
     return { ok: true, maximized: !w.isDestroyed() && w.isMaximized() };
   });
   handle('win:openPop', (label, relUrl, opts) => openPopWin(label, relUrl, opts || {}));
+  handle('tv:start', async opts => {
+    if (!tvServer) tvServer = require('./lib/tv-server').createTvServer(path.join(__dirname, 'renderer', 'tv-slide.html'));
+    return await tvServer.start(opts || {});
+  });
+  handle('tv:stop', async () => {
+    if (tvWin && !tvWin.isDestroyed()) { try { tvWin.close(); } catch (_) {} tvWin = null; }
+    return tvServer ? await tvServer.stop() : { running: false, port: 0, urls: [], primaryUrl: '', clients: 0 };
+  });
+  handle('tv:update', slide => (tvServer ? tvServer.update(slide) : { running: false }));
+  handle('tv:status', () => (tvServer ? tvServer.status() : { running: false, port: 0, urls: [], primaryUrl: '', clients: 0 }));
+  handle('tv:openLocal', async () => {
+    if (!tvServer) tvServer = require('./lib/tv-server').createTvServer(path.join(__dirname, 'renderer', 'tv-slide.html'));
+    const st = tvServer.status().running ? tvServer.status() : await tvServer.start({ port: 8765 });
+    const url = st.localUrl || st.primaryUrl;
+    if (!url) return false;
+    if (tvWin && !tvWin.isDestroyed()) { tvWin.focus(); return true; }
+    tvWin = new BrowserWindow({
+      width: 1280, height: 720, backgroundColor: '#060d1a',
+      title: 'Timotheos · TV Presentation',
+      autoHideMenuBar: true,
+      icon: appWindowIcon(),
+      webPreferences: { contextIsolation: true, nodeIntegration: false },
+    });
+    tvWin.on('closed', () => { tvWin = null; });
+    tvWin.loadURL(url);
+    return true;
+  });
   handle('win:openDialog', (dlg, arg, opts) => openDialogWin(dlg, arg, opts || {}));
   ipcMain.handle('win:icon', (e, variant) => {
     try {
@@ -1218,5 +1245,6 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
-app.on('before-quit', () => { if (lib) lib.saveCache(true); saveSettings(true); });
+let tvServer = null, tvWin = null;
+app.on('before-quit', () => { if (tvServer) tvServer.stop().catch(() => {}); if (lib) lib.saveCache(true); saveSettings(true); });
 app.on('window-all-closed', () => { if (lib) lib.saveCache(true); saveSettings(true); if (process.platform !== 'darwin') app.quit(); });

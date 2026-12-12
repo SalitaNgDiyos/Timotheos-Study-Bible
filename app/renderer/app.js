@@ -185,7 +185,7 @@ function runCommand(cmd) {
     search: () => { openTab('search', true); if (window.TimotheosSearch) TimotheosSearch.onOpen(true, { mode: 'word', target: 'bibles' }); }, verseSearch: () => { openTab('search', true); if (window.TimotheosSearch) TimotheosSearch.onOpen(true, { mode: 'verse' }); }, bookSearch: () => { openTab('search', true); if (window.TimotheosSearch) TimotheosSearch.onOpen(true, { mode: 'word', target: 'books' }); },
     exportTopics: () => TimotheosTools.exportTopics(),
     printTopic: () => TimotheosTools.printTopic(), clipmon: () => TimotheosTools.setClipmon(!TimotheosTools.clipOn()),
-    voices: () => TimotheosSpeech.voicesDialog(), goto: () => { const p = document.querySelector('.dgroup.isbv .navpill') || document.querySelector('.navpill'); if (p && window.TimotheosNav) TimotheosNav.openNavPopover('book', p); }, about,
+    voices: () => TimotheosSpeech.voicesDialog(), presentTv: () => window.TimotheosTv && TimotheosTv.openModal(), goto: () => { const p = document.querySelector('.dgroup.isbv .navpill') || document.querySelector('.navpill'); if (p && window.TimotheosNav) TimotheosNav.openNavPopover('book', p); }, about,
     options: () => TimotheosOptions.open(), skins: () => TimotheosOptions.open('look'), panels: () => TimotheosOptions.togglePanelsDialog(), detachEdges: () => TimotheosOptions.toggleDetachEdges(), resetLayout: () => { TimotheosDock.applyPreset('classic'); flashMsg('Panel layout reset'); },
     changeScreen: () => { if (window.TimotheosSkins && TimotheosSkins.picker) TimotheosSkins.picker(true); },
     // undo / redo of the layout: only while the Layout & Panels window is open (its arrows, or Ctrl+Alt+Z / Ctrl+Alt+Y)
@@ -419,7 +419,8 @@ function visibleModules(l) {
   const keep = a => (a || []).filter(m => !m.hidden);
   return Object.assign({}, l, { bibles: keep(l.bibles), books: keep(l.books), dicts: keep(l.dicts) });
 }
-async function refreshModules(list) {
+async function refreshModules(list, opts) {
+  const force = !!(opts && opts.force);
   if (window.TimotheosModules && TimotheosModules.invalidateChapterCache) TimotheosModules.invalidateChapterCache();
   state.allModules = list || await api.listModules();
   // The first start, with no Bible at all: the Bible that comes with Timotheos (Ang Malayang Biblia, New Testament) is
@@ -441,7 +442,9 @@ async function refreshModules(list) {
   for (const v of vs) await ensureInfo(v.bible);
   renderModuleList(); renderDictSelects(); renderPopupSelects(); renderFolders(); renderModuleManager();
   TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); if (window.TimotheosSearch && TimotheosSearch.fillBibleList) TimotheosSearch.fillBibleList();
-  if (TimotheosModules.restoreLibraryState) TimotheosModules.restoreLibraryState();
+  if (force && TimotheosModules.lib && TimotheosModules.lib.cur && (state.modules.books || []).some(b => b.id === TimotheosModules.lib.cur)) {
+    await TimotheosModules.openBookModule(TimotheosModules.lib.cur, TimotheosModules.lib.curTid, false, null, { quiet: true, force: true });
+  } else if (TimotheosModules.restoreLibraryState) TimotheosModules.restoreLibraryState();
   const describeLater = () => { if ((state.modules.books || []).some(b => !b.opened)) api.describeModules().then(l => { state.allModules = Object.assign(l, { errors: state.modules.errors }); state.modules = visibleModules(state.allModules); renderDictSelects(); renderModuleManager(); TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); }).catch(() => {}); };
   $('#empty').classList.toggle('hidden', ids.length > 0);
   const ei = $('#emptyImport'); if (ei && !ei.onclick) ei.onclick = () => runCommand('import');
@@ -668,7 +671,7 @@ async function rescan() {
   try {
     const l = await api.rescan();
     state.infos.clear();
-    await refreshModules(l);
+    await refreshModules(l, { force: true });
     flashMsg(`Modules rescanned: ${(state.modules.bibles || []).length} Bibles, ${(state.modules.books || []).length} other modules`);
   } finally {
     if (btn) btn.disabled = false;
@@ -1421,6 +1424,7 @@ async function go(ref, pushSave = true) {
   if (!ref.fromSpeech && window.TimotheosSpeech && TimotheosSpeech.onUserNavigate) {
     TimotheosSpeech.onUserNavigate(state.active, { b: state.ref.b, c: state.ref.c, v: state.ref.v || 1 }, 'go');
   }
+  if (window.TimotheosTv && TimotheosTv.onActiveVerseChanged) TimotheosTv.onActiveVerseChanged();
 }
 
 async function historyGo(d) {
@@ -1527,6 +1531,7 @@ function selectVerse(v, scroll = true, skipPane = -1) {
   if (skipPane < 0 && window.TimotheosSpeech && TimotheosSpeech.onUserNavigate) {
     TimotheosSpeech.onUserNavigate(state.active, { b: state.ref.b, c: state.ref.c, v }, 'verse');
   }
+  if (window.TimotheosTv && TimotheosTv.onActiveVerseChanged) TimotheosTv.onActiveVerseChanged();
   return true;
 }
 /** the reader scrolled a view: the verse in its middle becomes the active verse, and the views that move with it follow */
@@ -2100,7 +2105,7 @@ async function followLink(href, linkText, linkEl) {
   if (/^https?:/i.test(href)) return api.openExternal(href);
   const txtPop = window.TimotheosModules && TimotheosModules.parseTwTextPopup && TimotheosModules.parseTwTextPopup(href);
   if (txtPop != null) {
-    if (linkEl && window.showPopupHtml) window.showPopupHtml(linkEl, `<div class="entry">${esc(txtPop).replace(/\r?\n/g, '<br>')}</div>`, { fit: true });
+    if (linkEl && window.showPopupHtml) window.showPopupHtml(linkEl, `<div class="entry">${esc(txtPop).replace(/\r\n|\r|\n/g, '<br>')}</div>`, { fit: true });
     return;
   }
   const isBookLink = (window.TimotheosModules && TimotheosModules.isTwBookHref && TimotheosModules.isTwBookHref(href))
