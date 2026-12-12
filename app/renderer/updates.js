@@ -6,17 +6,30 @@
 // except the request itself; a newer version is shown with "Download and install" (Windows, Android, Linux: the file is fetched here, checked against its SHA-256 fingerprint, then given to the installer) and a button that opens its download page.
 const TimotheosUpdates = (() => {
   const E = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const DEFAULT = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/latest';
-  const TEST = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/test';   // today's build: every fix since the last release (the public release is made at 12 am Manila time)
-  const ELECTRON_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos/releases/tags/electron';
+  const DEFAULT = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/latest';
+  const TEST = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/test';   // today's build: every fix since the last release (the public release is made at 12 am Manila time)
+  const TABLET_S_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/tablet-s';
+  const TIMOTHEOS_XPC_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/timotheos-xpc';
+  const TIMOTHEOS_MACOS_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/timotheos-macos';
+  const ELECTRON_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/electron';
   const isElectronApp = () => !!(navigator.userAgent && /Electron\//i.test(navigator.userAgent));
   const isAndroidApp = () => !!(window.TimotheosHost && TimotheosHost.isAndroid) || ((window.TimotheosHost && TimotheosHost.info() || {}).platform === 'android');
+  const isTabletS = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'tablet-s');
+  const isTabletSRelease = item => !!(item && (/^tablet-s$/i.test(String(item.tag_name || '')) || /^timotheos\s+tablet\s+s\b/i.test(String(item.name || ''))));
+  const isTimotheosXpc = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'timotheos-xpc');
+  const isTimotheosXpcRelease = item => !!(item && (/^timotheos-xpc$/i.test(String(item.tag_name || '')) || /^timotheos\s+xpc\b/i.test(String(item.name || ''))));
+  const isTimotheosMacOs = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'timotheos-macos');
+  const isTimotheosMacOsRelease = item => !!(item && (/^timotheos-macos$/i.test(String(item.tag_name || '')) || /^timotheos\s+macos\b/i.test(String(item.name || ''))));
+  const appTitle = () => (isTimotheosXpc() ? 'Timotheos XPC' : isTimotheosMacOs() ? 'Timotheos macOS' : isTabletS() ? 'Timotheos Tablet S' : 'Timotheos');
   const channel = () => (isAndroidApp() ? 'android' : 'electron');
-  const PAGE = 'https://github.com/SalitaNgDiyos/Timotheos/releases';
+  const PAGE = 'https://github.com/SalitaNgDiyos/Timotheos-Study-Bible/releases';
   const net = () => (window.TimotheosHost && TimotheosHost.net) || null;
   const env = () => { try { return JSON.parse((TimotheosHost.info().env || {}).TIMOTHEOS_REPOS || '{}'); } catch (e) { return {}; } };
   const place = () => env().updates || DEFAULT;
   const testPlace = () => env().test || TEST;
+  const tabletSPlace = () => env().tabletS || TABLET_S_TAG;
+  const timotheosXpcPlace = () => env().timotheosXpc || TIMOTHEOS_XPC_TAG;
+  const timotheosMacOsPlace = () => env().timotheosMacOs || TIMOTHEOS_MACOS_TAG;
   const parts = v => (String(v || '').match(/\d+/g) || []).slice(0, 4).map(Number);
   /** 1 when a is newer than b, -1 when older, 0 when the same (version, then build: "0.6.130.812" is build 812 of 0.6.130) */
   function compare(a, b) { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } if (!x[3] || !y[3]) return 0; const d = x[3] - y[3]; return d ? (d > 0 ? 1 : -1) : 0; }
@@ -118,30 +131,39 @@ const TimotheosUpdates = (() => {
         if (!/error 404/.test(e.message) && !err) err = e;
       }
     };
-    // Fetch the active releases in one GitHub API call to avoid 60/hr rate limits
-    const listUrl = place().replace(/\/releases\/latest$/, '/releases?per_page=10');
-    let listOk = false;
-    if (listUrl !== place()) {
-      try {
-        const arr = JSON.parse(await n.text(listUrl, { fresh: true }));
-        if (Array.isArray(arr) && arr.length) {
-          listOk = true;
-          for (const item of arr) {
-            if (item && (/^(tablet-s|timotheos-xpc)$/i.test(String(item.tag_name || '')) || /^timotheos\s+(tablet\s+s|xpc)\b/i.test(String(item.name || '')))) continue;
-            const isT = item.tag_name === 'test' || !!item.prerelease;
-            if (isT && !withTest) continue;
-            const r = read(JSON.stringify(item));
-            if (isT) r.test = true;
-            candidates.push(r);
+    // Dedicated experimental / tablet tracks: fetch strictly from their own branch release tags
+    if (isTimotheosXpc()) {
+      await tryFetch(timotheosXpcPlace(), true);
+    } else if (isTimotheosMacOs()) {
+      await tryFetch(timotheosMacOsPlace(), true);
+    } else if (isTabletS()) {
+      await tryFetch(tabletSPlace(), true);
+    } else {
+      // Fetch the active releases in one single GitHub API call to avoid 60/hr rate limits
+      const listUrl = place().replace(/\/releases\/latest$/, '/releases?per_page=10');
+      let listOk = false;
+      if (listUrl !== place()) {
+        try {
+          const arr = JSON.parse(await n.text(listUrl, { fresh: true }));
+          if (Array.isArray(arr) && arr.length) {
+            listOk = true;
+            for (const item of arr) {
+              if (isTabletSRelease(item) || isTimotheosXpcRelease(item) || isTimotheosMacOsRelease(item)) continue;   // regular builds never pull dedicated branch tracks
+              const isT = item.tag_name === 'test' || !!item.prerelease;
+              if (isT && !withTest) continue;
+              const r = read(JSON.stringify(item));
+              if (isT) r.test = true;
+              candidates.push(r);
+            }
           }
+        } catch (e) {
+          if (!/error 404/.test(e.message) && !err) err = e;
         }
-      } catch (e) {
-        if (!/error 404/.test(e.message) && !err) err = e;
       }
-    }
-    if (!listOk) {
-      await tryFetch(place(), false);
-      if (withTest) await tryFetch(testPlace(), true);
+      if (!listOk) {
+        await tryFetch(place(), false);
+        if (withTest) await tryFetch(testPlace(), true);
+      }
     }
     seen = candidates.map(r => shown(keyOf(r)) + (r.test ? " (today's build)" : '')).filter((x, i, a) => a.indexOf(x) === i);
     const matching = candidates.filter(r => fileFor(r, ch));
@@ -156,9 +178,17 @@ const TimotheosUpdates = (() => {
   }
   const notes = t => t ? `<h4>What is new</h4><pre class="upnotes">${E(t.length > 1800 ? t.slice(0, 1800) + '…' : t)}</pre>` : '';
   async function check() {
+    if (window.TimotheosNet && !TimotheosNet.isAllowed(state.settings)) {
+      if (!(await TimotheosNet.requireOnline('Check for updates'))) return;
+    }
     if (!net()) return TimotheosModules.messageBox('Check for updates', '<p>This build of Timotheos cannot go on the internet. Look for a newer version at <a class="link" data-href="' + PAGE + '">' + PAGE + '</a>.</p>');
     const me = here(); const withTest = daily(); let result, html, btns = [{ label: 'Close', value: null, primary: true }];
-    const shell = h => `<div class="updates"><p>Installed: <b>Timotheos ${E(shown(me))}</b></p>${h}<p><label><input type="checkbox" id="upTest"${withTest ? ' checked' : ''}> Include today's builds <span class="small">(fixes made since the last release; the release is made at 12 am Manila time)</span></label></p><p><label><input type="checkbox" id="upAuto"${(state.settings && state.settings.updAuto === false) ? '' : ' checked'}> Look for a new version when Timotheos starts</label></p><p class="small">Timotheos goes on the internet here only to read the newest release on GitHub: when you ask, and when it starts unless you turn that off. Nothing is installed or sent. (If this device cannot look up GitHub's address, Timotheos asks a public DNS service, Cloudflare 1.1.1.1 or Google 8.8.8.8, for it: only the site's name is sent.)</p></div>`;
+    const trackMsg = isTimotheosXpc()
+      ? '<p class="small">Update channel: <b>Timotheos XPC</b> (<code>Timotheos-XPC</code> branch only).</p>'
+      : isTabletS()
+        ? '<p class="small">Update channel: <b>Timotheos Tablet S</b> (<code>Tablet-S</code> branch only).</p>'
+        : `<p><label><input type="checkbox" id="upTest"${withTest ? ' checked' : ''}> Include today's builds <span class="small">(fixes made since the last release; the release is made at 12 am Manila time)</span></label></p>`;
+    const shell = h => `<div class="updates"><p>Installed: <b>${E(appTitle())} ${E(shown(me))}</b></p>${h}${trackMsg}<p><label><input type="checkbox" id="upAuto"${(state.settings && state.settings.updAuto === false) ? '' : ' checked'}> Look for a new version when ${E(appTitle())} starts</label></p><p class="small">Timotheos goes on the internet here only to read the newest release on GitHub: when you ask, and when it starts unless you turn that off. Nothing is installed or sent. (If this device cannot look up GitHub's address, Timotheos asks a public DNS service, Cloudflare 1.1.1.1 or Google 8.8.8.8, for it: only the site's name is sent.)</p></div>`;
     const p = TimotheosModules.modal('Check for updates', shell('<p id="upState">Looking for the newest version…</p>'), btns);
     try {
       result = await ask(withTest);
@@ -186,12 +216,12 @@ const TimotheosUpdates = (() => {
   /* ---- the quiet look at start-up: nothing is shown unless a newer version exists (and was not ignored) ---- */
   const quiet = () => { try { const i = TimotheosHost.info(), r = env(); return !!(i.env && i.env.TIMOTHEOS_SCRIPT) && r.startup !== true; } catch (e) { return true; } };   // the test runs do not go looking
   /** the lines of a release's notes that say what changed (not the build line GitHub adds) */
-  const noteLines = t => String(t || '').split(/\r?\n/).map(l => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(l => l && !/^Timotheos \d/.test(l) && !/^(Test build|Build) \d/.test(l) && !/^Not a finished release/.test(l)).slice(0, 8);
+  const noteLines = t => String(t || '').split(/\r?\n/).map(l => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(l => l && !/^Timotheos(?:\s+Tablet\s+S)?\s+\d/i.test(l) && !/^(Test build|Build) \d/.test(l) && !/^Not a finished release/.test(l)).slice(0, 8);
   function notice(r) {
     if (document.getElementById('updNotice')) return;
     const f = fileFor(r), canGet = !!(f && net()), lines = noteLines(r.notes);
     const d = document.createElement('div'); d.id = 'updNotice'; d.className = 'updn'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'updnT');
-    d.innerHTML = `<div class="updn-box updates"><h3 id="updnT">A new version is ready</h3><div class="updn-v">Timotheos ${E(shown(keyOf(r)))}${r.test ? " (today's build)" : ''}</div>
+    d.innerHTML = `<div class="updn-box updates"><h3 id="updnT">A new version is ready</h3><div class="updn-v">${E(appTitle())} ${E(shown(keyOf(r)))}${r.test ? " (today's build)" : ''}</div>
       ${lines.length ? `<h4>What is new</h4><ul class="updn-list">${lines.map(l => `<li>${E(l)}</li>`).join('')}</ul>` : ''}
       <p id="upState" class="small"></p><div id="upProg"></div>
       <button type="button" class="updn-go" id="updnGo">${canGet ? 'Download and install' : 'Open the download page'}</button>
@@ -211,13 +241,14 @@ const TimotheosUpdates = (() => {
   }
   async function startup() {
     const s = state.settings || {};
+    if (window.TimotheosNet && !TimotheosNet.isAllowed(s)) return;
     if (s.updAuto === false || !net() || quiet()) return;
-    let r; try { r = await ask(false); } catch (e) { return; }   // only the official release here: today's builds come only through Check for Updates (0.6.141)
+    let r; try { r = await ask(isTabletS() || isTimotheosXpc() || isTimotheosMacOs() || daily()); } catch (e) { return; }   // follow "Include today's builds" on Neon; dedicated branch builds check their own release tag
     if (compare(keyOf(r), here()) <= 0) return;
     if (!fileFor(r)) return;   // skip platform-only releases that have no installer/APK for this device
     if (s.updIgnore && compare(s.updIgnore, keyOf(r)) >= 0) return;   // "Ignore": this version is not offered again (a newer one is)
     notice(r);
   }
-  return { check, compare, read, fileFor, keyOf, here, startup, noteLines, channel };
+  return { check, compare, read, fileFor, keyOf, here, startup, noteLines, channel, isTabletS, isTabletSRelease, isTimotheosXpc, isTimotheosXpcRelease, appTitle, TABLET_S_TAG, TIMOTHEOS_XPC_TAG };
 })();
 window.TimotheosUpdates = TimotheosUpdates;
