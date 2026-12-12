@@ -116,3 +116,12 @@ test('TV presentation wiring exists for Electron, Tauri/Android, and build:web',
   assert.match(piperKt, /OfflineTtsVitsModelConfig/);
   assert.match(piperKt, /fun synthSystemWav\(/);
 });
+
+test('switching between NT and OT Bibles is unrestricted and prompts Book -> Chapter -> Verse', () => {
+  const appSrc = fs.readFileSync(path.join(ROOT, 'app', 'renderer', 'app.js'), 'utf8');
+  const puiSrc = fs.readFileSync(path.join(ROOT, 'app', 'renderer', 'pui.js'), 'utf8');
+  assert.match(appSrc, /let missingCurBook = false/);
+  assert.match(appSrc, /PUI\.goSheetGrid\(\{\s*askVerse:\s*true/);
+  assert.match(appSrc, /TimotheosNav\.openNavPopover\('book',\s*anchor,\s*i\)/);
+  assert.match(puiSrc, /if \(o\.askVerse\) return showVs\(selB,\s*\+c\.dataset\.c\)/);
+});
