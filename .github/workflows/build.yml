@@ -117,6 +117,7 @@ jobs:
           git archive --format=zip --prefix="timotheos-tablet-s-${GITHUB_SHA::7}/" -o "out/timotheos-tablet-s-source-${GITHUB_SHA::7}.zip" "$GITHUB_SHA"
           ls -la out
           head -1 WHATSNEW.txt | grep -q "Timotheos" || { echo "WHATSNEW.txt header missing"; exit 1; }
-          { cat WHATSNEW.txt; echo; echo "Timotheos Tablet S build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
+          git fetch --depth=12 origin "$GITHUB_REF_NAME" 2>/dev/null || true
+          { head -1 WHATSNEW.txt; echo; git log --no-merges --pretty=format:"- %s" -n 8; echo; echo; echo "Timotheos Tablet S build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
           gh release delete tablet-s -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
           gh release create tablet-s -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Timotheos Tablet S ${V} build ${N}" --notes-file notes.txt out/*
