@@ -20,6 +20,8 @@
   let modalEl = null;
   let pillEl = null;
   let pushTimer = null;
+  let bookScrollTimer = null;
+  let bookCtx = null;
   let curAudio = null;
   let audioSeq = 0;
   let audioCancel = null;
@@ -86,8 +88,114 @@
     return { html, text };
   }
 
+  function sanitizeBookBlockHtml(node) {
+    const clone = node.cloneNode(true);
+    clone.querySelectorAll('button, script, style, .nbtools, .editbar, .hint').forEach(el => el.remove());
+    const walk = el => {
+      let out = '';
+      for (const ch of el.childNodes) {
+        if (ch.nodeType === 3) {
+          out += esc(ch.nodeValue || '');
+        } else if (ch.nodeType === 1) {
+          const tag = ch.tagName.toLowerCase();
+          if (tag === 'br') { out += '<br>'; continue; }
+          const inner = walk(ch);
+          if (!inner) continue;
+          if (tag === 'b' || tag === 'strong') out += `<strong>${inner}</strong>`;
+          else if (tag === 'i' || tag === 'em') out += `<em>${inner}</em>`;
+          else out += inner;
+        }
+      }
+      return out;
+    };
+    const tag = node.tagName ? node.tagName.toLowerCase() : 'p';
+    const html = walk(clone).replace(/\s+/g, ' ').trim();
+    const text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text) return null;
+    if (/^h[1-6]$/.test(tag)) return { html: `<h4>${html}</h4>`, text };
+    if (tag === 'li') return { html: `<p>• ${html}</p>`, text };
+    return { html: `<p>${html}</p>`, text };
+  }
+
+  function extractVisibleBookContent(bodyEl, scrollEl) {
+    if (!bodyEl || !bodyEl.isConnected) return { html: '', text: '' };
+    const scroller = (scrollEl && scrollEl.isConnected) ? scrollEl : bodyEl;
+    const viewRect = scroller.getBoundingClientRect();
+    const viewTop = viewRect.top + 4;
+    const viewBot = viewRect.bottom - 4;
+    const root = bodyEl.querySelector('.entry') || bodyEl;
+
+    const allBlocks = [...root.querySelectorAll('p, li, h1, h2, h3, h4, h5, blockquote, tr, div')];
+    const leafBlocks = allBlocks.filter(el => {
+      if (el.closest('button, .nbtools, .editbar')) return false;
+      if (el.querySelector('p, li, h1, h2, h3, h4, h5, blockquote, tr')) return false;
+      if (el.tagName.toLowerCase() === 'div' && el.querySelector('div')) return false;
+      return !!(el.textContent || '').trim();
+    });
+
+    const visible = [];
+    if (leafBlocks.length) {
+      for (const el of leafBlocks) {
+        const r = el.getBoundingClientRect();
+        if (r.height < 2) continue;
+        if (r.bottom < viewTop || r.top > viewBot) continue;
+        // If a single block is much taller than the viewport, slice its text by scroll progress
+        if (r.height > viewRect.height * 1.15) {
+          const fullText = (el.textContent || '').replace(/\s+/g, ' ').trim();
+          const fracStart = Math.max(0, Math.min(0.92, (viewTop - r.top) / r.height));
+          const fracSpan = Math.max(0.18, Math.min(1, viewRect.height / r.height));
+          let sIdx = Math.floor(fullText.length * fracStart);
+          if (sIdx > 0) { const sp = fullText.indexOf(' ', sIdx); if (sp > 0 && sp - sIdx < 24) sIdx = sp + 1; }
+          let eIdx = Math.min(fullText.length, Math.ceil(fullText.length * (fracStart + fracSpan)));
+          if (eIdx < fullText.length) { const sp = fullText.lastIndexOf(' ', eIdx); if (sp > sIdx + 40) eIdx = sp; }
+          const slice = fullText.slice(sIdx, eIdx).trim();
+          if (slice) visible.push({ html: `<p>${esc(slice)}</p>`, text: slice });
+          continue;
+        }
+        const cleaned = sanitizeBookBlockHtml(el);
+        if (cleaned) visible.push(cleaned);
+      }
+      if (!visible.length && leafBlocks[0]) {
+        const cleaned = sanitizeBookBlockHtml(leafBlocks[0]);
+        if (cleaned) visible.push(cleaned);
+      }
+    } else {
+      const fullText = (root.textContent || '').replace(/\s+/g, ' ').trim();
+      if (fullText) {
+        const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+        const ratio = Math.max(0, Math.min(1, scroller.scrollTop / maxScroll));
+        const chunkLen = Math.min(fullText.length, 520);
+        const start = Math.floor(Math.max(0, fullText.length - chunkLen) * ratio);
+        const slice = fullText.slice(start, start + chunkLen).trim();
+        visible.push({ html: `<p>${esc(slice)}</p>`, text: slice });
+      }
+    }
+    return {
+      html: visible.map(x => x.html).join(''),
+      text: visible.map(x => x.text).join(' '),
+    };
+  }
+
   function collectActiveSlide() {
     const p = prefs();
+    if (bookCtx && bookCtx.bodyEl && bookCtx.bodyEl.isConnected) {
+      const vis = extractVisibleBookContent(bookCtx.bodyEl, bookCtx.scrollEl);
+      return {
+        mode: 'book',
+        heading: bookCtx.topic || 'Library',
+        bible: bookCtx.modTitle || '',
+        bookHtml: vis.html,
+        verses: [],
+        text: vis.text,
+        template: p.template,
+        fontScale: p.fontScale,
+        showVerseNums: false,
+        bgImage: p.bgImage || '',
+        blank,
+        audio: curAudio,
+        updatedAt: Date.now(),
+      };
+    }
     const ref = (state && state.ref) || { b: 1, c: 1, v: 1 };
     const idx = (state && state.active) || 0;
     const bible = (typeof viewName === 'function' ? viewName(idx) : '') || '';
@@ -207,9 +315,47 @@
   }
 
   function onActiveVerseChanged() {
+    bookCtx = null;
     if (!live) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(pushSlide, 40);
+  }
+
+  function onBookTopicChanged(ctx) {
+    if (!ctx || !ctx.bodyEl) return;
+    bookCtx = {
+      topic: String(ctx.topic || '').trim() || 'Library',
+      modTitle: String(ctx.modTitle || '').trim(),
+      bodyEl: ctx.bodyEl,
+      scrollEl: ctx.scrollEl || ctx.bodyEl,
+    };
+    if (!live) return;
+    clearTimeout(bookScrollTimer);
+    bookScrollTimer = setTimeout(pushSlide, 60);
+  }
+
+  function onBookScrolled(ctx) {
+    if (!live) return;
+    if (ctx && ctx.bodyEl) {
+      bookCtx = {
+        topic: String(ctx.topic || (bookCtx && bookCtx.topic) || '').trim() || 'Library',
+        modTitle: String(ctx.modTitle || (bookCtx && bookCtx.modTitle) || '').trim(),
+        bodyEl: ctx.bodyEl,
+        scrollEl: ctx.scrollEl || ctx.bodyEl,
+      };
+    }
+    if (!bookCtx) return;
+    clearTimeout(bookScrollTimer);
+    bookScrollTimer = setTimeout(pushSlide, 120);
+  }
+
+  function clearBookMode() {
+    if (!bookCtx) return;
+    bookCtx = null;
+    if (live) {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(pushSlide, 60);
+    }
   }
 
   async function startPresenting() {
@@ -247,6 +393,10 @@
   }
 
   function stepVerse(delta) {
+    if (bookCtx && window.TimotheosModules && typeof TimotheosModules.stepTopic === 'function') {
+      TimotheosModules.stepTopic(delta > 0 ? 1 : -1);
+      return;
+    }
     const idx = (state && state.active) || 0;
     const pane = document.querySelector(`.bv[data-i="${idx}"] .bvtext`) || document.querySelector('.bv .bvtext');
     if (!pane || !state || !state.ref) return;
@@ -506,6 +656,9 @@
     startPresenting,
     stopPresenting,
     onActiveVerseChanged,
+    onBookTopicChanged,
+    onBookScrolled,
+    clearBookMode,
     shouldRouteAudio,
     playVerseAudio,
     stopAudio,

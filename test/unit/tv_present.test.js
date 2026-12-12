@@ -146,3 +146,14 @@ test('Android api.ttsVoices returns an array so installed Piper voices show in l
   assert.match(hostSrc, /api\.ttsVoices = async \(\) =>[\s\S]*?return Array\.isArray\(list\) \? list : \[\];/);
   assert.match(spSrc, /clearVoiceCache:\s*\(\)\s*=>\s*\{\s*linuxCache = null;\s*\}/);
 });
+
+test('TV presenter supports Library Books with topic headers and scroll-synced viewport content', () => {
+  const tvSrc = fs.readFileSync(path.join(ROOT, 'app', 'renderer', 'tv-present.js'), 'utf8');
+  const slideSrc = fs.readFileSync(path.join(ROOT, 'app', 'renderer', 'tv-slide.html'), 'utf8');
+  const puiSrc = fs.readFileSync(path.join(ROOT, 'app', 'renderer', 'pui.js'), 'utf8');
+  assert.match(tvSrc, /function extractVisibleBookContent\(/);
+  assert.match(tvSrc, /function onBookTopicChanged\(/);
+  assert.match(tvSrc, /function onBookScrolled\(/);
+  assert.match(slideSrc, /mode-book/);
+  assert.match(puiSrc, /TimotheosTv\.onBookScrolled/);
+});
