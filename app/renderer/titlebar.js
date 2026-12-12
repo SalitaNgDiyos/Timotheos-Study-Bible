@@ -47,6 +47,7 @@
         ['Copy Verses…', sc('copyVerses'), 'copyVerses', 'copy'],
         ['Daily Readings', '', 'daily', 'study'],
         ['Read Aloud: Voices…', '', 'voices', 'speaker'],
+        ['Present to TV / Projector…', '', 'presentTv', 'eye'],
         ['Clipboard Monitor', '', 'clipmon', 'copy'],
         '-',
         ['Skins…', '', 'skins', 'palette'],
