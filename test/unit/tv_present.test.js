@@ -130,6 +130,7 @@ test('TV presenter strips Strongs, morph, and sup tags while preserving tagged w
   const tvSrc = fs.readFileSync(path.join(ROOT, 'app', 'renderer', 'tv-present.js'), 'utf8');
   assert.match(tvSrc, /sup,\s*\.strong,/);
   assert.doesNotMatch(tvSrc, /\[data-strong\]/);
+  assert.match(tvSrc, /pane\.querySelectorAll\(`\[data-v="\$\{vNum\}"\]`\)/);
 });
 
 test('updates.js uses Timotheos-Study-Bible URL, filters timotheos-macos, and checks daily builds on startup', () => {
