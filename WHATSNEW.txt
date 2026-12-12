@@ -1,3 +1,6 @@
 Timotheos 0.6.192
 
-- Cross-platform parity & splash zoom: zoomed the startup splash screen animation 20% larger (lossless vector SVG 50% -> 60% scale), and ported verse-key commentary lookup in bookmod.js, modId metadata in library.js, and Greek/Hebrew script font tagging in rtf.js.
+- Smart TV / Projector Presentation: present active verses over local Wi-Fi (no TV app needed, 100% offline) with 6 templates, custom background images, 1/2/3 verse ranges, full multi-paragraph/poetic verse support, and clean text without Strong's/Greek tags.
+- TV Read Aloud & Built-in Android Piper Voices: stream natural voices directly to Smart TV speakers with automatic verse advancement, plus 1-tap offline Piper voices on Android via Sherpa-ONNX.
+- Unrestricted NT/OT Bible switching: switching between NT-only and OT-only Bibles now opens the Book -> Chapter -> Verse picker instead of blocking.
+- Update checker & polish: auto-prompt today's builds on startup, live Shift+Ctrl+F5 refresh of open Book/Library panels, RTF hex escapes in tw:// popups, and automatic per-build What's New notes.
