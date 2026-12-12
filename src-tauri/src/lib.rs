@@ -1071,6 +1071,221 @@ async fn oauth_auth(auth_url_template: String, timeout_secs: Option<u64>) -> Res
     }
 }
 
+/* ---- Local Wi-Fi Smart TV / Projector slide server (zero extra crates; works offline on LAN) ---- */
+const TV_SLIDE_HTML: &str = include_str!("../../app/renderer/tv-slide.html");
+
+struct TvShared {
+    running: bool,
+    port: u16,
+    version: u64,
+    state_json: String,
+}
+
+struct TvRuntime {
+    shared: std::sync::Arc<(std::sync::Mutex<TvShared>, std::sync::Condvar)>,
+}
+
+impl Default for TvRuntime {
+    fn default() -> Self {
+        Self {
+            shared: std::sync::Arc::new((
+                std::sync::Mutex::new(TvShared {
+                    running: false,
+                    port: 0,
+                    version: 0,
+                    state_json: r#"{"heading":"Timotheos","bible":"","verses":[],"text":"Select any verse in Timotheos to present it here.","template":"navy_gold","fontScale":1,"showVerseNums":false,"bgImage":"","blank":false}"#.to_string(),
+                }),
+                std::sync::Condvar::new(),
+            )),
+        }
+    }
+}
+
+fn tv_detect_lan_ips() -> Vec<String> {
+    let mut ips: Vec<String> = Vec::new();
+    for probe in ["8.8.8.8:80", "192.168.1.1:80", "10.0.0.1:80", "172.16.0.1:80"] {
+        if let Ok(sock) = std::net::UdpSocket::bind("0.0.0.0:0") {
+            if sock.connect(probe).is_ok() {
+                if let Ok(std::net::SocketAddr::V4(v4)) = sock.local_addr() {
+                    let ip = v4.ip().to_string();
+                    if !v4.ip().is_loopback() && !v4.ip().is_unspecified() && !ips.contains(&ip) {
+                        ips.push(ip);
+                    }
+                }
+            }
+        }
+    }
+    ips
+}
+
+fn tv_status_json(shared: &TvShared) -> serde_json::Value {
+    if !shared.running || shared.port == 0 {
+        return serde_json::json!({ "running": false, "port": 0, "urls": [], "primaryUrl": "" });
+    }
+    let mut urls: Vec<String> = tv_detect_lan_ips()
+        .into_iter()
+        .map(|ip| format!("http://{}:{}", ip, shared.port))
+        .collect();
+    if urls.is_empty() {
+        urls.push(format!("http://127.0.0.1:{}", shared.port));
+    }
+    let primary = urls[0].clone();
+    serde_json::json!({
+        "running": true,
+        "port": shared.port,
+        "urls": urls,
+        "primaryUrl": primary,
+        "localUrl": format!("http://127.0.0.1:{}", shared.port)
+    })
+}
+
+fn tv_handle_conn(mut stream: std::net::TcpStream, shared: std::sync::Arc<(std::sync::Mutex<TvShared>, std::sync::Condvar)>) {
+    use std::io::{Read, Write};
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+    let mut buf = [0u8; 2048];
+    let n = match stream.read(&mut buf) {
+        Ok(n) if n > 0 => n,
+        _ => return,
+    };
+    let req = String::from_utf8_lossy(&buf[..n]);
+    let path = req
+        .lines()
+        .next()
+        .and_then(|l| l.split_whitespace().nth(1))
+        .unwrap_or("/")
+        .split('?')
+        .next()
+        .unwrap_or("/");
+
+    if path == "/state.json" {
+        let body = { shared.0.lock().unwrap().state_json.clone() };
+        let resp = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            body.len(),
+            body
+        );
+        let _ = stream.write_all(resp.as_bytes());
+        return;
+    }
+
+    if path == "/events" {
+        let _ = stream.set_read_timeout(None);
+        let _ = stream.set_write_timeout(Some(std::time::Duration::from_secs(10)));
+        let hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream; charset=utf-8\r\nCache-Control: no-cache, no-store\r\nAccess-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n";
+        if stream.write_all(hdr.as_bytes()).is_err() {
+            return;
+        }
+        let mut last_ver = u64::MAX;
+        loop {
+            let (running, ver, payload) = {
+                let mut g = shared.0.lock().unwrap();
+                if g.running && g.version == last_ver {
+                    let (ng, _) = shared.1.wait_timeout(g, std::time::Duration::from_secs(20)).unwrap();
+                    g = ng;
+                }
+                (g.running, g.version, g.state_json.clone())
+            };
+            if !running {
+                break;
+            }
+            if ver != last_ver {
+                last_ver = ver;
+                let msg = format!("data: {}\n\n", payload);
+                if stream.write_all(msg.as_bytes()).is_err() || stream.flush().is_err() {
+                    break;
+                }
+            } else if stream.write_all(b": ping\n\n").is_err() || stream.flush().is_err() {
+                break;
+            }
+        }
+        return;
+    }
+
+    if path == "/" || path == "/index.html" {
+        let resp = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            TV_SLIDE_HTML.len(),
+            TV_SLIDE_HTML
+        );
+        let _ = stream.write_all(resp.as_bytes());
+        return;
+    }
+
+    let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\nConnection: close\r\n\r\nNot found");
+}
+
+#[tauri::command]
+fn tv_start(rt: tauri::State<'_, TvRuntime>, port: Option<u16>) -> Result<serde_json::Value, String> {
+    let shared = rt.shared.clone();
+    {
+        let g = shared.0.lock().unwrap();
+        if g.running && g.port != 0 {
+            return Ok(tv_status_json(&g));
+        }
+    }
+    let want = port.unwrap_or(8765);
+    let listener = std::net::TcpListener::bind(("0.0.0.0", want))
+        .or_else(|_| std::net::TcpListener::bind(("0.0.0.0", 0)))
+        .map_err(|e| format!("Could not start local TV server: {}", e))?;
+    let actual_port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let _ = listener.set_nonblocking(true);
+
+    let out = {
+        let mut g = shared.0.lock().unwrap();
+        g.running = true;
+        g.port = actual_port;
+        g.version = g.version.wrapping_add(1);
+        shared.1.notify_all();
+        tv_status_json(&g)
+    };
+
+    let bg = shared.clone();
+    std::thread::spawn(move || {
+        loop {
+            if !bg.0.lock().unwrap().running {
+                break;
+            }
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    let _ = stream.set_nonblocking(false);
+                    let st = bg.clone();
+                    std::thread::spawn(move || tv_handle_conn(stream, st));
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(std::time::Duration::from_millis(80));
+                }
+                Err(_) => break,
+            }
+        }
+    });
+
+    Ok(out)
+}
+
+#[tauri::command]
+fn tv_stop(rt: tauri::State<'_, TvRuntime>) -> serde_json::Value {
+    let mut g = rt.shared.0.lock().unwrap();
+    g.running = false;
+    g.port = 0;
+    rt.shared.1.notify_all();
+    tv_status_json(&g)
+}
+
+#[tauri::command]
+fn tv_update(rt: tauri::State<'_, TvRuntime>, payload: String) -> serde_json::Value {
+    let mut g = rt.shared.0.lock().unwrap();
+    g.state_json = payload;
+    g.version = g.version.wrapping_add(1);
+    rt.shared.1.notify_all();
+    tv_status_json(&g)
+}
+
+#[tauri::command]
+fn tv_status(rt: tauri::State<'_, TvRuntime>) -> serde_json::Value {
+    let g = rt.shared.0.lock().unwrap();
+    tv_status_json(&g)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let default_hook = std::panic::take_hook();
@@ -1086,6 +1301,7 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_tts::init());
     builder
         .manage(Dbs::default())
+        .manage(TvRuntime::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
@@ -1114,7 +1330,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![host_info, test_report, read_text_file, quit, write_b64, net_text, net_get, net_progress, net_stop, toggle_devtools, trace, net_sha256, update_run, net_request, oauth_auth])
+        .invoke_handler(tauri::generate_handler![host_info, test_report, read_text_file, quit, write_b64, net_text, net_get, net_progress, net_stop, toggle_devtools, trace, net_sha256, update_run, net_request, oauth_auth, tv_start, tv_stop, tv_update, tv_status])
         .run(tauri::generate_context!())
         .expect("error while running Timotheos");
 }
