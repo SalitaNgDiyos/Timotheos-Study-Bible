@@ -122,3 +122,9 @@ test('switching between NT and OT Bibles is unrestricted and prompts Book -> Cha
   assert.match(appSrc, /TimotheosNav\.openNavPopover\('book',\s*anchor,\s*i\)/);
   assert.match(puiSrc, /if \(o\.askVerse\) return showVs\(selB,\s*\+c\.dataset\.c\)/);
 });
+
+test('TV presenter strips Strongs, morph, and sup tags from tagged Bibles', () => {
+  const tvSrc = fs.readFileSync(path.join(ROOT, 'app', 'renderer', 'tv-present.js'), 'utf8');
+  assert.match(tvSrc, /sup,\s*\.strong,/);
+  assert.match(tvSrc, /\[data-strong\]/);
+});
