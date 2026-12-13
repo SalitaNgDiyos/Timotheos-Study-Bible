@@ -521,13 +521,23 @@
     ctl.target = { b: ref.b, c: ref.c, v, bibleId: curBibleId };
     cancelSpeech();
   }
+  /** the very first piece after a start or a tap is kept short (a phrase), so the voice is heard soon; the rest of that sentence is made while it plays */
+  function firstShort(t) {
+    if (t.length <= 70) return chunks(t);
+    let cut = -1;
+    const m = /[,;:\u2014]\s/g; let r;
+    while ((r = m.exec(t)) !== null) { if (r.index >= 18 && r.index <= 90) { cut = r.index + 1; break; } if (r.index > 90) break; }
+    if (cut < 0) { cut = t.lastIndexOf(' ', 60); if (cut < 25) cut = t.indexOf(' ', 40); }
+    if (cut <= 0 || cut >= t.length - 10) return chunks(t);
+    return [t.slice(0, cut).trim(), ...chunks(t.slice(cut).trim())];
+  }
   async function speakTopicNative(pieces, lang, title, btn) {
     const v = await voiceFor(lang);
     if (!v) return flash(`No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud`);
     const c = cfg(); run++; busy = true; ctl = { paused: false, jump: 0 }; if (btn) btn.classList.add('on', 'ttsbtn');
     const s = ns = { kind: 'topic', i: 0, mode: 'topic', loop: false, metas: [], g: 0, want: 0, cur: 0, starts: [], exhausted: true };
     const payload = [];
-    for (const p of pieces) { const t = String(p.text || '').replace(/\s+/g, ' ').trim(); if (!t) continue; s.g++; for (const x of chunks(t)) { s.metas.push({ el: p.el, els: p.els, lbl: title }); payload.push({ t: x, g: s.g, l: title, r: '' }); } }
+    for (const p of pieces) { const t = String(p.text || '').replace(/\s+/g, ' ').trim(); if (!t) continue; s.g++; for (const x of (payload.length ? chunks(t) : firstShort(t))) { s.metas.push({ el: p.el, els: p.els, lbl: title }); payload.push({ t: x, g: s.g, l: title, r: '' }); } }
     if (!payload.length) { stop(); return; }
     window.__twTts = onNative;
     nativeCall('start', JSON.stringify({ pieces: payload, loop: false, voice: v.voiceURI, lang: v.lang, rate: c.rate || 1, pitch: c.pitch || 1, volume: c.volume == null ? 1 : c.volume, label: title, start: 0, ctx: JSON.stringify({ kind: 'topic' }) }));
@@ -749,5 +759,5 @@
   function control(t) { const b = document.getElementById('ttsbar'); const x = b && b.querySelector(`[data-t="${t}"]`); if (x) x.click(); else if (t === 'stop') stop(); }
   function setCfg(k, v) { const n = cfg(); n[k] = v; store(n); emit(); }
   window.TimotheosSpeech = {
-    _test: { topicSentences, senUnwrap, chunks }, clearVoiceCache: () => { linuxCache = null; }, askBackground, speakView, speakTopic, voicesDialog, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
+    _test: { topicSentences, senUnwrap, chunks, firstShort }, clearVoiceCache: () => { linuxCache = null; }, askBackground, speakView, speakTopic, voicesDialog, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
 })();
