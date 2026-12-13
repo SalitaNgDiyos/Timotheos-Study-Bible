@@ -213,7 +213,7 @@
       if (lb) {
         const ent = el.querySelector('.mentry');
         if (ent && ent.classList.contains('hidden')) { if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash('Open a topic, then Read aloud reads it'); return; }
-        if (lb.textContent.trim()) return S.speakTopic(null, lb);
+        if (lb.textContent.trim()) return S.bookMenu ? S.bookMenu(null) : S.speakTopic(null, lb);
       }
       const box = [...el.querySelectorAll('.entry')].find(x => x.offsetParent !== null && x.textContent.trim());
       if (box) return S.speakTopic(null, box.parentElement || box);

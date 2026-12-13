@@ -1289,7 +1289,7 @@ function wireModules() {
     const addx = e.target.closest('button.addx'); if (addx) { e.stopPropagation(); return addXref(+addx.dataset.v); }
     const bl = e.target.closest('a[data-book]'); if (bl) { e.stopPropagation(); return openBookModule(bl.dataset.book, isNaN(+bl.dataset.tid) ? bl.dataset.tid : +bl.dataset.tid); }
   }, true);
-  $('#libSpeak').onclick = () => TimotheosSpeech.speakTopic($('#libSpeak'));
+  $('#libSpeak').onclick = () => (TimotheosSpeech.bookMenu ? TimotheosSpeech.bookMenu($('#libSpeak')) : TimotheosSpeech.speakTopic($('#libSpeak')));
   $('#workbench').addEventListener('click', e => {
     if (document.documentElement.classList.contains('mobile') || document.documentElement.classList.contains('sk')) return;
     if (e.target.closest('a, sup, [data-strong], [data-morph], .xrs')) return;
@@ -1399,4 +1399,4 @@ async function onModuleDeleted(id) {
   if (window.TimotheosDock) TimotheosDock.retitle('lib', 'Library');
   if (state.settings && state.settings.libState && state.settings.libState.mod === id) save({ libState: null });
 }
-window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, parseTwTextPopup, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, onModuleDeleted, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
+window.TimotheosModules = { lib, showTopic, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, parseTwTextPopup, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, onModuleDeleted, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };

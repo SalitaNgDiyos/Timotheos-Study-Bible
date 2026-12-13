@@ -74,6 +74,7 @@
     run++; busy = false; desk = null; ctl = { paused: false, jump: 0, target: null };
     if (ns) { ns = null; nativeCall('stop'); }
     cancelSpeech();
+    if (!keepQ) bookQ = null;
     marks(false); if (topicRun) { const tr = topicRun; topicRun = null; senUnwrap(tr.body); }
     document.querySelectorAll('.ttsbtn.on').forEach(e => e.classList.remove('on'));
     const b = document.getElementById('ttsbar'); if (b) b.classList.add('hidden');
@@ -398,7 +399,7 @@
     else if (e.t === 'state') {
       if (!e.playing && !e.paused) { stop(); return; }
       ctl.paused = !!e.paused; const b = document.getElementById('ttsbar'); if (b) b.querySelector('[data-t="pause"]').innerHTML = ctl.paused ? SVG.play : SVG.pause; emit();
-    } else if (e.t === 'end') stop();
+    } else if (e.t === 'end') { const q = s.kind === 'topic' ? bookQ : null; if (q) { softReset(topicRun && topicRun.body); nextBook(q); } else stop(); }
     else if (e.t === 'err') { flash(e.msg || 'Reading aloud stopped'); stop(); }
   }
   /** Android keeps reading with the screen off; when the page is back it catches up with where the service is */
@@ -533,7 +534,7 @@
   }
   async function speakTopicNative(pieces, lang, title, btn) {
     const v = await voiceFor(lang);
-    if (!v) return flash(`No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud`);
+    if (!v) { bookQ = null; return flash(`No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud`); }
     const c = cfg(); run++; busy = true; ctl = { paused: false, jump: 0 }; if (btn) btn.classList.add('on', 'ttsbtn');
     const s = ns = { kind: 'topic', i: 0, mode: 'topic', loop: false, metas: [], g: 0, want: 0, cur: 0, starts: [], exhausted: true };
     const payload = [];
@@ -600,17 +601,84 @@
     if (window.getSelection && String(window.getSelection()).trim()) return;   // the reader is selecting text
     const run0 = topicRun, at = +sp.dataset.sid;
     e.preventDefault(); e.stopPropagation();
-    if (ns) {
-      // Android: the reading service takes the new list and goes on at once. A Stop first would make the service say "stopped" a moment after the new start, and that would end the new reading too.
-      run++; busy = false; ns = null; ctl = { paused: false, jump: 0, target: null }; marks(false); topicRun = null; senUnwrap(run0.body);
-    } else stop();
+    const q0 = bookQ;
+    // Android: the reading service takes the new list and goes on at once. A Stop first would make the service say "stopped" a moment after the new start, and that would end the new reading too.
+    if (ns) softReset(run0.body); else { keepQ = true; stop(); keepQ = false; }
+    bookQ = q0;
     speakTopic(null, run0.body, run0.modId, at);
   }, true);
 
+  /* ---- reading a whole Book module: to the end of the book, or the topics that were ticked; the page follows the reading ---- */
+  let bookQ = null, keepQ = false, fromBook = false;   // { modId, ids: [topic ids], i }
+  /** the page side of a reading is over, while the lists and the Android service are left as they are (the service has ended itself, or takes a new list) */
+  function softReset(body) {
+    run++; busy = false; ns = null; ctl = { paused: false, jump: 0, target: null }; marks(false);
+    const tr = topicRun; topicRun = null; senUnwrap((tr && tr.body) || body || document);
+  }
+  function orderedTopics(list) {
+    const ids = new Set(list.map(t => t.id)); const kids = new Map();
+    for (const t of list) if (t.pid && ids.has(t.pid)) (kids.get(t.pid) || kids.set(t.pid, []).get(t.pid)).push(t);
+    const out = []; const add = (t, d) => { out.push({ t, d }); if (d < 40) for (const c of kids.get(t.id) || []) add(c, d + 1); };
+    for (const t of list.filter(t => !t.pid || !ids.has(t.pid))) add(t, 0);
+    return out;
+  }
+  function nextBook(q) {
+    if (q.i + 1 >= q.ids.length) { bookQ = null; const b = document.getElementById('ttsbar'); if (b) b.classList.add('hidden'); emit(''); return; }
+    q.i++; bookQ = q;
+    setTimeout(() => { if (bookQ === q) playBookTopic(); }, 450);   // a moment after the end, so that a late "stopped" from the Android service does not meet the new reading
+  }
+  async function playBookTopic() {
+    const q = bookQ; if (!q) return;
+    try { await TimotheosModules.showTopic(q.modId, q.ids[q.i], false); } catch (e) { bookQ = null; return; }
+    if (bookQ !== q) return;
+    const body = document.querySelector('#libBody'); if (!body) { bookQ = null; return; }
+    await new Promise(r => setTimeout(r, 60));
+    if (bookQ !== q) return;
+    fromBook = true;
+    await speakTopic(null, body, q.modId);
+  }
+  /** the box of Read aloud for a Book module: this topic, on to the end of the book, or topics chosen in a tree */
+  async function bookMenu(btn) {
+    const M = TimotheosModules; const lib = M.lib;
+    if (busy) { stop(); return; }
+    const list = (lib && lib.topics) || [];
+    if (list.length < 2 || !lib.cur) return speakTopic(btn);
+    const ord = orderedTopics(list); const cur = ord.findIndex(x => String(x.t.id) === String(lib.curTid));
+    const esc2 = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const html = '<p>Read this book aloud:</p><p class="small"><b>This topic only</b>, or <b>from here to the end of the book</b> (the page follows the reading and shows each topic), or <b>choose topics</b> in a list.</p>';
+    const pick = await M.modal('Read aloud', html, [{ label: 'Cancel', value: null }, { label: 'Choose topics…', value: 'choose' }, { label: 'This topic only', value: 'one' }, { label: 'To the end of the book', value: 'end', primary: true }]);
+    if (!pick) return;
+    if (pick === 'one') return speakTopic(btn);
+    if (pick === 'end') {
+      bookQ = { modId: lib.cur, ids: ord.slice(cur >= 0 ? cur : 0).map(x => x.t.id), i: 0 };
+      return playBookTopic();
+    }
+    const rows = ord.map((x, k) => `<label class="bkrow" style="display:block;padding:3px 4px 3px ${4 + Math.min(x.d, 10) * 16}px"><input type="checkbox" data-k="${k}"${k === cur ? ' checked' : ''}> ${esc2(x.t.subject || '(untitled)')}</label>`).join('');
+    const tree = `<div class="small" id="bkSel" style="margin-bottom:6px"><a href="#" data-sel="all">Select all</a> · <a href="#" data-sel="none">Clear</a> · <a href="#" data-sel="here">From the open topic to the end</a></div>
+      <div id="bkTree" style="max-height:52vh;overflow:auto;border:1px solid var(--line,#8884);border-radius:6px;padding:4px">${rows}</div><p class="small">Ticking a topic ticks the topics under it.</p>`;
+    const go = M.modal('Choose topics to read', tree, [{ label: 'Cancel', value: false }, { label: 'Read the ticked topics', value: true, primary: true }], true);
+    const cbs = () => [...document.querySelectorAll('#bkTree input[type=checkbox]')];
+    const box = document.getElementById('bkTree'), bar2 = document.getElementById('bkSel');
+    if (box) box.addEventListener('change', e => {
+      const c = e.target; if (!c || c.type !== 'checkbox') return;
+      const k = +c.dataset.k, d = ord[k].d, all = cbs();
+      for (let j = k + 1; j < ord.length && ord[j].d > d; j++) if (all[j]) all[j].checked = c.checked;
+    });
+    if (bar2) bar2.addEventListener('click', e => {
+      const a = e.target.closest('[data-sel]'); if (!a) return; e.preventDefault();
+      cbs().forEach((x, k) => { x.checked = a.dataset.sel === 'all' ? true : a.dataset.sel === 'none' ? false : k >= Math.max(cur, 0); });
+    });
+    if (!(await go)) return;
+    const ids = cbs().map((x, k) => (x.checked ? ord[k].t.id : null)).filter(x => x != null);
+    if (!ids.length) { flash('No topic was ticked'); return; }
+    bookQ = { modId: lib.cur, ids, i: 0 };
+    return playBookTopic();
+  }
   /** the open Library topic */
   async function speakTopic(btn, bodyEl, modId, startAt) {
     const body = bodyEl || document.querySelector('#libBody'); if (!body || !body.textContent.trim()) return flash('Open a topic first');
     if (busy) { stop(); return; }
+    if (fromBook) fromBook = false; else bookQ = null;   // a reading that is not a part of a book reading
     const targetId = modId || TimotheosModules.lib.cur;
     const m = (state.modules.books || []).find(b => b.id === targetId) || {};
     const all = topicSentences(body);
@@ -620,7 +688,9 @@
     const bypassNat = !!(window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio());
     if (nat() && !bypassNat) return speakTopicNative(pieces, cfg().lang || langOf(m.lang), m.title || '', btn);
     const my = ++run; busy = true; ctl = { paused: false, jump: 0 }; if (btn) btn.classList.add('on', 'ttsbtn');
-    try { await speakPieces(pieces, cfg().lang || langOf(m.lang), my, m.title || ''); } finally { if (my === run) stop(); }
+    let done = false;
+    try { done = (await speakPieces(pieces, cfg().lang || langOf(m.lang), my, m.title || '')) === true; }
+    finally { if (my === run) { const q = bookQ; keepQ = true; stop(); keepQ = false; if (done && q) nextBook(q); else bookQ = null; } }
   }
   async function sample(l) {
     if (busy) stop();
@@ -759,5 +829,5 @@
   function control(t) { const b = document.getElementById('ttsbar'); const x = b && b.querySelector(`[data-t="${t}"]`); if (x) x.click(); else if (t === 'stop') stop(); }
   function setCfg(k, v) { const n = cfg(); n[k] = v; store(n); emit(); }
   window.TimotheosSpeech = {
-    _test: { topicSentences, senUnwrap, chunks, firstShort }, clearVoiceCache: () => { linuxCache = null; }, askBackground, speakView, speakTopic, voicesDialog, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
+    _test: { topicSentences, senUnwrap, chunks, firstShort, orderedTopics }, clearVoiceCache: () => { linuxCache = null; }, askBackground, speakView, speakTopic, bookMenu, voicesDialog, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
 })();
