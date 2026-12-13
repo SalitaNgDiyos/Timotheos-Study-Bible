@@ -15,7 +15,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const flash = m => { try { TimotheosStudy.flash(m); } catch (e) { /* none */ } };
   const ud = () => (TimotheosStudy.study && TimotheosStudy.study.ud) || {};
-  const bookOf = b => (state.nav || []).find(x => x.id === b) || null;
+  const bookOf = b => { const n = +b; return (state.nav || []).find(x => +x.id === n) || null; };
   const vkey = (b, c, v) => `${b}.${c}.${v}`;
   const parseKey = k => { const [b, c, v] = String(k).split('.').map(x => parseInt(x, 10)); return { b, c, v }; };
   const rn = r => { try { return refName(r); } catch (e) { return ''; } };
@@ -878,7 +878,7 @@
       saveLastBook({ id, tid: ct != null ? ct : tid, title, scrollTop: p.body ? p.body.scrollTop : 0 });
     };
     const p = pushPage({ reopen: () => openModule(id, lastBook && lastBook.id === id ? lastBook.tid : tid, lastBook && lastBook.id === id ? (lastBook.scrollTop || 0) : 0), title, actions: `<button type="button" class="pib" data-x="speak" aria-label="Read aloud">${ic('speaker', 22)}</button><button type="button" class="pib" data-x="menu" aria-label="More">${ic('more', 22)}</button>`, cls: 'modpage' });
-    p.body.innerHTML = '<div class="mtop"></div><div class="mentry hidden"><div class="mehead"><button type="button" class="pchip" data-x="list">' + ic('chevL', 14) + ' All topics</button><span class="grow"></span><button type="button" class="pib" data-x="prev">' + ic('chevL', 20) + '</button><button type="button" class="pib" data-x="next">' + ic('chevR', 20) + '</button></div><div class="mebody"></div><div class="pills mefoot"><button type="button" class="pill" data-x="find">' + ic('search', 15) + ' Find in Bible</button><button type="button" class="pill" data-x="copy">' + ic('copy', 15) + ' Copy</button><button type="button" class="pill nophone" data-x="print">' + ic('print', 15) + ' Print</button></div></div>';
+    p.body.innerHTML = '<div class="mtop"></div><div class="mentry hidden"><div class="mehead"><button type="button" class="pchip" data-x="list">' + ic('chevL', 14) + ' All topics</button><span class="grow"></span><button type="button" class="pib" data-x="prev">' + ic('chevL', 20) + '</button><button type="button" class="pib" data-x="next">' + ic('chevR', 20) + '</button></div><div class="mebody nodrag"></div><div class="pills mefoot"><button type="button" class="pill" data-x="find">' + ic('search', 15) + ' Find in Bible</button><button type="button" class="pill" data-x="copy">' + ic('copy', 15) + ' Copy</button><button type="button" class="pill nophone" data-x="print">' + ic('print', 15) + ' Print</button></div></div>';
     const top = p.body.querySelector('.mtop'), entry = p.body.querySelector('.mentry'), ebody = p.body.querySelector('.mebody');
     const backs = [borrow($('#libFilter'), top), borrow($('#libCount'), top), borrow($('#libTopics'), top), borrow($('#libBody'), ebody)];
     $('#libFilter').placeholder = 'Find a topic…';
@@ -911,26 +911,47 @@
       };
       return true;
     };
-    let bwLp = null, bwHeld = false, bwX = 0, bwY = 0;
+    const stepBookTopic = dir => {
+      const before = curTidOf();
+      TimotheosModules.stepTopic(dir);
+      setTimeout(() => {
+        if (curTidOf() !== before) {
+          p.body.scrollTop = 0;
+          rememberBook();
+          setTimeout(syncBookTv, 80);
+        }
+      }, 0);
+    };
+    let bwLp = null, bwHeld = false, bwX = 0, bwY = 0, bwSw = null;
     ebody.addEventListener('touchstart', e => {
-      if (!e.touches || e.touches.length !== 1 || e.target.closest('button, input, select')) return;
+      if (!e.touches || e.touches.length !== 1 || e.target.closest('button, input, select, textarea')) { bwSw = null; return; }
       bwHeld = false;
       bwX = e.touches[0].clientX; bwY = e.touches[0].clientY;
+      bwSw = { x: bwX, y: bwY, t: Date.now(), target: e.target };
       clearTimeout(bwLp);
       bwLp = setTimeout(() => {
         bwLp = null;
-        if (openBookWordMenu(bwX, bwY)) bwHeld = true;
+        if (openBookWordMenu(bwX, bwY)) { bwHeld = true; bwSw = null; }
       }, 480);
     }, { passive: true });
     ebody.addEventListener('touchmove', e => {
-      if (!bwLp || !e.touches || !e.touches[0]) return;
-      if (Math.abs(e.touches[0].clientX - bwX) > 10 || Math.abs(e.touches[0].clientY - bwY) > 10) { clearTimeout(bwLp); bwLp = null; }
+      if (!e.touches || e.touches.length !== 1) { bwSw = null; clearTimeout(bwLp); bwLp = null; return; }
+      if (bwLp && (Math.abs(e.touches[0].clientX - bwX) > 10 || Math.abs(e.touches[0].clientY - bwY) > 10)) { clearTimeout(bwLp); bwLp = null; }
     }, { passive: true });
     ebody.addEventListener('touchend', e => {
       clearTimeout(bwLp); bwLp = null;
-      if (bwHeld) { e.preventDefault(); setTimeout(() => { bwHeld = false; }, 350); }
+      if (bwHeld) { bwSw = null; e.preventDefault(); setTimeout(() => { bwHeld = false; }, 350); return; }
+      const sw = bwSw; bwSw = null;
+      if (!sw || !e.changedTouches || e.changedTouches.length !== 1) return;
+      const sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+      if (Math.abs(dx) >= 70 && Math.abs(dy) <= Math.abs(dx) * 0.5 && Date.now() - sw.t <= 800) {
+        if (canScroll(sw.target, ebody, dx > 0 ? 'right' : 'left')) return;
+        stepBookTopic(dx < 0 ? 1 : -1);
+      }
     }, { passive: false });
-    ebody.addEventListener('touchcancel', () => { clearTimeout(bwLp); bwLp = null; bwHeld = false; }, { passive: true });
+    ebody.addEventListener('touchcancel', () => { clearTimeout(bwLp); bwLp = null; bwHeld = false; bwSw = null; }, { passive: true });
     ebody.addEventListener('contextmenu', e => {
       if (e.target.closest('button, input, select')) return;
       clearTimeout(bwLp); bwLp = null;
@@ -943,8 +964,8 @@
     p.body.addEventListener('click', e => {
       const x = e.target.closest('[data-x]'); if (!x) return; const a = x.dataset.x;
       if (a === 'list') showEntry(false);
-      else if (a === 'prev') TimotheosModules.stepTopic(-1);
-      else if (a === 'next') TimotheosModules.stepTopic(1);
+      else if (a === 'prev') stepBookTopic(-1);
+      else if (a === 'next') stepBookTopic(1);
       else if (a === 'find') { const e = $('#libBody .entry'), h = $('#libBody h4'); search({ q: (e && e.dataset.subject) || (h ? h.textContent : '') }); }
       else if (a === 'copy') { const b = $('#libBody'); api.copyText(b.innerText, b.innerHTML).then(() => flash('Copied')); }
       else if (a === 'print') $('#libPrint').click();
@@ -1480,7 +1501,7 @@
     bot: () => (par.on() ? gIdx(TimotheosPhone.splitId()) : null),
     ref: i => { try { return views()[i] ? refOfView(i) : state.ref; } catch (e) { return state.ref; } },
     abbr: i => { try { return (views()[i] && viewName(i)) || bibleAbbr() || 'Bible'; } catch (e) { return 'Bible'; } },
-    label: i => { const r = par.ref(i), k = bookOf(r.b); return k ? `${k.name} ${r.c}` : ''; },
+    label: i => { const r = par.ref(i), k0 = bookOf(r.b); if (!k0) return ''; const id = (views()[i] || {}).bible; const k = (typeof navName === 'function' && navName(k0, id)) || k0; const cl = typeof chapLabel === 'function' ? chapLabel(k0.id, r.c) : r.c; return `${k.name} ${cl}`; },
     linked: i => { const v = views()[i]; return !v || v.linked !== false; },
     // the pane a selector belongs to becomes the one that moves and changes Bible
     focus: i => { if (par.on() && i != null && i !== state.active && views()[i] && window.setActiveView) setActiveView(i); }

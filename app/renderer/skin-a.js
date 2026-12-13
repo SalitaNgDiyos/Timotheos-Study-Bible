@@ -16,21 +16,40 @@
     if (on && auto) hideT = setTimeout(() => { root.classList.remove('a-show'); P().fitLabels(); }, 5000);
     P().fitLabels();
   }
+  // populate the top strip's Book Chapter + Bible Name label (with DOM fallbacks if state.nav is still loading)
+  function updateLabel() {
+    const p = P(); if (!p) return;
+    const ti = p.par.top();
+    const k = p.bookOf(state.ref.b);
+    const cl = typeof chapLabel === 'function' ? chapLabel(state.ref.b, state.ref.c) : state.ref.c;
+    const ttl = document.querySelector(`#workbench .bv[data-i="${ti}"] .bvtext .sk-ttl`) || document.querySelector('#workbench .bv .bvtext .sk-ttl');
+    const ttlSpan = ttl && ttl.querySelector('span');
+    const ttlSmall = ttl && ttl.querySelector('small');
+    const lt = document.querySelector('.a-chrome .lab span');
+    const lb = p.par.label(ti) || (k ? `${k.name} ${cl}` : '') || (ttlSpan ? ttlSpan.textContent.trim() : '');
+    if (lt && lb && lt.textContent !== lb) lt.textContent = lb;
+    const ae = document.querySelector('.a-chrome .lab em');
+    const an = p.par.abbr(ti) || (ttlSmall && ttlSmall.dataset.ab) || p.bibleAbbr() || '';
+    if (ae && ae.textContent !== an) ae.textContent = an;
+  }
   // the big chapter title has scrolled under the strip: the strip shows the place in one line
   function compact() {
+    updateLabel();
     let on = false;
     if (!root.classList.contains('psplitting')) {
-      const t = document.querySelector(`#workbench .bv[data-i="${P().par.top()}"] .bvtext .sk-ttl`) || document.querySelector('#workbench .bv .bvtext .sk-ttl'), ch = document.querySelector('.a-chrome');
+      const ti = P().par.top();
+      const tx = document.querySelector(`#workbench .bv[data-i="${ti}"] .bvtext`) || document.querySelector('#workbench .bv .bvtext');
+      const t = (tx && tx.querySelector('.sk-ttl')) || document.querySelector('#workbench .bv .bvtext .sk-ttl'), ch = document.querySelector('.a-chrome');
       if (t && ch) { const r = t.getBoundingClientRect(); on = r.height > 0 && r.bottom < ch.getBoundingClientRect().bottom + 2; }
+      else if (tx) { on = tx.scrollTop > 40; }
     }
     root.classList.toggle('a-compact', on); P().fitLabels();
   }
   function refresh() {
-    const p = P(); const k = p.bookOf(state.ref.b); if (!k) return;
-    // the one-line place label of the top strip (shown once the big title has scrolled away)
-    const ti = p.par.top(), lt = document.querySelector('.a-chrome .lab span'), lb = p.par.label(ti) || `${k.name} ${state.ref.c}`; if (lt && lt.textContent !== lb) lt.textContent = lb;
-    const ae = document.querySelector('.a-chrome .lab em'), an = p.par.abbr(ti); if (ae && ae.textContent !== an) ae.textContent = an;
+    const p = P();
+    updateLabel();
     compact();
+    const k = p.bookOf(state.ref.b); if (!k) return;
     const tts = p.ttsInfo(); const caps = document.querySelector('.a-caps'); if (!caps) return;
     caps.classList.toggle('playing', !!tts.busy);
     const ref = caps.querySelector('.ref'); ref.textContent = tts.busy ? (tts.label || p.rn(state.ref)) : p.rn(state.ref).replace(/^(\S+(?: \S+)??) (\d+):(\d+)$/, (m) => m);
