@@ -128,7 +128,7 @@
     skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true,
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
-    tbMode: 'both', density: 'comfy', showStatus: true, roundedWindow: false
+    tbMode: 'both', density: 'comfy', showStatus: true, roundedWindow: false, nativeFrame: false, customSkins: {}
   };
   const BUNDLED = ['Gentium Plus', 'Literata', 'Source Serif 4', 'Inter', 'Noto Serif Hebrew'];
   const COMMON = ['Cambria', 'Constantia', 'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', 'Segoe UI', 'Calibri', 'Verdana', 'Tahoma', 'Arial', 'SBL Greek', 'SBL Hebrew', 'Ezra SIL', 'Cardo'];
@@ -228,9 +228,20 @@
     };
 
   }
+  function syncCustomSkins(a) {
+    for (const k of Object.keys(SKINS)) if (k.startsWith('usr-')) delete SKINS[k];
+    const cs = (a && a.customSkins && typeof a.customSkins === 'object') ? a.customSkins : {};
+    for (const [id, raw] of Object.entries(cs)) {
+      if (!id.startsWith('usr-') || !raw || typeof raw !== 'object' || !raw.v) continue;
+      const base = raw.dark ? SKINS.slate.v : SKINS.parchment.v;
+      SKINS[id] = { name: String(raw.name || 'Custom Skin').slice(0, 48), dark: !!raw.dark, custom: true, v: Object.assign({}, base, raw.v) };
+    }
+  }
   function ensure() {
     fxSkins();
     const a = state.settings.appearance = Object.assign({}, DEFAULTS, state.settings.appearance || {});
+    a.customSkins = Object.assign({}, a.customSkins || {});
+    syncCustomSkins(a);
     a.colors = Object.assign({}, a.colors || {});
     a.zoom = Object.assign({}, a.zoom || {});
     a.uiSize = Math.max(11, Math.min(22, +a.uiSize || 13));
@@ -629,7 +640,7 @@
           <span class="skl" style="background:${v.panel}"><i style="background:${v['cap-bible']}"></i><i style="background:${v['cap-lib']}"></i></span>
           <span class="skm" style="background:${v.textbg};color:${v.text}"><b style="color:${v.accent}">16</b> For God so <i style="color:${v.woj}">loved</i></span>
           <span class="skr" style="background:${v.panel}"><i style="background:${v['cap-cmt']}"></i><i style="background:${v['cap-dict']}"></i></span>
-        </span><span class="skn">${esc(s.name)}${s.dark ? ' · dark' : ''}${fx ? ' · Firefox' : ''}</span></button>`;
+        </span><span class="skn">${esc(s.name)}${s.dark ? ' · dark' : ''}${s.custom ? ' · Custom' : ''}${fx ? ' · Firefox' : ''}</span></button>`;
     }).join('');
     $('#skinGrid').querySelectorAll('[data-skin]').forEach(b => b.onclick = () => {
       const id = b.dataset.skin;
@@ -659,6 +670,7 @@
     document.querySelectorAll('input[name="tbMode"]').forEach(r => { r.checked = r.value === a.tbMode; });
     $('#density').value = a.density; $('#showStatus').checked = a.showStatus;
     if ($('#roundedWindow')) $('#roundedWindow').checked = !!a.roundedWindow;
+    if ($('#nativeFrame')) $('#nativeFrame').checked = !!a.nativeFrame;
     if ($('#uiLang')) $('#uiLang').value = state.settings.lang || 'en';
     if ($('#uiStyleSel')) $('#uiStyleSel').value = a.uiStyle || 'classic';
     if ($('#skinGrid').children.length) fillSkinGrid();
@@ -709,6 +721,14 @@
         TimotheosStudy.flash(on ? 'Rounded window corners on (restart Timotheos for transparent outer corners)' : 'Rounded window corners off');
       }
     };
+    if ($('#nativeFrame')) $('#nativeFrame').onchange = () => {
+      const on = $('#nativeFrame').checked;
+      set({ nativeFrame: on });
+      if (window.TimotheosStudy && TimotheosStudy.flash) {
+        TimotheosStudy.flash(on ? 'Native Linux window decorations enabled (restart Timotheos to apply)' : 'Custom Timotheos window frame restored (restart Timotheos to apply)');
+      }
+    };
+    wireSkinEditor();
     $('#optReset').onclick = async () => {
       const ok = await TimotheosModules.confirmBox('Reset appearance', 'Put the skin, fonts, colours, verse numbers and toolbar back to how Timotheos starts? Your modules, notes and layouts are not touched.');
       if (!ok) return;
@@ -773,13 +793,193 @@
     };
     window.addEventListener('timotheos:dock-change', () => { refreshOpenPanelsDlg(); broadcastPanelsState(); });
     window.addEventListener('resize', () => { const m = $('#panelsMenu'); if (m && !m.classList.contains('hidden')) { clampPanelsDlg(m); refreshOpenPanelsDlg(); } });
+    document.documentElement.dataset.platform = /Android/i.test(navigator.userAgent) ? 'android' : (/Linux/i.test(navigator.userAgent) ? 'linux' : (/Mac/i.test(navigator.userAgent) ? 'darwin' : 'win32'));
     if (window.api && api.onWindowState) {
       api.onWindowState(st => {
         if (!st) return;
         document.documentElement.dataset.maximized = (st.maximized || st.fullScreen) ? '1' : '0';
+        if (st.nativeFrame != null) document.documentElement.dataset.nativeframe = st.nativeFrame ? '1' : '0';
       });
     }
     syncDockToggles();
+  }
+
+  /* ------------------------------------------------------------ Built-in Skin Editor */
+  const SE_GROUPS = [
+    ['Window & Surfaces', [['bg', 'Window BG'], ['panel', 'Panel BG'], ['card', 'Card / Buttons'], ['line', 'Borders'], ['tool', 'Toolbar BG'], ['tooltext', 'Toolbar Text'], ['textbg', 'Reading BG']]],
+    ['Text & Accents', [['text', 'Main Text'], ['muted', 'Muted Text'], ['heading', 'Headings'], ['accent', 'Accent'], ['accent-soft', 'Soft Accent'], ['sel', 'Selection']]],
+    ['Bible & Study Marks', [['woj', 'Words of Jesus'], ['added', 'Added / Italics'], ['strong', "Strong's"], ['morph', 'Morphology'], ['fn', 'Footnotes']]],
+    ['Panel Captions', [['cap-bible', 'Bible'], ['cap-lib', 'Library'], ['cap-cmt', 'Commentary'], ['cap-dict', 'Dictionary'], ['cap-search', 'Search'], ['cap-study', 'My Study'], ['captext', 'Caption Text']]],
+    ['Scrollbars', [['sb-track', 'Track'], ['sb-thumb', 'Thumb'], ['sb-thumb-hover', 'Thumb Hover'], ['sb-thumb-active', 'Thumb Active']]]
+  ];
+  let seWired = false;
+  let seEditId = null;
+  let seDraft = null;
+  function toHex6(val, fallback) {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(val || '').trim());
+    if (m) {
+      const h = m[1];
+      return '#' + (h.length === 3 ? h[0]+h[0]+h[1]+h[1]+h[2]+h[2] : h).toLowerCase();
+    }
+    try {
+      const probe = document.createElement('i');
+      probe.style.color = val || '';
+      document.body.appendChild(probe);
+      const cs = getComputedStyle(probe).color;
+      probe.remove();
+      const nums = cs.match(/\d+/g);
+      if (nums && nums.length >= 3) {
+        return '#' + nums.slice(0, 3).map(n => Math.max(0, Math.min(255, +n)).toString(16).padStart(2, '0')).join('');
+      }
+    } catch (_) {}
+    return fallback || '#808080';
+  }
+  function previewDraft() {
+    if (!seDraft) return;
+    const root = document.documentElement;
+    root.dataset.theme = seDraft.dark ? 'dark' : 'light';
+    for (const [k, v] of Object.entries(seDraft.v)) root.style.setProperty('--' + k, v);
+  }
+  function renderSeFields() {
+    const host = $('#seFields');
+    if (!host || !seDraft) return;
+    host.innerHTML = SE_GROUPS.map(([title, items]) =>
+      `<div class="se-group"><div class="se-gtitle">${esc(title)}</div><div class="se-grid">` +
+      items.map(([k, lbl]) => `<label class="se-item"><span>${esc(lbl)}</span><input type="color" data-sek="${k}" value="${toHex6(seDraft.v[k], '#808080')}"></label>`).join('') +
+      '</div></div>'
+    ).join('');
+    host.querySelectorAll('input[data-sek]').forEach(inp => {
+      inp.oninput = () => {
+        seDraft.v[inp.dataset.sek] = inp.value;
+        previewDraft();
+      };
+    });
+  }
+  function openSkinEditor() {
+    const ed = $('#skinEditor');
+    if (!ed) return;
+    const a = ensure();
+    const curId = a.skin;
+    const src = SKINS[curId] || SKINS.parchment;
+    seEditId = curId && curId.startsWith('usr-') ? curId : null;
+    seDraft = {
+      name: seEditId ? src.name : (src.name + ' Custom'),
+      dark: !!src.dark,
+      v: Object.assign({}, src.v)
+    };
+    const sel = $('#seClone');
+    if (sel) {
+      sel.innerHTML = '<option value="">Copy colours from…</option>' +
+        Object.entries(SKINS).filter(([, s]) => !s.fx).map(([id, s]) => `<option value="${esc(id)}">${esc(s.name)}</option>`).join('');
+      sel.value = '';
+    }
+    if ($('#seName')) $('#seName').value = seDraft.name;
+    if ($('#seDark')) $('#seDark').checked = seDraft.dark;
+    if ($('#seDelete')) $('#seDelete').classList.toggle('hidden', !seEditId);
+    renderSeFields();
+    ed.classList.remove('hidden');
+  }
+  function closeSkinEditor(revert) {
+    const ed = $('#skinEditor');
+    if (ed) ed.classList.add('hidden');
+    seDraft = null;
+    seEditId = null;
+    if (revert) apply();
+  }
+  function wireSkinEditor() {
+    if (seWired) return;
+    const btn = $('#skinEditBtn');
+    if (!btn) return;
+    seWired = true;
+    btn.onclick = () => {
+      const ed = $('#skinEditor');
+      if (ed && !ed.classList.contains('hidden')) closeSkinEditor(true);
+      else openSkinEditor();
+    };
+    if ($('#seClone')) $('#seClone').onchange = () => {
+      const id = $('#seClone').value;
+      if (!id || !SKINS[id] || !seDraft) return;
+      seDraft.v = Object.assign({}, SKINS[id].v);
+      seDraft.dark = !!SKINS[id].dark;
+      if ($('#seDark')) $('#seDark').checked = seDraft.dark;
+      renderSeFields();
+      previewDraft();
+      $('#seClone').value = '';
+    };
+    if ($('#seDark')) $('#seDark').onchange = () => {
+      if (!seDraft) return;
+      seDraft.dark = $('#seDark').checked;
+      previewDraft();
+    };
+    if ($('#seCancel')) $('#seCancel').onclick = () => closeSkinEditor(true);
+    if ($('#seSave')) $('#seSave').onclick = () => {
+      if (!seDraft) return;
+      const a = ensure();
+      const name = ($('#seName') && $('#seName').value.trim()) || 'Custom Skin';
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom';
+      const id = seEditId || ('usr-' + slug + (a.customSkins['usr-' + slug] ? '-' + Date.now().toString(36).slice(-4) : ''));
+      a.customSkins[id] = { name: name.slice(0, 48), dark: !!seDraft.dark, v: Object.assign({}, seDraft.v) };
+      syncCustomSkins(a);
+      closeSkinEditor(false);
+      setSkin(id);
+      fillSkinGrid();
+      if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash(`Saved skin "${name}"`);
+    };
+    if ($('#seDelete')) $('#seDelete').onclick = async () => {
+      if (!seEditId) return;
+      const a = ensure();
+      const nm = (a.customSkins[seEditId] && a.customSkins[seEditId].name) || 'this custom skin';
+      const ok = window.TimotheosModules && TimotheosModules.confirmBox
+        ? await TimotheosModules.confirmBox('Delete custom skin', `Delete "${nm}"?`)
+        : true;
+      if (!ok) return;
+      const delId = seEditId;
+      delete a.customSkins[delId];
+      syncCustomSkins(a);
+      closeSkinEditor(false);
+      setSkin(a.skin === delId ? 'parchment' : a.skin);
+      fillSkinGrid();
+    };
+    if ($('#seExport')) $('#seExport').onclick = () => {
+      if (!seDraft) return;
+      const name = ($('#seName') && $('#seName').value.trim()) || 'Custom Skin';
+      const payload = JSON.stringify({ format: 'timotheos-skin-v1', name, dark: !!seDraft.dark, v: seDraft.v }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const aEl = document.createElement('a');
+      aEl.href = url;
+      aEl.download = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.timotheos-skin.json';
+      document.body.appendChild(aEl);
+      aEl.click();
+      aEl.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    if ($('#skinImportBtn') && $('#skinImportFile')) {
+      $('#skinImportBtn').onclick = () => $('#skinImportFile').click();
+      $('#skinImportFile').onchange = async () => {
+        const f = $('#skinImportFile').files && $('#skinImportFile').files[0];
+        $('#skinImportFile').value = '';
+        if (!f) return;
+        try {
+          const obj = JSON.parse(await f.text());
+          if (!obj || typeof obj !== 'object' || !obj.v || typeof obj.v !== 'object') throw new Error('Invalid skin JSON.');
+          const a = ensure();
+          const name = String(obj.name || f.name.replace(/(\.timotheos-skin)?\.json$/i, '') || 'Imported Skin').slice(0, 48);
+          const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'imported';
+          const id = 'usr-' + slug + (a.customSkins['usr-' + slug] ? '-' + Date.now().toString(36).slice(-4) : '');
+          const base = obj.dark ? SKINS.slate.v : SKINS.parchment.v;
+          const cleanV = Object.assign({}, base);
+          for (const k of Object.keys(base)) if (typeof obj.v[k] === 'string' && obj.v[k].trim()) cleanV[k] = obj.v[k].trim();
+          a.customSkins[id] = { name, dark: !!obj.dark, v: cleanV };
+          syncCustomSkins(a);
+          setSkin(id);
+          fillSkinGrid();
+          if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash(`Imported skin "${name}"`);
+        } catch (err) {
+          if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash('Could not import skin JSON: ' + ((err && err.message) || err));
+        }
+      };
+    }
   }
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }

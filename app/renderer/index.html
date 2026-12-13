@@ -349,6 +349,21 @@
             </select>
           </div>
           <div class="orow fxrow"><button type="button" id="fxImportBtn" class="btn">Import themes from my Firefox…</button><span class="small">Copies the themes installed in your Firefox on this computer.</span></div>
+          <div class="orow" style="margin-top:6px"><button type="button" id="skinEditBtn" class="btn">Customize / Create Skin…</button><button type="button" id="skinImportBtn" class="btn">Import Skin JSON…</button><input type="file" id="skinImportFile" accept=".json,application/json" class="hidden"></div>
+          <div id="skinEditor" class="skinedit hidden">
+            <div class="se-head">
+              <input type="text" id="seName" placeholder="My Custom Skin" maxlength="48" aria-label="Custom skin name">
+              <label><input type="checkbox" id="seDark"> Dark skin</label>
+              <select id="seClone" aria-label="Start from existing skin" title="Copy colours from an existing skin"></select>
+            </div>
+            <div id="seFields" class="se-fields"></div>
+            <div class="se-actions">
+              <button type="button" id="seSave" class="primary">Save Skin</button>
+              <button type="button" id="seExport">Export JSON</button>
+              <button type="button" id="seDelete" class="hidden">Delete Skin</button>
+              <button type="button" id="seCancel">Cancel</button>
+            </div>
+          </div>
           <label class="phoneonly"><input type="checkbox" id="stackName"> Long book names: put the Bible's name above the book name</label>
           <p class="small phoneonly">Only when the name does not fit on one line in the top bar (Quiet Reader already does it).</p>
           <h4>Bible text background</h4>
@@ -414,6 +429,7 @@
           <div class="orow"><span class="olbl">Spacing</span><select id="density"><option value="comfy">Comfortable</option><option value="compact">Compact</option></select></div>
           <div class="orow"><label><input type="checkbox" id="showStatus"> Show the status bar</label></div>
           <div class="orow nophone"><label title="Round the corners of the desktop application window when not maximized (restart Timotheos if outer corners remain square)"><input type="checkbox" id="roundedWindow"> Rounded desktop window corners</label></div>
+          <div class="orow nophone linuxonly"><label title="Use your Linux desktop environment's native title bar and window borders (e.g. KDE, GNOME, XFCE). Restart Timotheos to apply."><input type="checkbox" id="nativeFrame"> Use native Linux window decorations <span class="small">(restart required)</span></label></div>
           <div class="orow nophone"><label title="Hold the left mouse button on the text and drag to scroll it. Shift+drag selects text; the middle button always drags."><input type="checkbox" data-grabopt="search"> Drag to scroll: Bible search results</label></div>
           <div class="orow nophone"><label><input type="checkbox" data-grabopt="bsearch"> Drag to scroll: Book search results</label></div>
           <div class="orow nophone"><label><input type="checkbox" data-grabopt="study"> Drag to scroll: My Study</label></div>
