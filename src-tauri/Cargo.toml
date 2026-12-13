@@ -4,7 +4,7 @@ version = "0.6.192"
 description = "Timotheos"
 license = "AGPL-3.0-or-later"
 authors = ["Edmund P. Valdez"]
-repository = "https://github.com/SalitaNgDiyos/Timotheos"
+repository = "https://github.com/SalitaNgDiyos/Timotheos-Study-Bible"
 edition = "2021"
 rust-version = "1.77.2"
 

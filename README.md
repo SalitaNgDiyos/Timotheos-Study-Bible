@@ -36,7 +36,7 @@ those users must be able to get the source code of the version they are using.
 
 Every build is made from a commit of this repository, and the release it is published in is named with its build number
 and that commit (`build-<number>-<commit>`). Check out that commit to get exactly the source of that program:
-`git clone https://github.com/SalitaNgDiyos/Timotheos` and `git checkout <commit>`. Each build's release also carries a `.zip` of the exact source it was built from,
+`git clone https://github.com/SalitaNgDiyos/Timotheos-Study-Bible` and `git checkout <commit>`. Each build's release also carries a `.zip` of the exact source it was built from,
 so the source is handed out with every installer and APK. The program's **About** screen links
 to the repository and shows the licence texts (**Legal**), so they travel with the program.
 
