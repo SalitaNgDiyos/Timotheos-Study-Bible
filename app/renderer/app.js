@@ -2433,7 +2433,8 @@ function wireUi() {
       pin(t); return;
     }
     if (ctrlWordLookup && window.TimotheosModules && TimotheosModules.lookupWord) {
-      if (ctrlWord) TimotheosModules.lookupWord(ctrlWord);
+      const w = ctrlWord;
+      if (w) TimotheosModules.lookupWord(w);
       return;
     }
   });
