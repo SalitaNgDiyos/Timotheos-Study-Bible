@@ -121,7 +121,17 @@ async function init() {
   TimotheosBookSearch.init();
   TimotheosTools.init();
   window.BOOK_ABBR = {}; for (const bk of await api.books()) window.BOOK_ABBR[bk.id] = bk.abbr;
+  const lastCount = state.settings.lastModCount;   // how many Bibles and books the list had the last time
   await refreshModules((await firstList) || undefined);
+  // the list that is read at start can come out short (the phone's storage not ready yet): when it has fewer Bibles or books than last time, it is read again once, as Rescan does
+  try {
+    const nb = (state.allModules.bibles || []).length, nk = (state.allModules.books || []).length;
+    if (lastCount && (nb < (lastCount.bibles || 0) || nk < (lastCount.books || 0)) && !state.autoRescanned) {
+      state.autoRescanned = true;
+      const l = await api.rescan();
+      if (l && l.books) { state.infos.clear(); await refreshModules(l); }
+    }
+  } catch (e) { /* the list stays as it was */ }
   if (window.TimotheosSkins && TimotheosSkins.onAppReady) TimotheosSkins.onAppReady();
   if (window.TimotheosTour) TimotheosTour.auto().catch(() => {});   // first start: the tour; after an update: the tour of what is new (once, never when switched off)
   api.onMenu(cmd => runCommand(cmd));
@@ -431,6 +441,8 @@ async function refreshModules(list, opts) {
     catch (e) { /* the app starts empty, as before */ }
   }
   state.modules = visibleModules(state.allModules);
+  { const c = { bibles: (state.allModules.bibles || []).length, books: (state.allModules.books || []).length }, o = state.settings.lastModCount;
+    if (!o || o.bibles !== c.bibles || o.books !== c.books) { state.settings.lastModCount = c; if (window.save) window.save({ lastModCount: c }); } }
   if (window.TimotheosParallel) setTimeout(() => TimotheosParallel.onModulesChanged(), 0);
   const ids = state.modules.bibles.map(b => b.id);
   const prevZoom = (views()[0] && views()[0].zoom) || state.settings.bibleZoom || 1;
