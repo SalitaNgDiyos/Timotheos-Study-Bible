@@ -13,3 +13,4 @@ Timotheos 0.6.192
 - Android: the Piper natural voice prepares the next sentences while one is spoken and uses more of the phone's processor, so the long wait between sentences is gone.
 - If the list of Bibles and books read at start is shorter than the last time (books missing until you pressed Rescan), the program now rescans once by itself.
 - Android: tapping a sentence while a book is read aloud jumps there instead of stopping, and the Clipboard Monitor no longer causes an error every second.
+- Read aloud starts sooner after you tap a sentence: the first part spoken is a short phrase, and the rest of the sentence is prepared while it plays.
