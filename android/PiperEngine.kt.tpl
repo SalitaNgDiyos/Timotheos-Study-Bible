@@ -65,6 +65,8 @@ object PiperEngine {
   private var sysTts: TextToSpeech? = null
   private var sysTtsReady = false
   @Volatile private var activeTrack: AudioTrack? = null
+  @Volatile private var activeTrackRate: Int = 0
+  private val trackLock = Any()
   private val stopFlag = AtomicBoolean(false)
 
   private fun voicesRoot(ctx: Context): File = File(ctx.filesDir, "piper_voices").apply { mkdirs() }
@@ -355,48 +357,100 @@ object PiperEngine {
     }
   }
 
-  /** play sound that was made before; returns when it has been played or stop() was called */
-  fun playPcm(p: PiperPcm): JSONObject {
+  private fun buildTrack(sampleRate: Int): AudioTrack {
+    val minBuf = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+    return AudioTrack.Builder()
+      .setAudioAttributes(
+        AudioAttributes.Builder()
+          .setUsage(AudioAttributes.USAGE_MEDIA)
+          .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+          .build()
+      )
+      .setAudioFormat(
+        AudioFormat.Builder()
+          .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+          .setSampleRate(sampleRate)
+          .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+          .build()
+      )
+      .setBufferSizeInBytes(maxOf(minBuf * 2, 8192))
+      .setTransferMode(AudioTrack.MODE_STREAM)
+      .build()
+  }
+
+  private fun acquireStreamTrack(sampleRate: Int): AudioTrack {
+    synchronized(trackLock) {
+      val cur = activeTrack
+      if (cur != null && activeTrackRate == sampleRate && cur.state == AudioTrack.STATE_INITIALIZED) {
+        if (cur.playState != AudioTrack.PLAYSTATE_PLAYING) cur.play()
+        return cur
+      }
+      if (cur != null) {
+        try { cur.stop(); cur.release() } catch (_: Exception) {}
+        activeTrack = null
+        activeTrackRate = 0
+      }
+      val t = buildTrack(sampleRate)
+      t.play()
+      activeTrack = t
+      activeTrackRate = sampleRate
+      return t
+    }
+  }
+
+  fun beginStream() {
     stop()
     stopFlag.set(false)
+  }
+
+  /** stream a synthesized sentence through the persistent AudioTrack so Android keeps the audio pipeline active with the screen off */
+  fun playPcmContinuous(p: PiperPcm): JSONObject {
+    if (stopFlag.get()) return JSONObject().put("ok", true).put("canceled", true)
     return try {
       val pcm = p.pcm
-      val minBuf = AudioTrack.getMinBufferSize(p.sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-      val track = AudioTrack.Builder()
-        .setAudioAttributes(
-          AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .build()
-        )
-        .setAudioFormat(
-          AudioFormat.Builder()
-            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-            .setSampleRate(p.sampleRate)
-            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-            .build()
-        )
-        .setBufferSizeInBytes(maxOf(minBuf, 4096))
-        .setTransferMode(AudioTrack.MODE_STREAM)
-        .build()
-      activeTrack = track
-      track.play()
+      var track = acquireStreamTrack(p.sampleRate)
       var off = 0
+      var retried = false
       while (off < pcm.size && !stopFlag.get()) {
         val len = minOf(2048, pcm.size - off)
         val written = track.write(pcm, off, len)
-        if (written <= 0) break
+        if (written <= 0) {
+          if (!retried && !stopFlag.get()) {
+            retried = true
+            synchronized(trackLock) {
+              try { track.stop(); track.release() } catch (_: Exception) {}
+              if (activeTrack === track) { activeTrack = null; activeTrackRate = 0 }
+            }
+            track = acquireStreamTrack(p.sampleRate)
+            continue
+          }
+          break
+        }
         off += written
       }
-      try {
-        if (!stopFlag.get()) track.stop()
-        track.release()
-      } catch (_: Exception) {}
-      if (activeTrack === track) activeTrack = null
       JSONObject().put("ok", true).put("canceled", stopFlag.get())
     } catch (e: Throwable) {
       JSONObject().put("ok", false).put("error", e.message ?: e.javaClass.simpleName)
     }
+  }
+
+  fun endStream() {
+    synchronized(trackLock) {
+      val t = activeTrack
+      activeTrack = null
+      activeTrackRate = 0
+      if (t != null) {
+        try { t.stop(); t.release() } catch (_: Exception) {}
+      }
+    }
+  }
+
+  /** play sound that was made before; returns when it has been played or stop() was called */
+  fun playPcm(p: PiperPcm): JSONObject {
+    beginStream()
+    val res = playPcmContinuous(p)
+    if (!stopFlag.get()) endStream()
+    return res
   }
 
   fun speakLocal(ctx: Context, voiceId: String, text: String, rate: Float, volume: Float): JSONObject {
@@ -412,10 +466,13 @@ object PiperEngine {
 
   fun stop() {
     stopFlag.set(true)
-    val t = activeTrack
-    activeTrack = null
-    if (t != null) {
-      try { t.pause(); t.flush(); t.stop(); t.release() } catch (_: Exception) {}
+    synchronized(trackLock) {
+      val t = activeTrack
+      activeTrack = null
+      activeTrackRate = 0
+      if (t != null) {
+        try { t.pause(); t.flush(); t.stop(); t.release() } catch (_: Exception) {}
+      }
     }
   }
 }
