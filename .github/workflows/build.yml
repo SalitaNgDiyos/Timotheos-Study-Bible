@@ -64,8 +64,8 @@ jobs:
           printf '\nandroid {\n    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n            excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")\n        }\n    }\n}\n' >> "$G"
           grep -n -A4 "^dependencies {" "$G"
           mkdir -p bundled-lxxbyz signed
-          curl -4 -fL "https://ebible.org/Scriptures/eng-Brenton_usfm.zip" -o bundled-lxxbyz/eng-Brenton_usfm.zip
-          curl -4 -fL "https://ebible.org/Scriptures/engemtv_usfm.zip" -o bundled-lxxbyz/engemtv_usfm.zip
+          curl -4 -fL --retry 3 --retry-all-errors "https://ebible.org/Scriptures/eng-Brenton_usfm.zip" -o bundled-lxxbyz/eng-Brenton_usfm.zip
+          curl -4 -fL --retry 3 --retry-all-errors "https://ebible.org/Scriptures/engemtv_usfm.zip" -o bundled-lxxbyz/engemtv_usfm.zip
           ls -lh bundled-lxxbyz
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           VC=$((100000 + GITHUB_RUN_NUMBER))
