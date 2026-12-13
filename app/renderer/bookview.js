@@ -815,6 +815,7 @@ const TimotheosBookViews = (() => {
     if (firstHit >= 0) {
       activeIdx = firstHit;
       if (window.TimotheosDock && TimotheosDock.activate) TimotheosDock.activate('bm' + firstHit);
+      syncTitle(firstHit, (runState[firstHit] && runState[firstHit].title) || labelOf(runState[firstHit] && runState[firstHit].mod));
       return true;
     }
     return false;
