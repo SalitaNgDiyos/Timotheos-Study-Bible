@@ -11,3 +11,4 @@ Timotheos 0.6.192
 - Catalog and download addresses now point to the renamed repository (Timotheos-Study-Bible).
 - Read aloud in Book modules works sentence by sentence: the sentence being read is lit up, and tapping a sentence while reading is on continues from there.
 - Android: the Piper natural voice prepares the next sentences while one is spoken and uses more of the phone's processor, so the long wait between sentences is gone.
+- If the list of Bibles and books read at start is shorter than the last time (books missing until you pressed Rescan), the program now rescans once by itself.
