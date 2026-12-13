@@ -57,7 +57,7 @@ async function showLookup(o) {
   const title = [word, ...strongs, ...morphs].filter(Boolean).join(' · ') || 'Lookup';
   const libLoc = window.TimotheosDock && TimotheosDock.located ? TimotheosDock.located('lib') : null;
   const libOpen = !!(libLoc && !libLoc.hidden);
-  if (!libOpen && !strongs.length && !morphs.length && word && window.TimotheosBookViews && TimotheosBookViews.hasOpen && TimotheosBookViews.hasOpen()) {
+  if (!libOpen && word && window.TimotheosBookViews && TimotheosBookViews.hasOpen && TimotheosBookViews.hasOpen()) {
     if (await TimotheosBookViews.lookupWord(word)) return;
   }
   if (!(await openTab('lib'))) return;   // the Library gets its own space first (asked when it is closed)
@@ -2414,11 +2414,12 @@ function wireUi() {
   document.addEventListener('click', e => {
     const fl = e.target.closest('[data-find]');
     if (fl) { e.preventDefault(); $('#popup').classList.add('hidden'); TimotheosSearch.find((/^[GH]\d/i.test(fl.dataset.find) ? '' : 'm/ ') + fl.dataset.find); return; }
+    const ctrlWordLookup = !!(e.ctrlKey && !e.altKey && !e.shiftKey && e.button === 0 && inBibleText(e.target) && !e.target.closest('button, input, select, textarea, .menu'));
+    const ctrlWord = (ctrlWordLookup && window.TimotheosModules && TimotheosModules.wordAt) ? TimotheosModules.wordAt(e) : '';
     // a click anywhere in a verse (on a word, a number or the blank space) makes it the active verse
     let row = e.target.closest('.bv tr[data-v], .bv .pv[data-v]');
     if (!row) row = verseNear(e);   // the blank space between and beside the verses belongs to the nearest verse
-    if (row && !e.target.closest('button, input, select, textarea, .menu') && !String(window.getSelection()).trim()) selectVerse(+row.dataset.v, false);
-    const ctrlWordLookup = !!(e.ctrlKey && !e.altKey && !e.shiftKey && e.button === 0 && inBibleText(e.target) && !e.target.closest('button, input, select, textarea, .menu'));
+    if (!ctrlWordLookup && row && !e.target.closest('button, input, select, textarea, .menu') && !String(window.getSelection()).trim()) selectVerse(+row.dataset.v, false);
     const link = e.target.closest('[data-href]');
     if (link) {
       e.preventDefault(); if (phoneVerseLink(link)) return;
@@ -2431,9 +2432,8 @@ function wireUi() {
       if (!ctrlWordLookup && !clickLooksUp() && inBibleText(t)) return;   // words, Strong's words, footnote and cross-reference marks: hover shows them; Ctrl+Click or right-click → Look up opens the Library
       pin(t); return;
     }
-    if (ctrlWordLookup && window.TimotheosModules && TimotheosModules.wordAt && TimotheosModules.lookupWord) {
-      const w = TimotheosModules.wordAt(e);
-      if (w) TimotheosModules.lookupWord(w);
+    if (ctrlWordLookup && window.TimotheosModules && TimotheosModules.lookupWord) {
+      if (ctrlWord) TimotheosModules.lookupWord(ctrlWord);
       return;
     }
   });
