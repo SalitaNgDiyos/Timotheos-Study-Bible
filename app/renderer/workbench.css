@@ -8,7 +8,7 @@ body { font-size: var(--ui-size); font-family: var(--font-ui); }
 .ic { flex: none; display: block; }
 
 /* toolbar */
-.toolbar { background: var(--tool); color: var(--tooltext); gap: 3px; padding: 3px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.toolbar { background: var(--tool); color: var(--tooltext); gap: 3px; padding: 3px 10px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; overflow: hidden; }
 .brand { display: flex; align-items: center; gap: 7px; font: 600 16px var(--font-text); color: inherit; margin-right: 2px; }
 .brand .logo { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--accent); color: var(--tool); }
 :root[data-theme="dark"] .brand .logo { color: #111; }
@@ -623,7 +623,7 @@ body.altkeys .tmenu u { text-decoration: underline; }
 
 /* ---------------- 0.5.6: Design 2 Accordance-Style Commentary Header Bar, Dropdown & Stacked Feed ---------------- */
 #tab-cmt.cmttab { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
-.cmtbar { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-bottom: 1px solid var(--line); background: var(--panel); flex: none; flex-wrap: wrap; }
+.cmtbar { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-bottom: 1px solid var(--line); background: var(--panel); flex: none; flex-wrap: nowrap; overflow: hidden; }
 .cmthead { font: 700 calc(var(--ui-size, 13px) - 0.5px) var(--font-ui); color: var(--heading); white-space: nowrap; }
 .cdrop { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 6px;
   border: 1px solid var(--line); background: var(--card); color: var(--text); font: calc(var(--ui-size, 13px) - 0.5px) var(--font-ui); cursor: pointer; max-width: 240px; }
