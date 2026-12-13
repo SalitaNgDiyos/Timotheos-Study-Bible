@@ -74,7 +74,8 @@
     run++; busy = false; desk = null; ctl = { paused: false, jump: 0, target: null };
     if (ns) { ns = null; nativeCall('stop'); }
     cancelSpeech();
-    marks(false); document.querySelectorAll('.ttsbtn.on').forEach(e => e.classList.remove('on'));
+    marks(false); if (topicRun) { const tr = topicRun; topicRun = null; senUnwrap(tr.body); }
+    document.querySelectorAll('.ttsbtn.on').forEach(e => e.classList.remove('on'));
     const b = document.getElementById('ttsbar'); if (b) b.classList.add('hidden');
     document.querySelectorAll('[data-ttsgo]').forEach(x => x.classList.remove('on'));
     emit('');
@@ -121,11 +122,26 @@
       u.onend = done; u.onerror = done; speechSynthesis.speak(u);
     });
   }
+  /** a text cut into pieces that are read one after the other: at sentence ends first, then (when a sentence is long) at , ; : and last at spaces.
+   *  The phone prepares the next pieces while one is played, so small pieces mean a quick start and no wait in between; the PC starts its voice program for every piece, so its pieces stay bigger. */
   function chunks(t) {
-    if (t.length < 280) return [t];
+    const lim = nat() ? 160 : 280;
+    if (t.length <= lim) return [t];
     const out = []; let cur = '';
-    for (const s of t.match(/[^.!?;:]+[.!?;:]*\s*/g) || [t]) { if ((cur + s).length > 280 && cur) { out.push(cur); cur = ''; } cur += s; }
-    if (cur) out.push(cur); return out;
+    const flush = () => { if (cur.trim()) out.push(cur); cur = ''; };
+    const small = [];
+    for (const sen of t.match(/[^.!?;:]+[.!?;:]*\s*/g) || [t]) {
+      if (sen.length <= lim) { small.push(sen); continue; }
+      let part = '';
+      for (const w of sen.match(/[^,]+,?\s*/g) || [sen]) {
+        if ((part + w).length > lim && part) { small.push(part); part = ''; }
+        if (w.length > lim) { for (let i = 0; i < w.length; i += lim) small.push(w.slice(i, i + lim)); }
+        else part += w;
+      }
+      if (part) small.push(part);
+    }
+    for (const x of small) { if ((cur + x).length > lim && cur) flush(); cur += x; }
+    flush(); return out;
   }
   const ic = n => (window.TimotheosIcons ? TimotheosIcons.icon(n, 22) : '');
   const SVG = { play: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', pause: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>', stop: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>',
@@ -157,6 +173,7 @@
   }
   /** read pieces one after another, marking each element while it is read; true when all were read */
   async function speakPieces(pieces, lang, my, label) {
+    let lastPara = null;
     const v = await voiceFor(lang);
     if (!v) { flash(isLinuxHost() ? 'No voice found on Linux – install Speech Dispatcher (e.g. RHVoice) or download a Piper natural voice in Options → Read aloud' : (have() ? `No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud` : 'Reading aloud is not available on this device')); return false; }
     let k = 0;
@@ -172,7 +189,10 @@
           TimotheosTv.onActiveVerseChanged();
         }
       }
-      if (p.els && p.els.length) { for (const x of p.els) x.classList.add('speaking'); scrollQuiet(p.els[0]); }
+      if (p.els && p.els.length) {
+        for (const x of p.els) x.classList.add('speaking'); scrollQuiet(p.els[0]);
+        if (p.el && !p.ref && window.TimotheosTv && TimotheosTv.onBookParagraphSpoken && p.el !== lastPara) { lastPara = p.el; TimotheosTv.onBookParagraphSpoken(p.el); }
+      }
       else if (p.el) {
         p.el.classList.add('speaking'); scrollQuiet(p.el);
         if (!p.ref && window.TimotheosTv && TimotheosTv.onBookParagraphSpoken) TimotheosTv.onBookParagraphSpoken(p.el);
@@ -336,6 +356,7 @@
   async function showPiece(m) {
     const s = ns; if (!s || !m) return;
     bar(m.lbl);
+    if (m.els && m.els.length) { marks(false); const ok = m.els.filter(x => x.isConnected); for (const x of ok) x.classList.add('speaking'); if (ok.length) scrollQuiet(ok[0]); return; }
     if (m.el) { marks(false); if (m.el.isConnected) { m.el.classList.add('speaking'); scrollQuiet(m.el); } return; }
     if (!s.shown || s.shown.b !== m.b || s.shown.c !== m.c) {
       const cur = refOfView(s.i); s.shown = { b: m.b, c: m.c };
@@ -506,7 +527,7 @@
     const c = cfg(); run++; busy = true; ctl = { paused: false, jump: 0 }; if (btn) btn.classList.add('on', 'ttsbtn');
     const s = ns = { kind: 'topic', i: 0, mode: 'topic', loop: false, metas: [], g: 0, want: 0, cur: 0, starts: [], exhausted: true };
     const payload = [];
-    for (const p of pieces) { const t = String(p.text || '').replace(/\s+/g, ' ').trim(); if (!t) continue; s.g++; for (const x of chunks(t)) { s.metas.push({ el: p.el, lbl: title }); payload.push({ t: x, g: s.g, l: title, r: '' }); } }
+    for (const p of pieces) { const t = String(p.text || '').replace(/\s+/g, ' ').trim(); if (!t) continue; s.g++; for (const x of chunks(t)) { s.metas.push({ el: p.el, els: p.els, lbl: title }); payload.push({ t: x, g: s.g, l: title, r: '' }); } }
     if (!payload.length) { stop(); return; }
     window.__twTts = onNative;
     nativeCall('start', JSON.stringify({ pieces: payload, loop: false, voice: v.voiceURI, lang: v.lang, rate: c.rate || 1, pitch: c.pitch || 1, volume: c.volume == null ? 1 : c.volume, label: title, start: 0, ctx: JSON.stringify({ kind: 'topic' }) }));
@@ -515,14 +536,74 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) nativeSync(); });
   if (nat()) setTimeout(nativeSync, 3500);
 
+  /* ---- a Book topic is read sentence by sentence: each sentence is wrapped in a span, so that it can be lit up and tapped ---- */
+  const SKIP_READ = 'sup, .xrs, .unote, .noteicon, .vno, .cm, .cl, .fnlist, .rabbr, .src';
+  function senUnwrap(root) {
+    for (const sp of [...(root || document).querySelectorAll('span.tw-sen')]) {
+      const par = sp.parentNode; if (!par) continue;
+      while (sp.firstChild) par.insertBefore(sp.firstChild, sp);
+      par.removeChild(sp); par.normalize();
+    }
+  }
+  /** wraps the sentences of one block (paragraph, line, cell, heading); returns [{ text, els }] */
+  function senWrapBlock(el, next) {
+    const nodes = []; const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let full = '';
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const pe = n.parentElement; if (pe && pe.closest(SKIP_READ)) continue;
+      nodes.push({ n, from: full.length }); full += n.nodeValue;
+    }
+    const sens = []; const re = /[^.!?]+(?:[.!?]+["'\u201d\u2019)\]]*|$)\s*/g; let m;
+    while ((m = re.exec(full)) !== null) { if (m[0] === '') { re.lastIndex++; continue; } if (m[0].trim()) sens.push({ a: m.index, b: m.index + m[0].length }); }
+    if (!sens.length) return [];
+    // merge a very short sentence (St. / v. / 3.) into the next one, so that the voice does not read a lone word
+    for (let k = 0; k < sens.length - 1; k++) if (full.slice(sens[k].a, sens[k].b).trim().length < 4) { sens[k + 1].a = sens[k].a; sens.splice(k, 1); k--; }
+    const segs = [];
+    sens.forEach((se, si) => { for (const nd of nodes) { const a = Math.max(se.a, nd.from), b = Math.min(se.b, nd.from + nd.n.nodeValue.length); if (b > a && nd.n.nodeValue.slice(a - nd.from, b - nd.from).trim()) segs.push({ nd, a: a - nd.from, b: b - nd.from, si }); } });
+    const spans = sens.map(() => []);
+    segs.sort((x, y) => (y.nd.from + y.a) - (x.nd.from + x.a));   // from the end, so that splitting one text does not move the places still to do
+    for (const g of segs) {
+      const r = document.createRange(); r.setStart(g.nd.n, g.a); r.setEnd(g.nd.n, g.b);
+      const sp = document.createElement('span'); sp.className = 'tw-sen'; r.surroundContents(sp); spans[g.si].unshift(sp);
+    }
+    return sens.map((se, si) => ({ text: full.slice(se.a, se.b).replace(/\s+/g, ' ').trim(), els: spans[si], el }))
+      .filter(x => x.text && x.els.length);
+  }
+  let topicRun = null;   // { body, modId, count } while a Book topic is read
+  /** every sentence of the open topic, in order; the clicked one has its number in data-sid */
+  function topicSentences(body) {
+    senUnwrap(body);
+    const blocks = [...body.querySelectorAll('h4, p, li, td')].filter(e => !e.querySelector('p, li, td') && readable(e));
+    const out = [];
+    if (!blocks.length) return readable(body).split(/(?<=[.!?])\s+/).map(text => ({ text }));
+    for (const el of blocks) {
+      const ps = senWrapBlock(el);
+      if (ps.length) for (const x of ps) out.push(x); else out.push({ text: readable(el), el });
+    }
+    out.forEach((x, k) => { if (x.els) for (const e of x.els) e.dataset.sid = k; });
+    return out;
+  }
+  document.addEventListener('click', e => {
+    if (!topicRun || !busy) return;
+    const sp = e.target.closest && e.target.closest('span.tw-sen'); if (!sp || sp.dataset.sid == null) return;
+    if (e.target.closest('a, button, input, select, textarea, .noteicon, sup')) return;
+    if (window.getSelection && String(window.getSelection()).trim()) return;   // the reader is selecting text
+    const run0 = topicRun, at = +sp.dataset.sid;
+    e.preventDefault(); e.stopPropagation();
+    stop();
+    speakTopic(null, run0.body, run0.modId, at);
+  }, true);
+
   /** the open Library topic */
-  async function speakTopic(btn, bodyEl, modId) {
+  async function speakTopic(btn, bodyEl, modId, startAt) {
     const body = bodyEl || document.querySelector('#libBody'); if (!body || !body.textContent.trim()) return flash('Open a topic first');
     if (busy) { stop(); return; }
     const targetId = modId || TimotheosModules.lib.cur;
     const m = (state.modules.books || []).find(b => b.id === targetId) || {};
-    const blocks = [...body.querySelectorAll('h4, p, li, td')].filter(e => !e.querySelector('p, li, td') && readable(e));
-    const pieces = blocks.length ? blocks.map(el => ({ text: readable(el), el })) : readable(body).split(/(?<=[.!?])\s+/).map(text => ({ text }));
+    const all = topicSentences(body);
+    const first = startAt > 0 && startAt < all.length ? startAt : 0;
+    const pieces = all.slice(first);
+    topicRun = { body, modId: targetId };
     const bypassNat = !!(window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio());
     if (nat() && !bypassNat) return speakTopicNative(pieces, cfg().lang || langOf(m.lang), m.title || '', btn);
     const my = ++run; busy = true; ctl = { paused: false, jump: 0 }; if (btn) btn.classList.add('on', 'ttsbtn');
@@ -665,5 +746,5 @@
   function control(t) { const b = document.getElementById('ttsbar'); const x = b && b.querySelector(`[data-t="${t}"]`); if (x) x.click(); else if (t === 'stop') stop(); }
   function setCfg(k, v) { const n = cfg(); n[k] = v; store(n); emit(); }
   window.TimotheosSpeech = {
-    clearVoiceCache: () => { linuxCache = null; }, askBackground, speakView, speakTopic, voicesDialog, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
+    _test: { topicSentences, senUnwrap, chunks }, clearVoiceCache: () => { linuxCache = null; }, askBackground, speakView, speakTopic, voicesDialog, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
 })();

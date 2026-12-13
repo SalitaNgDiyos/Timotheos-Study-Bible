@@ -9,3 +9,5 @@ Timotheos 0.6.192
 - Update checker & polish: auto-prompt today's builds on startup, live Shift+Ctrl+F5 refresh of open Book/Library panels, RTF hex escapes in tw:// popups, and automatic per-build What's New notes.
 - Fix the Android Book modules page staying blank (a search box and no topic list) when a big book such as Ante-Nicene Fathers was opened after an earlier slow or failed load.
 - Catalog and download addresses now point to the renamed repository (Timotheos-Study-Bible).
+- Read aloud in Book modules works sentence by sentence: the sentence being read is lit up, and tapping a sentence while reading is on continues from there.
+- Android: the Piper natural voice prepares the next sentences while one is spoken and uses more of the phone's processor, so the long wait between sentences is gone.
