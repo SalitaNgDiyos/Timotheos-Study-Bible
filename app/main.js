@@ -1268,8 +1268,17 @@ app.whenReady().then(async () => {
       const exeDir = path.dirname(process.execPath);
       const targetAsar = path.join(exeDir, 'resources', 'app.asar');
       if (!rawFs.existsSync(targetAsar)) throw new Error('Current installation does not use resources/app.asar.');
-      let writable = false;
-      try { fs.accessSync(path.dirname(targetAsar), fs.constants.W_OK); writable = true; } catch (_) {}
+      const isDirWritable = dir => {
+        try {
+          const probe = path.join(dir, `.tw-wcheck-${process.pid}-${Date.now()}`);
+          rawFs.writeFileSync(probe, '');
+          rawFs.unlinkSync(probe);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      };
+      const writable = isDirWritable(path.dirname(targetAsar));
       if (process.platform === 'linux') {
         if (writable) {
           const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-asar-'));
@@ -1302,20 +1311,34 @@ app.whenReady().then(async () => {
         if (code === 126) return 'cancelled';
         throw new Error('Could not replace resources/app.asar (exit ' + code + ').');
       }
-      if (process.platform === 'win32' && writable) {
+      if (process.platform === 'win32') {
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-asar-'));
         const psQ = s => `'${String(s).replace(/'/g, "''")}'`;
         const psPath = path.join(tmpDir, 'apply.ps1');
         fs.writeFileSync(psPath, [
           '$ErrorActionPreference = "Stop"',
-          `Wait-Process -Id ${process.pid} -Timeout 15 -ErrorAction SilentlyContinue`,
-          'Start-Sleep -Milliseconds 300',
-          `Copy-Item -LiteralPath ${psQ(fp)} -Destination ${psQ(targetAsar)} -Force`,
+          `Wait-Process -Id ${process.pid} -Timeout 20 -ErrorAction SilentlyContinue`,
+          'Start-Sleep -Milliseconds 400',
+          '$copied = $false',
+          'for ($i = 0; $i -lt 25; $i++) {',
+          '  try {',
+          `    Copy-Item -LiteralPath ${psQ(fp)} -Destination ${psQ(targetAsar)} -Force`,
+          '    $copied = $true',
+          '    break',
+          '  } catch {',
+          '    Start-Sleep -Milliseconds 400',
+          '  }',
+          '}',
+          "if (-not $copied) { throw 'Could not replace resources\\app.asar while files were in use.' }",
           `Remove-Item -LiteralPath ${psQ(fp)} -Force -ErrorAction SilentlyContinue`,
           `Start-Process -FilePath ${psQ(process.execPath)}`,
           `Remove-Item -LiteralPath ${psQ(tmpDir)} -Recurse -Force -ErrorAction SilentlyContinue`,
         ].join('\r\n') + '\r\n', 'utf8');
-        const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', psPath], { detached: true, stdio: 'ignore' });
+        const psArgs = writable
+          ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', psPath]
+          : ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command',
+             `Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',${psQ(psPath)})`];
+        const child = spawn('powershell.exe', psArgs, { detached: true, stdio: 'ignore', windowsHide: true });
         child.unref();
         setTimeout(() => app.exit(0), 400);
         return 'restarting';
@@ -1408,8 +1431,14 @@ app.whenReady().then(async () => {
         `}`,
         `if (-not (Test-Path (Join-Path $src 'Timotheos.exe'))) { throw 'Portable update archive does not contain Timotheos.exe.' }`,
         `$dst = ${psQ(exeDir)}`,
+        'Start-Sleep -Milliseconds 400',
         `Get-ChildItem -LiteralPath $src -Force | Where-Object { $_.Name -ne 'Timotheos Data' -and $_.Name -ne 'portable.json' } | ForEach-Object {`,
-        `  Copy-Item -LiteralPath $_.FullName -Destination $dst -Recurse -Force`,
+        `  $item = $_`,
+        `  $ok = $false`,
+        `  for ($i = 0; $i -lt 25; $i++) {`,
+        `    try { Copy-Item -LiteralPath $item.FullName -Destination $dst -Recurse -Force; $ok = $true; break } catch { Start-Sleep -Milliseconds 400 }`,
+        `  }`,
+        `  if (-not $ok) { throw ("Could not update " + $item.Name) }`,
         `}`,
         `Remove-Item -LiteralPath ${psQ(fp)} -Force -ErrorAction SilentlyContinue`,
         `Start-Process -FilePath (Join-Path $dst 'Timotheos.exe')`,
@@ -1426,10 +1455,22 @@ app.whenReady().then(async () => {
     }
     if (process.platform === 'win32' && /\.exe$/i.test(fp)) {
       const installDir = path.dirname(process.execPath);
-      const child = spawn(fp, ['/S', `/D=${installDir}`], {
+      const psQ = s => `'${String(s).replace(/'/g, "''")}'`;
+      let dirWritable = false;
+      try {
+        const probe = path.join(installDir, `.tw-wcheck-${process.pid}-${Date.now()}`);
+        rawFs.writeFileSync(probe, '');
+        rawFs.unlinkSync(probe);
+        dirWritable = true;
+      } catch (_) {}
+      const nsisArgs = `/S /D=${installDir}`;
+      const cmd = dirWritable
+        ? `Start-Process -FilePath ${psQ(fp)} -ArgumentList ${psQ(nsisArgs)}`
+        : `Start-Process -FilePath ${psQ(fp)} -Verb RunAs -ArgumentList ${psQ(nsisArgs)}`;
+      const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', cmd], {
         detached: true,
         stdio: 'ignore',
-        windowsVerbatimArguments: true
+        windowsHide: true,
       });
       child.unref();
       setTimeout(() => app.exit(0), 500);
