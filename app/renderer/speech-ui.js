@@ -37,7 +37,7 @@
         linuxCache = Array.isArray(res) ? res : (res && Array.isArray(res.voices) ? res.voices : []);
       }
       nativeList = Array.isArray(linuxCache) ? linuxCache : [];
-      if (isLinuxHost()) return nativeList.filter(v => v && v.backend === 'piper');
+      if (isLinuxHost()) return nativeList.filter(v => v && (v.backend === 'piper' || v.backend === 'spd-say'));
     }
     if (!haveWeb()) return nativeList;
     let v = speechSynthesis.getVoices();
@@ -193,7 +193,7 @@
   /** read pieces one after another, marking each element while it is read; true when all were read */
   async function speakPieces(pieces, lang, my, label) {
     const v = await voiceFor(lang);
-    if (!v) { flash(isLinuxHost() ? 'No Piper natural voice installed yet – download one in Options → Read aloud' : (have() ? `No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud` : 'Reading aloud is not available on this device')); return false; }
+    if (!v) { flash(isLinuxHost() ? 'No voice found on Linux – install Speech Dispatcher (e.g. RHVoice) or download a Piper natural voice in Options → Read aloud' : (have() ? `No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud` : 'Reading aloud is not available on this device')); return false; }
     let k = 0;
     while (k < pieces.length) {
       if (!alive(my)) return false;
@@ -612,7 +612,7 @@
       </div>
       <p class="small" id="ttsPiperStatus" aria-live="polite"></p>` : '';
     const hintTail = isLinuxHost()
-      ? (all.length ? 'More natural Piper voices can be downloaded below.' : 'Download a natural Piper voice below to enable Read Aloud on Linux.')
+      ? (all.length ? 'Built-in Piper natural voices and Linux Speech Dispatcher voices (such as RHVoice or system Piper) are supported. More Piper voices can be downloaded below.' : 'Download a natural Piper voice below, or configure Linux Speech Dispatcher (such as RHVoice or system Piper).')
       : 'More voices come with the device\'s own speech settings.';
     root.innerHTML = `${have() ? `<p class="small">${all.length} voice${all.length === 1 ? '' : 's'} found on this device. A Bible is read in the voice chosen for its language. ${hintTail}</p>` : '<p class="note">Reading aloud is not available on this device.</p>'}${piperBox}
       <h4>Language and voice</h4>
