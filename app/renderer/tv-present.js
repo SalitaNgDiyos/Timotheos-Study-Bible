@@ -135,26 +135,47 @@
     });
 
     const visible = [];
+    const MAX_SLIDE_CHARS = 340;
+    let totalChars = 0;
+
+    if (bookCtx && bookCtx.activeEl && bookCtx.activeEl.isConnected) {
+      const cleaned = sanitizeBookBlockHtml(bookCtx.activeEl);
+      if (cleaned) {
+        return { html: cleaned.html, text: cleaned.text };
+      }
+    }
+
     if (leafBlocks.length) {
       for (const el of leafBlocks) {
         const r = el.getBoundingClientRect();
         if (r.height < 2) continue;
         if (r.bottom < viewTop || r.top > viewBot) continue;
-        // If a single block is much taller than the viewport, slice its text by scroll progress
-        if (r.height > viewRect.height * 1.15) {
-          const fullText = (el.textContent || '').replace(/\s+/g, ' ').trim();
-          const fracStart = Math.max(0, Math.min(0.92, (viewTop - r.top) / r.height));
-          const fracSpan = Math.max(0.18, Math.min(1, viewRect.height / r.height));
-          let sIdx = Math.floor(fullText.length * fracStart);
-          if (sIdx > 0) { const sp = fullText.indexOf(' ', sIdx); if (sp > 0 && sp - sIdx < 24) sIdx = sp + 1; }
-          let eIdx = Math.min(fullText.length, Math.ceil(fullText.length * (fracStart + fracSpan)));
-          if (eIdx < fullText.length) { const sp = fullText.lastIndexOf(' ', eIdx); if (sp > sIdx + 40) eIdx = sp; }
-          const slice = fullText.slice(sIdx, eIdx).trim();
-          if (slice) visible.push({ html: `<p>${esc(slice)}</p>`, text: slice });
-          continue;
+        // If a single block is taller than the viewport or very long, slice a crisp PowerPoint-sized chunk by scroll progress
+        const rawText = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (r.height > viewRect.height * 0.9 || rawText.length > MAX_SLIDE_CHARS + 120) {
+          if (visible.length > 0) break;
+          const fracStart = r.height > 10 ? Math.max(0, Math.min(0.88, (viewTop - r.top) / r.height)) : 0;
+          let sIdx = Math.floor(rawText.length * fracStart);
+          if (sIdx > 0) { const sp = rawText.indexOf(' ', sIdx); if (sp > 0 && sp - sIdx < 24) sIdx = sp + 1; }
+          let eIdx = Math.min(rawText.length, sIdx + MAX_SLIDE_CHARS);
+          if (eIdx < rawText.length) {
+            const sp = rawText.lastIndexOf(' ', eIdx);
+            if (sp > sIdx + 80) eIdx = sp;
+          }
+          const slice = rawText.slice(sIdx, eIdx).trim();
+          if (slice) {
+            const prefix = sIdx > 0 ? '…' : '';
+            const suffix = eIdx < rawText.length ? '…' : '';
+            visible.push({ html: `<p>${esc(prefix + slice + suffix)}</p>`, text: slice });
+          }
+          break;
         }
         const cleaned = sanitizeBookBlockHtml(el);
-        if (cleaned) visible.push(cleaned);
+        if (!cleaned) continue;
+        if (visible.length > 0 && totalChars + cleaned.text.length > MAX_SLIDE_CHARS) break;
+        visible.push(cleaned);
+        totalChars += cleaned.text.length;
+        if (visible.length >= 2 || totalChars >= MAX_SLIDE_CHARS * 0.85) break;
       }
       if (!visible.length && leafBlocks[0]) {
         const cleaned = sanitizeBookBlockHtml(leafBlocks[0]);
@@ -165,10 +186,15 @@
       if (fullText) {
         const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
         const ratio = Math.max(0, Math.min(1, scroller.scrollTop / maxScroll));
-        const chunkLen = Math.min(fullText.length, 520);
-        const start = Math.floor(Math.max(0, fullText.length - chunkLen) * ratio);
-        const slice = fullText.slice(start, start + chunkLen).trim();
-        visible.push({ html: `<p>${esc(slice)}</p>`, text: slice });
+        const chunkLen = Math.min(fullText.length, MAX_SLIDE_CHARS);
+        let start = Math.floor(Math.max(0, fullText.length - chunkLen) * ratio);
+        if (start > 0) { const sp = fullText.indexOf(' ', start); if (sp > 0 && sp - start < 24) start = sp + 1; }
+        let end = Math.min(fullText.length, start + chunkLen);
+        if (end < fullText.length) { const sp = fullText.lastIndexOf(' ', end); if (sp > start + 80) end = sp; }
+        const slice = fullText.slice(start, end).trim();
+        const prefix = start > 0 ? '…' : '';
+        const suffix = end < fullText.length ? '…' : '';
+        visible.push({ html: `<p>${esc(prefix + slice + suffix)}</p>`, text: slice });
       }
     }
     return {
@@ -344,10 +370,12 @@
   function onBookTopicChanged(ctx) {
     if (!ctx || !ctx.bodyEl) return;
     bookCtx = {
+      modId: ctx.modId || (bookCtx && bookCtx.modId) || null,
       topic: String(ctx.topic || '').trim() || 'Library',
       modTitle: String(ctx.modTitle || '').trim(),
       bodyEl: ctx.bodyEl,
       scrollEl: ctx.scrollEl || ctx.bodyEl,
+      activeEl: null,
     };
     if (!live) return;
     clearTimeout(bookScrollTimer);
@@ -358,15 +386,26 @@
     if (!live) return;
     if (ctx && ctx.bodyEl) {
       bookCtx = {
+        modId: ctx.modId || (bookCtx && bookCtx.modId) || null,
         topic: String(ctx.topic || (bookCtx && bookCtx.topic) || '').trim() || 'Library',
         modTitle: String(ctx.modTitle || (bookCtx && bookCtx.modTitle) || '').trim(),
         bodyEl: ctx.bodyEl,
         scrollEl: ctx.scrollEl || ctx.bodyEl,
+        activeEl: null,
       };
+    } else if (bookCtx) {
+      bookCtx.activeEl = null;
     }
     if (!bookCtx) return;
     clearTimeout(bookScrollTimer);
-    bookScrollTimer = setTimeout(pushSlide, 120);
+    bookScrollTimer = setTimeout(pushSlide, 100);
+  }
+
+  function onBookParagraphSpoken(el) {
+    if (!live || !bookCtx) return;
+    bookCtx.activeEl = (el && el.isConnected) ? el : null;
+    clearTimeout(bookScrollTimer);
+    pushSlide();
   }
 
   function clearBookMode() {
@@ -473,6 +512,7 @@
       if (a === 'speak') {
         if (window.TimotheosSpeech) {
           if (TimotheosSpeech.isSpeaking && TimotheosSpeech.isSpeaking()) TimotheosSpeech.stop();
+          else if (bookCtx && bookCtx.bodyEl && TimotheosSpeech.speakTopic) TimotheosSpeech.speakTopic(null, bookCtx.bodyEl, bookCtx.modId || null);
           else if (TimotheosSpeech.speakView) TimotheosSpeech.speakView((state && state.active) || 0, null);
         }
       }
@@ -682,6 +722,7 @@
     onActiveVerseChanged,
     onBookTopicChanged,
     onBookScrolled,
+    onBookParagraphSpoken,
     clearBookMode,
     shouldRouteAudio,
     playVerseAudio,
