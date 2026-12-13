@@ -13,7 +13,7 @@ function canPatchAppAsar() {
       ? path.resolve(exeDir, '..', 'Resources')
       : path.join(exeDir, 'resources');
     if (!fs.existsSync(path.join(resDir, 'app.asar'))) return false;
-    if (process.platform === 'linux') return true;
+    if (process.platform === 'linux' || process.platform === 'win32') return true;
     fs.accessSync(resDir, fs.constants.W_OK);
     return true;
   } catch (_) {
