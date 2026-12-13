@@ -334,7 +334,7 @@
    * The page only marks the verse that is being read, turns to the next chapter with it, and keeps the playlist filled up. */
   const nat = () => !!(window.TwSpeech && typeof window.TwSpeech.start === 'function');
   const nativeCall = (fn, ...a) => { try { return window.TwSpeech[fn](...a); } catch (e) { return null; } };
-  const NAHEAD = 15;                // chapters kept in the playlist after the one being read
+  const NAHEAD = 25;                // chapters kept in the playlist after the one being read
   let ns = null;                    // { kind, i, mode, loop, metas:[{b,c,v,lbl,el}], bibleId, last, starts, g, exhausted, want, cur, shown, lang, btn, range }
   /** the readable verses of a chapter, from the Bible's own text (no pane has to show it) */
   async function chapPieces(bibleId, b, c, lo, hi) {
@@ -469,7 +469,7 @@
         await addChap(cur.b, cur.c, cur.v || 1, Infinity);
         // preload up to 2 following non-empty chapters directly into the initial start payload
         let preloaded = 0;
-        while (ns === s && preloaded < 2) {
+        while (ns === s && preloaded < 5) {
           const nx = nextRef(s.last, bibleId);
           if (!nx) { s.exhausted = true; break; }
           s.last = nx;
@@ -629,6 +629,10 @@
   }
   async function playBookTopic() {
     const q = bookQ; if (!q) return;
+    const bypassNat = !!(window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio());
+    if (nat() && !bypassNat && q.ids.length > 1) {
+      return playBookQueueNative(q);
+    }
     try { await TimotheosModules.showTopic(q.modId, q.ids[q.i], false); } catch (e) { bookQ = null; return; }
     if (bookQ !== q) return;
     const body = document.querySelector('#libBody'); if (!body) { bookQ = null; return; }
@@ -636,6 +640,79 @@
     if (bookQ !== q) return;
     fromBook = true;
     await speakTopic(null, body, q.modId);
+  }
+  /** Android screen-off book reading: queue all chosen topics into the single foreground SpeechService playlist so playback never stops between topics */
+  async function playBookQueueNative(q) {
+    const m = (state.modules.books || []).find(b => b.id === q.modId) || {};
+    const lang = cfg().lang || langOf(m.lang);
+    const v = await voiceFor(lang);
+    if (!v) { bookQ = null; return flash(`No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud`); }
+    try { await TimotheosModules.showTopic(q.modId, q.ids[0], false); } catch (e) { bookQ = null; return; }
+    if (bookQ !== q) return;
+    const body = document.querySelector('#libBody');
+    await new Promise(r => setTimeout(r, 60));
+    if (bookQ !== q) return;
+    const c = cfg(); run++; busy = true; ctl = { paused: false, jump: 0 };
+    const title = m.title || '';
+    const s = ns = { kind: 'topic', i: 0, mode: 'topic', loop: false, metas: [], g: 0, want: 0, cur: 0, starts: [], exhausted: true };
+    const payload = [];
+    const pushTextPieces = (pieces, lbl) => {
+      for (const p of pieces) {
+        const t = String(p.text || '').replace(/\s+/g, ' ').trim();
+        if (!t) continue;
+        s.g++;
+        for (const x of (payload.length ? chunks(t) : firstShort(t))) {
+          s.metas.push({ el: p.el || null, els: p.els || null, lbl });
+          payload.push({ t: x, g: s.g, l: lbl, r: '' });
+        }
+      }
+    };
+    if (body && body.textContent.trim()) {
+      topicRun = { body, modId: q.modId };
+      pushTextPieces(topicSentences(body), title);
+    }
+    const restIds = q.ids.slice(1);
+    const extractHtmlPieces = html => {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html || '';
+      tmp.querySelectorAll(SKIP_READ).forEach(el => el.remove());
+      const raw = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+      return raw ? [{ text: raw }] : [];
+    };
+    // Preload first 2 extra topics before starting SpeechService, then append the rest asynchronously
+    let idx = 0;
+    while (idx < restIds.length && idx < 2 && ns === s) {
+      const t = await api.bookTopic(q.modId, restIds[idx]).catch(() => null);
+      idx++;
+      if (!t || !t.html) continue;
+      const lbl = t.subject ? `${title ? title + ' · ' : ''}${t.subject}` : title;
+      pushTextPieces(extractHtmlPieces(t.html), lbl);
+    }
+    if (ns !== s) return;
+    if (!payload.length) { bookQ = null; stop(); return; }
+    bookQ = null; // handled natively in one continuous playlist
+    window.__twTts = onNative;
+    nativeCall('start', JSON.stringify({ pieces: payload, loop: false, hasMore: idx < restIds.length, voice: v.voiceURI, lang: v.lang, rate: c.rate || 1, pitch: c.pitch || 1, volume: c.volume == null ? 1 : c.volume, label: payload[0].l || title, start: 0, ctx: JSON.stringify({ kind: 'topic' }) }));
+    bar(payload[0].l || title); pump(); askBackground();
+    while (idx < restIds.length && ns === s) {
+      const t = await api.bookTopic(q.modId, restIds[idx]).catch(() => null);
+      idx++;
+      if (ns !== s) return;
+      if (!t || !t.html) continue;
+      const lbl = t.subject ? `${title ? title + ' · ' : ''}${t.subject}` : title;
+      const addList = [];
+      for (const p of extractHtmlPieces(t.html)) {
+        const txt = String(p.text || '').replace(/\s+/g, ' ').trim();
+        if (!txt) continue;
+        s.g++;
+        for (const x of chunks(txt)) {
+          s.metas.push({ el: null, els: null, lbl });
+          addList.push({ t: x, g: s.g, l: lbl, r: '' });
+        }
+      }
+      if (addList.length) nativeCall('append', JSON.stringify(addList));
+    }
+    if (ns === s) nativeCall('setHasMore', false);
   }
   /** the box of Read aloud for a Book module: this topic, on to the end of the book, or topics chosen in a tree */
   async function bookMenu(btn) {
@@ -653,19 +730,78 @@
       bookQ = { modId: lib.cur, ids: ord.slice(cur >= 0 ? cur : 0).map(x => x.t.id), i: 0 };
       return playBookTopic();
     }
-    const rows = ord.map((x, k) => `<label class="bkrow" style="display:block;padding:3px 4px 3px ${4 + Math.min(x.d, 10) * 16}px"><input type="checkbox" data-k="${k}"${k === cur ? ' checked' : ''}> ${esc2(x.t.subject || '(untitled)')}</label>`).join('');
-    const tree = `<div class="small" id="bkSel" style="margin-bottom:6px"><a href="#" data-sel="all">Select all</a> · <a href="#" data-sel="none">Clear</a> · <a href="#" data-sel="here">From the open topic to the end</a></div>
+    const parentOf = new Array(ord.length).fill(-1);
+    const hasKids = new Array(ord.length).fill(false);
+    const stack = [];
+    for (let k = 0; k < ord.length; k++) {
+      const d = ord[k].d;
+      while (stack.length && ord[stack[stack.length - 1]].d >= d) stack.pop();
+      parentOf[k] = stack.length ? stack[stack.length - 1] : -1;
+      if (parentOf[k] >= 0) hasKids[parentOf[k]] = true;
+      stack.push(k);
+    }
+    const expanded = new Set(); // start collapsed so the user expands each parent topic to select
+    const rows = ord.map((x, k) => {
+      const pad = 4 + Math.min(x.d, 10) * 16;
+      const tog = hasKids[k]
+        ? `<button type="button" class="bktog" data-tog="${k}" aria-label="Expand or collapse" style="background:none;border:0;color:inherit;cursor:pointer;padding:0 4px 0 0;font-size:12px;line-height:1;width:16px;text-align:center;flex:none">▸</button>`
+        : `<span style="display:inline-block;width:16px;flex:none"></span>`;
+      const hide = x.d > 0 ? 'display:none;' : 'display:flex;';
+      return `<div class="bkrow" data-k="${k}" style="${hide}align-items:center;padding:3px 4px 3px ${pad}px">${tog}<label style="display:flex;align-items:center;gap:5px;flex:1;cursor:pointer"><input type="checkbox" data-k="${k}"${k === cur ? ' checked' : ''}><span>${esc2(x.t.subject || '(untitled)')}</span></label></div>`;
+    }).join('');
+    const tree = `<div style="margin-bottom:6px"><input type="search" id="bkFilter" placeholder="Filter topics…" autocomplete="off" style="width:100%;box-sizing:border-box;padding:5px 8px;border:1px solid var(--line,#8884);border-radius:6px;background:var(--bg2,transparent);color:inherit"></div>
+      <div class="small" id="bkSel" style="margin-bottom:6px"><a href="#" data-sel="all">Select all</a> · <a href="#" data-sel="none">Clear</a> · <a href="#" data-sel="here">From the open topic to the end</a> · <a href="#" data-sel="expand">Expand all</a> · <a href="#" data-sel="collapse">Collapse all</a></div>
       <div id="bkTree" style="max-height:52vh;overflow:auto;border:1px solid var(--line,#8884);border-radius:6px;padding:4px">${rows}</div><p class="small">Ticking a topic ticks the topics under it.</p>`;
     const go = M.modal('Choose topics to read', tree, [{ label: 'Cancel', value: false }, { label: 'Read the ticked topics', value: true, primary: true }], true);
     const cbs = () => [...document.querySelectorAll('#bkTree input[type=checkbox]')];
-    const box = document.getElementById('bkTree'), bar2 = document.getElementById('bkSel');
+    const rowEls = [...document.querySelectorAll('#bkTree .bkrow')];
+    const box = document.getElementById('bkTree'), bar2 = document.getElementById('bkSel'), flt = document.getElementById('bkFilter');
+    const syncTree = () => {
+      const q = (flt ? flt.value : '').trim().toLowerCase();
+      if (q) {
+        const show = new Array(ord.length).fill(false);
+        const openAnc = new Set();
+        for (let k = 0; k < ord.length; k++) {
+          if (String(ord[k].t.subject || '').toLowerCase().includes(q)) {
+            show[k] = true;
+            for (let p = parentOf[k]; p >= 0; p = parentOf[p]) { show[p] = true; openAnc.add(p); }
+          }
+        }
+        rowEls.forEach((el, k) => {
+          el.style.display = show[k] ? 'flex' : 'none';
+          const btn = el.querySelector('.bktog');
+          if (btn) btn.textContent = openAnc.has(k) ? '▾' : '▸';
+        });
+        return;
+      }
+      rowEls.forEach((el, k) => {
+        let vis = true;
+        for (let p = parentOf[k]; p >= 0; p = parentOf[p]) {
+          if (!expanded.has(p)) { vis = false; break; }
+        }
+        el.style.display = vis ? 'flex' : 'none';
+        const btn = el.querySelector('.bktog');
+        if (btn) btn.textContent = expanded.has(k) ? '▾' : '▸';
+      });
+    };
+    if (box) box.addEventListener('click', e => {
+      const tog = e.target.closest('.bktog');
+      if (!tog) return;
+      e.preventDefault();
+      const k = +tog.dataset.tog;
+      if (expanded.has(k)) expanded.delete(k); else expanded.add(k);
+      syncTree();
+    });
     if (box) box.addEventListener('change', e => {
       const c = e.target; if (!c || c.type !== 'checkbox') return;
       const k = +c.dataset.k, d = ord[k].d, all = cbs();
       for (let j = k + 1; j < ord.length && ord[j].d > d; j++) if (all[j]) all[j].checked = c.checked;
     });
+    if (flt) flt.addEventListener('input', syncTree);
     if (bar2) bar2.addEventListener('click', e => {
       const a = e.target.closest('[data-sel]'); if (!a) return; e.preventDefault();
+      if (a.dataset.sel === 'expand') { for (let k = 0; k < ord.length; k++) if (hasKids[k]) expanded.add(k); syncTree(); return; }
+      if (a.dataset.sel === 'collapse') { expanded.clear(); syncTree(); return; }
       cbs().forEach((x, k) => { x.checked = a.dataset.sel === 'all' ? true : a.dataset.sel === 'none' ? false : k >= Math.max(cur, 0); });
     });
     if (!(await go)) return;

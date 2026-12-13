@@ -1182,7 +1182,7 @@ document.addEventListener('contextmenu', e => {
   const copyTxt = sel || w; if (!copyTxt) return;
   e.preventDefault();
   const q = esc(w || copyTxt);
-  const items = [w && w.length > 1 ? `<button data-a="look" data-q="${q}">Look up “${esc(shortQ(w))}” in Library</button>` : '', w ? `<button data-a="find" data-q="${q}">Find “${esc(shortQ(w))}” in this Bible</button>` : '', `<button data-a="copyword" data-q="${esc(copyTxt)}">Copy “${esc(shortQ(copyTxt))}”</button>`];
+  const items = [w && w.length > 1 ? `<button data-a="look" data-q="${q}">Look up “${esc(shortQ(w))}”</button>` : '', w ? `<button data-a="find" data-q="${q}">Find “${esc(shortQ(w))}” in this Bible</button>` : '', `<button data-a="copyword" data-q="${esc(copyTxt)}">Copy “${esc(shortQ(copyTxt))}”</button>`];
   const mn = document.getElementById('ctxMenu'); mn.innerHTML = items.join(''); mn.classList.remove('hidden'); if (window.wireMenuHoverClose) window.wireMenuHoverClose(mn, null, () => mn.classList.add('hidden'));
   mn.style.left = Math.min(e.clientX, innerWidth - mn.offsetWidth - 8) + 'px'; mn.style.top = Math.min(e.clientY, innerHeight - mn.offsetHeight - 8) + 'px';
   mn.onclick = async ev => { const bt = ev.target.closest('button'); if (!bt) return; mn.classList.add('hidden'); const k = bt.dataset.a;
@@ -1320,13 +1320,15 @@ function wireModules() {
   $('#libSpeak').onclick = () => (TimotheosSpeech.bookMenu ? TimotheosSpeech.bookMenu($('#libSpeak')) : TimotheosSpeech.speakTopic($('#libSpeak')));
   $('#workbench').addEventListener('click', async e => {
     if (document.documentElement.classList.contains('mobile') || document.documentElement.classList.contains('sk')) return;
-    if (e.target.closest('a, sup, [data-strong], [data-morph], .xrs, button, input, select, textarea, .menu')) return;
-    if (String(window.getSelection())) return;
     const isCtrl = !!(e.ctrlKey && !e.altKey && !e.shiftKey && e.button === 0);
-    const inBv = !!e.target.closest('.bv td');
+    if (e.target.closest('a, sup, .xrs, button, input, select, textarea, .menu')) return;
+    if (!isCtrl && e.target.closest('[data-strong], [data-morph]')) return;
+    if (String(window.getSelection())) return;
+    const inBv = !!e.target.closest('.bv td, .bv .pv, .bv .pcell, .parpanel .pcell');
     const inLibBook = !!(lib.cur && e.target.closest('#libBody'));
     if (isCtrl && (inBv || inLibBook)) {
-      const w = wordAt(e);
+      const wEl = e.target.closest('[data-strong], [data-morph]');
+      const w = wordAt(e) || (wEl ? wEl.textContent.trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') : '');
       if (!w || w.length < 2) return;
       e.preventDefault();
       if (await lookupWordInCurrentBook(w)) return;
@@ -1438,4 +1440,4 @@ async function onModuleDeleted(id) {
   if (window.TimotheosDock) TimotheosDock.retitle('lib', 'Library');
   if (state.settings && state.settings.libState && state.settings.libState.mod === id) save({ libState: null });
 }
-window.TimotheosModules = { lib, showTopic, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, parseTwTextPopup, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, onModuleDeleted, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
+window.TimotheosModules = { lib, showTopic, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, parseTwTextPopup, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, onModuleDeleted, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, lookupWordInCurrentBook, showAllXrefs, addXref };

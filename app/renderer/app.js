@@ -2294,21 +2294,39 @@ function wireUi() {
   document.addEventListener('click', e => {
     const fl = e.target.closest('[data-find]');
     if (fl) { e.preventDefault(); $('#popup').classList.add('hidden'); TimotheosSearch.find((/^[GH]\d/i.test(fl.dataset.find) ? '' : 'm/ ') + fl.dataset.find); return; }
+    const ctrlWordLookup = !!(e.ctrlKey && !e.altKey && !e.shiftKey && e.button === 0 && inBibleText(e.target) && !e.target.closest('button, input, select, textarea, .menu'));
+    const ctrlWord = (ctrlWordLookup && window.TimotheosModules && TimotheosModules.wordAt) ? TimotheosModules.wordAt(e) : '';
     // a click anywhere in a verse (on a word, a number or the blank space) makes it the active verse
     let row = e.target.closest('.bv tr[data-v], .bv .pv[data-v]');
     if (!row) row = verseNear(e);   // the blank space between and beside the verses belongs to the nearest verse
-    if (row && !e.target.closest('button, input, select, textarea, .menu') && !String(window.getSelection()).trim()) selectVerse(+row.dataset.v, false);
+    if (!ctrlWordLookup && row && !e.target.closest('button, input, select, textarea, .menu') && !String(window.getSelection()).trim()) selectVerse(+row.dataset.v, false);
     const link = e.target.closest('[data-href]');
     if (link) {
       e.preventDefault(); if (phoneVerseLink(link)) return;
-      if (!clickLooksUp() && inBibleText(link) && /[?&]t=[GH]?\d|\?[GH]\d+\b|\[morph\]/i.test(link.dataset.href || '')) return;   // a Strong's / morph link in the Bible text: right-click → Look up
+      if (!ctrlWordLookup && !clickLooksUp() && inBibleText(link) && /[?&]t=[GH]?\d|\?[GH]\d+\b|\[morph\]/i.test(link.dataset.href || '')) return;   // a Strong's / morph link in the Bible text: right-click → Look up
       followLink(link.dataset.href, link.textContent, link); return;
     }
     const t = popupTarget(e.target);
     if (t) {
       if ((document.documentElement.classList.contains('mobile') || document.documentElement.classList.contains('sk')) && isWordTarget(t) && t.closest('.bv')) return;
+      if (ctrlWordLookup && isWordTarget(t)) {
+        const w = ctrlWord || (t.textContent || '').trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+        if (w && window.TimotheosModules && TimotheosModules.lookupWordInCurrentBook) {
+          TimotheosModules.lookupWordInCurrentBook(w).then(hit => { if (!hit) pin(t); });
+          return;
+        }
+        pin(t); return;
+      }
       if (!clickLooksUp() && inBibleText(t)) return;   // words, Strong's words, footnote and cross-reference marks: hover shows them; right-click → Look up opens the Library
       pin(t); return;
+    }
+    if (ctrlWordLookup && ctrlWord && window.TimotheosModules) {
+      if (TimotheosModules.lookupWordInCurrentBook) {
+        TimotheosModules.lookupWordInCurrentBook(ctrlWord).then(hit => { if (!hit && TimotheosModules.lookupWord) TimotheosModules.lookupWord(ctrlWord); });
+        return;
+      }
+      if (TimotheosModules.lookupWord) TimotheosModules.lookupWord(ctrlWord);
+      return;
     }
   });
   wireHover();
