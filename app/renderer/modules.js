@@ -1315,7 +1315,7 @@ function wordAt(e) {
   const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
   if (!r || r.startContainer.nodeType !== 3) return '';
   const node = r.startContainer;
-  const scope = node.parentElement.closest('[data-col], td, .lookup, .pv') || node.parentElement;
+  const scope = node.parentElement.closest('[data-col], td, .lookup, .bmbody, .pv') || node.parentElement;
   const nodes = []; const w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('sup') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
   let n; while ((n = w.nextNode())) nodes.push(n);
   let text = '', pos = -1;

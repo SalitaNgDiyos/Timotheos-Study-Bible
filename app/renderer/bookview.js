@@ -600,6 +600,22 @@ const TimotheosBookViews = (() => {
     sec.addEventListener('keydown', e => {
       if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation(); stepVisibleTopic(idx(), e.key === 'ArrowLeft' ? -1 : 1); }
     });
+    const bmBodyEl = sec.querySelector('.bmbody');
+    if (bmBodyEl) {
+      bmBodyEl.addEventListener('click', async e => {
+        if (!e.ctrlKey || e.altKey || e.shiftKey || e.button !== 0) return;
+        if (e.target.closest('a, button, input, select, textarea, .menu')) return;
+        if (String(window.getSelection ? window.getSelection() : '').trim()) return;
+        if (!window.TimotheosModules || !TimotheosModules.wordAt) return;
+        const w = TimotheosModules.wordAt(e);
+        if (!w || w.length < 2) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const k = idx();
+        const hit = await lookupWord(w, k);
+        if (!hit && TimotheosModules.lookupWord) TimotheosModules.lookupWord(w);
+      });
+    }
     let fltTimer = null;
     sec.querySelector('.bmfilter').oninput = () => {
       clearTimeout(fltTimer);
@@ -762,12 +778,13 @@ const TimotheosBookViews = (() => {
     return bodyEl || null;
   }
 
-  async function lookupWord(word) {
+  async function lookupWord(word, preferredIdx = -1) {
     const q = String(word || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').trim().toLowerCase();
     if (!q) return false;
     const vis = visibleIndices();
     if (!vis.length) return false;
-    const ordered = vis.includes(activeIdx) ? [activeIdx, ...vis.filter(i => i !== activeIdx)] : vis;
+    const lead = (preferredIdx >= 0 && vis.includes(preferredIdx)) ? preferredIdx : (vis.includes(activeIdx) ? activeIdx : -1);
+    const ordered = lead >= 0 ? [lead, ...vis.filter(i => i !== lead)] : vis;
     let firstHit = -1;
     for (const i of ordered) {
       const rs = runState[i];
