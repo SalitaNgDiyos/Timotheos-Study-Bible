@@ -348,10 +348,16 @@ function createLinuxTts(deps = {}) {
       return cachedVoices;
     }
     const piperList = findPiperVoices();
-    cachedVoices = piperList;
-    cachedBackend = piperList.length ? 'piper' : null;
+    let spdList = [];
+    if (platform === 'linux') {
+      const rawSpd = await runProbe('spd-say', ['-L'], 5000);
+      if (rawSpd) spdList = parseSpdVoices(rawSpd);
+    }
+    const combined = [...piperList, ...spdList];
+    cachedVoices = combined;
+    cachedBackend = piperList.length ? 'piper' : (spdList.length ? 'spd-say' : null);
     cachedAt = nowFn();
-    return piperList;
+    return combined;
   }
 
   function killProc(proc) {

@@ -1,0 +1,132 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+     Copyright (C) 2026 Edmund P. Valdez -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; script-src 'self' 'unsafe-inline'">
+<title>Timotheos – Clipboard Monitor</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root {
+    --bg: #f7f5f0; --panel: #efece5; --card: #fffdf8; --line: #ddd7cb;
+    --text: #24221f; --muted: #6f6a60; --accent: #8a5a12; --accent-soft: #f1e3c8;
+    --woj: #b3261e; --added: #5d5850; --tool: #ebe6db; --tooltext: #2c2822;
+    --font-text: 'Gentium Plus', Georgia, serif;
+    --font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; }
+  body {
+    display: flex; flex-direction: column;
+    background: var(--panel); color: var(--text);
+    font: 13px/1.45 var(--font-ui);
+    border: 1px solid var(--line);
+  }
+  :root[data-rounded="1"] body { border-radius: 10px; overflow: hidden; }
+  .clcap {
+    display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+    background: var(--tool); color: var(--tooltext);
+    border-bottom: 1px solid var(--line);
+    -webkit-app-region: drag; user-select: none; flex: none;
+  }
+  .clcap b { flex: 1; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clcap select, .clcap button, .clcap label, .clcap input { -webkit-app-region: no-drag; }
+  .clcap select {
+    background: var(--card); color: var(--text); border: 1px solid var(--line);
+    border-radius: 5px; padding: 2px 5px; font: 12px var(--font-ui); max-width: 110px;
+  }
+  .clcap button {
+    background: var(--card); color: var(--text); border: 1px solid var(--line);
+    border-radius: 5px; padding: 2px 7px; font: 12px var(--font-ui); cursor: pointer;
+  }
+  .clcap button:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .clcap .cclose { padding: 1px 7px; font-size: 15px; line-height: 1.1; }
+  .clcap label { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; color: var(--tooltext); cursor: pointer; white-space: nowrap; }
+  .cbody {
+    flex: 1; min-height: 0; overflow: auto; padding: 8px 12px 12px;
+    background: var(--card); color: var(--text);
+    font: 14.5px/1.55 var(--font-text);
+  }
+  .cref { padding: 5px 0; border-bottom: 1px dashed var(--line); }
+  .cref:last-child { border-bottom: 0; }
+  .cgo { font-weight: 700; cursor: pointer; color: var(--accent); text-decoration: none; margin-right: 4px; }
+  .cgo:hover { text-decoration: underline; }
+  .woj { color: var(--woj); }
+  .added { font-style: italic; color: var(--added); }
+  .small { font: 12px var(--font-ui); color: var(--muted); }
+  sup { font-size: .72em; color: var(--accent); margin-right: 2px; }
+</style>
+</head>
+<body>
+<div class="clcap">
+  <b id="ctitle">Clipboard Monitor</b>
+  <select id="cbible" class="cbible" title="Bible"></select>
+  <button type="button" id="clist" class="clist" title="Add all to the current verse list">+ List</button>
+  <label title="Bring the main Timotheos window to the front when references are copied"><input type="checkbox" id="cfront" class="cfront"> to front</label>
+  <button type="button" id="cclose" class="cclose" title="Hide (the monitor stays on)">×</button>
+</div>
+<div id="cbody" class="cbody"></div>
+<script>
+(function () {
+  'use strict';
+  const root = document.documentElement;
+  const titleEl = document.getElementById('ctitle');
+  const bibleEl = document.getElementById('cbible');
+  const listEl = document.getElementById('clist');
+  const frontEl = document.getElementById('cfront');
+  const closeEl = document.getElementById('cclose');
+  const bodyEl = document.getElementById('cbody');
+
+  function applyData(d) {
+    if (!d) return;
+    if (d.theme) root.dataset.theme = d.theme;
+    root.dataset.rounded = d.rounded ? '1' : '0';
+    if (d.vars && typeof d.vars === 'object') {
+      for (const [k, v] of Object.entries(d.vars)) {
+        if (v) root.style.setProperty(k, v);
+      }
+    }
+    const n = +d.count || 0;
+    titleEl.textContent = `Clipboard: ${n} reference${n === 1 ? '' : 's'}`;
+    if (Array.isArray(d.bibles)) {
+      bibleEl.innerHTML = d.bibles.map(b => {
+        const id = String(b.id || '').replace(/"/g, '&quot;');
+        const label = String(b.abbr || b.id || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        return `<option value="${id}"${b.id === d.bibleId ? ' selected' : ''}>${label}</option>`;
+      }).join('');
+    }
+    frontEl.checked = !!d.front;
+    bodyEl.innerHTML = d.bodyHtml || '';
+    bodyEl.scrollTop = 0;
+  }
+
+  closeEl.addEventListener('click', () => {
+    if (window.api && api.clipClose) api.clipClose().catch(() => {});
+  });
+  listEl.addEventListener('click', () => {
+    if (window.api && api.clipAction) api.clipAction({ type: 'list' }).catch(() => {});
+  });
+  bibleEl.addEventListener('change', () => {
+    if (window.api && api.clipAction) api.clipAction({ type: 'bible', bible: bibleEl.value }).catch(() => {});
+  });
+  frontEl.addEventListener('change', () => {
+    if (window.api && api.clipAction) api.clipAction({ type: 'front', front: frontEl.checked }).catch(() => {});
+  });
+  bodyEl.addEventListener('click', e => {
+    const g = e.target.closest('.cgo') && e.target.closest('[data-go]');
+    if (g && window.api && api.clipAction) {
+      const [b, c, v] = g.dataset.go.split('.').map(Number);
+      api.clipAction({ type: 'go', b, c, v }).catch(() => {});
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && window.api && api.clipClose) api.clipClose().catch(() => {});
+  });
+
+  if (window.api && api.onClipData) api.onClipData(applyData);
+})();
+</script>
+</body>
+</html>
