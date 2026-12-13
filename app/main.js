@@ -25,6 +25,7 @@ if (process.platform === 'linux') {
   app.commandLine.appendSwitch('disable-dev-shm-usage');
   app.commandLine.appendSwitch('font-render-hinting', 'medium');
   app.commandLine.appendSwitch('enable-speech-dispatcher');
+  app.commandLine.appendSwitch('enable-transparent-visuals');
 }
 const linuxTts = require('./lib/linuxtts');
 if (process.env.TIMOTHEOS_DISABLE_GPU === '1') {
@@ -330,14 +331,17 @@ function appWindowIcon(variant) {
 
 function createWindow() {
   const wb = resolveWindowBounds(settings.windowBounds, 1280, 860, 720, 480);
-  const roundedWin = !!(settings.appearance && settings.appearance.roundedWindow);
-  const bgCol = ({ slate: '#1d1f23', midnight: '#0f1522', dusk: '#12161c', angled_slate: '#14181d', studio_gunmetal: '#111110', frosted_slate: '#151a20', office: '#eef2f7', sampaguita: '#f4f6f1', narra: '#f1e8dc', sepia: '#efe4cf', navy_paper: '#1d2736', drafting_silver: '#dcdcd7' })[(settings.appearance || {}).skin] || (settings.theme === 'dark' ? '#1d1f23' : '#f7f5f0');
+  const nativeFrame = process.platform === 'linux' && !!(settings.appearance && settings.appearance.nativeFrame);
+  const roundedWin = !nativeFrame && !!(settings.appearance && settings.appearance.roundedWindow);
+  const curSkin = (settings.appearance || {}).skin;
+  const customBg = settings.appearance && settings.appearance.customSkins && settings.appearance.customSkins[curSkin] && settings.appearance.customSkins[curSkin].v && settings.appearance.customSkins[curSkin].v.bg;
+  const bgCol = customBg || ({ slate: '#1d1f23', midnight: '#0f1522', dusk: '#12161c', angled_slate: '#14181d', studio_gunmetal: '#111110', frosted_slate: '#151a20', office: '#eef2f7', sampaguita: '#f4f6f1', narra: '#f1e8dc', sepia: '#efe4cf', navy_paper: '#1d2736', drafting_silver: '#dcdcd7' })[curSkin] || (settings.theme === 'dark' ? '#1d1f23' : '#f7f5f0');
   const winOpts = {
     width: wb.width, height: wb.height, minWidth: 720, minHeight: 480,
     title: 'Timotheos',
     icon: appWindowIcon(),
-    // Timotheos draws its own title bar, menus, and transparent min/max/close buttons in the skin's colours
-    frame: false,
+    // Timotheos draws its own title bar, menus, and transparent min/max/close buttons in the skin's colours (unless native Linux decorations are enabled)
+    frame: nativeFrame,
     transparent: roundedWin,
     roundedCorners: roundedWin,
     backgroundColor: roundedWin ? '#00000000' : bgCol,
@@ -349,7 +353,7 @@ function createWindow() {
   if (wb.fullScreen) win.setFullScreen(true);
   const emitWinState = () => {
     if (!win || win.isDestroyed()) return;
-    try { win.webContents.send('win:state', { maximized: win.isMaximized(), fullScreen: win.isFullScreen() }); } catch (_) {}
+    try { win.webContents.send('win:state', { maximized: win.isMaximized(), fullScreen: win.isFullScreen(), nativeFrame }); } catch (_) {}
   };
   win.on('maximize', emitWinState);
   win.on('unmaximize', emitWinState);
