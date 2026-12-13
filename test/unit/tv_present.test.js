@@ -153,4 +153,7 @@ test('TV presenter supports Library Books with topic headers and scroll-synced v
   assert.match(tvSrc, /function onBookScrolled\(/);
   assert.match(slideSrc, /mode-book/);
   assert.match(puiSrc, /TimotheosTv\.onBookScrolled/);
+  assert.match(puiSrc, /Word lookup \(Dictionary\)/);
+  assert.match(puiSrc, /Find in Bible/);
+  assert.match(puiSrc, /Copy to clipboard/);
 });
