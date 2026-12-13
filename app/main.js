@@ -450,13 +450,21 @@ function syncMainClipPoll() {
     try { win.webContents.setBackgroundThrottling(!on); } catch (_) {}
   }
   if (!on) { stopMainClipPoll(); return; }
+  // Android: no watching in the background. Android shows "pasted from your clipboard" every time an app reads it, and there the
+  // answer comes later (a promise), which made this loop fail every 0.9 s (0.6.192 problem report: "t.trim is not a function").
+  if (process.platform === 'android') return;
   if (mainClipTimer) return;
-  try { mainClipLast = clipboard.readText() || ''; } catch (_) { mainClipLast = ''; }
-  mainClipTimer = setInterval(() => {
-    if (!win || win.isDestroyed() || !(settings.clipmon && settings.clipmon.on)) return;
-    let t = '';
-    try { t = clipboard.readText() || ''; } catch (_) { return; }
-    if (t === mainClipLast) return;
+  // Electron gives the text at once, the Tauri version gives it a moment later: both are waited for
+  const readClip = async () => { try { const r = await clipboard.readText(); return typeof r === 'string' ? r : ''; } catch (_) { return null; } };
+  mainClipLast = '';
+  readClip().then(t => { if (t != null && mainClipLast === '') mainClipLast = t; });
+  let reading = false;
+  mainClipTimer = setInterval(async () => {
+    if (reading || !win || win.isDestroyed() || !(settings.clipmon && settings.clipmon.on)) return;
+    reading = true;
+    let t;
+    try { t = await readClip(); } finally { reading = false; }
+    if (t == null || t === mainClipLast) return;
     mainClipLast = t;
     if (!t.trim()) return;
     try { win.webContents.send('clip:changed', t); } catch (_) {}
