@@ -4,14 +4,51 @@
 /* User Guide window: takes the colours of the skin chosen in Timotheos, builds the contents list, finds text. */
 /* global TimotheosOptions */
 (function () {
-  const skin = new URLSearchParams(location.search).get('skin') || 'parchment';
-  const sk = TimotheosOptions.SKINS[skin] || TimotheosOptions.SKINS.parchment;
+  const prm = new URLSearchParams(location.search);
   const root = document.documentElement;
-  for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
-  root.dataset.theme = sk.dark ? 'dark' : 'light';
+  const memEarly = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* not kept */ } return null; };
+  let appSkin = prm.get('skin') || '';
+  let appTheme = prm.get('theme') || '';
+  const themeBtn = document.getElementById('themeBtn');
+  const MOON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const SUN_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>';
+
+  function applyGuideTheme(override) {
+    const pref = override !== undefined ? override : (memEarly('tw.guide.theme') || '');
+    const appSk = TimotheosOptions.SKINS[appSkin];
+    let sk;
+    if (pref === 'dark') {
+      sk = (appSk && appSk.dark) ? appSk : TimotheosOptions.SKINS.slate;
+    } else if (pref === 'light') {
+      sk = (appSk && !appSk.dark) ? appSk : TimotheosOptions.SKINS.parchment;
+    } else {
+      sk = appSk || (appTheme === 'dark' ? TimotheosOptions.SKINS.slate : TimotheosOptions.SKINS.parchment);
+    }
+    for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
+    root.dataset.theme = sk.dark ? 'dark' : 'light';
+    if (themeBtn) {
+      themeBtn.innerHTML = sk.dark ? `${SUN_SVG}<span class="tlbl">Light</span>` : `${MOON_SVG}<span class="tlbl">Dark</span>`;
+      themeBtn.title = sk.dark ? 'Switch User Guide to light theme' : 'Switch User Guide to dark theme';
+    }
+  }
+  applyGuideTheme();
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      memEarly('tw.guide.theme', next);
+      applyGuideTheme(next);
+    });
+  }
+  if (window.api && api.onSettingsChanged) {
+    api.onSettingsChanged(s => {
+      if (!s) return;
+      if (s.appearance && s.appearance.skin) appSkin = s.appearance.skin;
+      if (s.theme) appTheme = s.theme;
+      if (!memEarly('tw.guide.theme')) applyGuideTheme('');
+    });
+  }
 
   // the phone and the computer each have their own guide: only the one for this device stays in the page
-  const prm = new URLSearchParams(location.search);
   const phone = prm.get('phone') === '1' || (!prm.has('desktop') && /Android|iPhone|iPad/i.test(navigator.userAgent));
   root.classList.toggle('phone', phone);
   document.querySelectorAll('.guidetext').forEach(g => { if (g.dataset.for !== (phone ? 'phone' : 'desktop')) g.remove(); });
