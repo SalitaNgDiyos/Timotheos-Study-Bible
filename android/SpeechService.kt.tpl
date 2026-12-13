@@ -331,6 +331,9 @@ class SpeechService : Service() {
   private fun startPiperLoop(g: Int, startIdx: Int) {
     Thread {
       var idx = startIdx
+      val ex = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r).apply { isDaemon = true } }
+      val ahead = HashMap<Int, java.util.concurrent.Future<PiperEngine.PiperPcm?>>()
+      try {
       while (g == gen && playing && !paused) {
         val piece: JSONObject? = synchronized(piecesLock) {
           if (pieces.isEmpty()) null
@@ -366,7 +369,31 @@ class SpeechService : Service() {
         main.post { started(g, curIdx) }
         val txt = piece.optString("t", "").trim()
         if (txt.isNotEmpty()) {
-          val res = PiperEngine.speakLocal(applicationContext, voiceId, txt, rate, volume)
+          // the sound of this sentence and of the next two is made while the one before is played, so there is no wait between sentences
+          val vId = voiceId; val rt = rate; val vol = volume
+          fun order(n: Int, t: String): java.util.concurrent.Future<PiperEngine.PiperPcm?> {
+            val f = java.util.concurrent.FutureTask<PiperEngine.PiperPcm?> { PiperEngine.synthPcm(applicationContext, vId, t, rt, vol) }
+            ex.execute(f); return f
+          }
+          val mine = ahead.remove(curIdx) ?: order(curIdx, txt)
+          for (k in 1..2) {
+            val nx = curIdx + k
+            if (ahead.containsKey(nx)) continue
+            val nt = synchronized(piecesLock) { if (nx < pieces.size) pieces[nx].optString("t", "").trim() else "" }
+            if (nt.isNotEmpty()) ahead[nx] = order(nx, nt)
+          }
+          var res = JSONObject().put("ok", true)
+          try {
+            var pcm: PiperEngine.PiperPcm? = null
+            while (pcm == null && g == gen && playing && !paused) {
+              try { pcm = mine.get(300, java.util.concurrent.TimeUnit.MILLISECONDS); break }
+              catch (_: java.util.concurrent.TimeoutException) { /* still being made */ }
+              catch (_: java.util.concurrent.ExecutionException) { break }
+            }
+            if (g == gen && playing && !paused) {
+              res = if (pcm != null) PiperEngine.playPcm(pcm) else JSONObject().put("ok", false).put("error", "Piper voice not installed")
+            }
+          } catch (_: InterruptedException) { break }
           if (g != gen || !playing || paused) break
           if (!res.optBoolean("ok", true) && !res.optBoolean("canceled", false)) {
             val errMsg = res.optString("error", "Piper speech error").replace("\"", "'")
@@ -383,6 +410,7 @@ class SpeechService : Service() {
         cur = curIdx
         idx++
       }
+      } finally { ex.shutdownNow() }
     }.apply { isDaemon = true; start() }
   }
 

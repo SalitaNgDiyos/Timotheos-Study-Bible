@@ -204,6 +204,8 @@
   <li><i>View → Side by side</i> (<kbd>Ctrl+H</kbd>) or <i>One under another</i> (<kbd>Ctrl+J</kbd>) arranges the views.</li>
   <li><i>Panels → Mark differences</i> compares the first view with the others (those that move together) word by word.</li>
 </ul>
+<h3>New in 0.6.192</h3>
+<ul><li><b>Reading a Book topic aloud, sentence by sentence (0.6.192).</b> The sentence being read is lit up, and while reading is on you can <b>tap or click any sentence</b> to read on from there. On the phone the next sentences are prepared while one is spoken, so the natural Piper voice no longer waits between sentences.</li></ul>
 <h3>New in 0.6.190</h3>
 <ul><li><b>Faster Book Search across all platforms (0.6.190).</b> Replaced per-topic SQLite queries with keyset-paged batch reads, pushed ASCII keyword/Boolean filters into SQLite <code>WHERE</code> clauses with a raw-text pre-check before RTF/HTML conversion, and skipped unnecessary Unicode <code>NFD</code> folding on English punctuation — dramatically speeding up Book Search on Android and cold searches on Desktop.</li></ul>
 
@@ -531,7 +533,7 @@
 <h3>Reading aloud</h3>
 <ul>
   <li>🔊 in a Bible view's side bar reads the chapter from the selected verse, marking the verse being read, and goes on into the next chapter. Click again to stop.</li>
-  <li>🔊 on the Library bar reads the open topic.</li>
+  <li>🔊 on the Library bar reads the open topic, sentence by sentence. Click a sentence while it reads to go on from there.</li>
   <li><i>View → Read Aloud: Voices…</i> chooses a voice for each language (a Bible or book is read in the voice of its language) and the speed. The voices are the ones Windows has; more can be added in Windows: Settings → Time &amp; language → Speech.</li>
 </ul>
 <h3>What to show</h3>
@@ -1008,6 +1010,7 @@
       <li><i>This view</i>: font, heading font, text colour, active verse colour, the highlighter and underline pens, moving with the other view, verse numbers and About this Bible.</li>
     </ul></li>
   <li>The text flows in paragraphs. A new line or paragraph starts only where the Bible module puts one.</li>
+  <li><b>Read aloud in a Book module:</b> the sentence being read is lit up; tap any sentence to read on from it.</li>
   <li><b>Read aloud</b> reads from the selected verse and goes on into the next chapter. Its settings choose a voice for each language, the speed, and whether to repeat a chapter or a range of verses. The voices are the ones your phone has.
     <ul>
       <li><b>It keeps going in the background.</b> A background service reads, so it carries on when the screen is locked or you are in another app. The next verses are lined up ahead, so there are no gaps between them, and the next fifteen chapters are lined up ahead so reading continues cleanly to the end of the Bible. Tapping another verse or moving to another chapter or book while reading moves narration there immediately.</li>
@@ -1041,6 +1044,8 @@
 
 <section id="p-updates"><h2>Updates</h2>
 <p>A new version number of Timotheos is released once a day, at 12 am Manila time, on days with changes. Fixes made during the day come at once as <b>builds</b> of the same version (for example <i>0.6.130 · build 812</i>): the card at start-up and <i>More → Help → Check for updates</i> offer them, so you can update whenever you choose. Untick <i>Include today's builds</i> there to get only the daily releases.</p>
+<h3>New in 0.6.192</h3>
+<ul><li><b>Reading a Book topic aloud, sentence by sentence (0.6.192).</b> The sentence being read is lit up, and while reading is on you can <b>tap or click any sentence</b> to read on from there. On the phone the next sentences are prepared while one is spoken, so the natural Piper voice no longer waits between sentences.</li></ul>
 <h3>New in 0.6.190</h3>
 <ul><li><b>Faster Book Search (0.6.190).</b> Replaced per-topic SQLite queries with batched keyset reads, SQLite <code>WHERE</code> prefiltering, and raw-text pre-checks before RTF/HTML conversion, making Book Search dramatically faster on Android and cold Desktop searches.</li></ul>
 

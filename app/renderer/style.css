@@ -1909,3 +1909,6 @@ html.mobile .tv-live-pill .tvp-nav {
 .tv-audio-row { padding: 8px 10px; border-radius: 8px; background: var(--bg, #f4f4f4); border: 1px solid var(--line, #ccc); }
 .tv-chk { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.4; cursor: pointer; }
 .tv-chk input { margin-top: 2px; flex-shrink: 0; }
+
+/* a Book topic read aloud: the sentence being read is lit up, and a tap on a sentence reads on from there */
+html.tts-on .tw-sen { cursor: pointer; }

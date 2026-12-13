@@ -224,7 +224,7 @@ object PiperEngine {
         dataDir = files.third?.absolutePath ?: ""
       )
       val cfg = OfflineTtsConfig(
-        model = OfflineTtsModelConfig(vits = vits, numThreads = 1, debug = false, provider = "cpu")
+        model = OfflineTtsModelConfig(vits = vits, numThreads = maxOf(2, minOf(4, Runtime.getRuntime().availableProcessors() / 2)), debug = false, provider = "cpu")
       )
       ttsEngine = OfflineTts(assetManager = null, config = cfg)
       loadedId = id
@@ -333,21 +333,35 @@ object PiperEngine {
     }
   }
 
-  fun speakLocal(ctx: Context, voiceId: String, text: String, rate: Float, volume: Float): JSONObject {
-    stop()
-    stopFlag.set(false)
-    val clean = text.trim()
-    if (clean.isEmpty()) return JSONObject().put("ok", true)
+  /** sound made ahead of time: the reading service prepares the next sentences while the current one is played */
+  class PiperPcm(val pcm: ShortArray, val sampleRate: Int)
+
+  /** make the sound of a text (no playing); null when there is nothing to say or the voice is missing */
+  fun synthPcm(ctx: Context, voiceId: String, text: String, rate: Float, volume: Float): PiperPcm? {
     return try {
-      val eng = ensureEngine(ctx, voiceId) ?: return JSONObject().put("ok", false).put("error", "Piper voice not installed")
+      val clean = text.trim()
+      if (clean.isEmpty()) return null
+      val eng = ensureEngine(ctx, voiceId) ?: return null
       val audio = eng.generate(text = clean, sid = 0, speed = rate.coerceIn(0.5f, 2.0f))
-      if (stopFlag.get() || audio.samples.isEmpty()) return JSONObject().put("ok", true).put("canceled", stopFlag.get())
+      if (audio.samples.isEmpty()) return null
       val pcm = ShortArray(audio.samples.size)
       val vol = volume.coerceIn(0f, 1f)
       for (i in audio.samples.indices) {
         pcm[i] = ((audio.samples[i] * vol).coerceIn(-1f, 1f) * 32767f).toInt().toShort()
       }
-      val minBuf = AudioTrack.getMinBufferSize(audio.sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+      PiperPcm(pcm, audio.sampleRate)
+    } catch (_: Throwable) {
+      null
+    }
+  }
+
+  /** play sound that was made before; returns when it has been played or stop() was called */
+  fun playPcm(p: PiperPcm): JSONObject {
+    stop()
+    stopFlag.set(false)
+    return try {
+      val pcm = p.pcm
+      val minBuf = AudioTrack.getMinBufferSize(p.sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
       val track = AudioTrack.Builder()
         .setAudioAttributes(
           AudioAttributes.Builder()
@@ -358,7 +372,7 @@ object PiperEngine {
         .setAudioFormat(
           AudioFormat.Builder()
             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-            .setSampleRate(audio.sampleRate)
+            .setSampleRate(p.sampleRate)
             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
             .build()
         )
@@ -383,6 +397,17 @@ object PiperEngine {
     } catch (e: Throwable) {
       JSONObject().put("ok", false).put("error", e.message ?: e.javaClass.simpleName)
     }
+  }
+
+  fun speakLocal(ctx: Context, voiceId: String, text: String, rate: Float, volume: Float): JSONObject {
+    stop()
+    stopFlag.set(false)
+    val clean = text.trim()
+    if (clean.isEmpty()) return JSONObject().put("ok", true)
+    if (ensureEngine(ctx, voiceId) == null) return JSONObject().put("ok", false).put("error", "Piper voice not installed")
+    val p = synthPcm(ctx, voiceId, clean, rate, volume) ?: return JSONObject().put("ok", true).put("canceled", stopFlag.get())
+    if (stopFlag.get()) return JSONObject().put("ok", true).put("canceled", true)
+    return playPcm(p)
   }
 
   fun stop() {
