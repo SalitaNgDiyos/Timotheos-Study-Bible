@@ -590,7 +590,10 @@
     if (window.getSelection && String(window.getSelection()).trim()) return;   // the reader is selecting text
     const run0 = topicRun, at = +sp.dataset.sid;
     e.preventDefault(); e.stopPropagation();
-    stop();
+    if (ns) {
+      // Android: the reading service takes the new list and goes on at once. A Stop first would make the service say "stopped" a moment after the new start, and that would end the new reading too.
+      run++; busy = false; ns = null; ctl = { paused: false, jump: 0, target: null }; marks(false); topicRun = null; senUnwrap(run0.body);
+    } else stop();
     speakTopic(null, run0.body, run0.modId, at);
   }, true);
 
