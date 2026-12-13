@@ -453,6 +453,7 @@ async function refreshModules(list, opts) {
   $('#grid').classList.toggle('hidden', ids.length === 0);
   await rebuildNav();
   await go(state.ref, false);
+  if (window.TimotheosSkins && TimotheosSkins.refresh) TimotheosSkins.refresh();
   // the Bible text comes first (0.6.127): reading the other Bibles and the library modules waits until it is on screen,
   // so that work does not hold up the text on a computer or phone with many modules
   setTimeout(() => { preloadBibles(); describeLater(); }, 400);
@@ -1436,6 +1437,7 @@ async function go(ref, pushSave = true) {
     TimotheosSpeech.onUserNavigate(state.active, { b: state.ref.b, c: state.ref.c, v: state.ref.v || 1 }, 'go');
   }
   if (window.TimotheosTv && TimotheosTv.onActiveVerseChanged) TimotheosTv.onActiveVerseChanged();
+  if (window.TimotheosSkins && TimotheosSkins.refresh) TimotheosSkins.refresh();
 }
 
 async function historyGo(d) {
