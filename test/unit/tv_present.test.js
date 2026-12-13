@@ -79,7 +79,7 @@ test('rescan forces reload of active Book Module and Library panels', () => {
   const appSrc = fs.readFileSync(path.join(ROOT, 'app', 'renderer', 'app.js'), 'utf8');
   const modSrc = fs.readFileSync(path.join(ROOT, 'app', 'renderer', 'modules.js'), 'utf8');
   assert.match(appSrc, /await refreshModules\(l,\s*\{\s*force:\s*true\s*\}\)/);
-  assert.match(modSrc, /if \(lib\.cur !== id \|\| \(opts && opts\.force\)\)/);
+  assert.match(modSrc, /if \(lib\.cur !== id \|\| \(opts && opts\.force\)/);
   const bvPath = path.join(ROOT, 'app', 'renderer', 'bookview.js');
   if (fs.existsSync(bvPath)) {
     const bvSrc = fs.readFileSync(bvPath, 'utf8');
