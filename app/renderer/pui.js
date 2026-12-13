@@ -891,6 +891,52 @@
     };
     const showEntry = (on, keepScroll) => { entry.classList.toggle('hidden', !on); top.classList.toggle('hidden', on); if (!keepScroll) p.body.scrollTop = 0; rememberBook(); if (on) setTimeout(syncBookTv, 80); };
     p.body.addEventListener('scroll', debounce(() => { rememberBook(); syncBookTv(); }, 120), { passive: true });
+    // Long-hold (or right-click) on any word in Book view: Dictionary lookup, Find in Bible, or Copy to clipboard
+    const openBookWordMenu = (cx, cy) => {
+      const sel = (TimotheosModules.selectedText && TimotheosModules.selectedText()) || '';
+      const w = sel || (TimotheosModules.wordAt && TimotheosModules.wordAt({ clientX: cx, clientY: cy })) || '';
+      const clean = String(w || '').trim();
+      if (!clean) return false;
+      const s = sheet(`<div class="rows">
+        <button type="button" class="prr" data-bw="dict">${ic('lexicon', 20)}<span>Word lookup (Dictionary)</span><small>Look up “${esc(clean)}”</small></button>
+        <button type="button" class="prr" data-bw="find">${ic('search', 20)}<span>Find in Bible</span><small>Search “${esc(clean)}”</small></button>
+        <button type="button" class="prr" data-bw="copy">${ic('copy', 20)}<span>Copy to clipboard</span><small>“${esc(clean)}”</small></button>
+      </div>`, { title: `“${esc(clean)}”` });
+      s.onclick = ev => {
+        const b = ev.target.closest('[data-bw]'); if (!b) return;
+        const a = b.dataset.bw; closeSheet();
+        if (a === 'dict') setTimeout(() => wordSheet({ word: clean, strongs: [], morphs: [] }), 60);
+        else if (a === 'find') setTimeout(() => search({ q: clean }), 60);
+        else if (a === 'copy') api.copyText(clean).then(() => flash('Copied: ' + clean)).catch(() => flash('Copied'));
+      };
+      return true;
+    };
+    let bwLp = null, bwHeld = false, bwX = 0, bwY = 0;
+    ebody.addEventListener('touchstart', e => {
+      if (!e.touches || e.touches.length !== 1 || e.target.closest('button, input, select')) return;
+      bwHeld = false;
+      bwX = e.touches[0].clientX; bwY = e.touches[0].clientY;
+      clearTimeout(bwLp);
+      bwLp = setTimeout(() => {
+        bwLp = null;
+        if (openBookWordMenu(bwX, bwY)) bwHeld = true;
+      }, 480);
+    }, { passive: true });
+    ebody.addEventListener('touchmove', e => {
+      if (!bwLp || !e.touches || !e.touches[0]) return;
+      if (Math.abs(e.touches[0].clientX - bwX) > 10 || Math.abs(e.touches[0].clientY - bwY) > 10) { clearTimeout(bwLp); bwLp = null; }
+    }, { passive: true });
+    ebody.addEventListener('touchend', e => {
+      clearTimeout(bwLp); bwLp = null;
+      if (bwHeld) { e.preventDefault(); setTimeout(() => { bwHeld = false; }, 350); }
+    }, { passive: false });
+    ebody.addEventListener('touchcancel', () => { clearTimeout(bwLp); bwLp = null; bwHeld = false; }, { passive: true });
+    ebody.addEventListener('contextmenu', e => {
+      if (e.target.closest('button, input, select')) return;
+      clearTimeout(bwLp); bwLp = null;
+      if (bwHeld) { e.preventDefault(); return; }
+      if (openBookWordMenu(e.clientX, e.clientY)) e.preventDefault();
+    });
     $('#libTopics').addEventListener('click', e => { const li = e.target.closest('li[data-tid]'); if (!li) return;
       if (li.classList.contains('parent') && e.clientX - li.getBoundingClientRect().left < parseInt(li.style.paddingLeft)) return;   // the arrow only opens or closes the branch
       setTimeout(() => showEntry(true), 0); });
