@@ -762,8 +762,50 @@ const TimotheosBookViews = (() => {
     return bodyEl || null;
   }
 
+  async function lookupWord(word) {
+    const q = String(word || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').trim().toLowerCase();
+    if (!q) return false;
+    const vis = visibleIndices();
+    if (!vis.length) return false;
+    const ordered = vis.includes(activeIdx) ? [activeIdx, ...vis.filter(i => i !== activeIdx)] : vis;
+    let firstHit = -1;
+    for (const i of ordered) {
+      const rs = runState[i];
+      if (!rs || !rs.mod) continue;
+      if (!Array.isArray(rs.topics) || !rs.topics.length) {
+        rs.topics = await api.bookTopics(rs.mod).catch(() => []);
+      }
+      const topics = rs.topics || [];
+      let best = null, bestRank = 9;
+      for (const t of topics) {
+        const sub = String(t.subject || '').trim().toLowerCase();
+        if (!sub) continue;
+        let rank = 9;
+        if (sub === q) rank = 0;
+        else if (sub.startsWith(q + ' ') || sub.startsWith(q + ',') || sub.startsWith(q + ':') || sub.startsWith(q)) rank = 1;
+        else if (sub.includes(q)) rank = 2;
+        if (rank < bestRank) {
+          best = t;
+          bestRank = rank;
+          if (rank === 0) break;
+        }
+      }
+      if (best) {
+        await showTopic(i, best.id, true);
+        if (firstHit < 0) firstHit = i;
+      }
+    }
+    if (firstHit >= 0) {
+      activeIdx = firstHit;
+      if (window.TimotheosDock && TimotheosDock.activate) TimotheosDock.activate('bm' + firstHit);
+      return true;
+    }
+    return false;
+  }
+
   return {
     isBookMod,
+    lookupWord,
     ensurePanes,
     add,
     close,
