@@ -55,6 +55,11 @@ async function showLookup(o) {
   const activeBible = (views()[state.active] || {}).bible || '';
   const cards = []; const seen = new Set();
   const title = [word, ...strongs, ...morphs].filter(Boolean).join(' · ') || 'Lookup';
+  const libLoc = window.TimotheosDock && TimotheosDock.located ? TimotheosDock.located('lib') : null;
+  const libOpen = !!(libLoc && !libLoc.hidden);
+  if (!libOpen && !strongs.length && !morphs.length && word && window.TimotheosBookViews && TimotheosBookViews.hasOpen && TimotheosBookViews.hasOpen()) {
+    if (await TimotheosBookViews.lookupWord(word)) return;
+  }
   if (!(await openTab('lib'))) return;   // the Library gets its own space first (asked when it is closed)
   setLookupHtml('<p class="hint">Looking up…</p>', true, title);
   const lookupOne = async (kind, key) => {
