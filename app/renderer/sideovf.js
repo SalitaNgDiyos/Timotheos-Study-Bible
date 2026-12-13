@@ -86,11 +86,16 @@
   const soon = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; scanAll(); }, 300); };   // new panels are looked for at most a few times a second
   /* ---- Universal horizontal » overflow for ALL panel button/tool bars (no horizontal scrollbars) ---- */
   const HSEL = [
+    '#toolbar',
     '#srchModeSeg',
     '#searchTabs',
     '#vsForm > .row.tight',
     '#studySeg',
     '#cmtBar',
+    '.cmtbar',
+    '.bmbar',
+    '.mp-bar',
+    '.bv-parallel .bvparbar',
     '.libbar',
     '.lkpbar',
     '.parbar',
@@ -117,7 +122,7 @@
       if (ch.classList.contains('hovf-btn') || ch.classList.contains('grow') || ch.classList.contains('hidden')) continue;
       if (ch.tagName === 'BUTTON') {
         out.push(ch);
-      } else if (ch.matches && ch.matches('.navsteps, #vsActions, .parseg, .cmtpick, .libacts, .lkpacts')) {
+      } else if (ch.matches && ch.matches('.navsteps, #vsActions, .parseg, .cmtpick, .libacts, .lkpacts, .bmuser, .libuser')) {
         for (const b of ch.querySelectorAll(':scope > button')) {
           if (!b.classList.contains('hidden')) out.push(b);
         }
@@ -140,7 +145,8 @@
       const it = document.createElement('button');
       it.type = 'button';
       it.setAttribute('role', 'menuitem');
-      const rawLbl = (orig.textContent || orig.getAttribute('aria-label') || orig.title || '').trim();
+      const txt = (orig.textContent || '').trim();
+      const rawLbl = (txt.length > 2 ? txt : (orig.getAttribute('aria-label') || orig.title || txt)).trim();
       const lbl = rawLbl.replace(/\s*\(.*\)$/, '').trim().split(/\.\s/)[0];
       const svg = orig.querySelector('svg');
       if (svg) {
@@ -153,8 +159,14 @@
       if (orig.disabled) it.disabled = true;
       it.addEventListener('click', e => {
         e.stopPropagation();
+        const rect = arrow.getBoundingClientRect();
         hclose();
-        orig.click();
+        orig.getBoundingClientRect = () => rect;
+        try {
+          orig.click();
+        } finally {
+          setTimeout(() => { delete orig.getBoundingClientRect; }, 0);
+        }
         requestAnimationFrame(() => hfit(bar));
       });
       m.appendChild(it);
@@ -175,8 +187,10 @@
       let arrow = bar.querySelector(':scope > .hovf-btn');
       const btns = hfoldables(bar);
       btns.forEach(b => b.classList.remove('hovf-hid'));
+      bar.querySelectorAll(':scope > .lsep, :scope > .tsep, :scope > .grow, :scope > .bmuser > .lsep, :scope > .libuser > .lsep').forEach(el => el.classList.remove('hovf-hid'));
       if (arrow) arrow.classList.add('hidden');
       if (bar.scrollWidth <= bar.clientWidth + 1 || btns.length < 2) return;
+      bar.querySelectorAll(':scope > .grow').forEach(g => g.classList.add('hovf-hid'));
       if (!arrow) {
         arrow = document.createElement('button');
         arrow.type = 'button';
@@ -192,6 +206,27 @@
         btns[i].classList.add('hovf-hid');
         if (bar.scrollWidth <= bar.clientWidth + 1) break;
       }
+      // Hide orphan/trailing/consecutive separators after folding buttons
+      const seps = [...bar.querySelectorAll(':scope > .lsep, :scope > .tsep, :scope > .bmuser > .lsep, :scope > .libuser > .lsep')];
+      seps.forEach(sep => {
+        const parent = sep.parentElement;
+        if (parent && parent.matches && parent.matches('.bmuser, .libuser')) {
+          const anyVis = [...parent.querySelectorAll(':scope > button')].some(b => !b.classList.contains('hidden') && !b.classList.contains('hovf-hid'));
+          if (!anyVis) { sep.classList.add('hovf-hid'); return; }
+        }
+        let hasAfter = false;
+        for (let n = sep.nextElementSibling; n; n = n.nextElementSibling) {
+          if (n === arrow || n.classList.contains('grow') || n.classList.contains('hidden') || n.classList.contains('hovf-hid')) continue;
+          if (n.classList.contains('lsep') || n.classList.contains('tsep')) continue;
+          if (n.matches && n.matches('.bmuser, .libuser')) {
+            if ([...n.querySelectorAll(':scope > button')].some(b => !b.classList.contains('hidden') && !b.classList.contains('hovf-hid'))) { hasAfter = true; break; }
+            continue;
+          }
+          hasAfter = true;
+          break;
+        }
+        if (!hasAfter) sep.classList.add('hovf-hid');
+      });
     } finally {
       if (bar._hovfMO) bar._hovfMO.takeRecords();
       hfitting.delete(bar);

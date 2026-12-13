@@ -313,7 +313,8 @@
     if (a === 'follow') { const on = !follow(); save(on ? { parFollow: true } : { parFollow: false, parRef: { ...state.ref } }); drawBar(); return render(true); }
     if (a === 'pick' && window.TimotheosNav) {
       // the Bible view's book / chapter / verse picker; with Follow off it moves only this panel
-      return nav().then(pNav => TimotheosNav.openNavPopover('book', b, null, follow() ? { navList: pNav } : { navList: pNav, ref: ref(), onPick: r => { save({ parRef: { b: r.b, c: r.c, v: r.v || 1 } }); drawBar(); render(true); } }));
+      e.stopPropagation();
+      return loadNav().then(pNav => TimotheosNav.openNavPopover('book', b, null, follow() ? { navList: pNav } : { navList: pNav, ref: ref(), onPick: r => { save({ parRef: { b: r.b, c: r.c, v: r.v || 1 } }); drawBar(); render(true); } }));
     }
   }
   function zoom(d, say) {
