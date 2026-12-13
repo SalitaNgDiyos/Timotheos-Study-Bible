@@ -1135,6 +1135,34 @@ async function addXref(v) {
 }
 
 /* ---------------- word lookup (click a word) ---------------- */
+async function lookupWordInCurrentBook(word) {
+  const q = String(word || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').trim().toLowerCase();
+  if (!q || !lib.cur) return false;
+  const libLoc = window.TimotheosDock && TimotheosDock.located ? TimotheosDock.located('lib') : null;
+  if (libLoc && libLoc.hidden) return false;
+  if (!Array.isArray(lib.topics) || !lib.topics.length) {
+    lib.topics = await api.bookTopics(lib.cur).catch(() => []);
+  }
+  let best = null, bestRank = 9;
+  for (const t of (lib.topics || [])) {
+    const sub = String(t.subject || '').trim().toLowerCase();
+    if (!sub) continue;
+    let rank = 9;
+    if (sub === q) rank = 0;
+    else if (sub.startsWith(q + ' ') || sub.startsWith(q + ',') || sub.startsWith(q + ':') || sub.startsWith(q)) rank = 1;
+    else if (sub.includes(q)) rank = 2;
+    if (rank < bestRank) {
+      best = t;
+      bestRank = rank;
+      if (rank === 0) break;
+    }
+  }
+  if (!best) return false;
+  await showTopic(lib.cur, best.id, true);
+  if (window.TimotheosDock && TimotheosDock.activate) TimotheosDock.activate('lib');
+  return true;
+}
+
 async function lookupWord(word) {
   const w = word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
   if (!w || w.length < 2) return;
@@ -1290,10 +1318,21 @@ function wireModules() {
     const bl = e.target.closest('a[data-book]'); if (bl) { e.stopPropagation(); return openBookModule(bl.dataset.book, isNaN(+bl.dataset.tid) ? bl.dataset.tid : +bl.dataset.tid); }
   }, true);
   $('#libSpeak').onclick = () => (TimotheosSpeech.bookMenu ? TimotheosSpeech.bookMenu($('#libSpeak')) : TimotheosSpeech.speakTopic($('#libSpeak')));
-  $('#workbench').addEventListener('click', e => {
+  $('#workbench').addEventListener('click', async e => {
     if (document.documentElement.classList.contains('mobile') || document.documentElement.classList.contains('sk')) return;
-    if (e.target.closest('a, sup, [data-strong], [data-morph], .xrs')) return;
-    if (!e.target.closest('.bv td') || String(window.getSelection())) return;
+    if (e.target.closest('a, sup, [data-strong], [data-morph], .xrs, button, input, select, textarea, .menu')) return;
+    if (String(window.getSelection())) return;
+    const isCtrl = !!(e.ctrlKey && !e.altKey && !e.shiftKey && e.button === 0);
+    const inBv = !!e.target.closest('.bv td');
+    const inLibBook = !!(lib.cur && e.target.closest('#libBody'));
+    if (isCtrl && (inBv || inLibBook)) {
+      const w = wordAt(e);
+      if (!w || w.length < 2) return;
+      e.preventDefault();
+      if (await lookupWordInCurrentBook(w)) return;
+      return lookupWord(w);
+    }
+    if (!inBv) return;
     if (!window.TimotheosClickLookup.on()) return;   // off by default: right-click → Look up
     const w = wordAt(e); if (w) lookupWord(w);
   });
