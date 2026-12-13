@@ -429,8 +429,12 @@ async function openBookModule(id, topicId, addHistory = true, anchor = null, opt
   try { info = await api.bookOpen(id); } catch (e) { $('#libBody').innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const m = (state.modules.books || []).find(b => b.id === id); if (m) Object.assign(m, info);
   if (info.locked) { $('#libTopics').innerHTML = ''; $('#libBody').innerHTML = `<div class="entry"><h4>${esc(info.title)}</h4><p class="note">This module cannot be opened in Timotheos: ${esc(info.reason)}.</p></div>`; return; }
-  if (lib.cur !== id || (opts && opts.force)) {
-    lib.cur = id; lib.topics = await api.bookTopics(id);
+  // draw the list when this module is not the shown one, or when it is "current" but nothing was drawn (an earlier open that was slow or failed left lib.cur set and the list empty: a blank page)
+  const ulNow = $('#libTopics');
+  if (lib.cur !== id || (opts && opts.force) || !lib.topics.length || (ulNow && !ulNow.children.length && !(($('#libFilter') && $('#libFilter').value) || '').trim())) {
+    let tops;
+    try { tops = await api.bookTopics(id); } catch (e) { if (lib.cur === id) lib.cur = null; $('#libBody').innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+    lib.cur = id; lib.topics = tops;
     await fillLibSelect(); $('#libMod').value = id; if (!(opts && opts.force)) $('#libFilter').value = ''; renderLibGroups();
     const fltVal = ($('#libFilter') && $('#libFilter').value || '').trim();
     if (fltVal) $('#libFilter').dispatchEvent(new Event('input'));

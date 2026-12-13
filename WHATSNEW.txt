@@ -7,3 +7,4 @@ Timotheos 0.6.192
 - TV Read Aloud & Built-in Android Piper Voices: stream natural voices directly to Smart TV speakers with automatic verse advancement, plus 1-tap offline Piper voices on Android via Sherpa-ONNX.
 - Unrestricted NT/OT Bible switching: switching between NT-only and OT-only Bibles now opens the Book -> Chapter -> Verse picker instead of blocking.
 - Update checker & polish: auto-prompt today's builds on startup, live Shift+Ctrl+F5 refresh of open Book/Library panels, RTF hex escapes in tw:// popups, and automatic per-build What's New notes.
+- Fix the Android Book modules page staying blank (a search box and no topic list) when a big book such as Ante-Nicene Fathers was opened after an earlier slow or failed load.
