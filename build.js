@@ -9,18 +9,10 @@ const KEEP_LOCALES = new Set(['en-US.pak', 'fil.pak']);
 const KEEP_SQLJS = new Set(['sql-wasm.js', 'sql-wasm.wasm']);
 const KEEP_RUNTIME_DEPS = new Set(['sql.js', '7z-wasm', 'fflate', 'fzstd']);
 
-const KEEP_LPROJ = new Set(['en.lproj', 'en_US.lproj', 'fil.lproj', 'Base.lproj']);
-
 function trimElectron(buildPath, electronVersion, platform, arch, done) {
   const loc = path.join(buildPath, 'locales');
   if (fs.existsSync(loc)) {
     for (const f of fs.readdirSync(loc)) if (!KEEP_LOCALES.has(f)) fs.unlinkSync(path.join(loc, f));
-  }
-  const macRes = path.join(buildPath, 'Electron.app', 'Contents', 'Frameworks', 'Electron Framework.framework', 'Versions', 'A', 'Resources');
-  if (fs.existsSync(macRes)) {
-    for (const f of fs.readdirSync(macRes)) {
-      if (f.endsWith('.lproj') && !KEEP_LPROJ.has(f)) fs.rmSync(path.join(macRes, f), { recursive: true, force: true });
-    }
   }
   done();
 }

@@ -41,7 +41,7 @@ jobs:
             mkdir -p "$STAGE"
             cp -a "$APP" "$STAGE/Timotheos.app"
             ln -s /Applications "$STAGE/Applications"
-            hdiutil create -volname "Timotheos" -srcfolder "$STAGE" -ov -format ULFO "out-mac/Timotheos_macOS_${VER}_${ARCH}.dmg"
+            hdiutil create -volname "Timotheos" -srcfolder "$STAGE" -ov -format ULFO "out-mac/Timotheos_macOS_${VER}_${ARCH}.dmg" || hdiutil create -volname "Timotheos" -srcfolder "$STAGE" -ov -format UDZO -imagekey zlib-level=9 "out-mac/Timotheos_macOS_${VER}_${ARCH}.dmg"
             rm -rf "$STAGE"
           }
 
