@@ -331,6 +331,7 @@ const TimotheosBookViews = (() => {
     const ubar = sec.querySelector('.bmuser');
     if (ubar) {
       ubar.classList.toggle('hidden', !info.user);
+      if (window.TimotheosSideOvf && TimotheosSideOvf.hfit) requestAnimationFrame(() => TimotheosSideOvf.hfit(sec.querySelector('.bmbar')));
       const subBtn = sec.querySelector('.bmaddsub');
       if (subBtn) subBtn.classList.toggle('hidden', info.kind !== 'book');
     }
@@ -406,7 +407,11 @@ const TimotheosBookViews = (() => {
     const btn = sec.querySelector('.bmsidebtn');
     const items = list();
     const open = force != null ? !!force : (split ? split.classList.contains('bm-noside') : true);
-    if (split) split.classList.toggle('bm-noside', !open);
+    if (split) {
+      split.classList.toggle('bm-noside', !open);
+      const w = items[i] && items[i].sideW;
+      split.style.gridTemplateColumns = open ? (w ? `${Math.round(w)}px 6px minmax(0, 1fr)` : '') : 'minmax(0, 1fr)';
+    }
     if (btn) btn.classList.toggle('on', open);
     if (items[i]) { items[i] = { ...items[i], sideOpen: open }; store([...items]); }
   }
@@ -637,6 +642,7 @@ const TimotheosBookViews = (() => {
     syncTitle(i, title);
     applyLook(i);
     if (window.TimotheosGrabRefresh) TimotheosGrabRefresh();
+    if (window.TimotheosSideOvf && TimotheosSideOvf.scan) requestAnimationFrame(() => TimotheosSideOvf.scan());
     return sec;
   }
 

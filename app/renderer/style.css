@@ -1655,6 +1655,12 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
   flex-wrap: nowrap !important;
   overflow: hidden !important;
 }
+.hovf-bar > .lbtn, .hovf-bar > .tb, .hovf-bar > .lsep, .hovf-bar > .tsep {
+  flex-shrink: 0;
+}
+.hovf-bar > .hovf-btn {
+  margin-left: auto;
+}
 .hovf-hid {
   display: none !important;
 }
