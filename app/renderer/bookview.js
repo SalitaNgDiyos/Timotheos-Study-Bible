@@ -281,7 +281,7 @@ const TimotheosBookViews = (() => {
       applyLook(i);
       bodyEl.scrollTop = 0;
       if (window.TimotheosTv && TimotheosTv.onBookTopicChanged) {
-        TimotheosTv.onBookTopicChanged({ topic: t.subject || '', modTitle: rs.title || labelOf(rs.mod), bodyEl, scrollEl: bodyEl });
+        TimotheosTv.onBookTopicChanged({ modId: rs.mod, topic: t.subject || '', modTitle: rs.title || labelOf(rs.mod), bodyEl, scrollEl: bodyEl });
       }
       if (!bodyEl._tvScrollWired) {
         bodyEl._tvScrollWired = true;
