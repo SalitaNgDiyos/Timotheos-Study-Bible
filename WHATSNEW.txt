@@ -1,19 +1,2 @@
-Timotheos 0.6.192
+Timotheos 0.6.193
 
-- Phone app: swipe left or right to navigate topics in Book modules and restore the Book Chapter and Bible name label in the top bar when scrolling down.
-- Fix Parallel Bibles verse picker and keep narrow PC panel toolbars on a single row with a double-arrow overflow menu.
-- Desktop & Linux polish: independent always-on-top Clipboard Monitor window (works while the main window is minimized), visible highlight toolbar color buttons across all light and dark skins, optional rounded desktop window corners in Options -> Layout & toolbar, User Guide Dark/Light theme toggle with full dark-skin matching, and Linux Speech Dispatcher (spd-say) support alongside Piper Natural Voices for offline RHVoice and system Piper setups.
-- Smart TV / Projector Presentation: present active verses over local Wi-Fi (no TV app needed, 100% offline) with 6 templates, custom background images, 1/2/3 verse ranges, full multi-paragraph/poetic verse support, and clean text without Strong's/Greek tags.
-- TV Read Aloud & Built-in Android Piper Voices: stream natural voices directly to Smart TV speakers with automatic verse advancement, plus 1-tap offline Piper voices on Android via Sherpa-ONNX.
-- Unrestricted NT/OT Bible switching: switching between NT-only and OT-only Bibles now opens the Book -> Chapter -> Verse picker instead of blocking.
-- Update checker & polish: auto-prompt today's builds on startup, live Shift+Ctrl+F5 refresh of open Book/Library panels, RTF hex escapes in tw:// popups, and automatic per-build What's New notes.
-- Fix the Android Book modules page staying blank (a search box and no topic list) when a big book such as Ante-Nicene Fathers was opened after an earlier slow or failed load.
-- Catalog and download addresses now point to the renamed repository (Timotheos-Study-Bible).
-- Read aloud in Book modules works sentence by sentence: the sentence being read is lit up, and tapping a sentence while reading is on continues from there.
-- Android: the Piper natural voice prepares the next sentences while one is spoken and uses more of the phone's processor, so the long wait between sentences is gone.
-- If the list of Bibles and books read at start is shorter than the last time (books missing until you pressed Rescan), the program now rescans once by itself.
-- Android: tapping a sentence while a book is read aloud jumps there instead of stopping, and the Clipboard Monitor no longer causes an error every second.
-- Read aloud starts sooner after you tap a sentence: the first part spoken is a short phrase, and the rest of the sentence is prepared while it plays.
-- Phone: Read aloud in the menus reads the page you are on (a Book module topic, Commentary, a dictionary entry), and the Bible only when the Bible is on screen.
-- Read aloud in Book modules asks what to read: this topic only, on to the end of the book (the page follows the reading and shows each topic), or topics ticked in a list of the book's topics.
-- Copy verses: on the phone the dialog now uses the whole height of the screen, with the preview taking all the room left under the settings. A new button, To My Topical Verses, adds the copied verses (a range of one chapter) to My Topical Verses: you pick the topic or subtopic from a list, as in the Bible view, then the note window opens with the verses in it.
