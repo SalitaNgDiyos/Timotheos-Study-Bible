@@ -313,7 +313,7 @@
    * The page only marks the verse that is being read, turns to the next chapter with it, and keeps the playlist filled up. */
   const nat = () => !!(window.TwSpeech && typeof window.TwSpeech.start === 'function');
   const nativeCall = (fn, ...a) => { try { return window.TwSpeech[fn](...a); } catch (e) { return null; } };
-  const NAHEAD = 15;                // chapters kept in the playlist after the one being read
+  const NAHEAD = 25;                // chapters kept in the playlist after the one being read
   let ns = null;                    // { kind, i, mode, loop, metas:[{b,c,v,lbl,el}], bibleId, last, starts, g, exhausted, want, cur, shown, lang, btn, range }
   /** the readable verses of a chapter, from the Bible's own text (no pane has to show it) */
   async function chapPieces(bibleId, b, c, lo, hi) {
@@ -447,7 +447,7 @@
         await addChap(cur.b, cur.c, cur.v || 1, Infinity);
         // preload up to 2 following non-empty chapters directly into the initial start payload
         let preloaded = 0;
-        while (ns === s && preloaded < 2) {
+        while (ns === s && preloaded < 5) {
           const nx = nextRef(s.last, bibleId);
           if (!nx) { s.exhausted = true; break; }
           s.last = nx;
