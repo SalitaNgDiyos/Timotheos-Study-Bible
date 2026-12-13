@@ -85,6 +85,7 @@
   }
   function readNow() {
     const S = TimotheosSpeech; if (S.isSpeaking()) { S.stop(); return; }
+    if (P().readHere) return P().readHere();   // the page on top (a book topic, Commentary…), else the Bible
     S.speakView(state.active, null);
   }
   function onTap(x, w, e) {
