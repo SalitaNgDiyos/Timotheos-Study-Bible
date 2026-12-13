@@ -16,3 +16,4 @@ Timotheos 0.6.192
 - Read aloud starts sooner after you tap a sentence: the first part spoken is a short phrase, and the rest of the sentence is prepared while it plays.
 - Phone: Read aloud in the menus reads the page you are on (a Book module topic, Commentary, a dictionary entry), and the Bible only when the Bible is on screen.
 - Read aloud in Book modules asks what to read: this topic only, on to the end of the book (the page follows the reading and shows each topic), or topics ticked in a list of the book's topics.
+- Copy verses: on the phone the dialog now uses the whole height of the screen, with the preview taking all the room left under the settings. A new button, To My Topical Verses, adds the copied verses (a range of one chapter) to My Topical Verses: you pick the topic or subtopic from a list, as in the Bible view, then the note window opens with the verses in it.
