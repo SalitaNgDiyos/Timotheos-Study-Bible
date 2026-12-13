@@ -8,3 +8,4 @@ Timotheos 0.6.192
 - Unrestricted NT/OT Bible switching: switching between NT-only and OT-only Bibles now opens the Book -> Chapter -> Verse picker instead of blocking.
 - Update checker & polish: auto-prompt today's builds on startup, live Shift+Ctrl+F5 refresh of open Book/Library panels, RTF hex escapes in tw:// popups, and automatic per-build What's New notes.
 - Fix the Android Book modules page staying blank (a search box and no topic list) when a big book such as Ante-Nicene Fathers was opened after an earlier slow or failed load.
+- Catalog and download addresses now point to the renamed repository (Timotheos-Study-Bible).

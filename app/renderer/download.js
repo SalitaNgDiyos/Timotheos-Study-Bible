@@ -10,7 +10,7 @@ const TimotheosDownload = (() => {
     officialUser: 'SalitaNgDiyos',
     officialApi: 'https://api.github.com/users/SalitaNgDiyos/repos?per_page=100',
     wordmodules: 'https://www.theword.net/app/downloadmodules/wordmodulescom.list.php',
-    catalog: 'https://raw.githubusercontent.com/SalitaNgDiyos/Timotheos/timotheos-tauri/catalog/catalog.json',
+    catalog: 'https://raw.githubusercontent.com/SalitaNgDiyos/Timotheos-Study-Bible/Neon/catalog/catalog.json',
     ebible: 'https://ebible.org/Scriptures/'
   };
   const APP_REPOS = new Set(['timotheos', 'dark-skinned-ibiblia', 'the-bible-maker']);
