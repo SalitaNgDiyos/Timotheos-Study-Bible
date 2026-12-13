@@ -173,7 +173,10 @@
         }
       }
       if (p.els && p.els.length) { for (const x of p.els) x.classList.add('speaking'); scrollQuiet(p.els[0]); }
-      else if (p.el) { p.el.classList.add('speaking'); scrollQuiet(p.el); }
+      else if (p.el) {
+        p.el.classList.add('speaking'); scrollQuiet(p.el);
+        if (!p.ref && window.TimotheosTv && TimotheosTv.onBookParagraphSpoken) TimotheosTv.onBookParagraphSpoken(p.el);
+      }
       bar(p.label || label);
       ctl.jump = 0; const cs = chunks(t);
       for (let ci = 0; ci < cs.length;) {
@@ -513,13 +516,15 @@
   if (nat()) setTimeout(nativeSync, 3500);
 
   /** the open Library topic */
-  async function speakTopic(btn) {
-    const body = document.querySelector('#libBody'); if (!body || !body.textContent.trim()) return flash('Open a topic first');
+  async function speakTopic(btn, bodyEl, modId) {
+    const body = bodyEl || document.querySelector('#libBody'); if (!body || !body.textContent.trim()) return flash('Open a topic first');
     if (busy) { stop(); return; }
-    const m = (state.modules.books || []).find(b => b.id === TimotheosModules.lib.cur) || {};
+    const targetId = modId || TimotheosModules.lib.cur;
+    const m = (state.modules.books || []).find(b => b.id === targetId) || {};
     const blocks = [...body.querySelectorAll('h4, p, li, td')].filter(e => !e.querySelector('p, li, td') && readable(e));
     const pieces = blocks.length ? blocks.map(el => ({ text: readable(el), el })) : readable(body).split(/(?<=[.!?])\s+/).map(text => ({ text }));
-    if (nat()) return speakTopicNative(pieces, cfg().lang || langOf(m.lang), m.title || '', btn);
+    const bypassNat = !!(window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio());
+    if (nat() && !bypassNat) return speakTopicNative(pieces, cfg().lang || langOf(m.lang), m.title || '', btn);
     const my = ++run; busy = true; ctl = { paused: false, jump: 0 }; if (btn) btn.classList.add('on', 'ttsbtn');
     try { await speakPieces(pieces, cfg().lang || langOf(m.lang), my, m.title || ''); } finally { if (my === run) stop(); }
   }

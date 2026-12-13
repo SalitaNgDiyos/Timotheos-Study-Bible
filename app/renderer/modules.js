@@ -577,7 +577,7 @@ async function showTopic(id, tid, addHistory = true, anchor = null) {
   $('#libBody').scrollTop = 0;
   if (window.TimotheosTv && TimotheosTv.onBookTopicChanged) {
     const scroller = $('#libBody').closest('.pgbody') || $('#libBody');
-    TimotheosTv.onBookTopicChanged({ topic: t.subject || '', modTitle: info.title || info.abbr || 'Library', bodyEl: $('#libBody'), scrollEl: scroller });
+    TimotheosTv.onBookTopicChanged({ modId: id, topic: t.subject || '', modTitle: info.title || info.abbr || 'Library', bodyEl: $('#libBody'), scrollEl: scroller });
   }
   if (!$('#libBody')._tvScrollWired) {
     $('#libBody')._tvScrollWired = true;
