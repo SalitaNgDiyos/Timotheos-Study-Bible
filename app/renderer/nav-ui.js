@@ -149,7 +149,7 @@
     document.addEventListener('mousedown', e => {
       const pop = $('#navPop');
       if (pop && !pop.classList.contains('hidden')) {
-        if (!pop.contains(e.target) && !e.target.closest('.navpill, #chapterHead, .bvref')) {
+        if (!pop.contains(e.target) && !e.target.closest('.navpill, #chapterHead, .bvref, .pphmid, .parbar [data-a="pick"]')) {
           closeNavPopover();
         }
       }
@@ -171,7 +171,7 @@
   function navGo(r) { if (popState.onPick) { popState.from = { ...r }; return popState.onPick(r); } return go(r); }
   function openNavPopover(initialStep, anchorEl, paneIdx = null, opts = null) {
     const pop = $('#navPop');
-    if (!pop || !state.nav || !state.nav.length) return;
+    if (!pop || ((!state.nav || !state.nav.length) && !(opts && Array.isArray(opts.navList) && opts.navList.length))) return;
     if (popState.open && popState.step === initialStep && !pop.classList.contains('hidden')) {
       return closeNavPopover();
     }
