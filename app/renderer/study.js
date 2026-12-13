@@ -598,7 +598,7 @@ function learnMenu(scope) {
   return byName(learnTree()).map(g => node(g, g.name)).join('') + `<button type="button" data-a="mlnew" ${att('', '')}>New topic…</button>`;
 }
 /** the note window for a pick in that menu (kind: mlpick / mlsub / mlnew); scope '' = the verse, 'w' = the word under the pointer */
-async function learnAdd(kind, topic, path, k) {
+async function learnAdd(kind, topic, path, k, cite) {
   const was = (study.ud.topical || {})[k] || null;
   const same = was && topicNorm(was.topic) === topicNorm(topic);
   const draft = { topic: kind === 'mlnew' ? '' : topic, subs: [''], html: was ? was.html : '', cite: was && was.cite ? { ...was.cite } : null };
@@ -606,6 +606,7 @@ async function learnAdd(kind, topic, path, k) {
   else if (kind === 'mlpick') { draft.subs = same ? noteSubs(was) : ['']; if (!draft.subs.length) draft.subs = ['']; draft.focus = '#nSubs .nSub'; }
   else if (kind === 'mlsub') { draft.under = path; draft.subs = ['']; draft.focus = '#nSubs .nSub'; }
   else draft.focus = '#nTopic';
+  if (cite) draft.cite = { ...cite };   // the verses of Copy verses: the whole range is the verse of this entry
   await editNote(k, draft, 'topical');
 }
 /** every note under a topic (path '') or under a subtopic path */
@@ -853,6 +854,34 @@ function selectedVerses() {
   if (!vs.length) return null;
   return { v1: Math.min(...vs), v2: Math.max(...vs) };
 }
+/** Copy verses → My Topical Verses: the same choice as the menu of the Bible view (a topic, "Add here", a subtopic, "Add subtopic…", "New topic…"), shown as a list; then the note window, with the copied range as its verse */
+function topicPicker() {
+  const att = (kind, t, p) => `data-pk="${kind}" data-t="${esc(t)}" data-p="${esc(p)}"`;
+  const node = (nd, topic) => `<details class="tpnode"><summary>${esc(nd.name)}</summary><div class="tpin">`
+    + `<button type="button" class="tpb" ${att('mlpick', topic, nd.path)}>Add here</button>`
+    + byName(nd.kids).map(c => node(c, topic)).join('')
+    + `<button type="button" class="tpb" ${att('mlsub', topic, nd.path)}>Add subtopic…</button></div></details>`;
+  const tree = byName(learnTree());
+  const html = `<p class="small">Choose the topic of My Topical Verses where the copied verses go:</p><div id="tpTree" style="max-height:56vh;overflow:auto">${tree.length ? tree.map(g => node(g, g.name)).join('') : '<p class="small">There is no topic yet: start one with New topic.</p>'}</div>`;
+  const p = TimotheosModules.modal('Add to My Topical Verses', html, [{ label: 'Cancel', value: null }, { label: 'New topic…', value: { kind: 'mlnew', t: '', p: '' } }, { label: '', value: 'picked' }]);
+  const hid = [...document.querySelectorAll('#modalBtns button')].pop(); if (hid) hid.style.display = 'none';
+  let chosen = null;
+  const tr = document.getElementById('tpTree');
+  if (tr) tr.addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (!b) return; chosen = { kind: b.dataset.pk, t: b.dataset.t, p: b.dataset.p }; if (hid) hid.click(); });
+  return p.then(v => (v === 'picked' ? chosen : (v && v.kind ? v : null)));
+}
+async function copyToTopical(from, to, bid, customRefs) {
+  const a = customRefs ? customRefs[0] : from, z = customRefs ? customRefs[customRefs.length - 1] : to;
+  const r = { b: a.b, c: a.c, v: a.v || 1 };
+  let note = '';
+  if (customRefs) { if (customRefs.length > 1) note = 'Only the first of the verses is added; add the others one by one.'; }
+  else if (z.b === a.b && z.c === a.c) { if (z.v > r.v) r.v2 = z.v; }
+  else { const n = verseCount(a.b, a.c, bid) || r.v; if (n > r.v) r.v2 = n; note = 'The verses of the first chapter are added; a note holds one chapter, so add the next chapter again.'; }
+  const pick = await topicPicker(); if (!pick) return;
+  if (note) flash(note);
+  const text = await citeText(bid, r);
+  await learnAdd(pick.kind, pick.t, pick.p, vkey(r.b, r.c, r.v), { ref: shortRef(r), bid, text });
+}
 async function copyDialog(range) {
   let customRefs = (range && Array.isArray(range.refs) && range.refs.length) ? range.refs.slice() : null;
   const firstR = customRefs ? customRefs[0] : range;
@@ -886,9 +915,9 @@ async function copyDialog(range) {
     <div class="cvmright"><div class="cphead">Preview <span id="cpPrevNote" class="small"></span></div><div id="cpPreview" class="cpprev"></div></div>
     <div id="vpick" class="vpick hidden"></div>
   </div>`;
-  const p = TimotheosModules.modal('Copy verses', html, [{ label: 'Close', value: null }, { label: 'Copy', value: 'copy' }, { label: 'Copy and close', value: 'copyclose', primary: true }], true);
+  const p = TimotheosModules.modal('Copy verses', html, [{ label: 'Close', value: null }, { label: 'To My Topical Verses…', value: 'topical' }, { label: 'Copy', value: 'copy' }, { label: 'Copy and close', value: 'copyclose', primary: true }], true);
   const box = document.querySelector('#modal .box'); box.classList.add('cvmbox');
-  const sz = study.ud.copySize; if (sz && sz.w) { box.style.width = sz.w + 'px'; box.style.height = sz.h + 'px'; }
+  const sz = study.ud.copySize; if (sz && sz.w && !document.documentElement.classList.contains('phone')) { box.style.width = sz.w + 'px'; box.style.height = sz.h + 'px'; }
   const f = { ...fmt };
   const bibleId = () => $('#cpBible').value;
   const ui = () => {
@@ -1008,6 +1037,7 @@ async function copyDialog(range) {
   study.ud.copy = { preset: f.preset, header: f.header, footer: f.footer, verse: f.verse, sep: f.sep, chapter: f.chapter, shortNames: f.shortNames, textOnly: f.textOnly, noRefSingle: f.noRefSingle, bible: f.bible, refsOnly: !!f.refsOnly };
   saveUD('copy', true);
   if (study.copySizeNow) { study.ud.copySize = study.copySizeNow; saveUD('copySize', true); }
+  if (res === 'topical') { await copyToTopical(from, to, f.bible || bibleId(), customRefs); return; }
   if (res === 'copyclose') { const out = customRefs ? await buildCopyRefs(customRefs, study.ud.copy) : await buildCopy(from, to, study.ud.copy); await api.copyText(out.text, f.textOnly ? null : out.html); flash(customRefs ? `Copied ${out.count} verse${out.count === 1 ? '' : 's'}` : `Copied ${rangeLabel(from, to, true)}`); }
 }
 
