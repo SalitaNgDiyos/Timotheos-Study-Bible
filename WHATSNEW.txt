@@ -1,5 +1,6 @@
 Timotheos Tablet S 0.6.191
 
+- Fix Parallel Bibles verse picker so choosing a book, chapter, or verse opens the navigation popover reliably.
 - Smart TV / Projector Presentation: present active verses over local Wi-Fi (no TV app needed, 100% offline) with 6 templates, custom background images, 1/2/3 verse ranges, full multi-paragraph/poetic verse support, and clean text without Strong's/Greek tags.
 - TV Read Aloud & Built-in Android Piper Voices: stream natural voices directly to Smart TV speakers with automatic verse advancement, plus 1-tap offline Piper voices on Android via Sherpa-ONNX.
 - Unrestricted NT/OT Bible switching: switching between NT-only and OT-only Bibles now opens the Book -> Chapter -> Verse picker instead of blocking.
