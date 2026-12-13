@@ -20,7 +20,13 @@
   html, body { height: 100%; margin: 0; }
   body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 14px/1.6 'Inter', 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
   .titlebar { display: flex; align-items: center; gap: 10px; height: 36px; flex: none; padding-left: 12px; padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); background: var(--tool); color: var(--tooltext); -webkit-app-region: drag; font-weight: 600; font-size: 13px; }
-  .titlebar input { -webkit-app-region: no-drag; margin-left: auto; margin-right: 10px; width: 240px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 400; }
+  .titlebar input { -webkit-app-region: no-drag; margin-left: auto; margin-right: 6px; width: 240px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 400; }
+  #themeBtn { -webkit-app-region: no-drag; margin-right: 10px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 3px 9px; border-radius: 6px; font: 600 12px inherit; cursor: pointer; white-space: nowrap; }
+  #themeBtn:hover { background: var(--accent-soft); border-color: var(--accent); }
+  html.phone #themeBtn { margin-right: 6px; padding: 7px 9px; }
+  html.phone #themeBtn .tlbl { display: none; }
+  :root[data-theme="dark"] a { color: var(--strong, #8ab8f0); }
+  :root[data-theme="dark"] nav a { color: var(--text); }
   .logo { width: 20px; height: 20px; border-radius: 5px; background: var(--accent); color: var(--tool); display: grid; place-items: center; font: 700 12px Georgia, serif; }
   .wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px 1fr; }
   nav { overflow: auto; padding: 16px 10px; background: var(--panel); border-right: 1px solid var(--line); }
@@ -72,7 +78,7 @@
 </style>
 </head>
 <body>
-<div class="titlebar"><button type="button" id="tocBtn" aria-label="Contents" title="Show or hide the contents"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="logo">T</span><span class="ttl">Timotheos – User Guide</span><input id="find" type="search" placeholder="Find in the guide…" spellcheck="false" aria-label="Find in the guide"></div>
+<div class="titlebar"><button type="button" id="tocBtn" aria-label="Contents" title="Show or hide the contents"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="logo">T</span><span class="ttl">Timotheos – User Guide</span><input id="find" type="search" placeholder="Find in the guide…" spellcheck="false" aria-label="Find in the guide"><button type="button" id="themeBtn" aria-label="Toggle dark theme" title="Switch User Guide between Dark and Light theme"></button></div>
 <div class="wrap">
 <nav id="toc"></nav><div id="tocGrip" title="Drag to make the contents wider or narrower" aria-hidden="true"></div><div id="tocScrim"></div>
 <main id="main"><div class="inner guidetext" id="guide" data-for="desktop">
