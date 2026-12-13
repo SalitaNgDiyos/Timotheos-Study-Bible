@@ -128,7 +128,7 @@
     skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true,
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
-    tbMode: 'both', density: 'comfy', showStatus: true
+    tbMode: 'both', density: 'comfy', showStatus: true, roundedWindow: false
   };
   const BUNDLED = ['Gentium Plus', 'Literata', 'Source Serif 4', 'Inter', 'Noto Serif Hebrew'];
   const COMMON = ['Cambria', 'Constantia', 'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', 'Segoe UI', 'Calibri', 'Verdana', 'Tahoma', 'Arial', 'SBL Greek', 'SBL Hebrew', 'Ezra SIL', 'Cardo'];
@@ -283,6 +283,7 @@
     root.dataset.tb = a.tbMode;
     root.dataset.density = a.density;
     $('#statusbar').classList.toggle('hidden', !a.showStatus);
+    root.dataset.rounded = a.roundedWindow ? '1' : '0';
     greekHebrewFaces(a);
     if (window.refreshPaneLooks) window.refreshPaneLooks();
     if (window.applyZoom) window.applyZoom();
@@ -657,6 +658,7 @@
     $('#chapNum').value = a.chapNum;
     document.querySelectorAll('input[name="tbMode"]').forEach(r => { r.checked = r.value === a.tbMode; });
     $('#density').value = a.density; $('#showStatus').checked = a.showStatus;
+    if ($('#roundedWindow')) $('#roundedWindow').checked = !!a.roundedWindow;
     if ($('#uiLang')) $('#uiLang').value = state.settings.lang || 'en';
     if ($('#uiStyleSel')) $('#uiStyleSel').value = a.uiStyle || 'classic';
     if ($('#skinGrid').children.length) fillSkinGrid();
@@ -700,6 +702,13 @@
     document.querySelectorAll('input[name="tbMode"]').forEach(r => r.onchange = () => set({ tbMode: r.value }));
     $('#density').onchange = () => set({ density: $('#density').value });
     $('#showStatus').onchange = () => set({ showStatus: $('#showStatus').checked });
+    if ($('#roundedWindow')) $('#roundedWindow').onchange = () => {
+      const on = $('#roundedWindow').checked;
+      set({ roundedWindow: on });
+      if (window.TimotheosStudy && TimotheosStudy.flash) {
+        TimotheosStudy.flash(on ? 'Rounded window corners on (restart Timotheos for transparent outer corners)' : 'Rounded window corners off');
+      }
+    };
     $('#optReset').onclick = async () => {
       const ok = await TimotheosModules.confirmBox('Reset appearance', 'Put the skin, fonts, colours, verse numbers and toolbar back to how Timotheos starts? Your modules, notes and layouts are not touched.');
       if (!ok) return;
@@ -764,6 +773,12 @@
     };
     window.addEventListener('timotheos:dock-change', () => { refreshOpenPanelsDlg(); broadcastPanelsState(); });
     window.addEventListener('resize', () => { const m = $('#panelsMenu'); if (m && !m.classList.contains('hidden')) { clampPanelsDlg(m); refreshOpenPanelsDlg(); } });
+    if (window.api && api.onWindowState) {
+      api.onWindowState(st => {
+        if (!st) return;
+        document.documentElement.dataset.maximized = (st.maximized || st.fullScreen) ? '1' : '0';
+      });
+    }
     syncDockToggles();
   }
 

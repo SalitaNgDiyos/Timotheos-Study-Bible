@@ -493,6 +493,19 @@ sup.lemma { font: italic 400 .62em var(--font-text); color: var(--muted); margin
 .abar { position: fixed; z-index: 80; display: flex; gap: 3px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
 .abar.hidden { display: none; }
 .abar button { width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 5px; cursor: pointer; padding: 0; background: var(--card); color: var(--text); }
+.abar button.hlb.hl-yellow { background: #fff09a !important; border-color: #d9c048 !important; }
+.abar button.hlb.hl-green  { background: #c9f0c0 !important; border-color: #7cc96b !important; }
+.abar button.hlb.hl-blue   { background: #c8e2ff !important; border-color: #6ea8e8 !important; }
+.abar button.hlb.hl-pink   { background: #ffd0e4 !important; border-color: #e082aa !important; }
+.abar button.hlb.hl-orange { background: #ffd8a8 !important; border-color: #e09c4a !important; }
+:root[data-theme="dark"] .abar button.hlb.hl-yellow { background: #c9a92a !important; border-color: #e6ca53 !important; }
+:root[data-theme="dark"] .abar button.hlb.hl-green  { background: #4d9e46 !important; border-color: #6fc267 !important; }
+:root[data-theme="dark"] .abar button.hlb.hl-blue   { background: #3b7ec4 !important; border-color: #5fa0e3 !important; }
+:root[data-theme="dark"] .abar button.hlb.hl-pink   { background: #ba4c7f !important; border-color: #db6fa1 !important; }
+:root[data-theme="dark"] .abar button.hlb.hl-orange { background: #c97d28 !important; border-color: #e69d49 !important; }
+.abar button.hlb:hover { filter: brightness(1.1); transform: scale(1.06); }
+:root:not(.sk)[data-rounded="1"]:not([data-maximized="1"]) { background: transparent !important; }
+:root:not(.sk)[data-rounded="1"]:not([data-maximized="1"]) body { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); box-sizing: border-box; }
 #printArea { display: none; }
 @media print { body.printing-topic > *:not(#printArea) { display: none !important; } body.printing-topic #printArea { display: block; font: 12pt/1.5 var(--font-text); color: #000; } }
 

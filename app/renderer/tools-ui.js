@@ -70,18 +70,28 @@
   let timer = 0, lastSeen = null, refs = [], reader = () => api.clipRead(), myCopy = '';
   function setClipmon(on) { const c = ccfg(); c.on = on; save({ clipmon: c }); if (on) startClip(); else stopClip(); flash(on ? 'Clipboard monitor on: copy text with Bible references in any program' : 'Clipboard monitor off'); syncMenu(); }
   function startClip() { stopClip(); lastSeen = null; timer = setInterval(poll, 1200); poll(); }
-  function stopClip() { clearInterval(timer); timer = 0; }
-  async function poll() {
-    let t = ''; try { t = (await reader()) || ''; } catch (e) { return; }
-    if (lastSeen === null) { lastSeen = t; return; }
+  function stopClip() {
+    clearInterval(timer); timer = 0;
+    if (window.api && api.clipClose) api.clipClose().catch(() => {});
+  }
+  async function poll(pushedText) {
+    let t = '';
+    if (typeof pushedText === 'string') t = pushedText;
+    else { try { t = (await reader()) || ''; } catch (e) { return; } }
+    if (lastSeen === null && typeof pushedText !== 'string') { lastSeen = t; return; }
     if (t === lastSeen) return; lastSeen = t;
     if (!t.trim() || t === myCopy) return;
     const found = await api.findRefs(t).catch(() => []); if (!found.length) return;
     refs = found.slice(0, 60); await renderClip();
   }
+  function clipThemeVars() {
+    const cs = getComputedStyle(document.documentElement);
+    const keys = ['--bg', '--panel', '--card', '--line', '--text', '--muted', '--accent', '--accent-soft', '--woj', '--added', '--tool', '--tooltext', '--font-text', '--font-ui'];
+    const vars = {};
+    for (const k of keys) vars[k] = cs.getPropertyValue(k).trim();
+    return vars;
+  }
   async function renderClip() {
-    let box = $('#clipwin');
-    if (!box) { box = document.createElement('div'); box.id = 'clipwin'; box.className = 'clipwin'; document.body.appendChild(box); wireClip(box); }
     const all = state.modules.bibles; const c = ccfg();
     const id = (all.find(b => b.id === c.bible) || {}).id || state.settings.openBibles[0] || (all[0] || {}).id;
     let inf = state.infos.get(id); if (!inf && id) { try { inf = await api.bibleInfo(id); state.infos.set(id, inf); } catch (e) { /* none */ } }
@@ -92,6 +102,22 @@
       if (id) { const d = await api.chapter([id], r.b, r.c).catch(() => null); const rows = d ? d.rows.filter(x => x.v >= r.v && x.v <= (r.v2 || r.v) && x.cells[0] != null) : []; txt = rows.map(x => `${rows.length > 1 ? `<sup>${x.v}</sup>` : ''}${TWRender.render(x.cells[0], inf || { rules: [] }, show)}`).join(' '); }
       body += `<div class="cref" data-go="${r.b}.${r.c}.${r.v}"><a class="cgo">${esc(r.label)}</a> <span>${txt || '<span class="small">(not in this Bible)</span>'}</span></div>`;
     }
+    if (window.api && api.clipShow) {
+      await api.clipShow({
+        count: refs.length,
+        bibles: all.map(b => ({ id: b.id, abbr: (state.infos.get(b.id) || {}).abbr || b.abbr })),
+        bibleId: id,
+        front: !!c.front,
+        bodyHtml: body,
+        theme: document.documentElement.dataset.theme || 'light',
+        rounded: !!(state.settings.appearance && state.settings.appearance.roundedWindow),
+        vars: clipThemeVars(),
+      }).catch(() => {});
+      if (c.front) api.appCmd('front').catch(() => {});
+      return;
+    }
+    let box = $('#clipwin');
+    if (!box) { box = document.createElement('div'); box.id = 'clipwin'; box.className = 'clipwin'; document.body.appendChild(box); wireClip(box); }
     box.innerHTML = `<div class="clcap"><b>Clipboard: ${refs.length} reference${refs.length === 1 ? '' : 's'}</b><select class="cbible" title="Bible">${all.map(b => `<option value="${esc(b.id)}"${b.id === id ? ' selected' : ''}>${esc((state.infos.get(b.id) || {}).abbr || b.abbr)}</option>`).join('')}</select>
       <button class="tb clist" title="Add all to the current verse list">+ List</button><label class="small" title="Bring Timotheos to the front when references are copied"><input type="checkbox" class="cfront"${c.front ? ' checked' : ''}> to front</label><button class="tb cclose" title="Close (the monitor stays on)">×</button></div><div class="cbody">${body}</div>`;
     box.classList.remove('hidden');
@@ -269,6 +295,19 @@
     if (ccfg().on && !/\b(mobile|phone|popwin)\b/.test(document.documentElement.className)) startClip();   // no clipboard monitor in the phone app
     const ex = $('#libExport'); if (ex) ex.onclick = exportTopics;
     const pr = $('#libPrint'); if (pr) pr.onclick = printTopic;
+    if (window.api && api.onClipAction) {
+      api.onClipAction(act => {
+        if (!act || !act.type) return;
+        const c = ccfg();
+        if (act.type === 'go' && act.b && act.c) go({ b: act.b, c: act.c, v: act.v || 1 });
+        else if (act.type === 'list') TimotheosStudy.addToList(refs.map(r => ({ b: r.b, c: r.c, v: r.v, v2: r.v2 })));
+        else if (act.type === 'bible' && act.bible) { c.bible = act.bible; save({ clipmon: c }); renderClip(); }
+        else if (act.type === 'front') { c.front = !!act.front; save({ clipmon: c }); }
+      });
+    }
+    if (window.api && api.onClipChanged) {
+      api.onClipChanged(t => { if (ccfg().on) poll(t); });
+    }
     // what Timotheos itself copies is not shown by the clipboard monitor
     document.addEventListener('copy', () => { setTimeout(() => api.clipRead().then(t => { myCopy = t; lastSeen = t; }).catch(() => {}), 50); });
   }

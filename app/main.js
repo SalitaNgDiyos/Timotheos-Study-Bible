@@ -330,19 +330,36 @@ function appWindowIcon(variant) {
 
 function createWindow() {
   const wb = resolveWindowBounds(settings.windowBounds, 1280, 860, 720, 480);
+  const roundedWin = !!(settings.appearance && settings.appearance.roundedWindow);
+  const bgCol = ({ slate: '#1d1f23', midnight: '#0f1522', dusk: '#12161c', angled_slate: '#14181d', studio_gunmetal: '#111110', frosted_slate: '#151a20', office: '#eef2f7', sampaguita: '#f4f6f1', narra: '#f1e8dc', sepia: '#efe4cf', navy_paper: '#1d2736', drafting_silver: '#dcdcd7' })[(settings.appearance || {}).skin] || (settings.theme === 'dark' ? '#1d1f23' : '#f7f5f0');
   const winOpts = {
     width: wb.width, height: wb.height, minWidth: 720, minHeight: 480,
     title: 'Timotheos',
     icon: appWindowIcon(),
     // Timotheos draws its own title bar, menus, and transparent min/max/close buttons in the skin's colours
     frame: false,
-    backgroundColor: ({ slate: '#1d1f23', midnight: '#0f1522', dusk: '#12161c', office: '#eef2f7', sampaguita: '#f4f6f1', narra: '#f1e8dc', sepia: '#efe4cf' })[(settings.appearance || {}).skin] || (settings.theme === 'dark' ? '#1d1f23' : '#f7f5f0'),
+    transparent: roundedWin,
+    roundedCorners: roundedWin,
+    backgroundColor: roundedWin ? '#00000000' : bgCol,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   };
   if (typeof wb.x === 'number' && typeof wb.y === 'number') { winOpts.x = wb.x; winOpts.y = wb.y; }
   win = new BrowserWindow(winOpts);
   if (wb.maximized) win.maximize();
   if (wb.fullScreen) win.setFullScreen(true);
+  const emitWinState = () => {
+    if (!win || win.isDestroyed()) return;
+    try { win.webContents.send('win:state', { maximized: win.isMaximized(), fullScreen: win.isFullScreen() }); } catch (_) {}
+  };
+  win.on('maximize', emitWinState);
+  win.on('unmaximize', emitWinState);
+  win.on('enter-full-screen', emitWinState);
+  win.on('leave-full-screen', emitWinState);
+  win.webContents.on('did-finish-load', emitWinState);
+  win.on('closed', () => {
+    stopMainClipPoll();
+    if (clipWin && !clipWin.isDestroyed()) { try { clipWin.close(); } catch (_) {} clipWin = null; }
+  });
   attachWindowBoundsPersistence(win, 'windowBounds', 1280, 860, 720, 480);
   // let the Options window list the fonts installed on this computer (nothing else is allowed)
   session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === 'local-fonts');
@@ -413,11 +430,95 @@ process.on('uncaughtException', err => recordCrashEvent('main-uncaughtException'
 process.on('unhandledRejection', reason => recordCrashEvent('main-unhandledRejection', reason && (reason.stack || reason.message || reason)));
 
 const SKIN_BARS = { parchment: ['#ebe6db', '#2c2822', false], office: ['#dfe7f2', '#1d2633', false], sampaguita: ['#ffffff', '#1d2420', false],
-  narra: ['#3b2a1e', '#f6ebdd', false], sepia: ['#e3d4b6', '#3a2e1f', false], slate: ['#16181b', '#e6e2d9', true], midnight: ['#0b101b', '#e4e9f5', true], dusk: ['#0f1318', '#e5e9ef', true] };
+  narra: ['#3b2a1e', '#f6ebdd', false], sepia: ['#e3d4b6', '#3a2e1f', false], slate: ['#16181b', '#e6e2d9', true], midnight: ['#0b101b', '#e4e9f5', true], dusk: ['#0f1318', '#e5e9ef', true],
+  angled_slate: ['#121519', '#eef1f4', true], navy_paper: ['#1d2736', '#edf1f6', false], studio_gunmetal: ['#121210', '#f0ece3', true], frosted_slate: ['#13171d', '#f2f9ff', true], drafting_silver: ['#d3d3cf', '#141413', false] };
 function titleBarColours() {
   const b = SKIN_BARS[(settings.appearance || {}).skin] || SKIN_BARS[settings.theme === 'dark' ? 'slate' : 'parchment'];
   nativeTheme.themeSource = b[2] ? 'dark' : 'light';
   return { color: b[0], symbolColor: b[1], height: 29 };
+}
+
+let clipWin = null;
+let clipWinReady = false;
+let pendingClipPayload = null;
+let mainClipTimer = null;
+let mainClipLast = null;
+
+function syncMainClipPoll() {
+  const on = !!(settings.clipmon && settings.clipmon.on);
+  if (win && !win.isDestroyed() && win.webContents && typeof win.webContents.setBackgroundThrottling === 'function') {
+    try { win.webContents.setBackgroundThrottling(!on); } catch (_) {}
+  }
+  if (!on) { stopMainClipPoll(); return; }
+  if (mainClipTimer) return;
+  try { mainClipLast = clipboard.readText() || ''; } catch (_) { mainClipLast = ''; }
+  mainClipTimer = setInterval(() => {
+    if (!win || win.isDestroyed() || !(settings.clipmon && settings.clipmon.on)) return;
+    let t = '';
+    try { t = clipboard.readText() || ''; } catch (_) { return; }
+    if (t === mainClipLast) return;
+    mainClipLast = t;
+    if (!t.trim()) return;
+    try { win.webContents.send('clip:changed', t); } catch (_) {}
+  }, 900);
+}
+function stopMainClipPoll() {
+  if (mainClipTimer) { clearInterval(mainClipTimer); mainClipTimer = null; }
+  mainClipLast = null;
+}
+
+function showClipWin(payload) {
+  pendingClipPayload = payload || {};
+  if (!clipWin || clipWin.isDestroyed()) {
+    clipWinReady = false;
+    const cwb = resolveWindowBounds(settings.clipWindowBounds, 440, 320, 320, 160);
+    const rounded = !!(settings.appearance && settings.appearance.roundedWindow);
+    const cOpts = {
+      width: cwb.width, height: cwb.height, minWidth: 320, minHeight: 160,
+      title: 'Timotheos – Clipboard Monitor',
+      icon: appWindowIcon(),
+      frame: false,
+      transparent: rounded,
+      roundedCorners: rounded,
+      alwaysOnTop: true,
+      skipTaskbar: false,
+      resizable: true,
+      show: false,
+      backgroundColor: rounded ? '#00000000' : titleBarColours().color,
+      webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
+    };
+    if (typeof cwb.x === 'number' && typeof cwb.y === 'number') {
+      cOpts.x = cwb.x; cOpts.y = cwb.y;
+    } else {
+      try {
+        const wa = screen.getPrimaryDisplay().workArea;
+        cOpts.x = Math.max(wa.x, wa.x + wa.width - cwb.width - 20);
+        cOpts.y = Math.max(wa.y, wa.y + wa.height - cwb.height - 24);
+      } catch (_) {}
+    }
+    clipWin = new BrowserWindow(cOpts);
+    try { clipWin.setAlwaysOnTop(true, 'floating'); } catch (_) {}
+    attachWindowBoundsPersistence(clipWin, 'clipWindowBounds', 440, 320, 320, 160);
+    clipWin.loadFile(path.join(__dirname, 'renderer', 'clipmon.html'));
+    clipWin.webContents.once('did-finish-load', () => {
+      clipWinReady = true;
+      if (!clipWin || clipWin.isDestroyed()) return;
+      if (pendingClipPayload) {
+        try { clipWin.webContents.send('clip:data', pendingClipPayload); } catch (_) {}
+      }
+      if (pendingClipPayload && pendingClipPayload.focus) clipWin.show();
+      else clipWin.showInactive();
+    });
+    clipWin.on('closed', () => { clipWin = null; clipWinReady = false; });
+    return true;
+  }
+  if (clipWinReady) {
+    try { clipWin.webContents.send('clip:data', pendingClipPayload); } catch (_) {}
+    try { clipWin.setAlwaysOnTop(true, 'floating'); } catch (_) {}
+    if (pendingClipPayload && pendingClipPayload.focus) clipWin.show();
+    else clipWin.showInactive();
+  }
+  return true;
 }
 
 let guideWin = null;
@@ -434,7 +535,7 @@ function openGuide(skin) {
   guideWin = new BrowserWindow(gOpts);
   if (gwb.maximized) guideWin.maximize();
   attachWindowBoundsPersistence(guideWin, 'guideWindowBounds', 980, 820, 560, 400);
-  guideWin.loadFile(path.join(__dirname, 'renderer', 'guide.html'), { query: { skin: skin || '' } });
+  guideWin.loadFile(path.join(__dirname, 'renderer', 'guide.html'), { query: { skin: skin || (settings.appearance && settings.appearance.skin) || '', theme: settings.theme === 'dark' ? 'dark' : 'light' } });
   guideWin.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   guideWin.on('closed', () => { guideWin = null; });
 }
@@ -651,6 +752,7 @@ app.whenReady().then(async () => {
     if (patch && Object.keys(patch).some(k => !syncLib.LOCAL_ONLY_KEYS.has(k))) {
       settings.sync = Object.assign({ enabled: false, provider: 'gdrive', mode: 'folder', autoSync: true }, settings.sync || {}, { localUpdatedAt: new Date().toISOString() });
     }
+    if (patch && 'clipmon' in patch) syncMainClipPoll();
     saveSettings();
     for (const bw of BrowserWindow.getAllWindows()) {
       if (bw && !bw.isDestroyed() && bw.webContents) {
@@ -962,6 +1064,20 @@ app.whenReady().then(async () => {
   handle('book:search', (id, q) => lib.bookSearch(id, q));
   // clipboard monitor: the copied text, and the Bible references in it
   handle('clip:read', () => clipboard.readText());
+  handle('clip:show', payload => showClipWin(payload));
+  handle('clip:close', () => { if (clipWin && !clipWin.isDestroyed()) clipWin.hide(); return true; });
+  handle('clip:action', action => {
+    if (action && action.type === 'go' && win && !win.isDestroyed()) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
+    if (win && !win.isDestroyed()) {
+      try { win.webContents.send('clip:action', action || {}); } catch (_) {}
+    }
+    return true;
+  });
+  syncMainClipPoll();
   handle('refs:find', text => require('./lib/refs').findRefs(String(text || '').slice(0, 20000)));
   // export of topics: Word (.docx, a ZIP of XML files), .rtf, .html, .txt
   handle('export:save', async (name, fmt, data) => {

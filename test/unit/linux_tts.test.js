@@ -92,21 +92,26 @@ async function run() {
       'buildCommand builds espeak-ng stdin invocation');
   }
 
-  // 4. Linux voices() returns only Piper natural voices (never spd-say / espeak-ng / flite)
+  // 4. Linux voices() exposes Piper natural voices + Speech Dispatcher (spd-say) voices, never raw espeak/flite
   {
-    let probedSystem = false;
+    const probedCmds = [];
     const tts = createLinuxTts({
       platform: 'linux',
       execFile(cmd, args, opts, cb) {
-        probedSystem = true;
-        cb(new Error('should not probe robotic system voices'));
+        probedCmds.push(cmd);
+        if (cmd === 'spd-say' && args[0] === '-L') {
+          return cb(null, 'NAME LANGUAGE VARIANT\nRHVoice-Alan en-GB none\nPiper-Lessac en-US none\n');
+        }
+        cb(new Error('unexpected probe: ' + cmd));
       }
     });
     const list = await tts.voices(true);
     const speechUiSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/speech-ui.js'), 'utf8');
-    check(!probedSystem && list.every(v => v.backend === 'piper')
-      && /if \(isLinuxHost\(\)\) return nativeList\.filter\(v => v && v\.backend === 'piper'\)/.test(speechUiSrc),
-      'Linux Read Aloud exposes only Piper natural voices (no spd-say/espeak/Web Speech robotic voices)');
+    check(probedCmds.length === 1 && probedCmds[0] === 'spd-say'
+      && list.some(v => v.backend === 'spd-say' && v.name === 'RHVoice-Alan')
+      && list.every(v => v.backend === 'piper' || v.backend === 'spd-say')
+      && /if \(isLinuxHost\(\)\) return nativeList\.filter\(v => v && \(v\.backend === 'piper' \|\| v\.backend === 'spd-say'\)\)/.test(speechUiSrc),
+      'Linux Read Aloud exposes Piper natural voices and Speech Dispatcher (spd-say) voices (no raw espeak/flite)');
   }
 
   // 5. Stop cancels spd-say cleanly before next speak starts
