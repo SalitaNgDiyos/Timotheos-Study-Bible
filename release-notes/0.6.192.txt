@@ -14,3 +14,4 @@ Timotheos 0.6.192
 - If the list of Bibles and books read at start is shorter than the last time (books missing until you pressed Rescan), the program now rescans once by itself.
 - Android: tapping a sentence while a book is read aloud jumps there instead of stopping, and the Clipboard Monitor no longer causes an error every second.
 - Read aloud starts sooner after you tap a sentence: the first part spoken is a short phrase, and the rest of the sentence is prepared while it plays.
+- Phone: Read aloud in the menus reads the page you are on (a Book module topic, Commentary, a dictionary entry), and the Bible only when the Bible is on screen.

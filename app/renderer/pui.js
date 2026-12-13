@@ -202,6 +202,24 @@
     openModule(lastBook.id, lastBook.tid, lastBook.scrollTop || 0);
     return true;
   }
+  /** Read aloud from the menus: the text of the page on top (a Book module topic, Commentary, a dictionary entry…); the Bible when no page with text is open */
+  function readHere() {
+    const S = window.TimotheosSpeech; if (!S) return;
+    if (S.isSpeaking()) { S.stop(); return; }
+    const top = stack.length ? stack[stack.length - 1] : null;
+    const el = top && top.el && top.el.isConnected ? top.el : null;
+    if (el) {
+      const lb = el.querySelector('#libBody');
+      if (lb) {
+        const ent = el.querySelector('.mentry');
+        if (ent && ent.classList.contains('hidden')) { if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash('Open a topic, then Read aloud reads it'); return; }
+        if (lb.textContent.trim()) return S.speakTopic(null, lb);
+      }
+      const box = [...el.querySelectorAll('.entry')].find(x => x.offsetParent !== null && x.textContent.trim());
+      if (box) return S.speakTopic(null, box.parentElement || box);
+    }
+    S.speakView(state.active, null);
+  }
   function navPillMenu() {
     const speaking = !!(window.TimotheosSpeech && TimotheosSpeech.isSpeaking());
     const s = sheet(`<div class="rows">
@@ -218,7 +236,7 @@
     s.onclick = e => {
       const b = e.target.closest('[data-pm]'); if (!b) return;
       const a = b.dataset.pm; closeSheet();
-      if (a === 'read') { if (window.TimotheosSpeech) { if (TimotheosSpeech.isSpeaking()) TimotheosSpeech.stop(); else TimotheosSpeech.speakView(state.active, null); } }
+      if (a === 'read') readHere();
       else if (a === 'view') setTimeout(() => readingSheet(), 60);
       else if (a === 'tv') setTimeout(() => { if (window.TimotheosTv) TimotheosTv.openModal(); }, 60);
       else if (a === 'bible') setTimeout(() => chooseBible(), 60);
@@ -1535,5 +1553,5 @@
   window.PUI = { fitLabels, par, pushBack, dropBack, $, $$, ic, esc, flash, rn, bookOf, chapterTitle, bibleAbbr, activeBible, sheet, closeSheet, pushPage, popPage, clearPages, pageCount, borrow, decorate, decorateAll, verseOf, markVerse,
     act, HL, lastColor, setLastColor, verseSheet, formatFor, commentaryCards, commentarySheet, dictCards, wordSheet, wordPop, wordPopClose, xrefList, xrefSheet, compareSheet, bookmarkSheet,
     goSheetGrid, goSheetList, chooseBible, viewAction, readingSheet, libraryInto, library, openModule, feedPage, searchInto, search, fullPanel, studyInto, studySection,
-    highlightsPage, devotionals, studyPage, readAloudInto, readAloudPage, helpSheet, modulesSheet, exitButton, ttsInfo, ttsProgress, H, wordOf, recents, counts, debounce, text, swipeAway };
+    highlightsPage, devotionals, studyPage, readAloudInto, readAloudPage, readHere, helpSheet, modulesSheet, exitButton, ttsInfo, ttsProgress, H, wordOf, recents, counts, debounce, text, swipeAway };
 })();
