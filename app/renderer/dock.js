@@ -1383,6 +1383,104 @@
     nextAddRect = sp ? { x0: +sp.x0, y0: +sp.y0, x1: +sp.x1, y1: +sp.y1 } : null;
   }
 
+  function areaRectOf(id) {
+    if (!L) return null;
+    const at = locate(id);
+    if (!at || at.hidden || at.float) return null;
+    const a = L.areas[at.ai];
+    return a ? { x0: a.x0, y0: a.y0, x1: a.x1, y1: a.y1 } : null;
+  }
+
+  function findFreeRect(orig) {
+    if (!L || !orig) return null;
+    const r = { x0: +orig.x0, y0: +orig.y0, x1: +orig.x1, y1: +orig.y1 };
+    if (!(r.x1 > r.x0 && r.y1 > r.y0)) return null;
+    if (!L.areas.some(a => hit(a, r))) return r;
+    const spaces = findAvailableSpaces();
+    const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+    const oArea = (r.x1 - r.x0) * (r.y1 - r.y0);
+    let best = null, bestScore = 0;
+    for (const sp of spaces) {
+      const ix = Math.max(0, Math.min(r.x1, sp.x1) - Math.max(r.x0, sp.x0));
+      const iy = Math.max(0, Math.min(r.y1, sp.y1) - Math.max(r.y0, sp.y0));
+      const ov = (ix * iy) / (oArea || 1);
+      const hasCenter = cx >= sp.x0 && cx <= sp.x1 && cy >= sp.y0 && cy <= sp.y1;
+      if ((hasCenter || ov >= 0.45) && ov > bestScore) { best = sp; bestScore = ov; }
+    }
+    return best ? { x0: best.x0, y0: best.y0, x1: best.x1, y1: best.y1 } : null;
+  }
+
+  function askPlaceRect(title, icon) {
+    if (!L) return Promise.resolve(null);
+    if (placeAsk) { placeAsk.close(false); }
+    const tmpId = '__redock_tmp__';
+    const V = view;
+    const wb = $('#workbench').getBoundingClientRect(); const ratio = wb.height > 0 ? wb.height / wb.width : 0.62;
+    const mw = Math.min(460, innerWidth - 60), mh = Math.max(160, Math.min(300, Math.round(mw * ratio)));
+    const nameOf = a => a.panels.filter(x => PANELS.has(x)).map(x => PANELS.get(x).title).join(', ');
+    const spaces = findAvailableSpaces();
+    const order = [];
+    for (const sp of spaces) order.push({ space: sp });
+    const sides = a => (wOf(a) * (wb.width / V.w) >= hOf(a) * (wb.height / V.h)) ? ['right', 'left', 'bottom', 'top'] : ['bottom', 'top', 'right', 'left'];
+    L.areas.forEach((a, i) => { for (const z of sides(a)) order.push({ areaIndex: i, zone: z }); });
+    let pick = null; for (const t of order) { const sim = computeSmartDrop(L, tmpId, t, true); if (sim) { pick = { t, sim }; break; } }
+    const box = r => `left:${pct(r.x0, V.x, V.w)}%;top:${pct(r.y0, V.y, V.h)}%;width:${(r.x1 - r.x0) / V.w * 100}%;height:${(r.y1 - r.y0) / V.h * 100}%`;
+    const back = document.createElement('div'); back.className = 'placeback';
+    back.innerHTML = `<div class="placedlg" role="dialog" aria-modal="true" aria-labelledby="placeT">
+      <h3 id="placeT">${TimotheosIcons ? TimotheosIcons.icon(icon || 'layout', 17) : ''} Where should ${esc(title || 'this panel')} dock?</h3>
+      <p class="small">Its original space is no longer empty. Click an empty space or a panel to split it, then <b>Dock here</b>.</p>
+      <div class="placemap" style="width:${mw}px;height:${mh}px">
+        ${L.areas.map((a, i) => `<div class="pm-area" data-ai="${i}" style="${box(a)}"><span>${esc(nameOf(a))}</span></div>`).join('')}
+        ${spaces.map((sp, i) => `<div class="pm-space" data-si="${i}" style="${box(sp)}"><span>Empty space</span></div>`).join('')}
+        <div class="pm-new hidden"><span>${esc(title || 'Panel')}</span></div>
+      </div>
+      <p class="pm-where small" aria-live="polite"></p>
+      <div class="pm-btns"><button type="button" class="pill" data-a="cancel">Cancel</button><button type="button" class="pill primary" data-a="ok">Dock here</button></div>
+    </div>`;
+    document.body.appendChild(back);
+    const map = back.querySelector('.placemap'), nw = back.querySelector('.pm-new'), where = back.querySelector('.pm-where'), okB = back.querySelector('[data-a="ok"]');
+    const sideWord = { left: 'left half', right: 'right half', top: 'upper half', bottom: 'lower half' };
+    const describe = t => t.space ? 'an empty space' : `the ${sideWord[t.zone]} of ${nameOf(L.areas[t.areaIndex])}`;
+    const paint = (pk, hover) => {
+      if (!pk) { nw.classList.add('hidden'); where.textContent = 'There is no room to split: make an empty space first (Edit Layout).'; okB.disabled = true; return; }
+      nw.setAttribute('style', box(pk.sim.rect)); nw.classList.remove('hidden'); nw.classList.toggle('hov', !!hover);
+      where.innerHTML = `${esc(title || 'Panel')} goes in ${esc(describe(pk.t))}.`; okB.disabled = false;
+    };
+    const targetAt = e => {
+      const sp = e.target.closest('.pm-space'); if (sp) return { space: spaces[+sp.dataset.si] };
+      const ar = e.target.closest('.pm-area'); if (!ar) return null;
+      const r = ar.getBoundingClientRect(); const dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5;
+      return { areaIndex: +ar.dataset.ai, zone: Math.abs(dx) * r.width >= Math.abs(dy) * r.height ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'top' : 'bottom') };
+    };
+    const simOf = t => { const sim = t && computeSmartDrop(L, tmpId, t, true); return sim ? { t, sim } : null; };
+    map.addEventListener('pointermove', e => { const h = simOf(targetAt(e)); if (h) paint(h, true); else paint(pick); });
+    map.addEventListener('pointerleave', () => paint(pick));
+    map.addEventListener('click', e => { const h = simOf(targetAt(e)); if (h) { pick = h; paint(pick); } });
+    paint(pick);
+    return new Promise(res => {
+      const close = ok => {
+        document.removeEventListener('keydown', onKey, true);
+        back.remove();
+        placeAsk = null;
+        if (!ok || !pick) return res(null);
+        const lay = pick.sim.layout;
+        lay.areas = lay.areas.filter(a => !(a.panels.length === 1 && a.panels[0] === tmpId));
+        L = lay;
+        maxed = null;
+        if (focusMode) focusMode = false;
+        commit();
+        const r = pick.sim.rect;
+        res({ x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 });
+      };
+      const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); close(false); } else if (e.key === 'Enter' && !okB.disabled) { e.preventDefault(); close(true); } };
+      placeAsk = { close };
+      document.addEventListener('keydown', onKey, true);
+      back.addEventListener('click', e => { if (e.target === back) close(false); });
+      back.querySelector('[data-a="cancel"]').onclick = () => close(false);
+      okB.onclick = () => close(true);
+    });
+  }
+
   /** place an existing panel kind into an exact empty space without moving or resizing any other panel */
   function placeInSpace(id, sp, o) {
     if (!L || !sp || !PANELS.has(id)) return false;
@@ -1692,7 +1790,7 @@
   const apiObj = {
     init, register, add, remove, retitle, render, show, askPlace, hide, activate, toggleFloat, toggleFocus, applyPreset, setLayout, isVisible, arrangeBible,
     setDetachMode, toggleDetachMode, getDetachMode, setSnapGrid, toggleSnapGrid, getSnapGrid,
-    setNextRect, placeInSpace, startMenuDrag, clearAll, setBlueprintGrid, openLayoutDesigner, createBlueprintSlots,
+    setNextRect, placeInSpace, areaRectOf, findFreeRect, askPlaceRect, startMenuDrag, clearAll, setBlueprintGrid, openLayoutDesigner, createBlueprintSlots,
     undo, redo, canUndo, canRedo, closeBibleView, closeBookModView, flush, resetHistory: baseline,
     rectOf: id => { const p = PANELS.get(id); const g = p && p.el.closest('.dgroup'); return g ? g.getBoundingClientRect() : null; },
     thumbnailSvg, findEmptySpaces: () => findEmptySpaces(L ? L.areas : []),
