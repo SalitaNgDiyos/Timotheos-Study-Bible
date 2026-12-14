@@ -47,7 +47,7 @@
   };
 
   /* ------------------------------------------------------------ registry & state */
-  function register(p) { PANELS.set(p.id, p); p.el.classList.add('dpanel'); p.el.dataset.panel = p.id; }
+  function register(p) { if (!p.baseTitle) p.baseTitle = p.title; PANELS.set(p.id, p); p.el.classList.add('dpanel'); p.el.dataset.panel = p.id; }
 
   const covers = (a, r, c) => c + 0.5 > a.x0 + EPS && c + 0.5 < a.x1 - EPS && r + 0.5 > a.y0 + EPS && r + 0.5 < a.y1 - EPS;
   const areaAt = (lay, r, c) => lay.areas.find(a => covers(a, r, c));
@@ -624,7 +624,7 @@
     const kinds = [
       { id: 'newbv', title: 'Bible View', open: false },
       { id: 'newbm', title: 'Book Module', open: false },
-      ...[...PANELS.values()].filter(p => !isBible(p.id) && !isBookMod(p.id) && !isExtra(p.id)).map(p => ({ id: p.id, title: p.title || p.id, open: isOpen(p.id) }))
+      ...[...PANELS.values()].filter(p => !isBible(p.id) && !isBookMod(p.id) && !isExtra(p.id)).map(p => ({ id: p.id, title: (window.TimotheosI18n && TimotheosI18n.t ? TimotheosI18n.t(p.baseTitle || p.title || p.id) : (p.baseTitle || p.title || p.id)), open: isOpen(p.id) }))
     ];
     const m = document.createElement('div'); m.className = 'menu dadd-menu';
     m.innerHTML = kinds.map(k => `<button type="button" data-id="${k.id}" title="${k.open ? 'Open another ' + esc(k.title) + ' panel here' : 'Add ' + esc(k.title) + ' here'}">${esc(k.title)}${k.open ? ' <span class="small">(+ new)</span>' : ''}</button>`).join('');
@@ -1538,7 +1538,7 @@
     if (L) commit();
   }
   function retitle(id, title) {
-    const p = PANELS.get(id); if (!p) return; p.title = title;
+    const p = PANELS.get(id); if (!p) return; if (!p.baseTitle) p.baseTitle = p.title; p.title = title; p.dynamicTitle = title !== p.baseTitle;
     document.querySelectorAll(`.dtab[data-id="${id}"]`).forEach(b => { const sp = b.querySelector('span'); if (sp) sp.textContent = title; b.title = title + ' — drag to move'; });
     if (isBible(id)) document.querySelectorAll(`.dcap .bvbible[data-bv-idx="${+id.slice(2)}"]`).forEach(b => { b.textContent = title; });
     if (isBookMod(id)) {
