@@ -472,7 +472,7 @@
     const kinds = [
       { id: 'newbv', title: 'Bible View', icon: 'bible', cap: 'bible', isNewBible: true },
       { id: 'newbm', title: 'Book Module', icon: 'book', cap: 'lib', isNewBookMod: true },
-      ...TimotheosDock.panels().filter(p => !TimotheosDock.isBible(p.id) && !(TimotheosDock.isBookMod && TimotheosDock.isBookMod(p.id)) && !isExtraPanel(p.id))
+      ...TimotheosDock.panels().filter(p => !TimotheosDock.isBible(p.id) && !(TimotheosDock.isBookMod && TimotheosDock.isBookMod(p.id)) && !isExtraPanel(p.id)).map(p => Object.assign({}, p, { title: window.TimotheosI18n && TimotheosI18n.t ? TimotheosI18n.t(p.baseTitle || p.title) : (p.baseTitle || p.title) }))
     ];
     const spaces = TimotheosDock.findAvailableSpaces ? TimotheosDock.findAvailableSpaces() : [];
     const hasSpace = spaces.length > 0;
@@ -1420,7 +1420,7 @@
   const panelsCh = typeof BroadcastChannel === 'function' ? new BroadcastChannel('timotheos-panels') : null;
   function broadcastPanelsState() {
     if (!panelsCh || !window.TimotheosDock) return;
-    const kinds = [{ id: 'newbv', title: 'Bible View' }, ...TimotheosDock.panels().filter(p => !TimotheosDock.isBible(p.id)).map(p => ({ id: p.id, title: p.title }))];
+    const kinds = [{ id: 'newbv', title: 'Bible View' }, ...TimotheosDock.panels().filter(p => !TimotheosDock.isBible(p.id)).map(p => ({ id: p.id, title: window.TimotheosI18n && TimotheosI18n.t ? TimotheosI18n.t(p.baseTitle || p.title) : (p.baseTitle || p.title) }))];
     const spaces = TimotheosDock.findAvailableSpaces ? TimotheosDock.findAvailableSpaces().length : 0;
     const presets = Object.entries(TimotheosDock.PRESETS).map(([id, p]) => ({ id, title: presetParts(p.label)[0] }));
     panelsCh.postMessage({ type: 'state', state: { spaces, kinds, presets, detach: TimotheosDock.getDetachMode(), canUndo: !!(TimotheosDock.canUndo && TimotheosDock.canUndo()), canRedo: !!(TimotheosDock.canRedo && TimotheosDock.canRedo()) } });
