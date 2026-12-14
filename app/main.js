@@ -562,11 +562,12 @@ function openPopWin(label, relUrl, opts = {}) {
   }
   const w = Math.max(400, Math.round(+opts.w || 540));
   const h = Math.max(360, Math.round(+opts.h || 640));
+  const nativeFrame = process.platform === 'linux' && !!(settings.appearance && settings.appearance.nativeFrame);
   const pOpts = {
     width: w, height: h, minWidth: 360, minHeight: 300,
     title: 'Timotheos',
     icon: appWindowIcon(),
-    titleBarStyle: 'hidden', titleBarOverlay: titleBarColours(),
+    frame: nativeFrame,
     backgroundColor: titleBarColours().color,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   };
@@ -574,6 +575,15 @@ function openPopWin(label, relUrl, opts = {}) {
     pOpts.x = Math.round(opts.x); pOpts.y = Math.round(opts.y);
   }
   const pw = new BrowserWindow(pOpts);
+  const emitPopState = () => {
+    if (!pw || pw.isDestroyed()) return;
+    try { pw.webContents.send('win:state', { maximized: pw.isMaximized(), fullScreen: pw.isFullScreen(), nativeFrame }); } catch (_) {}
+  };
+  pw.on('maximize', emitPopState);
+  pw.on('unmaximize', emitPopState);
+  pw.on('enter-full-screen', emitPopState);
+  pw.on('leave-full-screen', emitPopState);
+  pw.webContents.on('did-finish-load', emitPopState);
   popWins.set(key, pw);
   const qStr = String(relUrl || '').includes('?') ? String(relUrl).split('?')[1] : '';
   const query = {};
@@ -850,14 +860,17 @@ app.whenReady().then(async () => {
       throw new Error('The file of this module is not there any more.');
     }
     lib.release(file);
-    if (fs.existsSync(file)) fs.rmSync(file, { recursive: true, force: true });
-    if (fs.existsSync(file)) throw new Error('Could not delete the file from disk: ' + file);
+    if (fs.existsSync(file)) {
+      try { await shell.trashItem(file); }
+      catch (err) { throw new Error('Could not move the file to Trash: ' + (err && err.message ? err.message : file)); }
+    }
+    if (fs.existsSync(file)) throw new Error('Could not move the file to Trash: ' + file);
     if (linkFile && fs.existsSync(linkFile)) {
-      try { fs.rmSync(linkFile, { recursive: true, force: true }); } catch (e) {}
+      try { await shell.trashItem(linkFile); } catch (e) {}
     }
     const orderFile = file + '.order';
     if (fs.existsSync(orderFile)) {
-      try { fs.rmSync(orderFile, { force: true }); } catch (e) {}
+      try { await shell.trashItem(orderFile); } catch (e) {}
     }
     settings.archiveSeen = markArchiveDestDeleted(settings.archiveSeen, file).seen;
     if (linkFile) settings.archiveSeen = markArchiveDestDeleted(settings.archiveSeen, linkFile).seen;

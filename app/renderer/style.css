@@ -1361,7 +1361,8 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) #titlebar button,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) #titlebar .tmenu,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar button,
-:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar .tmenu {
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar .tmenu,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .dcap .tb-wc {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -1373,10 +1374,15 @@ html.sk .nbpage .nbbtn { width: 38px; height: 36px; }
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) #titlebar .tmenu.on,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar button:hover,
 :root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar .tmenu:hover,
-:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar .tmenu.on {
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .titlebar .tmenu.on,
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .dcap .tb-wc:hover {
   background: color-mix(in srgb, currentColor 13%, transparent) !important;
   border: 0 !important;
   box-shadow: none !important;
+}
+:root:not(.sk)[data-uistyle]:not([data-uistyle="classic"]) .dcap .tb-wc.tb-wc-close:hover {
+  background: #e81123 !important;
+  color: #ffffff !important;
 }
 
 /* 2. Remove emboss effect from all dropdown menus & <select> controls */
@@ -1920,7 +1926,8 @@ html.tts-on .tw-sen { cursor: pointer; }
 
 /* Linux-only options & native window decorations */
 :root:not([data-platform="linux"]) .linuxonly { display: none !important; }
-:root[data-nativeframe="1"] #tbWinCtrls { display: none !important; }
+:root[data-nativeframe="1"] #tbWinCtrls,
+:root[data-nativeframe="1"] .tb-winctrls { display: none !important; }
 :root[data-nativeframe="1"] body { border-radius: 0 !important; border: 0 !important; }
 
 /* Built-in Skin Editor */

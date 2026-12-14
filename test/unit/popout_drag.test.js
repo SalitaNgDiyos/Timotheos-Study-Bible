@@ -22,14 +22,14 @@ const popSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/popwin.js'), 'utf8'
 
 check(/html\.popwin\s+\.dcap\s*\{[^}]*-webkit-app-region:\s*drag\b/i.test(css),
   'workbench.css makes html.popwin .dcap a desktop window drag region');
-check(/html\.popwin\s+\.dcap\s*\{[^}]*padding-right:\s*max\(136px,\s*calc\(100vw\s*-\s*env\(titlebar-area-x[^}]*\)\s*!important\b/i.test(css),
-  'workbench.css pads popped-out panel caption clear of native titleBarOverlay controls with !important');
+check(/html\.popwin\s+\.dcap\s*\{[^}]*padding-right:\s*0\s*!important\b/i.test(css),
+  'workbench.css keeps popped-out panel caption flush to the right edge for custom window controls');
 check(/html\.popwin\s+\.dcap\s*\{[^}]*min-height:\s*29px\s*!important[^}]*height:\s*29px\s*!important\b/i.test(css),
   'workbench.css gives popped-out .dcap 29px height to clear the native titleBarOverlay');
 check(/html\.popwin\s+\.dcap\s+button:not\(\.dtab\)[^}]*\.dbtns[^}]*\.bvbible[^}]*\.bmbible[^}]*\{[^}]*-webkit-app-region:\s*no-drag\b/i.test(css),
   'workbench.css keeps interactive controls inside popped-out caption non-draggable');
-check(/dblclick[\s\S]{0,120}classList\.contains\(['"]popwin['"]\)\)\s*return/.test(dockSrc),
-  'dock.js skips floating toggle on dblclick inside popped-out windows');
+check(/dblclick[\s\S]{0,220}classList\.contains\(['"]popwin['"]\)[\s\S]{0,120}windowControl\('max'\)/.test(dockSrc),
+  'dock.js maximizes/restores instead of floating on dblclick inside popped-out windows');
 check(/onSettingsChanged[\s\S]{0,220}TimotheosPop\.mergeRemoteSettings/.test(appSrc),
   'app.js merges remote settings via TimotheosPop.mergeRemoteSettings inside popped-out windows');
 check(/function save\(patch\)[\s\S]{0,220}TimotheosPop\.stripLocalPatch/.test(appSrc),
