@@ -151,7 +151,8 @@
     if (window.TimotheosDock) {
       for (const p of TimotheosDock.panels()) {
         p.baseTitle = p.baseTitle || p.title;
-        p.title = t(p.baseTitle, lg);
+        const isDyn = !!(p.dynamicTitle || TimotheosDock.isBible(p.id) || (TimotheosDock.isBookMod && TimotheosDock.isBookMod(p.id)));
+        if (!isDyn) p.title = t(p.baseTitle, lg);
       }
       document.querySelectorAll('.dtab[data-id]').forEach(btn => {
         const sp = btn.querySelector('span');
