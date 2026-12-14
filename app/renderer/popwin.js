@@ -69,6 +69,8 @@ const TimotheosPop = (() => {
       e.ref = { b: state.ref.b, c: state.ref.c, v: state.ref.v };
     }
     const r = window.TimotheosDock && TimotheosDock.rectOf ? TimotheosDock.rectOf(id) : null;
+    const origRect = window.TimotheosDock && TimotheosDock.areaRectOf ? TimotheosDock.areaRectOf(id) : null;
+    if (origRect) e.origRect = origRect;
     e.w = r ? Math.max(420, Math.round(r.width)) : 520; e.h = r ? Math.max(420, Math.round(r.height)) : 640;
     store([...list(), e]);
     await H().openPopWindow(e.label, urlOf(e), e);
@@ -89,15 +91,24 @@ const TimotheosPop = (() => {
       const bible = msg.bible || (entry && entry.bible) || '';
       const bmMod = msg.bmMod || (entry && entry.bmMod) || '';
       const bmTid = msg.bmTid != null ? msg.bmTid : (entry && entry.bmTid != null ? entry.bmTid : null);
+      const freeRect = (entry && entry.origRect && window.TimotheosDock && TimotheosDock.findFreeRect)
+        ? TimotheosDock.findFreeRect(entry.origRect) : null;
       if (/^bv\d+$/.test(panel) || bible) {
-        if (window.addView) await window.addView(bible || undefined);
+        if (window.addView) {
+          const target = freeRect || (window.TimotheosDock && TimotheosDock.askPlaceRect ? await TimotheosDock.askPlaceRect('Bible View', 'book') : undefined);
+          if (target !== null) await window.addView(bible || undefined, target || undefined);
+        }
       } else if (/^bm\d+$/.test(panel) || bmMod) {
         if (window.TimotheosBookViews && TimotheosBookViews.add) {
-          const idx = await TimotheosBookViews.add(bmMod || null);
-          if (bmMod && bmTid != null && TimotheosBookViews.openModule) await TimotheosBookViews.openModule(idx, bmMod, bmTid, false);
+          const target = freeRect || (window.TimotheosDock && TimotheosDock.askPlaceRect ? await TimotheosDock.askPlaceRect('Book Module', 'library') : undefined);
+          if (target !== null) {
+            const idx = await TimotheosBookViews.add(bmMod || null, target || undefined);
+            if (bmMod && bmTid != null && TimotheosBookViews.openModule) await TimotheosBookViews.openModule(idx, bmMod, bmTid, false);
+          }
         }
-      } else if (panel && window.TimotheosDock && TimotheosDock.show) {
-        await TimotheosDock.show(panel, { quiet: true });
+      } else if (panel && window.TimotheosDock) {
+        if (freeRect && TimotheosDock.placeInSpace && TimotheosDock.placeInSpace(panel, freeRect)) return;
+        if (TimotheosDock.show) await TimotheosDock.show(panel);
       }
       return;
     }
