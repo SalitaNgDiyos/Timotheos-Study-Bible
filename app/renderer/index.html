@@ -466,6 +466,9 @@
           <label class="field">Greek Strong's <select id="greekDict"></select></label>
           <label class="field">Hebrew Strong's <select id="hebrewDict"></select></label>
           <label class="field">Morphology <select id="morphDict"></select></label>
+          <h4>Word lookup order (Library)</h4>
+          <p class="small">Tick dictionaries or books and use <b>↑ / ↓</b> to set which modules appear first in the Library panel when a word lookup finds hits in multiple modules. Unticked modules follow in default order.</p>
+          <div class="popgroup"><div class="pophead"><span>Priority modules</span><span class="small" id="lookupOrderMeta"></span><button type="button" class="popclr hidden" id="lookupOrderClr">Clear</button></div><div id="lookupOrderList" class="poplist"></div></div>
           <h4>Verse links (popups and previews)</h4>
           <p class="small">Tick one or more Bibles for each group, and use the <b>↑ / ↓</b> buttons on ticked Bibles to arrange their order. When two or more are ticked, <span class="nophone">hovering a verse link</span><span class="phoneonly">tapping a verse link</span> in books, dictionaries, commentaries or cross-references opens them stacked one above another in that order. Leave a group unticked to use the first open Bible that has the book.</p>
           <div class="popgroup"><div class="pophead"><span>Old Testament</span><span class="small" id="popupOTMeta"></span><button type="button" class="popclr hidden" id="popupOTClr">Clear</button></div><div id="popupOT" class="poplist"></div></div>
@@ -473,7 +476,7 @@
           <div class="popgroup"><div class="pophead"><span>Deuterocanon / Apocrypha</span><span class="small" id="popupAPMeta"></span><button type="button" class="popclr hidden" id="popupAPClr">Clear</button></div><div id="popupAP" class="poplist"></div></div>
           <h4>Installed modules <span class="small" id="modMgrCount"></span></h4>
           <p class="small">Every module Timotheos found. Untick one to take it out of all lists (Bibles, commentaries, dictionaries, lookups, searches) – the file stays. <span class="d-desk"><b>Delete file…</b> permanently deletes the file (or folder) from your hard drive.</span><span class="d-mob"><b>Uninstall</b> deletes the module file from this device.</span></p>
-          <input id="modFilter" type="search" placeholder="Find a module…" style="width:100%;margin:2px 0 6px" spellcheck="false">
+          <div class="row" style="gap:6px;margin:2px 0 6px;align-items:center"><input id="modFilter" type="search" placeholder="Find a module…" style="flex:1;margin:0" spellcheck="false"><button type="button" id="modEnableAll" title="Enable all modules currently shown in the list">Enable all</button><button type="button" id="modDisableAll" title="Disable all modules currently shown in the list">Disable all</button></div>
           <div id="modMgr" class="modmgr"></div>
           <h4 class="nophone">Working modules directory</h4>
           <p class="small nophone">Where Timotheos keeps imported, downloaded, and newly created user modules.</p>
