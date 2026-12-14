@@ -66,15 +66,29 @@ async function showLookup(o) {
   for (const s of strongs) cards.push(await lookupOne('strong', s));
   const tryWords = [...new Set([word, (o.lemma || '').trim(), ...strongs].filter(w => w && (w.length >= 2) ))];
   const others = [];
+  const rawHits = [];
   for (const w of tryWords) {
     const res = await api.wordLookup(w, true).catch(() => []);
     for (const r of res || []) {
       const hit = r.hits[0]; const key = r.id + '|' + hit.id; if (seen.has(key)) continue; seen.add(key);
-      if (r.kind === 'dictionary' && cards.length < 24) {
-        const t = await api.bookTopic(r.id, hit.id).catch(() => null);
-        cards.push(lookupCard(r.abbr, r.title, (t && t.subject) || hit.subject + (hit.exact ? '' : ' ~'), t ? sanitize(t.html) : '<p class="hint">(empty)</p>', r.id, hit.id));
-      } else others.push(r.hits.map(h => `<a class="link" data-book="${esc(r.id)}" data-tid="${esc(String(h.id))}">${esc(r.abbr)}: ${esc(h.subject)}${h.exact ? '' : ' ~'}</a>`).join(' · '));
+      rawHits.push({ r, hit });
     }
+  }
+  const prio = Array.isArray(state.settings && state.settings.lookupOrder) ? state.settings.lookupOrder : [];
+  if (prio.length && rawHits.length > 1) {
+    const rank = id => { const i = prio.indexOf(id); return i >= 0 ? i : 1e9; };
+    rawHits.sort((a, b) => rank(a.r.id) - rank(b.r.id));
+  }
+  const uniqMods = new Set(rawHits.map(x => x.r.id));
+  if (!strongs.length && !morphs.length && !o.lemma && uniqMods.size === 1 && rawHits.length >= 1 && window.TimotheosModules && TimotheosModules.openBookModule) {
+    await TimotheosModules.openBookModule(rawHits[0].r.id, rawHits[0].hit.id);
+    return;
+  }
+  for (const { r, hit } of rawHits) {
+    if (r.kind === 'dictionary' && cards.length < 24) {
+      const t = await api.bookTopic(r.id, hit.id).catch(() => null);
+      cards.push(lookupCard(r.abbr, r.title, (t && t.subject) || hit.subject + (hit.exact ? '' : ' ~'), t ? sanitize(t.html) : '<p class="hint">(empty)</p>', r.id, hit.id));
+    } else others.push(r.hits.map(h => `<a class="link" data-book="${esc(r.id)}" data-tid="${esc(String(h.id))}">${esc(r.abbr)}: ${esc(h.subject)}${h.exact ? '' : ' ~'}</a>`).join(' · '));
   }
   const nDict = cards.filter(c => c.startsWith('<article')).length;
   if (!nDict) cards.push(`<p class="hint">No dictionary has a topic called “${esc(word || strongs[0] || '')}”.</p>`);
@@ -516,10 +530,31 @@ function renderModuleManager() {
   box.innerHTML = html || '<p class="hint">No modules.</p>';
   const nh = rows.filter(r => r.hidden).length;
   const c = $('#modMgrCount'); if (c) c.textContent = `${rows.length} modules${nh ? ` · ${nh} out of the lists` : ''}`;
+  const enBtn = $('#modEnableAll'), disBtn = $('#modDisableAll');
+  if (enBtn) enBtn.disabled = !shown.some(r => r.hidden);
+  if (disBtn) disBtn.disabled = !shown.some(r => !r.hidden);
 }
 function wireModuleManager() {
   const box = $('#modMgr'); if (!box) return;
   $('#modFilter').oninput = renderModuleManager;
+  const bulkToggle = async enable => {
+    const all = state.allModules || state.modules;
+    const rows = [
+      ...(all.bibles || []).map(m => ({ id: m.id, name: m.title || m.abbr || m.name, file: m.name, fmt: m.format || '' })),
+      ...(all.books || []).map(m => ({ id: m.id, name: m.title && m.opened !== false ? m.title : m.name, file: m.name, fmt: m.format || '' }))
+    ];
+    const q = (($('#modFilter') || {}).value || '').trim().toLowerCase();
+    const target = rows.filter(r => !q || `${r.name} ${r.file} ${r.fmt}`.toLowerCase().includes(q));
+    if (!target.length) return;
+    const hid = new Set(state.settings.hiddenModules || []);
+    for (const r of target) { if (enable) hid.delete(r.id); else hid.add(r.id); }
+    state.settings.hiddenModules = [...hid];
+    await refreshModules(await api.setHiddenModules([...hid]));
+    flashMsg(`${enable ? 'Enabled' : 'Disabled'} ${target.length} module${target.length === 1 ? '' : 's'}`);
+  };
+  const enBtn = $('#modEnableAll'), disBtn = $('#modDisableAll');
+  if (enBtn) enBtn.onclick = () => bulkToggle(true);
+  if (disBtn) disBtn.onclick = () => bulkToggle(false);
   box.addEventListener('change', async e => {
     const cb = e.target.closest('.mmshow'); if (!cb) return;
     const id = cb.closest('.mmrow').dataset.id; const hid = new Set(state.settings.hiddenModules || []);
@@ -558,8 +593,62 @@ function wireStackName() {
   c.checked = state.settings.stackName !== false;
   c.onchange = async () => { await save({ stackName: c.checked }); if (window.PUI && PUI.fitLabels) PUI.fitLabels(); };
 }
+function renderLookupOrder() {
+  const el = $('#lookupOrderList'); if (!el) return;
+  const meta = $('#lookupOrderMeta'), clr = $('#lookupOrderClr');
+  const mods = (state.modules.books || []).filter(m => m && m.kind !== 'commentary');
+  const allIds = mods.map(m => m.id);
+  const norm = arr => (Array.isArray(arr) ? arr.filter((id, i, a) => allIds.includes(id) && a.indexOf(id) === i) : []);
+  const draw = () => {
+    const prevScroll = el.scrollTop;
+    const sel = norm(state.settings.lookupOrder);
+    if (meta) meta.textContent = sel.length ? `${sel.length} prioritized` : 'Default order';
+    if (clr) clr.classList.toggle('hidden', !sel.length);
+    if (!mods.length) { el.innerHTML = '<div class="popempty">No installed dictionaries or books.</div>'; return; }
+    const byId = new Map(mods.map(m => [m.id, m]));
+    const selMods = sel.map(id => byId.get(id)).filter(Boolean);
+    const restMods = mods.filter(m => !sel.includes(m.id)).sort((a, b) => (a.title || a.name || '').localeCompare(b.title || b.name || ''));
+    const rowHtml = (m, idx) => {
+      const isSel = idx >= 0;
+      const btns = isSel && selMods.length > 1
+        ? `<button type="button" class="popmv" data-mv="-1" title="Move up"${idx === 0 ? ' disabled' : ''}>↑</button><button type="button" class="popmv" data-mv="1" title="Move down"${idx === selMods.length - 1 ? ' disabled' : ''}>↓</button>`
+        : '';
+      return `<div class="poprow${isSel ? ' sel' : ''}" data-bid="${esc(m.id)}"><label><input type="checkbox" value="${esc(m.id)}"${isSel ? ' checked' : ''}>${isSel ? `<span class="popord">${idx + 1}.</span>` : ''}<span class="popabbr">${esc(m.abbr || m.kind || '')}</span><span class="popttl">${esc(m.title || m.name || m.id)}</span></label>${btns}</div>`;
+    };
+    el.innerHTML = selMods.map((m, i) => rowHtml(m, i)).join('') + restMods.map(m => rowHtml(m, -1)).join('');
+    el.scrollTop = prevScroll;
+  };
+  draw();
+  el.onchange = e => {
+    const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
+    const cur = norm(state.settings.lookupOrder);
+    const next = cb.checked ? (cur.includes(cb.value) ? cur : [...cur, cb.value]) : cur.filter(x => x !== cb.value);
+    state.settings.lookupOrder = next;
+    save({ lookupOrder: next });
+    draw();
+  };
+  el.onclick = e => {
+    const btn = e.target.closest('button.popmv'); if (!btn || btn.disabled) return;
+    const row = btn.closest('.poprow'); if (!row) return;
+    const cur = norm(state.settings.lookupOrder);
+    const i = cur.indexOf(row.dataset.bid);
+    const j = i + (+btn.dataset.mv);
+    if (i < 0 || j < 0 || j >= cur.length) return;
+    const next = cur.slice();
+    [next[i], next[j]] = [next[j], next[i]];
+    state.settings.lookupOrder = next;
+    save({ lookupOrder: next });
+    draw();
+  };
+  if (clr) clr.onclick = () => {
+    state.settings.lookupOrder = [];
+    save({ lookupOrder: [] });
+    draw();
+  };
+}
 function renderPopupSelects() {
   wireStackName();
+  renderLookupOrder();
   const PB = window.TimotheosPopupBibles;
   const allIds = state.modules.bibles.map(b => b.id);
   for (const [sel, metaSel, clrSel, key] of [
