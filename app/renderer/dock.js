@@ -780,11 +780,24 @@
           ${opts.canPop && opts.canPop(act0) ? `<button class="dbtn" data-act="pop" title="Pop out into its own window (move it anywhere on the screen)">${ic('detach', 14)}</button>` : ''}
           <button class="dbtn dmore" data-act="more" title="More: fonts and colours, size, float, maximize">${ic('dots', 14)}</button>
           <button class="dbtn" data-act="close" title="Close (reopen from the Panels menu)">${ic('close', 14)}</button>
-        </span></header><div class="dbody"></div>`;
+        </span>
+        ${typeof document !== 'undefined' && document.documentElement.classList.contains('popwin') ? `<span class="tb-winctrls nophone" aria-label="Window controls">
+          <button type="button" class="tb-wc" data-wc="min" title="Minimize" aria-label="Minimize"><svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M1.5 5.5h8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></button>
+          <button type="button" class="tb-wc" data-wc="max" title="Maximize / Restore" aria-label="Maximize"><svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><rect x="1.75" y="1.75" width="7.5" height="7.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.25"/></svg></button>
+          <button type="button" class="tb-wc tb-wc-close" data-wc="close" title="Close" aria-label="Close"><svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M2 2l7 7M9 2l-7 7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg></button>
+        </span>` : ''}</header><div class="dbody"></div>`;
     const body = div.querySelector('.dbody');
     for (const id of ids) { const p = PANELS.get(id); body.appendChild(p.el); p.el.classList.toggle('hidden', id !== act0); }
     div.querySelector('.dcap').addEventListener('pointerdown', e => { if (detachMode || div.classList.contains('dfloat')) startDrag(e, div, g); });   // docked panels move only while Edit Layout is on; a floating window always moves by its title bar
-    div.querySelector('.dcap').addEventListener('dblclick', e => { if (document.documentElement.classList.contains('popwin')) return; if (!e.target.closest('.dbtn, .bvbible, .bvrename')) toggleFloat(g.active); });
+    div.querySelector('.dcap').addEventListener('dblclick', e => {
+      if (e.target.closest('.dbtn, .tb-wc, .bvbible, .bvrename')) return;
+      if (document.documentElement.classList.contains('popwin')) { if (window.api && api.windowControl) api.windowControl('max'); return; }
+      toggleFloat(g.active);
+    });
+    div.querySelectorAll('.dcap .tb-wc').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation();
+      if (window.api && api.windowControl) api.windowControl(b.dataset.wc);
+    }));
     div.querySelectorAll('.dtab').forEach(b => b.addEventListener('click', () => activate(b.dataset.id)));
     div.querySelectorAll('.dbtn').forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.act;
