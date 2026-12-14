@@ -584,14 +584,14 @@ async function confirmAndDeleteModule(id) {
   const mob = document.documentElement.classList.contains('mobile');
   const ok = mob
     ? await TimotheosModules.confirmBox('Uninstall the module', `Uninstall <b>${esc(label)}</b>?<br><span class="small">Its file is deleted from this device. To get it back, import it again.</span>`)
-    : await TimotheosModules.confirmBox('Delete the module file', `Permanently delete <b>${esc(label)}</b> from your hard drive?<br><span class="small">This cannot be undone. The file (or module folder) is removed from Timotheos and deleted from disk.</span>`);
+    : await TimotheosModules.confirmBox('Move module to Trash', `Move <b>${esc(label)}</b> to the Trash?<br><span class="small">The file (or module folder) is removed from Timotheos and moved to your system Trash so you can restore it later if needed.</span>`);
   if (!ok) return false;
   try {
     const nextList = await api.deleteModuleFile(id);
     if (window.TimotheosParallel && TimotheosParallel.pruneBible) TimotheosParallel.pruneBible(id);
     if (window.TimotheosModules && TimotheosModules.onModuleDeleted) TimotheosModules.onModuleDeleted(id);
     await refreshModules(nextList);
-    flashMsg((mob ? 'Uninstalled: ' : 'Deleted from hard drive: ') + label);
+    flashMsg((mob ? 'Uninstalled: ' : 'Moved to Trash: ') + label);
     return true;
   } catch (err) {
     TimotheosModules.messageBox('Could not delete', esc(err.message));
