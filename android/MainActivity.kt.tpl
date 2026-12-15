@@ -37,8 +37,11 @@ class MainActivity : TauriActivity() {
   private var edge = false
   private var hideStatusBar = false
   private var bibleMode = false
+  private var bibleModeScope = "all"
   private var dndApplied = false
   private var prevDndFilter = NotificationManager.INTERRUPTION_FILTER_ALL
+  private var prevPolicy: NotificationManager.Policy? = null
+  private var policyChanged = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
     WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -82,12 +85,37 @@ class MainActivity : TauriActivity() {
       val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       if (active) {
         if (nm.isNotificationPolicyAccessGranted) {
-          if (!dndApplied) prevDndFilter = nm.currentInterruptionFilter
-          nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE)
+          if (!dndApplied) {
+            prevDndFilter = nm.currentInterruptionFilter
+            prevPolicy = nm.notificationPolicy
+          }
+          when (bibleModeScope) {
+            "notifications" -> {
+              val allowCalls = NotificationManager.Policy(
+                NotificationManager.Policy.PRIORITY_CATEGORY_CALLS or
+                  NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS or
+                  NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS,
+                NotificationManager.Policy.PRIORITY_SENDERS_ANY,
+                NotificationManager.Policy.PRIORITY_SENDERS_STARRED
+              )
+              nm.notificationPolicy = allowCalls
+              policyChanged = true
+              nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+            }
+            "calls" -> {
+              if (policyChanged && prevPolicy != null) { nm.notificationPolicy = prevPolicy; policyChanged = false }
+              nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS)
+            }
+            else -> {
+              if (policyChanged && prevPolicy != null) { nm.notificationPolicy = prevPolicy; policyChanged = false }
+              nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE)
+            }
+          }
           dndApplied = true
         }
       } else if (dndApplied) {
         if (nm.isNotificationPolicyAccessGranted) {
+          if (policyChanged && prevPolicy != null) { nm.notificationPolicy = prevPolicy; policyChanged = false }
           nm.setInterruptionFilter(prevDndFilter)
         }
         dndApplied = false
@@ -362,9 +390,10 @@ class MainActivity : TauriActivity() {
     }
 
     @JavascriptInterface
-    fun setBibleMode(on: Boolean) {
+    fun setBibleMode(on: Boolean, scope: String) {
       runOnUiThread {
         bibleMode = on
+        bibleModeScope = if (scope == "notifications" || scope == "calls" || scope == "all") scope else "all"
         applyBibleModeDnd(on)
         applyStatusBar(on || hideStatusBar)
       }
