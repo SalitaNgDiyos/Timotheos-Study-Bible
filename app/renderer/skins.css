@@ -39,13 +39,14 @@ html.sk.psplitting #workbench .dgroup.psplit { top: calc(var(--sk-top) + (100% -
 html.psplitting .pdiv { display: flex; }
 
 /* ===================== A · Quiet Reader ===================== */
-html.sk-a { --rd-top: calc(var(--safe-t) + 46px); --rd-bot: 48px; }
+html.sk-a { --rd-top: calc(var(--safe-t) + 18px + 28px * var(--wm-scale, 1)); --rd-bot: 48px; }
 html.sk-a .bv .bvtext { padding-left: calc(var(--rd-mx, 26px) + var(--rd-ex, 8px)) !important; padding-right: calc(var(--rd-mx, 26px) + var(--rd-ex, 8px)) !important; }
 html.sk #workbench .bv .bvtext { background-color: var(--p-bg) !important; background-image: var(--p-bg-tex, none); background-size: var(--p-bg-size, auto); box-shadow: var(--p-vignette, none); }
-.a-chrome { position: fixed; left: 0; right: 0; top: 0; padding: calc(var(--safe-t) + 6px) 12px 6px; height: calc(42px + var(--safe-t)); box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; z-index: 60; background: transparent; pointer-events: none; }
-.a-chrome .wm-orb { width: 28px; height: 28px; min-width: 28px; min-height: 28px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--wm-orb-bg, rgba(30,33,41,.86)); border: 1px solid var(--wm-orb-line, rgba(255,255,255,.11)); color: var(--wm-orb-ink, var(--p-ink)); box-shadow: var(--wm-orb-sh, 0 4px 12px rgba(0,0,0,.35)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); opacity: 1 !important; transform: none !important; pointer-events: auto !important; flex: none; }
+.a-chrome { position: fixed; left: 0; right: 0; top: 0; padding: calc(var(--safe-t) + 6px) 12px 6px; height: calc(14px + 28px * var(--wm-scale, 1) + var(--safe-t)); box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; z-index: 60; background: transparent; pointer-events: none; }
+.a-chrome .wm-orb { width: calc(28px * var(--wm-scale, 1)); height: calc(28px * var(--wm-scale, 1)); min-width: calc(28px * var(--wm-scale, 1)); min-height: calc(28px * var(--wm-scale, 1)); padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--wm-orb-bg, rgba(30,33,41,.86)); border: 1px solid var(--wm-orb-line, rgba(255,255,255,.11)); color: var(--wm-orb-ink, var(--p-ink)); box-shadow: var(--wm-orb-sh, 0 4px 12px rgba(0,0,0,.35)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); opacity: 1 !important; transform: none !important; pointer-events: auto !important; flex: none; }
+.a-chrome .wm-orb svg { width: calc(14px * var(--wm-scale, 1)); height: calc(14px * var(--wm-scale, 1)); }
 .a-chrome .wm-orb:active { transform: scale(.92) !important; }
-.a-chrome .wm-spacer { width: 28px; flex: 0 1 28px; pointer-events: none; }
+.a-chrome .wm-spacer { width: calc(28px * var(--wm-scale, 1)); flex: 0 1 calc(28px * var(--wm-scale, 1)); pointer-events: none; }
 .a-chrome .mid { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: center; pointer-events: none; }
 html.wm-menu-right .a-chrome { flex-direction: row-reverse; }
 html.sk-a.pg-open .a-chrome, html.sk.sk-dlg .a-chrome { display: none; }
@@ -198,12 +199,12 @@ html.sk-a.psplitting .dgroup.pbase .bv .bvtext .sk-ttl span { order: 0; min-widt
 html.sk-a.psplitting .dgroup.pbase .bv .bvtext .sk-ttl small { order: 1; font-size: 0; letter-spacing: 0; white-space: nowrap; }
 html.sk-a.psplitting .dgroup.pbase .bv .bvtext .sk-ttl small::before { content: attr(data-ab); font: 600 11px var(--p-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--p-acc); }
 html.sk-a.psplitting .dgroup.pbase .bv .bvtext .sk-ttl small::after { font: 600 11px var(--p-ui); color: var(--p-acc); }
-/* Watchmaker's Instrument — slim 28px always-visible verse & abbreviated Bible picker */
+/* Watchmaker's Instrument — scalable slim always-visible verse & abbreviated Bible picker */
 html.sk-a.a-show .a-chrome, html.sk-a.a-compact .a-chrome { background: transparent; box-shadow: none; }
-.a-chrome .lab, .wm-inst { flex: 0 1 auto; min-width: 158px; max-width: 100%; height: 28px; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 3px 2px 11px; border-radius: 9px; color: var(--wm-c-ink, #faf6ee); background-color: var(--wm-c-base, #181715); background-image: linear-gradient(180deg, var(--wm-c-top, #272522) 0%, var(--wm-c-bot, #141311) 100%); border: 1px solid var(--wm-c-ring, rgba(216,180,111,.34)); box-shadow: var(--wm-c-sh, 0 8px 20px rgba(12,10,8,.28)); position: relative; overflow: hidden; opacity: 1 !important; pointer-events: auto !important; box-sizing: border-box; transition: transform .14s ease; }
+.a-chrome .lab, .wm-inst { flex: 0 1 auto; min-width: calc(158px * var(--wm-scale, 1)); max-width: 100%; height: calc(28px * var(--wm-scale, 1)); display: inline-flex; align-items: center; justify-content: space-between; gap: calc(10px * var(--wm-scale, 1)); padding: calc(2px * var(--wm-scale, 1)) calc(3px * var(--wm-scale, 1)) calc(2px * var(--wm-scale, 1)) calc(11px * var(--wm-scale, 1)); border-radius: calc(9px * var(--wm-scale, 1)); color: var(--wm-c-ink, #faf6ee); background-color: var(--wm-c-base, #181715); background-image: linear-gradient(180deg, var(--wm-c-top, #272522) 0%, var(--wm-c-bot, #141311) 100%); border: 1px solid var(--wm-c-ring, rgba(216,180,111,.34)); box-shadow: var(--wm-c-sh, 0 8px 20px rgba(12,10,8,.28)); position: relative; overflow: hidden; opacity: 1 !important; pointer-events: auto !important; box-sizing: border-box; transition: transform .14s ease; }
 .a-chrome .lab:active, .wm-inst:active { transform: scale(.98); }
-.a-chrome .lab span, .wm-inst span { font: 500 13px/1 Literata, Georgia, serif; letter-spacing: -.01em; color: var(--wm-c-ink, #faf6ee); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; text-align: left; position: relative; z-index: 2; display: inline-block; }
-.a-chrome .lab em, .wm-inst em { height: 21px; padding: 0 8px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font: 800 9.5px/1 var(--p-ui, system-ui, sans-serif); font-style: normal; letter-spacing: .08em; text-transform: uppercase; flex: none; position: relative; z-index: 2; box-sizing: border-box; }
+.a-chrome .lab span, .wm-inst span { font-family: Literata, Georgia, serif; font-weight: 500; font-size: calc(13px * var(--wm-scale, 1)); line-height: 1; letter-spacing: -.01em; color: var(--wm-c-ink, #faf6ee); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; text-align: left; position: relative; z-index: 2; display: inline-block; }
+.a-chrome .lab em, .wm-inst em { height: calc(21px * var(--wm-scale, 1)); padding: 0 calc(8px * var(--wm-scale, 1)); border-radius: calc(6px * var(--wm-scale, 1)); display: inline-flex; align-items: center; justify-content: center; font-family: var(--p-ui, system-ui, sans-serif); font-weight: 800; font-size: calc(9.5px * var(--wm-scale, 1)); line-height: 1; font-style: normal; letter-spacing: .08em; text-transform: uppercase; flex: none; position: relative; z-index: 2; box-sizing: border-box; }
 /* Keycap finishes: Brushed Metal & Matte Enamel */
 html.wm-fin-metal .wm-inst em, .wm-prev.wm-fin-metal .wm-inst em { background: var(--wm-k-metal, linear-gradient(135deg,#ebd094 0%,#c89f54 55%,#b68a3e 100%)); color: var(--wm-k-mink, #1a1409); box-shadow: inset 0 1px 0 rgba(255,255,255,.48), inset 0 -1px 0 rgba(0,0,0,.24), 0 1.5px 4px rgba(0,0,0,.28); }
 html.wm-fin-enamel .wm-inst em, .wm-prev.wm-fin-enamel .wm-inst em { background: var(--wm-k-enamel, #8a5a12); color: var(--wm-k-eink, #fffaf0); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 3px rgba(0,0,0,.24); }
@@ -217,7 +218,7 @@ html.wm-tex-sunray .wm-inst, .wm-prev.wm-tex-sunray .wm-inst { background-color:
 html.wm-tex-leather .wm-inst, .wm-prev.wm-tex-leather .wm-inst { background-color: var(--wm-c-base); background-image: radial-gradient(var(--wm-c-lo) .7px, transparent .7px), linear-gradient(180deg, var(--wm-c-top) 0%, var(--wm-c-bot) 100%); background-size: 3px 3px, 100% 100%; }
 html.wm-tex-leather .wm-inst::before, .wm-prev.wm-tex-leather .wm-inst::before { content: ''; position: absolute; left: 8px; right: 50px; top: 2px; bottom: 2px; border-top: 1px dashed var(--wm-c-inlay); border-bottom: 1px dashed var(--wm-c-inlay); opacity: .55; pointer-events: none; }
 html.wm-tex-aperture .wm-inst, .wm-prev.wm-tex-aperture .wm-inst { background: linear-gradient(180deg, var(--wm-c-top) 0%, var(--wm-c-bot) 100%); padding: 2px 3px; gap: 4px; }
-html.wm-tex-aperture .wm-inst span, .wm-prev.wm-tex-aperture .wm-inst span { background: var(--wm-c-well); border: 1px solid var(--wm-c-wline); box-shadow: inset 0 1.5px 3px rgba(0,0,0,.24); height: 21px; padding: 0 9px; border-radius: 6px; display: inline-flex; align-items: center; }
+html.wm-tex-aperture .wm-inst span, .wm-prev.wm-tex-aperture .wm-inst span { background: var(--wm-c-well); border: 1px solid var(--wm-c-wline); box-shadow: inset 0 1.5px 3px rgba(0,0,0,.24); height: calc(21px * var(--wm-scale, 1)); padding: 0 calc(9px * var(--wm-scale, 1)); border-radius: calc(6px * var(--wm-scale, 1)); display: inline-flex; align-items: center; }
 
 /* Phone-only Options → Skin Watchmaker customization block */
 html:not(.sk) .onlyphone { display: none !important; }
@@ -226,8 +227,9 @@ html:not(.sk) .onlyphone { display: none !important; }
 .wm-prev { border-radius: 14px; padding: 10px 12px 12px; margin-bottom: 10px; border: 1px solid var(--p-line, var(--line)); background-color: var(--p-bg); background-image: var(--p-bg-tex, none); background-size: var(--p-bg-size, auto); box-shadow: var(--p-vignette, none); display: flex; flex-direction: column; gap: 10px; }
 .wm-prev-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .wm-prev.wm-menu-right .wm-prev-bar { flex-direction: row-reverse; }
-.wm-prev-orb { width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--wm-orb-bg, rgba(30,33,41,.86)); border: 1px solid var(--wm-orb-line, rgba(255,255,255,.11)); color: var(--wm-orb-ink, var(--p-ink)); flex: none; }
-.wm-prev-sp { width: 26px; flex: 0 1 26px; }
+.wm-prev-orb { width: calc(28px * var(--wm-scale, 1)); height: calc(28px * var(--wm-scale, 1)); border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--wm-orb-bg, rgba(30,33,41,.86)); border: 1px solid var(--wm-orb-line, rgba(255,255,255,.11)); color: var(--wm-orb-ink, var(--p-ink)); flex: none; }
+.wm-prev-orb svg { width: calc(14px * var(--wm-scale, 1)); height: calc(14px * var(--wm-scale, 1)); }
+.wm-prev-sp { width: calc(28px * var(--wm-scale, 1)); flex: 0 1 calc(28px * var(--wm-scale, 1)); }
 .wm-prev-txt { font: 400 13.5px/1.55 Literata, Georgia, serif; color: var(--p-ink); margin: 0; }
 .wm-prev-txt b { font: 700 10px var(--p-ui, sans-serif); color: var(--p-acc); vertical-align: super; margin-right: 3px; }
 
