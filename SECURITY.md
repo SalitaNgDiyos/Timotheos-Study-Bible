@@ -16,8 +16,8 @@ The current release of Timotheos, built from this repository. Timotheos works of
 no server and no tracking. It reads module files (theWord, e-Sword) that the user chooses, so reports about a crafted
 module file that crashes the program or reads other files are welcome.
 
-## Test builds
+## How the Android app is signed
 
-Builds named "android-test" are signed with a public test key (`.github/test-signing.jks`, published on purpose so that
-test builds can update each other). They are for testing only. A release for the public must be signed with a private
-key that is never published.
+The Android files are signed with a private key that is never published. Versions up to the change of key were signed
+with a public test key, so a file signed with that old key must not be trusted. Its SHA-256 fingerprint begins with
+`3fa80e46`. Please download Timotheos only from this repository's Releases page.
