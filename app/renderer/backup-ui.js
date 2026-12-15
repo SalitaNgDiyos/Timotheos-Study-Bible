@@ -8,6 +8,8 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hasNative = () => !!(window.api && typeof api.backupLocalSave === 'function');
+  const hasAndroidBridge = () => !!(window.TwFiles && typeof window.TwFiles.pickBackupFolder === 'function');
+  const hasWorkerPack = () => !!(window.api && typeof api.backupPackB64 === 'function');
   const fmtBytes = n => {
     const v = Number(n) || 0;
     if (v < 1024) return v + ' B';
@@ -234,6 +236,122 @@
     notify(summary);
   }
 
+  /* ---------------- Android Native Folder Backup & Restore ---------------- */
+  function androidGetFolder() {
+    if (!hasAndroidBridge()) return null;
+    try {
+      const raw = window.TwFiles.getBackupFolder();
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) { return null; }
+  }
+
+  function androidPickFolder() {
+    return new Promise(resolve => {
+      if (!hasAndroidBridge()) return resolve(null);
+      window.__twBackupFolderPicked = raw => {
+        window.__twBackupFolderPicked = null;
+        try { resolve(raw ? JSON.parse(raw) : null); } catch (_) { resolve(null); }
+      };
+      window.TwFiles.pickBackupFolder();
+    });
+  }
+
+  function androidSaveB64ToFolder(name, b64) {
+    return new Promise((resolve, reject) => {
+      window.__twBackupSaved = raw => {
+        window.__twBackupSaved = null;
+        try {
+          const r = JSON.parse(raw || '{}');
+          if (r.ok) resolve(r); else reject(new Error(r.error || 'Could not save backup'));
+        } catch (e) { reject(e); }
+      };
+      window.TwFiles.saveBackupToFolder(name, b64);
+    });
+  }
+
+  function androidReadUri(uri) {
+    return new Promise((resolve, reject) => {
+      window.__twBackupRead = raw => {
+        window.__twBackupRead = null;
+        try {
+          const r = JSON.parse(raw || '{}');
+          if (r.canceled) resolve({ canceled: true });
+          else if (r.ok) resolve(r);
+          else reject(new Error(r.error || 'Could not read backup file'));
+        } catch (e) { reject(e); }
+      };
+      if (uri) window.TwFiles.readBackupUri(uri);
+      else window.TwFiles.pickBackupFile();
+    });
+  }
+
+  function syncAndroidFolderUi() {
+    if (!hasAndroidBridge()) return;
+    const lbl = $('#bakAndroidFolderLbl');
+    const folder = androidGetFolder();
+    if (lbl) {
+      lbl.innerHTML = folder && folder.uri
+        ? `Selected folder: <b>${esc(folder.label)}</b>`
+        : 'No backup folder selected yet. Tap below to choose or create a folder.';
+    }
+    loadAndroidFolderList();
+  }
+
+  function loadAndroidFolderList() {
+    const box = $('#bakAndroidList');
+    if (!box || !hasAndroidBridge()) return;
+    const folder = androidGetFolder();
+    if (!folder || !folder.uri) {
+      box.innerHTML = '<p class="small">Select or create a backup folder above to list saved backups here.</p>';
+      return;
+    }
+    try {
+      const items = JSON.parse(window.TwFiles.listFolderBackups() || '[]');
+      if (!items.length) {
+        box.innerHTML = `<p class="small">No <code>.tmbak</code> backups in <b>${esc(folder.label)}</b> yet.</p>`;
+        return;
+      }
+      box.innerHTML = items.slice(0, 20).map(it => {
+        const dt = it.mtime ? new Date(it.mtime).toLocaleString() : '';
+        return `<div class="bak-cloud-row"><span><b>${esc(it.name)}</b><small>${esc(dt)}${dt ? ' · ' : ''}${fmtBytes(it.sizeBytes)}</small></span><button type="button" class="pill" data-arest="${esc(it.uri)}">Restore…</button></div>`;
+      }).join('');
+    } catch (e) {
+      box.innerHTML = `<p class="small">Could not read backup folder: ${esc(e.message || e)}</p>`;
+    }
+  }
+
+  async function androidSaveLocal(opts) {
+    let folder = androidGetFolder();
+    if (!folder || !folder.uri) {
+      setStatus('Choose or create a backup folder…');
+      folder = await androidPickFolder();
+      syncAndroidFolderUi();
+      if (!folder || !folder.uri) { setStatus(''); return; }
+    }
+    setStatus('Packing backup…');
+    if (!hasWorkerPack()) { await browserSaveLocal(opts); return; }
+    const packed = await api.backupPackB64(opts);
+    setStatus('Saving backup to ' + folder.label + '…');
+    const saved = await androidSaveB64ToFolder(packed.name, packed.b64);
+    const msg = `Saved ${saved.name} (${fmtBytes(saved.sizeBytes)}) to ${folder.label}`;
+    setStatus(msg);
+    notify(`Backup saved to ${folder.label}`);
+    loadAndroidFolderList();
+  }
+
+  async function androidRestoreFromRead(readRes) {
+    if (!readRes || readRes.canceled) return;
+    if (!hasWorkerPack()) throw new Error('Backup restore engine unavailable');
+    setStatus('Inspecting backup…');
+    const insp = await api.backupInspectB64(readRes.b64);
+    setStatus('');
+    const choice = await showRestoreDialog(insp.info, readRes.name || 'backup.tmbak');
+    if (!choice) return;
+    setStatus('Restoring backup…');
+    const out = await api.backupRestoreB64(readRes.b64, choice);
+    await applyPostRestore(out);
+  }
+
   /* ---------------- Actions ---------------- */
   async function saveLocal() {
     const opts = selectedBackupOpts();
@@ -242,6 +360,7 @@
     }
     setStatus('Creating local backup…');
     try {
+      if (hasAndroidBridge()) { await androidSaveLocal(opts); return; }
       if (!hasNative()) { await browserSaveLocal(opts); return; }
       const r = await api.backupLocalSave(opts);
       if (r.canceled) { setStatus(''); return; }
@@ -254,6 +373,11 @@
   async function restoreLocal() {
     setStatus('');
     try {
+      if (hasAndroidBridge()) {
+        const readRes = await androidReadUri(null);
+        await androidRestoreFromRead(readRes);
+        return;
+      }
       if (!hasNative()) { await browserRestoreLocal(); return; }
       const r = await api.backupLocalInspect();
       if (r.canceled) return;
@@ -323,6 +447,30 @@
     const bLocR = $('#bakLocalRestoreBtn'); if (bLocR && !bLocR._w) { bLocR._w = 1; bLocR.onclick = restoreLocal; }
     const bCld = $('#bakCloudSaveBtn'); if (bCld && !bCld._w) { bCld._w = 1; bCld.onclick = saveCloud; }
     const bRef = $('#bakCloudRefreshBtn'); if (bRef && !bRef._w) { bRef._w = 1; bRef.onclick = loadCloudList; }
+    const bPickF = $('#bakPickFolderBtn');
+    if (bPickF && !bPickF._w) {
+      bPickF._w = 1;
+      bPickF.onclick = async () => {
+        const f = await androidPickFolder();
+        syncAndroidFolderUi();
+        if (f && f.label) { setStatus(`Backup folder set to ${f.label}`); notify(`Backup folder: ${f.label}`); }
+      };
+    }
+    const bARef = $('#bakAndroidRefreshBtn');
+    if (bARef && !bARef._w) { bARef._w = 1; bARef.onclick = () => { loadAndroidFolderList(); notify('Backup list refreshed'); }; }
+    const al = $('#bakAndroidList');
+    if (al && !al._w) {
+      al._w = 1;
+      al.addEventListener('click', async e => {
+        const b = e.target.closest('[data-arest]');
+        if (!b) return;
+        try {
+          setStatus('Reading backup file…');
+          const readRes = await androidReadUri(b.dataset.arest);
+          await androidRestoreFromRead(readRes);
+        } catch (err) { setStatus('Restore failed: ' + (err.message || err), true); }
+      });
+    }
     const cl = $('#bakCloudList');
     if (cl && !cl._w) {
       cl._w = 1;
@@ -331,7 +479,8 @@
         if (b) restoreCloud(b.dataset.crest);
       });
     }
-    loadCloudList();
+    if (hasAndroidBridge()) syncAndroidFolderUi();
+    else loadCloudList();
   }
 
   window.TimotheosBackup = { wire, loadCloudList, saveLocal, restoreLocal, saveCloud };
