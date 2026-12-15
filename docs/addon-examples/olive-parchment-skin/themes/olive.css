@@ -1,0 +1,5 @@
+/* Optional extra CSS applied only while Olive Parchment is active */
+.bvtext .vnum {
+  font-weight: 600;
+  opacity: 0.85;
+}
