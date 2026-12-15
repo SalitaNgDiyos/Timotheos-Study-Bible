@@ -52,14 +52,23 @@
     if (bar.innerHTML !== html) bar.innerHTML = html;
     window.dispatchEvent(new Event('tw-phone'));
   }
-  function queue() { if (!queued) { queued = true; requestAnimationFrame(apply); } }
+  function queue() {
+    if (!mq.matches && !document.documentElement.classList.contains('mobile') && !document.documentElement.classList.contains('phone')) return;
+    if (!queued) { queued = true; requestAnimationFrame(apply); }
+  }
 
   window.addEventListener('DOMContentLoaded', () => {
     const w = wb(); if (!w) return;
-    new MutationObserver(queue).observe(w, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-    mq.addEventListener ? mq.addEventListener('change', queue) : mq.addListener(queue);
-    window.addEventListener('resize', queue);
-    queue();
+    let wbObs = null;
+    const syncObs = () => {
+      const want = mq.matches || document.documentElement.classList.contains('mobile');
+      if (want && !wbObs) { wbObs = new MutationObserver(queue); wbObs.observe(w, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
+      else if (!want && wbObs) { wbObs.disconnect(); wbObs = null; }
+      if (want || document.documentElement.classList.contains('phone')) apply();
+    };
+    mq.addEventListener ? mq.addEventListener('change', syncObs) : mq.addListener(syncObs);
+    window.addEventListener('resize', () => { if (mq.matches || document.documentElement.classList.contains('phone')) queue(); });
+    syncObs();
   });
   // choosing a chapter or a search hit shows the Bible again
   window.addEventListener('load', () => {
