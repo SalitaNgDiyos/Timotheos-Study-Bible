@@ -47,6 +47,7 @@ html.sk #workbench .bv .bvtext { background-color: var(--p-bg) !important; backg
 .a-chrome .wm-orb:active { transform: scale(.92) !important; }
 .a-chrome .wm-spacer { width: 28px; flex: 0 1 28px; pointer-events: none; }
 .a-chrome .mid { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: center; pointer-events: none; }
+html.wm-menu-right .a-chrome { flex-direction: row-reverse; }
 html.sk-a.pg-open .a-chrome, html.sk.sk-dlg .a-chrome { display: none; }
 .a-fade { display: none; }
 .a-caps { position: fixed; left: 50%; bottom: calc(30px + var(--safe-b)); transform: translateX(-50%); height: 56px; display: none; align-items: center; gap: 2px; padding: 0 8px; border-radius: 30px; z-index: 62; background: var(--p-float, #1e2026); box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.07) inset; color: var(--p-ink); white-space: nowrap; transition: opacity .2s; }
@@ -223,7 +224,10 @@ html:not(.sk) .onlyphone { display: none !important; }
 .wm-opt-box { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--p-surf, var(--panel)); border: 1px solid var(--p-line, var(--line)); }
 .wm-opt-box h5 { margin: 0 0 8px; font: 600 13px var(--p-ui, system-ui, sans-serif); color: var(--p-ink, var(--text)); }
 .wm-prev { border-radius: 14px; padding: 10px 12px 12px; margin-bottom: 10px; border: 1px solid var(--p-line, var(--line)); background-color: var(--p-bg); background-image: var(--p-bg-tex, none); background-size: var(--p-bg-size, auto); box-shadow: var(--p-vignette, none); display: flex; flex-direction: column; gap: 10px; }
-.wm-prev-bar { display: flex; align-items: center; justify-content: center; }
+.wm-prev-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wm-prev.wm-menu-right .wm-prev-bar { flex-direction: row-reverse; }
+.wm-prev-orb { width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--wm-orb-bg, rgba(30,33,41,.86)); border: 1px solid var(--wm-orb-line, rgba(255,255,255,.11)); color: var(--wm-orb-ink, var(--p-ink)); flex: none; }
+.wm-prev-sp { width: 26px; flex: 0 1 26px; }
 .wm-prev-txt { font: 400 13.5px/1.55 Literata, Georgia, serif; color: var(--p-ink); margin: 0; }
 .wm-prev-txt b { font: 700 10px var(--p-ui, sans-serif); color: var(--p-acc); vertical-align: super; margin-right: 3px; }
 
