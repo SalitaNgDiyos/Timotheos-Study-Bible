@@ -126,6 +126,17 @@ td.rtl { direction: rtl; text-align: right; }
 .added { font-style: italic; color: var(--added); }
 .added.plain { font-style: normal; color: inherit; }
 .otq { font-variant: small-caps; }
+:root[data-otq-layout="block"] .otq {
+  display: block;
+  font-variant: normal;
+  margin-top: 1.5em;
+  margin-bottom: 0.6em;
+  margin-inline-start: 2em;
+  text-indent: 2em;
+}
+:root[data-otq-layout="inline"] .otq { font-variant: normal; }
+:root[data-otq-bold="1"] .otq { font-weight: 700; }
+:root[data-otq-italic="1"] .otq { font-style: italic; }
 .u { text-decoration: underline; }
 .variant { opacity: .75; }
 sup.strong, sup.morph { font: 10px var(--font-ui); cursor: pointer; margin-left: 1px; }
