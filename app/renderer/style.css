@@ -1929,7 +1929,8 @@ html.mobile .tv-live-pill .tvp-nav {
 /* Linux-only options & native window decorations */
 :root:not([data-platform="linux"]) .linuxonly { display: none !important; }
 :root[data-nativeframe="1"] #tbWinCtrls,
-:root[data-nativeframe="1"] .tb-winctrls { display: none !important; }
+:root[data-nativeframe="1"] .tb-winctrls,
+:root[data-nativeframe="1"] #titlebar .brand { display: none !important; }
 :root[data-nativeframe="1"] body { border-radius: 0 !important; border: 0 !important; }
 
 /* Built-in Skin Editor */
