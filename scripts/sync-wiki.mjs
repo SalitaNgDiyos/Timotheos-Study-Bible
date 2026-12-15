@@ -51,8 +51,11 @@ function htmlToMd(fragment) {
   });
 
   // Convert <figure class="guide-fig"> images cleanly for GitHub Wiki
-  s = s.replace(/<figure\b[^>]*>[\s\S]*?<img\b[^>]*src="guide-img\/([^"]+)"[^>]*alt="([^"]*)"[^>]*>[\s\S]*?(?:<figcaption>([\s\S]*?)<\/figcaption>)?[\s\S]*?<\/figure>/gi, (_, file, alt, cap) => {
+  s = s.replace(/<figure\b([^>]*)>[\s\S]*?<img\b[^>]*src="guide-img\/([^"]+)"[^>]*alt="([^"]*)"[^>]*>[\s\S]*?(?:<figcaption>([\s\S]*?)<\/figcaption>)?[\s\S]*?<\/figure>/gi, (_, attrs, file, alt, cap) => {
     const c = cap ? `\n*${cap.replace(/<[^>]+>/g, '').trim()}*` : '';
+    if (/phone-shot/i.test(attrs)) {
+      return `\n\n<img src="images/${file}" alt="${alt}" height="460">\n${c}\n\n`;
+    }
     return `\n\n![${alt}](images/${file})${c}\n\n`;
   });
   // Headings
@@ -75,8 +78,8 @@ function htmlToMd(fragment) {
   s = s.replace(/<hr\s*\/?>/gi, '\n\n---\n\n');
   s = s.replace(/<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/gi, (_, inner) => `\n\n> ${inner.trim()}\n\n`);
   s = s.replace(/<p\b[^>]*>([\s\S]*?)<\/p>/gi, (_, inner) => `\n\n${inner.replace(/[ \t\r\n]+/g, ' ').trim()}\n`);
-  // Strip remaining HTML tags except <kbd>, <details>, <summary>
-  s = s.replace(/<(?!\/?(?:kbd|details|summary)\b)[^>]+>/gi, '');
+  // Strip remaining HTML tags except <kbd>, <details>, <summary>, <img>
+  s = s.replace(/<(?!\/?(?:kbd|details|summary|img)\b)[^>]+>/gi, '');
   s = decodeEntities(s);
   s = s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   return s + '\n';
