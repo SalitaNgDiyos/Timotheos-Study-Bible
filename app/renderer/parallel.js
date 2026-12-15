@@ -499,7 +499,7 @@
     else body.scrollTop = keep; body.scrollLeft = keepX;
     mk('scroll'); P.end = Math.round(performance.now() - T0);
     // a slow drawing is written to the Developer Tools console, so that it can be reported: where the time went, in ms since it began
-    if (P.end > 300) console.info('[parallel] drawn in ' + P.end + ' ms: ' + JSON.stringify(P) + ' · ' + ids.length + ' Bibles, ' + rows.length + ' verses, ' + layoutMode() + (diff ? ', differences on' : ''));
+    if (P.end > 300) console.info('[parallel] drawn in ' + P.end + ' ms: ' + JSON.stringify(P) + ' · ' + ids.length + ' Bibles, ' + rows.length + ' verses, ' + layoutMode() + (!!S().parDiff && ids.length >= 2 ? ', differences on' : ''));
   }
   /* ---- start-up (0.6.128): what the panel showed last time is put on screen at once, while the Bibles are read;
    * the freshly read text replaces it. Kept in this browser's storage, only for the same set, place and layout. */
