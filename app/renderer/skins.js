@@ -239,7 +239,8 @@
       key: WM_KEYS[a.wmKey] ? a.wmKey : 'matched',
       menuSide: a.wmMenuSide === 'right' ? 'right' : 'left',
       size: WM_SIZES.some(x => x[0] === String(a.wmSize)) ? String(a.wmSize) : '1',
-      hideStatus: !!a.wmHideStatus
+      hideStatus: !!a.wmHideStatus,
+      bibleMode: !!a.wmBibleMode
     };
   }
   function pageThemeVars(p) {
@@ -317,16 +318,42 @@
     edge();
   }
   // Android: on the Bible view (nothing laid over it) the navigation bar is see-through and the text runs under it;
-  // when "Hide top status bar" is enabled, the Android status bar (Wi-Fi, battery, clock) is also hidden while reading.
-  let lastEdge = null, lastHideStatus = null;
+  // when "Hide top status bar" or "Bible Mode" is enabled, the Android status bar is hidden while reading,
+  // and Bible Mode also engages Android Do Not Disturb (restored automatically when leaving the app).
+  let lastEdge = null, lastHideStatus = null, lastBibleMode = null;
   function edge() {
     const on = root.classList.contains('sk') && !/(^|\s)(sk-dlg|pg-open|c-deskon|sk-selecting)(\s|$)/.test(root.className) && !document.getElementById('skPick') && !(window.TimotheosPhone && TimotheosPhone.over());
     if (window.TwBars && window.TwBars.edge) { root.classList.toggle('tw-edge', on); if (on !== lastEdge) { lastEdge = on; try { window.TwBars.edge(on); } catch (e) { /* */ } } }
+    const cfg = wmCfg();
     if (window.TwBars && window.TwBars.statusBar) {
-      const hide = on && !!wmCfg().hideStatus;
+      const hide = on && (!!cfg.hideStatus || !!cfg.bibleMode);
       if (hide !== lastHideStatus) { lastHideStatus = hide; try { window.TwBars.statusBar(hide); } catch (e) { /* */ } }
     }
+    if (window.TwBars && window.TwBars.setBibleMode) {
+      const bm = root.classList.contains('sk') && !!cfg.bibleMode;
+      if (bm !== lastBibleMode) { lastBibleMode = bm; try { window.TwBars.setBibleMode(bm); } catch (e) { /* */ } }
+    }
   }
+  function setBibleMode(on, silent) {
+    const want = !!on;
+    const O = window.TimotheosOptions;
+    if (O && O.appearance) {
+      const a = O.appearance();
+      a.wmBibleMode = want;
+      if (typeof save === 'function' && state && state.settings) save({ appearance: a });
+    }
+    if (want && window.TwBars && window.TwBars.hasDndAccess && !window.TwBars.hasDndAccess()) {
+      if (!silent && window.PUI && PUI.flash) PUI.flash('Allow Do Not Disturb access for Timotheos so Bible Mode can silence notifications.');
+      try { window.TwBars.requestDndAccess(); } catch (e) { /* */ }
+    } else if (!silent && window.PUI && PUI.flash) {
+      PUI.flash(want ? 'Bible Mode on — notifications silenced' : 'Bible Mode off');
+    }
+    lastBibleMode = null; lastHideStatus = null;
+    edge();
+    if (O && O.apply) try { O.apply(); } catch (e) { /* */ }
+    return want;
+  }
+  function toggleBibleMode() { return setBibleMode(!wmCfg().bibleMode); }
   // A phone starts in Quiet Reader (a tablet in the Tablet Workbench, see tauri-shim/host.js); "Change screen" switches between the two.
   // A phone that used Clear Tabs or Study Desk is told once that they were retired.
   // The dark Timotheos cover hides the half-built page from frame 0 until the Bible view is ready, and recovers cleanly if a post-update launch stalls.
@@ -426,5 +453,5 @@
     new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, WM: { PAGES: WM_PAGES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
+  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, WM: { PAGES: WM_PAGES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
 })();
