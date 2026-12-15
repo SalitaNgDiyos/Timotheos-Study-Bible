@@ -382,7 +382,16 @@ async function init() {
       return;
     }
     const li = e.target.closest('li[data-i]');
-    if (li) { const x = visible()[+li.dataset.i]; if (x) { go({ b: x.b, c: x.c, v: x.v }); window.dispatchEvent(new CustomEvent('timotheos-search-jump')); } }
+    if (li) {
+      const x = visible()[+li.dataset.i];
+      if (x) {
+        if (document.documentElement.classList.contains('sk') && x.id && typeof views === 'function' && views()[state.active] && views()[state.active].bible !== x.id && typeof switchPaneBible === 'function') {
+          await switchPaneBible(state.active, x.id);
+        }
+        await go({ b: x.b, c: x.c, v: x.v });
+        window.dispatchEvent(new CustomEvent('timotheos-search-jump', { detail: { b: x.b, c: x.c, v: x.v, id: x.id } }));
+      }
+    }
   };
   function wireSearchLongHold(container, selector, openFn) {
     if (!container) return;
