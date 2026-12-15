@@ -79,6 +79,7 @@ function packBackup(ctx, opts = {}) {
 
   // Collect module files from library
   const userModPaths = new Set();
+  const allowedUserFiles = Array.isArray(opts.userModuleFiles) ? new Set(opts.userModuleFiles) : null;
   if (inc.userModules && ctx.lib && typeof ctx.lib.list === 'function') {
     const listed = ctx.lib.list();
     const allBooks = (listed && listed.books) || [];
@@ -87,6 +88,7 @@ function packBackup(ctx, opts = {}) {
       const fp = ctx.lib.fileOf ? ctx.lib.fileOf(m.id) : null;
       if (!fp || !fs.existsSync(fp)) continue;
       const base = path.basename(fp);
+      if (allowedUserFiles && !allowedUserFiles.has(base)) continue;
       userModPaths.add(path.resolve(fp));
       files[`user-modules/${base}`] = fs.readFileSync(fp);
       userModNames.push(base);
@@ -378,6 +380,7 @@ function prepareBackupPlan(ctx, opts = {}, stageDir) {
   }
 
   const userModPaths = new Set();
+  const allowedUserFiles = Array.isArray(opts.userModuleFiles) ? new Set(opts.userModuleFiles) : null;
   if (inc.userModules && ctx.lib && typeof ctx.lib.list === 'function') {
     const listed = ctx.lib.list();
     const allBooks = (listed && listed.books) || [];
@@ -386,6 +389,7 @@ function prepareBackupPlan(ctx, opts = {}, stageDir) {
       const fp = ctx.lib.fileOf ? ctx.lib.fileOf(m.id) : null;
       if (!fp || !fs.existsSync(fp)) continue;
       const base = path.basename(fp);
+      if (allowedUserFiles && !allowedUserFiles.has(base)) continue;
       userModPaths.add(path.resolve(fp));
       entries.push({ zipPath: `user-modules/${base}`, fsPath: fp });
       userModNames.push(base);
@@ -587,6 +591,64 @@ function restoreBackupFile(filePath, ctx, opts = {}, tmpDir) {
   }
 }
 
+function estimateBackupSizes(ctx) {
+  const userModules = [];
+  const userModPaths = new Set();
+  let userModulesTotalBytes = 0;
+  if (ctx.lib && typeof ctx.lib.list === 'function') {
+    const listed = ctx.lib.list();
+    const allBooks = (listed && listed.books) || [];
+    for (const m of allBooks) {
+      if (!m || !m.user) continue;
+      const fp = ctx.lib.fileOf ? ctx.lib.fileOf(m.id) : null;
+      if (!fp || !fs.existsSync(fp)) continue;
+      let sizeBytes = 0;
+      try { sizeBytes = fs.statSync(fp).size || 0; } catch (_) {}
+      const name = path.basename(fp);
+      userModPaths.add(path.resolve(fp));
+      userModules.push({ id: m.id, name, title: m.title || m.abbr || name, sizeBytes });
+      userModulesTotalBytes += sizeBytes;
+    }
+  }
+  userModules.sort((a, b) => a.sizeBytes - b.sizeBytes || a.title.localeCompare(b.title));
+
+  let importedCount = 0;
+  let importedTotalBytes = 0;
+  if (ctx.importedDir && fs.existsSync(ctx.importedDir)) {
+    for (const f of walkDir(ctx.importedDir)) {
+      if (userModPaths.has(path.resolve(f.abs))) continue;
+      if (/\.(tmp|bak|wal|shm|journal)$/i.test(f.rel)) continue;
+      importedCount++;
+      try { importedTotalBytes += fs.statSync(f.abs).size || 0; } catch (_) {}
+    }
+  }
+
+  let addonsCount = 0;
+  let addonsTotalBytes = 0;
+  if (ctx.addonsDir && fs.existsSync(ctx.addonsDir)) {
+    const regPath = path.join(ctx.addonsDir, 'registry.json');
+    if (fs.existsSync(regPath)) {
+      try {
+        const reg = JSON.parse(fs.readFileSync(regPath, 'utf8'));
+        addonsCount = Array.isArray(reg.addons) ? reg.addons.length : 0;
+      } catch (_) {}
+    }
+    for (const f of walkDir(ctx.addonsDir)) {
+      if (/\.tmp$/i.test(f.rel)) continue;
+      try { addonsTotalBytes += fs.statSync(f.abs).size || 0; } catch (_) {}
+    }
+  }
+
+  return {
+    userModules,
+    userModulesTotalBytes,
+    importedCount,
+    importedTotalBytes,
+    addonsCount,
+    addonsTotalBytes
+  };
+}
+
 module.exports = {
   KIND,
   SCHEMA,
@@ -597,6 +659,7 @@ module.exports = {
   prepareBackupPlan,
   inspectBackupFile,
   restoreBackupFile,
+  estimateBackupSizes,
   cloudBackupDir,
   cloudSaveBackup,
   cloudListBackups,
