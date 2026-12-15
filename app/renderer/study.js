@@ -357,12 +357,28 @@ function notePopup(k, el) {
 }
 /* My Topical Verses page: an entry saved before it had a Verse section shows the verse from the Bible being read */
 let citeFillQ = false;
-new MutationObserver(() => { if (citeFillQ) return; citeFillQ = true; requestAnimationFrame(async () => { citeFillQ = false;
-  for (const el of document.querySelectorAll('.nbcite[data-cite]:not([data-done])')) {
-    el.dataset.done = '1'; const r = parseKey(el.dataset.cite), bid = activeBibleId(); if (!bid || !r.b) continue;
-    const tx = await citeText(bid, r); if (!tx) continue; el.textContent = tx;
-    const a = el.previousElementSibling && el.previousElementSibling.querySelector('a.link'); if (a && !/\)$/.test(a.textContent)) a.textContent = `${a.textContent} (${bibleLabel(bid)})`;
-  } }); }).observe(document.body, { childList: true, subtree: true });
+new MutationObserver(ms => {
+  if (citeFillQ) return;
+  let relevant = false;
+  for (const m of ms) {
+    for (const n of m.addedNodes) {
+      if (n.nodeType === 1 && ((n.matches && n.matches('.nbcite[data-cite]')) || (n.querySelector && n.querySelector('.nbcite[data-cite]:not([data-done])')))) {
+        relevant = true; break;
+      }
+    }
+    if (relevant) break;
+  }
+  if (!relevant) return;
+  citeFillQ = true;
+  requestAnimationFrame(async () => {
+    citeFillQ = false;
+    for (const el of document.querySelectorAll('.nbcite[data-cite]:not([data-done])')) {
+      el.dataset.done = '1'; const r = parseKey(el.dataset.cite), bid = activeBibleId(); if (!bid || !r.b) continue;
+      const tx = await citeText(bid, r); if (!tx) continue; el.textContent = tx;
+      const a = el.previousElementSibling && el.previousElementSibling.querySelector('a.link'); if (a && !/\)$/.test(a.textContent)) a.textContent = `${a.textContent} (${bibleLabel(bid)})`;
+    }
+  });
+}).observe(document.body, { childList: true, subtree: true });
 document.addEventListener('click', e => { const b = e.target.closest('[data-noteedit]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.noteedit; if (window.PUI && PUI.closeSheet) try { PUI.closeSheet(); } catch (x) { /* */ } const pp = document.getElementById('popup'); if (pp) pp.classList.add('hidden'); editNote(k); }, true);
 /* A note has three levels: Topic (a short name, level 1), up to four Subtopics (level 2) and the Explanation (what was learned
    from the verse, level 3). Verses added with "Add to My Topical Verses" (their own store, lib/notebook.js) make up that dictionary; the topics and subtopics used in any

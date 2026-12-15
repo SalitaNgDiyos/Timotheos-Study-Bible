@@ -355,6 +355,87 @@ async function syncWithCloud(providerId, token, localSettings, httpReq, { direct
   return { action: 'noop', updatedAt: remote.updatedAt, device: remote.device, settings: localSettings };
 }
 
+/* ---------- Non-blocking async folder sync (prevents FUSE / cloud-mount freezes on Electron main thread) ---------- */
+function withTimeout(promise, ms, label) {
+  let t;
+  return Promise.race([
+    promise.finally(() => clearTimeout(t)),
+    new Promise((_, reject) => { t = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`)), ms); })
+  ]);
+}
+
+async function detectCloudFoldersAsync(homeDir = os.homedir(), env = process.env) {
+  const h = homeDir || '';
+  const existsDir = async p => {
+    if (!p) return false;
+    try {
+      const st = await withTimeout(fs.promises.stat(p), 4000, 'stat');
+      return st.isDirectory();
+    } catch (e) { return false; }
+  };
+  const firstDir = async list => {
+    for (const p of list) { if (await existsDir(p)) return p; }
+    return null;
+  };
+  const [gdrive, dropbox, onedrive] = await Promise.all([
+    firstDir([path.join(h, 'Google Drive', 'My Drive'), path.join(h, 'Google Drive'), path.join(h, 'GoogleDrive'), path.join(h, 'My Drive'), path.join(h, 'Drive'), 'G:\\My Drive']),
+    firstDir([path.join(h, 'Dropbox'), env.DROPBOX_HOME]),
+    firstDir([env.OneDrive, env.OneDriveConsumer, path.join(h, 'OneDrive'), path.join(h, 'Microsoft OneDrive')])
+  ]);
+  return { gdrive, dropbox, onedrive };
+}
+
+async function readFolderPayloadAsync(folder) {
+  const f = syncFilePathForFolder(folder);
+  try {
+    const raw = await withTimeout(fs.promises.readFile(f, 'utf8'), 12000, 'Reading sync folder');
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.timotheosSync !== 1 || !parsed.settings) {
+      throw new Error('Sync file is corrupted or from an incompatible format.');
+    }
+    return parsed;
+  } catch (e) {
+    if (e && e.code === 'ENOENT') return null;
+    throw e;
+  }
+}
+
+async function writeFolderPayloadAsync(folder, payload) {
+  const f = syncFilePathForFolder(folder);
+  await withTimeout(fs.promises.mkdir(path.dirname(f), { recursive: true }), 12000, 'Preparing sync folder');
+  const tmp = f + '.tmp';
+  await withTimeout(fs.promises.writeFile(tmp, JSON.stringify(payload, null, 2), 'utf8'), 15000, 'Writing sync file');
+  await withTimeout(fs.promises.rename(tmp, f), 12000, 'Finalizing sync file');
+  return f;
+}
+
+async function syncWithFolderAsync(localSettings, folder, { direction = 'auto', localUpdatedAt = '', lastSyncAt = '', deviceName = '' } = {}) {
+  const remote = await readFolderPayloadAsync(folder);
+  if (direction === 'push' || (!remote && direction === 'auto')) {
+    const payload = extractSyncPayload(localSettings, deviceName);
+    const file = await writeFolderPayloadAsync(folder, payload);
+    return { action: 'pushed', updatedAt: payload.updatedAt, device: payload.device, file, settings: localSettings };
+  }
+  if (direction === 'pull') {
+    if (!remote) throw new Error('No synced config file found in that folder yet.');
+    const merged = mergeSyncPayload(localSettings, remote);
+    return { action: 'pulled', updatedAt: remote.updatedAt, device: remote.device, settings: merged };
+  }
+  const rTime = Date.parse(remote.updatedAt || '') || 0;
+  const lTime = Date.parse(localUpdatedAt || '') || 0;
+  const sTime = Date.parse(lastSyncAt || '') || 0;
+  if (rTime > sTime && rTime >= lTime) {
+    const merged = mergeSyncPayload(localSettings, remote);
+    return { action: 'pulled', updatedAt: remote.updatedAt, device: remote.device, settings: merged };
+  }
+  if (lTime > rTime) {
+    const payload = extractSyncPayload(localSettings, deviceName);
+    const file = await writeFolderPayloadAsync(folder, payload);
+    return { action: 'pushed', updatedAt: payload.updatedAt, device: payload.device, file, settings: localSettings };
+  }
+  return { action: 'noop', updatedAt: remote.updatedAt, device: remote.device, settings: localSettings };
+}
+
 module.exports = {
   SYNC_FILENAME,
   LOCAL_ONLY_KEYS,
@@ -362,10 +443,14 @@ module.exports = {
   extractSyncPayload,
   mergeSyncPayload,
   detectCloudFolders,
+  detectCloudFoldersAsync,
   syncFilePathForFolder,
   readFolderPayload,
+  readFolderPayloadAsync,
   writeFolderPayload,
+  writeFolderPayloadAsync,
   syncWithFolder,
+  syncWithFolderAsync,
   createPkcePair,
   buildAuthUrl,
   exchangeOAuthCode,
