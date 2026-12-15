@@ -2,6 +2,19 @@
 
 Offline Bible study (BETA) with **theWord**, **e-Sword** (unencrypted), **MySword**, **SWORD (CrossWire)**, **USFM**, and **USFX** modules. This branch (`Neon`) builds **Electron** desktop releases (Windows, Linux) and **Tauri 2** Android APKs.
 
+- **Downloads:** [GitHub Releases](https://github.com/SalitaNgDiyos/Timotheos-Study-Bible/releases)
+- **User Guide:** [Timotheos Wiki](https://github.com/SalitaNgDiyos/Timotheos-Study-Bible/wiki)
+
+## Screenshots (Android)
+
+| Quiet Reader | Tools & Navigation | Offline Bible Search |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/android-quiet-reader.jpg" alt="Quiet Reader on Android" width="240"> | <img src="docs/screenshots/android-tools-menu.jpg" alt="Tools and Navigation menu on Android" width="240"> | <img src="docs/screenshots/android-bible-search.jpg" alt="Offline Bible Search on Android" width="240"> |
+| **Read Aloud Player** | **Library Book Reader** | **In-App Module Downloads** |
+| <img src="docs/screenshots/android-read-aloud.jpg" alt="Read Aloud player on Android" width="240"> | <img src="docs/screenshots/android-library-book.jpg" alt="Library Book Reader on Android" width="240"> | <img src="docs/screenshots/android-download-modules.jpg" alt="In-app module downloads from eBible.org" width="240"> |
+
+## Project layout & building
+
 - `app/renderer/` – the screens (plain JavaScript, no framework)
 - `app/main.js`, `app/lib/` – module readers, search, settings (Electron main process on desktop; also runs in the Android shim)
 - `tauri-shim/` – lets that code run inside Tauri 2 on Android: it runs in a Web Worker and reaches files and SQLite databases
