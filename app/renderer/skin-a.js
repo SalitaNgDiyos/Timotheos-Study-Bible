@@ -29,7 +29,7 @@
     const lb = p.par.label(ti) || (k ? `${k.name} ${cl}` : '') || (ttlSpan ? ttlSpan.textContent.trim() : '');
     if (lt && lb && lt.textContent !== lb) lt.textContent = lb;
     const ae = document.querySelector('.a-chrome .lab em');
-    const an = p.par.abbr(ti) || (ttlSmall && ttlSmall.dataset.ab) || p.bibleAbbr() || '';
+    const an = (p.par.shortAbbr ? p.par.shortAbbr(ti) : '') || (ttlSmall && ttlSmall.dataset.ab) || p.bibleAbbr() || '';
     if (ae && ae.textContent !== an) ae.textContent = an;
   }
   // the big chapter title has scrolled under the strip: the strip shows the place in one line
@@ -97,7 +97,8 @@
 
   function mount() {
     ac = new AbortController(); const sig = { signal: ac.signal }; const p = P();
-    el('a-chrome', ib('back', 'back', 'Back to the previous screen') + ib('fwd', 'fwd', 'Forward to the next screen') + `<div class="mid"><button type="button" class="lab" data-a="lab" title="Go to a book or chapter"><span></span><em title="Choose the Bible"></em></button></div>` + ib('search', 'search', 'Search') + ib('more', 'menu', 'Menu & settings'));
+    const menuSvg = '<svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4.5 9h15"/><path d="M4.5 15h15"/></svg>';
+    el('a-chrome', `<button type="button" class="pib wm-orb" data-a="more" aria-label="Menu & settings" title="Menu & settings">${menuSvg}</button><div class="mid"><button type="button" class="lab wm-inst" data-a="lab" title="Go to a book or chapter"><span></span><em title="Choose the Bible"></em></button></div><span class="wm-spacer" aria-hidden="true"></span>`);
     el('a-fade', '');
     el('a-caps', `<button type="button" class="pib" data-a="prevc" data-r aria-label="Previous chapter">${p.ic('chevL', 22)}</button><button type="button" class="pib" data-a="prevv" data-p aria-label="Previous verse">${p.ic('prevv', 21)}</button><button type="button" class="pib gold" data-a="pause" data-p aria-label="Pause">${p.ic('pause', 22)}</button><button type="button" class="pib" data-a="nextv" data-p aria-label="Next verse">${p.ic('nextv', 21)}</button><span class="sep" data-p></span>`
       + `<button type="button" class="ref" data-a="go">John 3:16</button><button type="button" class="pib" data-a="nextc" data-r aria-label="Next chapter">${p.ic('chevR', 22)}</button><span class="sep" data-r></span><button type="button" class="pib gold" data-a="read" data-r aria-label="Read aloud">${p.ic('speaker', 22)}</button><button type="button" class="pib" data-a="stop" data-p aria-label="Stop">${p.ic('stop', 20)}</button><div class="prog"><i></i></div>`);

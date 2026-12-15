@@ -1519,6 +1519,7 @@
     bot: () => (par.on() ? gIdx(TimotheosPhone.splitId()) : null),
     ref: i => { try { return views()[i] ? refOfView(i) : state.ref; } catch (e) { return state.ref; } },
     abbr: i => { try { return (views()[i] && viewName(i)) || bibleAbbr() || 'Bible'; } catch (e) { return 'Bible'; } },
+    shortAbbr: i => { try { const v = views()[i]; return (v && bibleAbbr(v.bible)) || bibleAbbr() || 'Bible'; } catch (e) { return 'Bible'; } },
     label: i => { const r = par.ref(i), k0 = bookOf(r.b); if (!k0) return ''; const id = (views()[i] || {}).bible; const k = (typeof navName === 'function' && navName(k0, id)) || k0; const cl = typeof chapLabel === 'function' ? chapLabel(k0.id, r.c) : r.c; return `${k.name} ${cl}`; },
     linked: i => { const v = views()[i]; return !v || v.linked !== false; },
     // the pane a selector belongs to becomes the one that moves and changes Bible
@@ -1527,7 +1528,7 @@
 
   /* the place labels show the whole book name: a name too long for its space gets a smaller font (down to a floor), never cut */
   // [what to fit, smallest size, the bar that can put the Bible's name above the book's (Options → Skin → Long book names)]
-  const FIT = [['.a-chrome .lab span', 16], ['.pdiv .pd-ref span', 13]];
+  const FIT = [['.a-chrome .lab span', 11.5], ['.pdiv .pd-ref span', 13]];
   function fitLabels() {
     const stackOk = (typeof state !== 'undefined' && state.settings ? state.settings.stackName : undefined) !== false;
     const fit = (e, min) => {
@@ -1543,11 +1544,8 @@
       fit(e, min);
       if (box && stackOk && e.scrollWidth > e.clientWidth + 1) { box.classList.add('stack'); fit(e, min); }          // still too long: the Bible's name goes above
     });
-    // the top strip: the Bible's name gives way to the book's full name (it is left out when only a sliver would be left)
-    document.querySelectorAll('.a-chrome .lab').forEach(l => {
-      const em = l.querySelector('em'); if (!em) return; em.style.display = ''; if (!l.getClientRects().length) return;
-      if (em.clientWidth < 34 && em.scrollWidth > em.clientWidth) em.style.display = 'none';
-    });
+    // keep the abbreviated Bible keycap always visible inside the Watchmaker picker
+    document.querySelectorAll('.a-chrome .lab em').forEach(em => { em.style.display = ''; });
   }
   window.addEventListener('resize', () => requestAnimationFrame(fitLabels));
   window.PUI = { fitLabels, par, pushBack, dropBack, $, $$, ic, esc, flash, rn, bookOf, chapterTitle, bibleAbbr, activeBible, sheet, closeSheet, pushPage, popPage, clearPages, pageCount, borrow, decorate, decorateAll, verseOf, markVerse,
