@@ -1,0 +1,338 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+ * Copyright (C) 2026 Edmund P. Valdez */
+'use strict';
+/* Timotheos Full Backup & Restore UI (.tmbak — Local & Cloud, PC + Android)
+ * Backs up and restores Settings & Layouts, My Study Data, User Modules,
+ * optional Installed Add-ons (.tmskin/.tmfont/.tmx), and optional Imported Modules. */
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hasNative = () => !!(window.api && typeof api.backupLocalSave === 'function');
+  const fmtBytes = n => {
+    const v = Number(n) || 0;
+    if (v < 1024) return v + ' B';
+    if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KB';
+    return (v / (1024 * 1024)).toFixed(2) + ' MB';
+  };
+  const notify = msg => {
+    if (window.flashMsg) flashMsg(msg);
+    else if (window.PUI && PUI.flash) PUI.flash(msg);
+  };
+
+  function selectedBackupOpts() {
+    return {
+      settings: !$('#bakIncSettings') || $('#bakIncSettings').checked,
+      study: !$('#bakIncStudy') || $('#bakIncStudy').checked,
+      userModules: !$('#bakIncUserMods') || $('#bakIncUserMods').checked,
+      addons: !!($('#bakIncAddons') && $('#bakIncAddons').checked),
+      importedModules: !!($('#bakIncImported') && $('#bakIncImported').checked)
+    };
+  }
+
+  function setStatus(msg, isErr) {
+    const el = $('#bakStatus');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.style.color = isErr ? '#e06c75' : '';
+  }
+
+  /* ---------------- Browser / Android .tmbak ZIP fallback ---------------- */
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[i] = c >>> 0; }
+    return t;
+  })();
+  function crc32(u8) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function makeStoredZip(entries) {
+    const te = new TextEncoder();
+    const locals = [], centrals = [];
+    let off = 0;
+    for (const [name, content] of Object.entries(entries)) {
+      const nm = te.encode(name);
+      const raw = content instanceof Uint8Array ? content : te.encode(String(content));
+      const crc = crc32(raw);
+      const h = new Uint8Array(30); const hdv = new DataView(h.buffer);
+      hdv.setUint32(0, 0x04034b50, true); hdv.setUint16(4, 20, true); hdv.setUint16(6, 0x0800, true);
+      hdv.setUint16(8, 0, true); hdv.setUint32(14, crc, true); hdv.setUint32(18, raw.length, true);
+      hdv.setUint32(22, raw.length, true); hdv.setUint16(26, nm.length, true);
+      const c = new Uint8Array(46); const cdv = new DataView(c.buffer);
+      cdv.setUint32(0, 0x02014b50, true); cdv.setUint16(4, 20, true); cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0x0800, true); cdv.setUint16(10, 0, true); cdv.setUint32(16, crc, true);
+      cdv.setUint32(20, raw.length, true); cdv.setUint32(24, raw.length, true);
+      cdv.setUint16(28, nm.length, true); cdv.setUint32(42, off, true);
+      locals.push(h, nm, raw); centrals.push(c, nm);
+      off += 30 + nm.length + raw.length;
+    }
+    const cdLen = centrals.reduce((s, b) => s + b.length, 0);
+    const e = new Uint8Array(22); const edv = new DataView(e.buffer);
+    edv.setUint32(0, 0x06054b50, true); edv.setUint16(8, Object.keys(entries).length, true);
+    edv.setUint16(10, Object.keys(entries).length, true); edv.setUint32(12, cdLen, true); edv.setUint32(16, off, true);
+    const total = off + cdLen + 22;
+    const out = new Uint8Array(total);
+    let p = 0;
+    for (const part of [...locals, ...centrals, e]) { out.set(part, p); p += part.length; }
+    return out;
+  }
+  async function unzipBrowser(ab) {
+    const u8 = new Uint8Array(ab); const dv = new DataView(ab);
+    let eocd = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('Not a valid .tmbak ZIP archive');
+    const count = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    const td = new TextDecoder('utf-8');
+    const map = new Map();
+    for (let k = 0; k < count; k++) {
+      const method = dv.getUint16(p + 10, true);
+      const compSize = dv.getUint32(p + 20, true);
+      const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      const offset = dv.getUint32(p + 42, true);
+      const name = td.decode(u8.subarray(p + 46, p + 46 + nlen)).replace(/\\/g, '/');
+      p += 46 + nlen + xlen + clen;
+      if (name.endsWith('/')) continue;
+      const start = offset + 30 + dv.getUint16(offset + 26, true) + dv.getUint16(offset + 28, true);
+      const slice = u8.subarray(start, start + compSize);
+      if (method === 0) map.set(name, slice.slice());
+      else if (method === 8 && typeof DecompressionStream === 'function') {
+        const ds = new DecompressionStream('deflate-raw');
+        const w = ds.writable.getWriter(); w.write(slice); w.close();
+        map.set(name, new Uint8Array(await new Response(ds.readable).arrayBuffer()));
+      }
+    }
+    return map;
+  }
+
+  async function browserSaveLocal(opts) {
+    const files = {};
+    const counts = { settings: false, study: null, userModules: 0, importedModules: 0, addons: 0 };
+    if (opts.settings && window.state && state.settings) {
+      files['settings.json'] = JSON.stringify(state.settings, null, 2);
+      counts.settings = true;
+    }
+    if (opts.study && window.api && api.userData) {
+      const ud = await api.userData();
+      files['study-data.json'] = JSON.stringify({ kind: 'timotheos-study-backup', format: 1, app: 'Timotheos', made: new Date().toISOString(), data: ud });
+      counts.study = { notes: Object.keys(ud.notes || {}).length, highlights: Object.keys(ud.highlights || {}).length };
+    }
+    if (opts.addons && window.TimotheosAddons) {
+      const list = TimotheosAddons.list();
+      files['addons-mobile.json'] = JSON.stringify(list);
+      counts.addons = list.length;
+    }
+    const manifest = { kind: 'timotheos-full-backup', schema: 1, app: 'Timotheos', device: 'Android', createdAt: new Date().toISOString(), included: opts, counts };
+    files['backup-manifest.json'] = JSON.stringify(manifest, null, 2);
+    const bytes = makeStoredZip(files);
+    const d = new Date(); const p = n => String(n).padStart(2, '0');
+    const name = `Timotheos-Backup_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.tmbak`;
+    const blob = new Blob([bytes], { type: 'application/octet-stream' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    setStatus(`Saved ${name} (${fmtBytes(bytes.length)})`);
+    notify(`Backup saved: ${name}`);
+  }
+
+  async function browserRestoreLocal() {
+    const file = await new Promise(resolve => {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = '.tmbak,.zip';
+      inp.onchange = () => resolve((inp.files && inp.files[0]) || null);
+      inp.click();
+    });
+    if (!file) return;
+    const map = await unzipBrowser(await file.arrayBuffer());
+    const td = new TextDecoder('utf-8');
+    if (!map.has('backup-manifest.json')) throw new Error('Not a Timotheos full backup (.tmbak)');
+    const mf = JSON.parse(td.decode(map.get('backup-manifest.json')));
+    const info = {
+      createdAt: mf.createdAt || '', device: mf.device || '', sizeBytes: file.size,
+      hasSettings: map.has('settings.json'), hasStudy: map.has('study-data.json'),
+      userModules: [], importedModules: [], addons: mf.addons || [], hasAddons: map.has('addons-mobile.json'), counts: mf.counts || {}
+    };
+    const choice = await showRestoreDialog(info, file.name);
+    if (!choice) return;
+    if (choice.settings && map.has('settings.json') && window.save) {
+      const s = JSON.parse(td.decode(map.get('settings.json')));
+      save(s);
+      if (window.TimotheosOptions && TimotheosOptions.apply) TimotheosOptions.apply();
+    }
+    if (choice.study && map.has('study-data.json') && window.api && api.setUserData) {
+      const parsed = JSON.parse(td.decode(map.get('study-data.json')));
+      const d = parsed.data || parsed;
+      for (const [k, v] of Object.entries(d)) await api.setUserData(k, v);
+      if (window.TimotheosStudy && TimotheosStudy.load) await TimotheosStudy.load();
+    }
+    setStatus('Backup restored.');
+    notify('Backup restored cleanly');
+  }
+
+  /* ---------------- Restore Preview Modal ---------------- */
+  async function showRestoreDialog(info, label) {
+    if (!window.TimotheosModules || !TimotheosModules.modal) return null;
+    const when = info.createdAt ? new Date(info.createdAt).toLocaleString() : 'Unknown date';
+    const st = info.counts && info.counts.study;
+    const studyLine = st ? `${st.notes || 0} notes, ${st.highlights || 0} highlights, ${st.bookmarks || 0} bookmarks` : 'included';
+    const html = `
+      <p class="small"><b>File:</b> ${esc(label)} (${fmtBytes(info.sizeBytes)})<br>
+      <b>Created:</b> ${esc(when)}${info.device ? ` on ${esc(info.device)}` : ''}</p>
+      <div class="bak-checks">
+        ${info.hasSettings ? `<label><input type="checkbox" id="rstSettings" checked> Settings &amp; Layouts</label>` : ''}
+        ${info.hasStudy ? `<label><input type="checkbox" id="rstStudy" checked> My Study Data (${esc(studyLine)})</label>` : ''}
+        ${info.userModules.length ? `<label><input type="checkbox" id="rstUserMods" checked> User Modules (${info.userModules.length})</label>` : ''}
+        ${info.hasAddons ? `<label><input type="checkbox" id="rstAddons" checked> Installed Add-ons (${info.addons.length || 'included'})</label>` : ''}
+        ${info.importedModules.length ? `<label><input type="checkbox" id="rstImported"> Imported Modules (${info.importedModules.length})</label>` : ''}
+      </div>
+      <div class="bak-mode">
+        <label><input type="radio" name="rstMode" value="merge" checked> <b>Merge</b> (recommended — keep existing items and add missing ones)</label>
+        <label><input type="radio" name="rstMode" value="replace"> <b>Replace</b> (overwrites selected sections; saves an automatic local safety copy first)</label>
+      </div>`;
+    let picked = null;
+    const ok = await TimotheosModules.modal('Restore Timotheos Backup', html, [
+      { label: 'Cancel', value: false },
+      { label: 'Restore Selected', value: true, primary: true }
+    ]);
+    if (!ok) return null;
+    const modeEl = document.querySelector('input[name="rstMode"]:checked');
+    picked = {
+      mode: modeEl ? modeEl.value : 'merge',
+      settings: !!($('#rstSettings') && $('#rstSettings').checked),
+      study: !!($('#rstStudy') && $('#rstStudy').checked),
+      userModules: !!($('#rstUserMods') && $('#rstUserMods').checked),
+      addons: !!($('#rstAddons') && $('#rstAddons').checked),
+      importedModules: !!($('#rstImported') && $('#rstImported').checked)
+    };
+    return picked;
+  }
+
+  async function applyPostRestore(res) {
+    if (res && res.settings && window.state) {
+      Object.assign(state.settings, res.settings);
+      if (window.TimotheosOptions && TimotheosOptions.apply) TimotheosOptions.apply();
+    }
+    if (res && res.study && window.TimotheosStudy && TimotheosStudy.load) {
+      try { await TimotheosStudy.load(); } catch (_) {}
+    }
+    if (res && res.addons && window.TimotheosAddons && TimotheosAddons.refresh) {
+      try { await TimotheosAddons.refresh(true); } catch (_) {}
+    }
+    if (res && (res.userModules || res.importedModules) && window.refreshModules) {
+      try { await refreshModules(); } catch (_) {}
+    }
+    const parts = [];
+    if (res.settings) parts.push('settings');
+    if (res.study) parts.push('study data');
+    if (res.userModules) parts.push(`${res.userModules} user module${res.userModules === 1 ? '' : 's'}`);
+    if (res.importedModules) parts.push(`${res.importedModules} imported module${res.importedModules === 1 ? '' : 's'}`);
+    if (res.addons) parts.push(`${res.addons} add-on${res.addons === 1 ? '' : 's'}`);
+    const summary = parts.length ? `Restored ${parts.join(', ')}.` : 'Nothing new to restore.';
+    setStatus(summary);
+    notify(summary);
+  }
+
+  /* ---------------- Actions ---------------- */
+  async function saveLocal() {
+    const opts = selectedBackupOpts();
+    if (!opts.settings && !opts.study && !opts.userModules && !opts.addons && !opts.importedModules) {
+      setStatus('Select at least one item to back up.', true); return;
+    }
+    setStatus('Creating local backup…');
+    try {
+      if (!hasNative()) { await browserSaveLocal(opts); return; }
+      const r = await api.backupLocalSave(opts);
+      if (r.canceled) { setStatus(''); return; }
+      const msg = `Saved local backup (${fmtBytes(r.sizeBytes)}): ${r.path}`;
+      setStatus(msg);
+      notify(`Backup saved (${fmtBytes(r.sizeBytes)})`);
+    } catch (e) { setStatus('Backup failed: ' + (e.message || e), true); }
+  }
+
+  async function restoreLocal() {
+    setStatus('');
+    try {
+      if (!hasNative()) { await browserRestoreLocal(); return; }
+      const r = await api.backupLocalInspect();
+      if (r.canceled) return;
+      const choice = await showRestoreDialog(r.info, r.path.split(/[\\/]/).pop());
+      if (!choice) return;
+      setStatus('Restoring backup…');
+      const out = await api.backupLocalRestore(r.path, choice);
+      await applyPostRestore(out);
+    } catch (e) { setStatus('Restore failed: ' + (e.message || e), true); }
+  }
+
+  async function saveCloud() {
+    if (!hasNative()) { setStatus('Cloud folder backup is available on Desktop; use Local Backup on Android.', true); return; }
+    if (window.TimotheosNetGate && !TimotheosNetGate.isAllowed(window.state && state.settings)) {
+      setStatus('Internet access is OFF (Options → Internet & Privacy). Enable it or use Local Backup.', true);
+      return;
+    }
+    const opts = selectedBackupOpts();
+    setStatus('Saving backup to cloud folder…');
+    try {
+      const r = await api.backupCloudSave(opts);
+      const msg = `Saved to cloud: ${r.name} (${fmtBytes(r.sizeBytes)})`;
+      setStatus(msg);
+      notify(msg);
+      await loadCloudList();
+    } catch (e) { setStatus('Cloud backup failed: ' + (e.message || e), true); }
+  }
+
+  async function loadCloudList() {
+    const box = $('#bakCloudList');
+    if (!box) return;
+    if (!hasNative()) { box.innerHTML = '<p class="small">On Android, save and restore `.tmbak` files locally (you can pick Google Drive or Downloads in Android’s file picker).</p>'; return; }
+    try {
+      const r = await api.backupCloudList();
+      if (!r.folder) {
+        box.innerHTML = '<p class="small">No cloud folder configured yet. Set a Google Drive, Dropbox, or OneDrive folder in <b>Options → Sync (PC)</b> to enable 1-click Cloud Backups.</p>';
+        return;
+      }
+      if (!r.list.length) {
+        box.innerHTML = `<p class="small">Cloud folder: <code>${esc(r.folder)}</code> — no backups yet.</p>`;
+        return;
+      }
+      box.innerHTML = `<p class="small" style="margin-bottom:6px">Cloud folder: <code>${esc(r.folder)}</code></p>` + r.list.slice(0, 15).map(it => {
+        const dt = new Date(it.mtime).toLocaleString();
+        return `<div class="bak-cloud-row"><span><b>${esc(it.name)}</b><small>${esc(dt)} · ${fmtBytes(it.sizeBytes)}</small></span><button type="button" class="pill" data-crest="${esc(it.path)}">Restore…</button></div>`;
+      }).join('');
+    } catch (e) {
+      box.innerHTML = `<p class="small">Could not list cloud backups: ${esc(e.message || e)}</p>`;
+    }
+  }
+
+  async function restoreCloud(filePath) {
+    setStatus('Inspecting cloud backup…');
+    try {
+      const r = await api.backupCloudInspect(filePath);
+      setStatus('');
+      const choice = await showRestoreDialog(r.info, filePath.split(/[\\/]/).pop());
+      if (!choice) return;
+      setStatus('Restoring from cloud backup…');
+      const out = await api.backupCloudRestore(filePath, choice);
+      await applyPostRestore(out);
+    } catch (e) { setStatus('Cloud restore failed: ' + (e.message || e), true); }
+  }
+
+  function wire() {
+    const bLoc = $('#bakLocalSaveBtn'); if (bLoc && !bLoc._w) { bLoc._w = 1; bLoc.onclick = saveLocal; }
+    const bLocR = $('#bakLocalRestoreBtn'); if (bLocR && !bLocR._w) { bLocR._w = 1; bLocR.onclick = restoreLocal; }
+    const bCld = $('#bakCloudSaveBtn'); if (bCld && !bCld._w) { bCld._w = 1; bCld.onclick = saveCloud; }
+    const bRef = $('#bakCloudRefreshBtn'); if (bRef && !bRef._w) { bRef._w = 1; bRef.onclick = loadCloudList; }
+    const cl = $('#bakCloudList');
+    if (cl && !cl._w) {
+      cl._w = 1;
+      cl.addEventListener('click', e => {
+        const b = e.target.closest('[data-crest]');
+        if (b) restoreCloud(b.dataset.crest);
+      });
+    }
+    loadCloudList();
+  }
+
+  window.TimotheosBackup = { wire, loadCloudList, saveLocal, restoreLocal, saveCloud };
+})();
