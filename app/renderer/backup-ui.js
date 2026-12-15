@@ -217,7 +217,7 @@
   async function browserSaveLocal(opts) {
     const files = {};
     const counts = { settings: false, study: null, userModules: 0, importedModules: 0, addons: 0 };
-    if (opts.settings && window.state && state.settings) {
+    if (opts.settings && typeof state !== 'undefined' && state && state.settings) {
       files['settings.json'] = JSON.stringify(state.settings, null, 2);
       counts.settings = true;
     }
@@ -318,15 +318,23 @@
   }
 
   async function applyPostRestore(res) {
-    if (res && res.settings && window.state) {
-      Object.assign(state.settings, res.settings);
+    if (res && res.addons && window.TimotheosAddons && TimotheosAddons.refresh) {
+      try { await TimotheosAddons.refresh(true); } catch (_) {}
+    }
+    if (res && res.settings && typeof state !== 'undefined' && state) {
+      state.settings = Object.assign({}, state.settings || {}, res.settings);
       if (window.TimotheosOptions && TimotheosOptions.apply) TimotheosOptions.apply();
+      if (window.TimotheosOptions && TimotheosOptions.syncForm) TimotheosOptions.syncForm();
+      if (window.TimotheosSkins && TimotheosSkins.colors) TimotheosSkins.colors();
+      if (window.TimotheosDock && res.settings.dock && TimotheosDock.setLayout) {
+        try { TimotheosDock.setLayout(res.settings.dock); } catch (_) {}
+      }
+      if (typeof renderChapter === 'function') {
+        try { renderChapter(false); } catch (_) {}
+      }
     }
     if (res && res.study && window.TimotheosStudy && TimotheosStudy.load) {
       try { await TimotheosStudy.load(); } catch (_) {}
-    }
-    if (res && res.addons && window.TimotheosAddons && TimotheosAddons.refresh) {
-      try { await TimotheosAddons.refresh(true); } catch (_) {}
     }
     if (res && (res.bibles || res.userModules || res.importedModules) && window.refreshModules) {
       try { await refreshModules(); } catch (_) {}
@@ -533,7 +541,7 @@
 
   async function saveCloud() {
     if (!hasNative()) { setStatus('Cloud folder backup is available on Desktop; use Local Backup on Android.', true); return; }
-    if (window.TimotheosNetGate && !TimotheosNetGate.isAllowed(window.state && state.settings)) {
+    if (window.TimotheosNetGate && !TimotheosNetGate.isAllowed(typeof state !== 'undefined' && state && state.settings)) {
       setStatus('Internet access is OFF (Options → Internet & Privacy). Enable it or use Local Backup.', true);
       return;
     }
