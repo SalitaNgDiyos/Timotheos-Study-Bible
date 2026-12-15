@@ -541,7 +541,7 @@
 
   async function saveCloud() {
     if (!hasNative()) { setStatus('Cloud folder backup is available on Desktop; use Local Backup on Android.', true); return; }
-    if (window.TimotheosNetGate && !TimotheosNetGate.isAllowed(typeof state !== 'undefined' && state && state.settings)) {
+    if (window.TimotheosNet && !TimotheosNet.isAllowed(typeof state !== 'undefined' && state && state.settings)) {
       setStatus('Internet access is OFF (Options → Internet & Privacy). Enable it or use Local Backup.', true);
       return;
     }

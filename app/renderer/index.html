@@ -322,6 +322,7 @@
         <button data-o="addons" data-icon="puzzle">Add-ons</button>
         <button data-o="backup" data-icon="refresh">Backup &amp; Restore</button>
         <button data-o="keys" data-icon="keyboard">Shortcuts</button>
+        <button data-o="internet" data-icon="link">Internet &amp; Privacy</button>
         <button data-o="sync" class="nophone" data-icon="refresh">Sync (PC)</button>
       </nav>
       <div class="optpages">
@@ -541,6 +542,18 @@
           <div class="orow"><button id="resetShortcutsBtn">Reset all shortcuts to default</button></div>
           <div id="optKeysList"></div>
         </section>
+        <section class="optpage hidden" data-o="internet">
+          <h4>Internet access &amp; offline mode</h4>
+          <p id="optInternetStatus" class="small">Currently OFFLINE (all Internet activity is disabled)</p>
+          <div class="orow"><label><input type="checkbox" id="optInternetEnabled"> Enable Internet access (app updates, online module downloads, and cloud sync)</label></div>
+          <div class="pm-warn" role="alert">
+            <div class="pm-warn-title">Security warning for restricted countries</div>
+            <p class="pm-warn-sub" style="margin-top:4px;color:var(--text)">By default, all Internet activity in Timotheos is disabled. Enabling Internet access allows Timotheos to contact external servers (such as GitHub, module repositories, cloud storage providers, and public DNS). If you are in a country or network where Bible software or Christian downloads are restricted or monitored, leave Internet access OFF and import modules from local files, or use a trusted VPN.</p>
+          </div>
+          <h4>Automatic checks when Internet access is enabled</h4>
+          <div class="orow"><label><input type="checkbox" id="optUpdAuto" checked> Check for app updates when Timotheos starts</label></div>
+          <div class="orow"><label><input type="checkbox" id="optAmbAuto" checked> Check for live <i>Ang Malayang Biblia</i> updates when online</label></div>
+        </section>
         <section class="optpage hidden" data-o="addons">
           <h4>Add-ons</h4>
           <p class="small">Extend Timotheos with free community skins (<code>.tmskin</code>), font packs (<code>.tmfont</code>), extensions (<code>.tmx</code>), and bundles (<code>.tmpkg</code>). Skin and font packs run zero JavaScript and work offline on PC and Android.</p>
@@ -665,6 +678,7 @@
 <div id="modal" class="modal hidden"><div class="box"><h3 id="modalTitle"></h3><div id="modalBody"></div><div id="modalBtns" class="row end"></div></div></div>
 <div id="dropzone" class="dropzone hidden"><div>Drop Bible/book modules or Timotheos add-ons (.tmskin, .tmfont, .tmx, .tmpkg) to install</div></div>
 <script src="report.js"></script>
+<script src="netgate.js"></script>
 <script src="download.js"></script>
 <script src="buildinfo.js"></script>
 <script src="updates.js"></script>

@@ -752,6 +752,9 @@
     if ($('#skinGrid').children.length) fillSkinGrid();
     syncWatchmakerForm();
     renderShortcutsEditor();
+    if ($('#optUpdAuto')) $('#optUpdAuto').checked = state.settings.updAuto !== false;
+    if ($('#optAmbAuto')) $('#optAmbAuto').checked = state.settings.ambAutoUpdate !== false;
+    if (window.TimotheosNet && TimotheosNet.syncUi) TimotheosNet.syncUi();
   }
 
   function set(patch, rerender) { Object.assign(A(), patch); store(); apply(); syncForm(); if (rerender) renderChapter(); }
@@ -843,6 +846,22 @@
     if (optDet) optDet.onchange = () => { if (window.TimotheosDock) TimotheosDock.setDetachMode(optDet.checked); syncDockToggles(); };
     const optSnap = $('#optSnapGrid');
     if (optSnap) optSnap.onchange = () => { if (window.TimotheosDock) TimotheosDock.setSnapGrid(optSnap.checked); save({ snapGrid: optSnap.checked }); syncDockToggles(); };
+    const optNet = $('#optInternetEnabled');
+    if (optNet) optNet.onchange = async () => {
+      if (optNet.checked) {
+        const ok = window.TimotheosNet && TimotheosNet.confirmEnable ? await TimotheosNet.confirmEnable() : true;
+        if (!ok) { optNet.checked = false; if (window.TimotheosNet) TimotheosNet.syncUi(); return; }
+        if (window.TimotheosNet) await TimotheosNet.setEnabled(true, { prompted: true });
+        else save({ internetEnabled: true, internetPrompted: true });
+      } else {
+        if (window.TimotheosNet) await TimotheosNet.setEnabled(false, { prompted: true });
+        else save({ internetEnabled: false, internetPrompted: true });
+      }
+    };
+    const optUpd = $('#optUpdAuto');
+    if (optUpd) optUpd.onchange = () => save({ updAuto: optUpd.checked });
+    const optAmb = $('#optAmbAuto');
+    if (optAmb) optAmb.onchange = () => save({ ambAutoUpdate: optAmb.checked });
     $('#optNav').querySelectorAll('button').forEach(b => b.onclick = () => page(b.dataset.o));
     const close = () => $('#optionsDlg').classList.add('hidden');
     $('#optClose').onclick = close; $('#optDone').onclick = close;
@@ -1284,6 +1303,9 @@
       await persist();
     };
     $('#syncSignInBtn').onclick = async () => {
+      if (window.TimotheosNet && !TimotheosNet.isAllowed(state.settings)) {
+        if (!(await TimotheosNet.requireOnline('PC Cloud Sync'))) return;
+      }
       const msg = $('#syncStatusMsg');
       try {
         await persist();
@@ -1298,6 +1320,9 @@
       loadSyncPage();
     };
     const run = async dir => {
+      if (window.TimotheosNet && !TimotheosNet.isAllowed(state.settings)) {
+        if (!(await TimotheosNet.requireOnline('PC Cloud Sync'))) return;
+      }
       const msg = $('#syncStatusMsg');
       if (msg) msg.textContent = 'Syncing…';
       try {
@@ -1313,6 +1338,7 @@
     $('#syncPullBtn').onclick = () => run('pull');
   }
   async function startupAutoSync() {
+    if (window.TimotheosNet && !TimotheosNet.isAllowed(typeof state !== 'undefined' ? state.settings : null)) return;
     if (document.documentElement.classList.contains('mobile') || !window.api || !api.syncStatus) return;
     try {
       const st = await api.syncStatus();
@@ -1322,6 +1348,7 @@
     } catch (e) { /* quiet startup sync */ }
   }
   function scheduleAutoSyncPush() {
+    if (window.TimotheosNet && !TimotheosNet.isAllowed(typeof state !== 'undefined' ? state.settings : null)) return;
     if (document.documentElement.classList.contains('mobile') || !window.api || !api.syncStatus) return;
     clearTimeout(autoPushTimer);
     autoPushTimer = setTimeout(async () => {
