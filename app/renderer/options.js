@@ -1123,6 +1123,7 @@
     }).join('');
     $('#layoutPresets').querySelectorAll('[data-preset]').forEach(b => b.onclick = () => usePresetLayout(b.dataset.preset));
     wireSyncPage(); loadSyncPage();
+    if (window.TimotheosBackup && TimotheosBackup.wire) TimotheosBackup.wire();
     page(pg || 'look');
     $('#optionsDlg').classList.remove('hidden');
     fillFontSelects();
