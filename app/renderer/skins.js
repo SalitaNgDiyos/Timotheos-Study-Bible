@@ -164,19 +164,148 @@
       '--p-float': v.card, '--p-tabs': rgba(v.textbg, .97), '--p-pop': dk ? v.card : v.heading, '--p-popink': dk ? v.text : v.textbg };
   }
   const PV = Object.keys(themeVars({ v: new Proxy({}, { get: () => '#000000' }) }));
+
+  /* ---- Watchmaker Phone Toolbar & 10 Bible Text Backgrounds ---- */
+  const WM_PAGES = {
+    skin:      { name: 'Skin default (follow chosen skin)', dark: null },
+    vellum:    { name: 'Warm Vellum · light', dark: false, bg: '#faf6ee', bg2: '#f2ebe0', card: '#fffcf6', line: 'rgba(45,34,20,.11)', ink: '#1f1c18', muted: '#786e60', acc: '#9c7435', recTone: 'obsidian', recKey: 'gold',
+      tex: 'radial-gradient(rgba(130,100,55,.045) .7px, transparent .7px)', size: '6px 6px', vig: 'inset 0 0 36px rgba(130,95,45,.07)' },
+    cotton:    { name: 'Cotton Rag Book · light', dark: false, bg: '#f6f5f1', bg2: '#ecebe6', card: '#ffffff', line: 'rgba(30,28,24,.10)', ink: '#1c1b19', muted: '#6b6964', acc: '#87632a', recTone: 'alabaster', recKey: 'gold',
+      tex: 'repeating-linear-gradient(0deg, rgba(0,0,0,.015) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(0,0,0,.012) 0 1px, transparent 1px 4px)', size: 'auto', vig: 'none' },
+    parchment: { name: 'Heirloom Parchment · light', dark: false, bg: '#efe4ce', bg2: '#e5d6b8', card: '#f8eed9', line: 'rgba(85,58,32,.15)', ink: '#302317', muted: '#6e5c47', acc: '#87252f', recTone: 'walnut', recKey: 'oxblood',
+      tex: 'radial-gradient(ellipse at 50% 35%, rgba(255,250,238,.45) 0%, transparent 72%), repeating-linear-gradient(45deg, rgba(110,76,36,.025) 0 1px, transparent 1px 5px)', size: 'auto', vig: 'inset 0 0 44px rgba(105,68,26,.14)' },
+    sage:      { name: 'Sage Botanical · light', dark: false, bg: '#eef4ee', bg2: '#e3ece3', card: '#f8fcf8', line: 'rgba(26,62,42,.11)', ink: '#18261e', muted: '#536b5c', acc: '#2a7549', recTone: 'forest', recKey: 'brass',
+      tex: 'radial-gradient(rgba(36,84,56,.038) .7px, transparent .7px)', size: '7px 7px', vig: 'inset 0 0 34px rgba(32,74,48,.06)' },
+    mist:      { name: 'Morning Mist · light', dark: false, bg: '#edf1f7', bg2: '#e1e8f2', card: '#f7faff', line: 'rgba(26,42,68,.11)', ink: '#162132', muted: '#54647d', acc: '#2b5ea8', recTone: 'navy', recKey: 'silver',
+      tex: 'linear-gradient(180deg, rgba(255,255,255,.45) 0%, transparent 40%, rgba(165,185,215,.12) 100%)', size: 'auto', vig: 'none' },
+    blush:     { name: 'Blush Linen · light', dark: false, bg: '#f8f0ec', bg2: '#efe3dd', card: '#fff9f7', line: 'rgba(110,46,52,.12)', ink: '#291c1b', muted: '#755c5a', acc: '#8a2b36', recTone: 'oxblood', recKey: 'gold',
+      tex: 'repeating-linear-gradient(90deg, rgba(120,52,58,.022) 0 1px, transparent 1px 5px)', size: 'auto', vig: 'inset 0 0 36px rgba(120,52,58,.07)' },
+    obsidian:  { name: 'Quiet Obsidian · dark', dark: true, bg: '#0f1013', bg2: '#171a21', card: '#1b1f27', line: 'rgba(255,255,255,.09)', ink: '#ece6d8', muted: '#8f897c', acc: '#d8b46f', recTone: 'obsidian', recKey: 'gold',
+      tex: 'radial-gradient(ellipse at 50% 0%, rgba(216,180,111,.045) 0%, transparent 55%)', size: 'auto', vig: 'none' },
+    oled:      { name: 'True OLED Ink · dark', dark: true, bg: '#000000', bg2: '#111111', card: '#161616', line: 'rgba(255,255,255,.11)', ink: '#e6e0d4', muted: '#8a857b', acc: '#e8a63c', recTone: 'obsidian', recKey: 'amber',
+      tex: 'none', size: 'auto', vig: 'none' },
+    midnight:  { name: 'Midnight Velvet · dark', dark: true, bg: '#0e1525', bg2: '#152038', card: '#1a2742', line: 'rgba(140,182,255,.15)', ink: '#e4eaf6', muted: '#8d9cb8', acc: '#8ab4ff', recTone: 'navy', recKey: 'silver',
+      tex: 'radial-gradient(ellipse at 50% 0%, rgba(125,170,255,.08) 0%, transparent 58%)', size: 'auto', vig: 'inset 0 0 42px rgba(0,0,0,.30)' },
+    espresso:  { name: 'Warm Espresso Night · dark', dark: true, bg: '#17120e', bg2: '#221a14', card: '#281f18', line: 'rgba(235,200,160,.13)', ink: '#eadcc9', muted: '#9c8a76', acc: '#de9a60', recTone: 'walnut', recKey: 'copper',
+      tex: 'radial-gradient(ellipse at 50% 10%, rgba(214,141,84,.06) 0%, transparent 60%)', size: 'auto', vig: 'inset 0 0 40px rgba(0,0,0,.34)' }
+  };
+  const WM_SURFACES = [
+    ['brushed', 'Brushed Hairline Metal'],
+    ['cloth', 'Bookcloth Weave'],
+    ['glass', 'Smoked Crystal Glass'],
+    ['fluted', 'Fluted Watch Bezel'],
+    ['bookplate', 'Inlaid Bookplate Rule'],
+    ['sunray', 'Sunray Dial Sheen'],
+    ['leather', 'Debossed Fine Leather'],
+    ['aperture', 'Date-Window Aperture']
+  ];
+  const WM_TONES = {
+    matched:   { name: 'Matched to page' },
+    obsidian:  { name: 'Obsidian', base: '#181715', top: '#272522', bot: '#141311', ink: '#faf6ee', ring: 'rgba(216,180,111,.34)', inlay: 'rgba(216,180,111,.46)', hi: 'rgba(255,250,235,.15)', lo: 'rgba(255,255,255,.045)', glass: 'rgba(22,21,19,.74)', well: 'rgba(0,0,0,.36)', wline: 'rgba(255,255,255,.09)', sh: '0 8px 20px rgba(12,10,8,.28)' },
+    alabaster: { name: 'Alabaster', base: '#f4efe6', top: '#fffdf9', bot: '#ece5d8', ink: '#1e1b18', ring: 'rgba(130,104,62,.24)', inlay: 'rgba(165,130,72,.48)', hi: 'rgba(255,255,255,.85)', lo: 'rgba(95,75,45,.055)', glass: 'rgba(255,252,246,.76)', well: 'rgba(95,78,52,.08)', wline: 'rgba(95,78,52,.14)', sh: '0 6px 16px rgba(30,22,10,.12)' },
+    linen:     { name: 'Warm Linen', base: '#e6dccb', top: '#f0e8da', bot: '#dfd3be', ink: '#332314', ring: 'rgba(110,78,42,.24)', inlay: 'rgba(138,96,46,.48)', hi: 'rgba(255,250,240,.68)', lo: 'rgba(90,62,30,.065)', glass: 'rgba(235,225,206,.78)', well: 'rgba(85,58,28,.09)', wline: 'rgba(85,58,28,.16)', sh: '0 6px 16px rgba(45,28,10,.13)' },
+    navy:      { name: 'Tailored Navy', base: '#18243a', top: '#243554', bot: '#131d30', ink: '#f3f6fc', ring: 'rgba(212,182,115,.36)', inlay: 'rgba(218,188,122,.48)', hi: 'rgba(215,232,255,.17)', lo: 'rgba(255,255,255,.05)', glass: 'rgba(22,34,56,.76)', well: 'rgba(7,13,25,.42)', wline: 'rgba(180,205,245,.12)', sh: '0 8px 20px rgba(10,18,36,.30)' },
+    walnut:    { name: 'Espresso Walnut', base: '#2d2016', top: '#3e2c1f', bot: '#231810', ink: '#ebd094', ring: 'rgba(235,208,148,.34)', inlay: 'rgba(225,190,120,.48)', hi: 'rgba(255,232,196,.15)', lo: 'rgba(255,228,190,.048)', glass: 'rgba(44,30,20,.78)', well: 'rgba(16,9,4,.42)', wline: 'rgba(235,208,148,.14)', sh: '0 8px 20px rgba(32,18,8,.32)' },
+    oxblood:   { name: 'Imperial Oxblood', base: '#541820', top: '#6b202a', bot: '#421118', ink: '#fcf4e4', ring: 'rgba(232,198,130,.36)', inlay: 'rgba(238,204,134,.50)', hi: 'rgba(255,220,220,.16)', lo: 'rgba(255,225,225,.05)', glass: 'rgba(86,24,32,.78)', well: 'rgba(32,6,10,.42)', wline: 'rgba(255,215,200,.14)', sh: '0 8px 20px rgba(52,10,16,.32)' },
+    forest:    { name: 'Botanical Forest', base: '#173124', top: '#214433', bot: '#11261c', ink: '#f2f7f2', ring: 'rgba(220,200,138,.32)', inlay: 'rgba(220,200,138,.46)', hi: 'rgba(215,250,232,.15)', lo: 'rgba(220,255,235,.048)', glass: 'rgba(22,48,36,.78)', well: 'rgba(6,20,13,.42)', wline: 'rgba(200,240,218,.12)', sh: '0 8px 20px rgba(10,32,20,.30)' }
+  };
+  const WM_FINISHES = [['metal', 'Brushed Metal'], ['enamel', 'Matte Enamel']];
+  const WM_KEYS = {
+    matched: { name: 'Matched to page' },
+    gold:    { name: 'Champagne Gold', metal: 'linear-gradient(135deg,#ebd094 0%,#c89f54 55%,#b68a3e 100%)', mink: '#1a1409', enamel: '#8a5a12', eink: '#fffaf0' },
+    silver:  { name: 'Brushed Silver', metal: 'linear-gradient(135deg,#dce6f7 0%,#a5badc 55%,#849ec9 100%)', mink: '#0f1626', enamel: '#3c74d6', eink: '#f4f8ff' },
+    oxblood: { name: 'Oxblood Ruby', metal: 'linear-gradient(135deg,#a8333f 0%,#7c1f28 60%,#63161e 100%)', mink: '#faecd0', enamel: '#7e2029', eink: '#faecd0' },
+    teal:    { name: 'Seafoam Titanium', metal: 'linear-gradient(135deg,#8ae5ce 0%,#4ec2a5 55%,#38a388 100%)', mink: '#0b1a16', enamel: '#2b947b', eink: '#f2fdf9' },
+    copper:  { name: 'Burnished Copper', metal: 'linear-gradient(135deg,#e9b27e 0%,#c47d43 55%,#a8622b 100%)', mink: '#211207', enamel: '#a35622', eink: '#fff7ec' },
+    brass:   { name: 'Forest Brass', metal: 'linear-gradient(135deg,#e5d29a 0%,#bfa35e 60%,#a58943 100%)', mink: '#122118', enamel: '#2f7d4f', eink: '#f6fbf7' },
+    amber:   { name: 'Studio Amber', metal: 'linear-gradient(135deg,#ffbe55 0%,#e4941d 58%,#c77b0f 100%)', mink: '#181104', enamel: '#d98816', eink: '#181104' }
+  };
+  const SKIN_WM_REC = {
+    parchment: ['obsidian', 'gold'], office: ['navy', 'silver'], sampaguita: ['forest', 'brass'],
+    narra: ['walnut', 'copper'], sepia: ['walnut', 'oxblood'], slate: ['obsidian', 'gold'],
+    midnight: ['navy', 'silver'], dusk: ['obsidian', 'teal'], angled_slate: ['obsidian', 'gold'],
+    navy_paper: ['navy', 'gold'], studio_gunmetal: ['obsidian', 'amber'], frosted_slate: ['navy', 'silver'],
+    drafting_silver: ['alabaster', 'silver']
+  };
+  function wmCfg() {
+    const O = window.TimotheosOptions; const a = (O && O.appearance ? O.appearance() : null) || {};
+    return {
+      page: WM_PAGES[a.wmPage] ? a.wmPage : 'skin',
+      surface: WM_SURFACES.some(x => x[0] === a.wmSurface) ? a.wmSurface : 'brushed',
+      tone: WM_TONES[a.wmTone] ? a.wmTone : 'matched',
+      finish: a.wmFinish === 'enamel' ? 'enamel' : 'metal',
+      key: WM_KEYS[a.wmKey] ? a.wmKey : 'matched'
+    };
+  }
+  function pageThemeVars(p) {
+    const dk = !!p.dark;
+    return {
+      '--p-bg': p.bg, '--p-bg2': p.bg2, '--p-ink': p.ink, '--p-ink2': p.ink, '--p-muted': p.muted, '--p-acc': p.acc, '--p-acc2': p.acc,
+      '--p-onacc': lumOf(p.acc) > 0.55 ? '#15120d' : '#ffffff', '--p-accsoft': rgba(p.acc, .14), '--p-accline': rgba(p.acc, .4),
+      '--p-surf': p.bg2, '--p-segon': p.card, '--p-segsh': dk ? 'none' : '0 1px 3px rgba(0,0,0,.08)', '--p-chip': p.bg2, '--p-pill': p.bg2, '--p-tile': p.bg2, '--p-card': p.card, '--p-sheet': p.card,
+      '--p-line': p.line, '--p-grab': rgba(p.ink, .2), '--p-selv': rgba(p.acc, .11), '--p-markv': rgba(p.ink, .07), '--p-speak': rgba(p.acc, .14), '--p-markw': rgba(p.acc, .3),
+      '--p-bar': rgba(p.acc, .25), '--p-on2': rgba(p.acc, .15), '--p-on2line': rgba(p.acc, .4), '--p-glass': rgba(p.card, .94), '--p-drawer': p.card,
+      '--p-float': p.card, '--p-tabs': rgba(p.bg, .97), '--p-pop': dk ? p.card : p.ink, '--p-popink': dk ? p.ink : p.bg
+    };
+  }
+  function applyWatchmaker(skinId, dk) {
+    const cfg = wmCfg();
+    const pg = cfg.page !== 'skin' ? WM_PAGES[cfg.page] : null;
+    const rec = pg ? [pg.recTone, pg.recKey] : (SKIN_WM_REC[skinId] || (dk ? ['obsidian', 'gold'] : ['obsidian', 'gold']));
+    const toneId = cfg.tone === 'matched' ? rec[0] : cfg.tone;
+    const keyId = cfg.key === 'matched' ? rec[1] : cfg.key;
+    const tn = WM_TONES[toneId] || WM_TONES.obsidian;
+    const ky = WM_KEYS[keyId] || WM_KEYS.gold;
+    for (const [id] of WM_SURFACES) root.classList.toggle('wm-tex-' + id, id === cfg.surface);
+    root.classList.toggle('wm-fin-metal', cfg.finish === 'metal');
+    root.classList.toggle('wm-fin-enamel', cfg.finish === 'enamel');
+    root.style.setProperty('--wm-c-base', tn.base);
+    root.style.setProperty('--wm-c-top', tn.top);
+    root.style.setProperty('--wm-c-bot', tn.bot);
+    root.style.setProperty('--wm-c-ink', tn.ink);
+    root.style.setProperty('--wm-c-ring', tn.ring);
+    root.style.setProperty('--wm-c-inlay', tn.inlay);
+    root.style.setProperty('--wm-c-hi', tn.hi);
+    root.style.setProperty('--wm-c-lo', tn.lo);
+    root.style.setProperty('--wm-c-glass', tn.glass);
+    root.style.setProperty('--wm-c-well', tn.well);
+    root.style.setProperty('--wm-c-wline', tn.wline);
+    root.style.setProperty('--wm-c-sh', tn.sh);
+    root.style.setProperty('--wm-k-metal', ky.metal);
+    root.style.setProperty('--wm-k-mink', ky.mink);
+    root.style.setProperty('--wm-k-enamel', ky.enamel);
+    root.style.setProperty('--wm-k-eink', ky.eink);
+    root.style.setProperty('--p-bg-tex', pg ? pg.tex : 'none');
+    root.style.setProperty('--p-bg-size', pg ? pg.size : 'auto');
+    root.style.setProperty('--p-vignette', pg ? pg.vig : 'none');
+    root.style.setProperty('--wm-orb-bg', dk ? 'rgba(30,33,41,.86)' : 'rgba(255,252,246,.88)');
+    root.style.setProperty('--wm-orb-line', dk ? 'rgba(255,255,255,.11)' : 'rgba(45,34,20,.12)');
+    root.style.setProperty('--wm-orb-ink', dk ? '#d6cfc0' : '#332e27');
+    root.style.setProperty('--wm-orb-sh', dk ? '0 4px 12px rgba(0,0,0,.42)' : '0 3px 10px rgba(30,22,10,.08)');
+  }
+
   function colorSkin() {
     const O = window.TimotheosOptions; const a = O && O.appearance ? O.appearance() : null; const id = a && a.phoneSkin;
     return root.classList.contains('sk') && id && id !== 'screen' && O.SKINS[id] ? O.SKINS[id] : null;
   }
-  function effDark() { const s = colorSkin(); return s ? !!s.dark : cur === 'a'; }
+  function effDark() {
+    const cfg = wmCfg();
+    if (cfg.page !== 'skin' && WM_PAGES[cfg.page]) return !!WM_PAGES[cfg.page].dark;
+    const s = colorSkin(); return s ? !!s.dark : cur === 'a';
+  }
   function colors() {
     if (!root.classList.contains('sk')) return;
-    const s = colorSkin(), vars = s ? themeVars(s) : null;
+    const cfg = wmCfg();
+    const pg = cfg.page !== 'skin' ? WM_PAGES[cfg.page] : null;
+    const s = pg ? null : colorSkin();
+    const vars = pg ? pageThemeVars(pg) : (s ? themeVars(s) : null);
     for (const k of PV) { if (vars) root.style.setProperty(k, vars[k]); else root.style.removeProperty(k); }
-    root.classList.toggle('sk-themed', !!s);
+    root.classList.toggle('sk-themed', !!(pg || s));
     const dk = effDark();
     root.dataset.theme = dk ? 'dark' : 'light';
     lsSet('tw.splashDark', dk ? '1' : '0');
+    const O = window.TimotheosOptions; const a = (O && O.appearance ? O.appearance() : null) || {};
+    applyWatchmaker(a.phoneSkin || a.skin || '', dk);
     bars();
   }
   // Android: on the Bible view (nothing laid over it) the navigation bar is see-through and the text runs under it
@@ -284,5 +413,5 @@
     new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh };
+  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, WM: { PAGES: WM_PAGES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
 })();
