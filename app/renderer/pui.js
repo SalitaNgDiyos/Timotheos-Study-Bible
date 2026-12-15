@@ -1580,7 +1580,9 @@
     abbr: i => { try { return (views()[i] && viewName(i)) || bibleAbbr() || 'Bible'; } catch (e) { return 'Bible'; } },
     shortAbbr: i => {
       try {
-        const v = views()[i]; const id = (v && v.bible) || activeBible();
+        const v = views()[i];
+        if (v && v.label) return v.label;
+        const id = (v && v.bible) || activeBible();
         const mod = (state.modules && state.modules.bibles || []).find(b => b.id === id);
         const raw = bibleAbbr(id) || (mod && mod.abbr) || '';
         return shortBibleCode(raw, id);
