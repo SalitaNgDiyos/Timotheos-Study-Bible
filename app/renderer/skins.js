@@ -265,6 +265,7 @@
       hideStatus: a.wmHideStatus !== false,
       bibleMode: !!a.wmBibleMode,
       bibleModeScope: (a.wmBibleModeScope === 'notifications' || a.wmBibleModeScope === 'calls') ? a.wmBibleModeScope : 'all',
+      bibleModeBooks: a.wmBibleModeBooks !== false,
       welcomePrompt: a.wmWelcomePrompt !== false
     };
   }
@@ -360,19 +361,21 @@
     edge();
   }
   // Android: on the Bible view (nothing laid over it) the navigation bar is see-through and the text runs under it;
-  // when "Hide top status bar" or "Bible Mode" is enabled, the Android status bar is hidden while reading,
-  // and Bible Mode also engages Android Do Not Disturb (restored automatically when leaving the app).
+  // when Reading Mode is enabled, the Android status bar can be hidden and Do Not Disturb engaged while reading
+  // (optionally including non-Bible books in the Library), and everything restores automatically when leaving.
   let lastEdge = null, lastHideStatus = null, lastBibleMode = null;
   function edge() {
     const on = root.classList.contains('sk') && !/(^|\s)(sk-dlg|pg-open|c-deskon|sk-selecting)(\s|$)/.test(root.className) && !document.getElementById('skPick') && !(window.TimotheosPhone && TimotheosPhone.over());
     if (window.TwBars && window.TwBars.edge) { root.classList.toggle('tw-edge', on); if (on !== lastEdge) { lastEdge = on; try { window.TwBars.edge(on); } catch (e) { /* */ } } }
     const cfg = wmCfg();
+    const inBook = !!(root.classList.contains('pg-open') && document.querySelector('.ppage.modpage'));
+    const readingSurface = on || (!!cfg.bibleModeBooks && inBook && !/(^|\s)(sk-dlg|c-deskon|sk-selecting)(\s|$)/.test(root.className) && !document.getElementById('skPick'));
     if (window.TwBars && window.TwBars.statusBar) {
-      const hide = on && !!cfg.bibleMode && !!cfg.hideStatus;
+      const hide = readingSurface && !!cfg.bibleMode && !!cfg.hideStatus;
       if (hide !== lastHideStatus) { lastHideStatus = hide; try { window.TwBars.statusBar(hide); } catch (e) { /* */ } }
     }
     if (window.TwBars && window.TwBars.setBibleMode) {
-      const bm = root.classList.contains('sk') && !!cfg.bibleMode;
+      const bm = root.classList.contains('sk') && !!cfg.bibleMode && (cfg.bibleModeBooks || !inBook);
       const bmKey = bm ? ('1:' + cfg.bibleModeScope) : '0';
       if (bmKey !== lastBibleMode) { lastBibleMode = bmKey; try { window.TwBars.setBibleMode(bm, cfg.bibleModeScope); } catch (e) { /* */ } }
     }
@@ -382,24 +385,26 @@
     ['calls', 'Calls & notifications', 'Silence incoming calls and alerts; alarms still work'],
     ['all', 'Silence everything (All)', 'Block all notifications, calls, and alerts completely']
   ];
-  function setBibleMode(on, scope, hideSt, silent) {
+  function setBibleMode(on, scope, hideSt, silent, incBooks) {
     const want = !!on;
     const sc = (scope === 'notifications' || scope === 'calls' || scope === 'all') ? scope : wmCfg().bibleModeScope;
     const hs = hideSt == null ? wmCfg().hideStatus : !!hideSt;
+    const ib = incBooks == null ? wmCfg().bibleModeBooks : !!incBooks;
     const O = window.TimotheosOptions;
     if (O && O.appearance) {
       const a = O.appearance();
       a.wmBibleMode = want;
       a.wmBibleModeScope = sc;
       a.wmHideStatus = hs;
+      a.wmBibleModeBooks = ib;
       if (typeof save === 'function' && state && state.settings) save({ appearance: a });
     }
     if (want && window.TwBars && window.TwBars.hasDndAccess && !window.TwBars.hasDndAccess()) {
-      if (!silent && window.PUI && PUI.flash) PUI.flash('Allow Do Not Disturb access for Timotheos so Bible Mode can silence interruptions.');
+      if (!silent && window.PUI && PUI.flash) PUI.flash('Allow Do Not Disturb access for Timotheos so Reading Mode can silence interruptions.');
       try { window.TwBars.requestDndAccess(); } catch (e) { /* */ }
     } else if (!silent && window.PUI && PUI.flash) {
       const lbl = (BM_SCOPES.find(x => x[0] === sc) || BM_SCOPES[2])[1];
-      PUI.flash(want ? `Bible Mode on — ${lbl}` : 'Bible Mode off — phone restored');
+      PUI.flash(want ? `Reading Mode on — ${lbl}${ib ? ' (Bible & Books)' : ' (Bible only)'}` : 'Reading Mode off — phone restored');
     }
     lastBibleMode = null; lastHideStatus = null;
     edge();
@@ -407,28 +412,30 @@
     return want;
   }
   function openBibleModeDialog(onDone) {
-    if (!window.PUI || !PUI.sheet) { setBibleMode(true, wmCfg().bibleModeScope, wmCfg().hideStatus); if (onDone) onDone(true); return; }
+    if (!window.PUI || !PUI.sheet) { setBibleMode(true, wmCfg().bibleModeScope, wmCfg().hideStatus, false, wmCfg().bibleModeBooks); if (onDone) onDone(true); return; }
     const cfg = wmCfg();
     let chosen = cfg.bibleModeScope || 'all';
     let hideSt = cfg.hideStatus !== false;
+    let incBooks = cfg.bibleModeBooks !== false;
     const needPerm = !!(window.TwBars && window.TwBars.hasDndAccess && !window.TwBars.hasDndAccess());
     const html = `
       <p style="margin:0 0 12px;font:400 14px/1.5 var(--p-ui,sans-serif);color:var(--p-muted)">
-        Bible Mode helps you focus on Scripture by silencing selected phone interruptions and keeping the screen awake while you read.
-        <strong style="color:var(--p-ink)">Everything returns to normal automatically</strong> the moment you leave Timotheos or turn Bible Mode off.
+        Reading Mode helps you focus on reading by silencing selected phone interruptions and keeping the screen awake.
+        <strong style="color:var(--p-ink)">Everything returns to normal automatically</strong> the moment you leave Timotheos or turn Reading Mode off.
       </p>
       <div class="grp" style="margin:10px 2px 8px">What to silence</div>
       <div class="rows" id="bmScopes">
         ${BM_SCOPES.map(([k, t, d]) => `<button type="button" class="prr${k === chosen ? ' hl' : ''}" data-bm-sc="${k}"><span>${t}</span><small>${d}</small></button>`).join('')}
       </div>
       <label style="display:flex;align-items:center;gap:10px;margin:12px 4px 0;font:500 13.5px var(--p-ui,sans-serif);color:var(--p-ink)"><input type="checkbox" id="bmHideStatusCb" ${hideSt ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--p-acc)"> Hide top status bar (Wi-Fi, battery, clock) while reading</label>
+      <label style="display:flex;align-items:center;gap:10px;margin:10px 4px 0;font:500 13.5px var(--p-ui,sans-serif);color:var(--p-ink)"><input type="checkbox" id="bmBooksCb" ${incBooks ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--p-acc)"> Include non-Bible books (Library &amp; Books section)</label>
       ${needPerm ? `<p style="margin:10px 2px 0;font:400 12.5px/1.4 var(--p-ui,sans-serif);color:var(--p-acc)">First time: Android will open Do Not Disturb access settings so you can allow Timotheos.</p>` : ''}
       <div style="display:flex;gap:8px;margin-top:16px">
         <button type="button" class="pchip" data-bm-act="cancel" style="flex:1;justify-content:center;height:42px">Cancel</button>
-        <button type="button" class="pchip" data-bm-act="start" style="flex:1.5;justify-content:center;height:42px;background:var(--p-acc);color:var(--p-onacc);border-color:transparent;font-weight:700">Turn on Bible Mode</button>
+        <button type="button" class="pchip" data-bm-act="start" style="flex:1.5;justify-content:center;height:42px;background:var(--p-acc);color:var(--p-onacc);border-color:transparent;font-weight:700">Turn on Reading Mode</button>
       </div>`;
     let settled = false;
-    const s = PUI.sheet(html, { title: 'Bible Mode', onClose: () => { if (!settled && onDone) onDone(false); } });
+    const s = PUI.sheet(html, { title: 'Reading Mode', onClose: () => { if (!settled && onDone) onDone(false); } });
     s.addEventListener('click', e => {
       const sc = e.target.closest('[data-bm-sc]');
       if (sc) {
@@ -441,9 +448,11 @@
       settled = true;
       const cb = s.querySelector('#bmHideStatusCb');
       hideSt = cb ? cb.checked : hideSt;
+      const bcb = s.querySelector('#bmBooksCb');
+      incBooks = bcb ? bcb.checked : incBooks;
       PUI.closeSheet();
       if (act.dataset.bmAct === 'start') {
-        setBibleMode(true, chosen, hideSt);
+        setBibleMode(true, chosen, hideSt, false, incBooks);
         if (onDone) onDone(true);
       } else if (onDone) {
         onDone(false);
