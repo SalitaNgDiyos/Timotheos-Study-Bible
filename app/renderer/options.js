@@ -129,7 +129,7 @@
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', greekSizeDelta: 0, hebrewSizeDelta: 0, fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
     tbMode: 'both', density: 'comfy', showStatus: true, roundedWindow: false, nativeFrame: false, customSkins: {},
-    wmPage: 'skin', wmPageSurface: 'default', wmPageTone: 'default', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched', wmMenuSide: 'left', wmSize: '1', wmHideStatus: true, wmBibleMode: false, wmBibleModeScope: 'all', wmBibleModeBooks: true, wmWelcomePrompt: true
+    wmPage: 'skin', wmPageSurface: 'default', wmPageTone: 'default', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched', wmMenuSide: 'left', wmSize: '1', wmHideStatus: true, wmBibleMode: false, wmBibleModeScope: 'all', wmBibleModeBooks: true, wmWelcomePrompt: true, wmTbmDevMode: false
   };
   const BUNDLED = ['Gentium Plus', 'Literata', 'Source Serif 4', 'Inter', 'Noto Serif Hebrew'];
   const COMMON = ['Cambria', 'Constantia', 'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', 'Segoe UI', 'Calibri', 'Verdana', 'Tahoma', 'Arial', 'SBL Greek', 'SBL Hebrew', 'Ezra SIL', 'Cardo'];
@@ -897,6 +897,7 @@
     if ($('#wmBibleMode')) $('#wmBibleMode').checked = !!cfg.bibleMode;
     if ($('#wmBibleModeBooks')) $('#wmBibleModeBooks').checked = cfg.bibleModeBooks !== false;
     if ($('#wmWelcomePrompt')) $('#wmWelcomePrompt').checked = cfg.welcomePrompt !== false;
+    if ($('#wmTbmDevMode')) $('#wmTbmDevMode').checked = !!A().wmTbmDevMode;
     const pv = $('#wmPreview');
     if (pv) {
       pv.className = `wm-prev wm-tex-${cfg.surface} wm-fin-${cfg.finish}${cfg.menuSide === 'right' ? ' wm-menu-right' : ''}`;
@@ -977,6 +978,7 @@
       }
     };
     if ($('#wmWelcomePrompt')) $('#wmWelcomePrompt').onchange = () => set({ wmWelcomePrompt: $('#wmWelcomePrompt').checked });
+    if ($('#wmTbmDevMode')) $('#wmTbmDevMode').onchange = () => set({ wmTbmDevMode: $('#wmTbmDevMode').checked });
     const col = (id, k) => { $(id).oninput = () => { A().colors[k] = $(id).value; set({}); }; };
     col('#colWoj', 'woj'); if ($('#colAdded')) col('#colAdded', 'added'); col('#colVnum', 'vnum'); col('#colStrong', 'strong'); col('#colSel', 'sel');
     if ($('#colModGreek')) col('#colModGreek', 'modGreek');
