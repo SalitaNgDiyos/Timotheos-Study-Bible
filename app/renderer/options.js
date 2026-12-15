@@ -720,10 +720,41 @@
   function fillSkinGrid() {
     const a = A(); const phone = document.documentElement.classList.contains('sk');
     const onId = phone ? (a.phoneSkin || 'screen') : a.skin;
-    let own = '';
-    if (phone) { const [bg, ink, ac] = (window.TimotheosSkins && TimotheosSkins.screenColors()) || ['#0f1013', '#ece6d8', '#d8b46f'];
-      own = `<button class="skincard${onId === 'screen' ? ' on' : ''}" data-skin="screen" title="Screen colours"><span class="sk sk-own" style="background:${bg}"><span class="skm" style="background:${bg};color:${ink}"><b style="color:${ac}">16</b> For God so <i style="color:${ac}">loved</i></span></span><span class="skn">Screen colours · this screen's own</span></button>`; }
-    $('#skinGrid').innerHTML = own + Object.entries(SKINS).map(([id, s]) => {
+    const grid = $('#skinGrid'), head = $('#skinSecHead');
+    if (phone) {
+      // Option B: On phones, hide desktop skin cards; show #skinGrid only when .tmskin add-on themes are installed
+      const addonEntries = Object.entries(SKINS).filter(([, s]) => s && s.addon);
+      if (!addonEntries.length) {
+        if (grid) { grid.innerHTML = ''; grid.classList.add('hidden'); }
+        if (head) head.classList.add('hidden');
+        return;
+      }
+      if (grid) grid.classList.remove('hidden');
+      if (head) { head.classList.remove('hidden'); head.textContent = 'Add-on skins'; }
+      const [bg, ink, ac] = (window.TimotheosSkins && TimotheosSkins.screenColors()) || ['#0f1013', '#ece6d8', '#d8b46f'];
+      const own = `<button class="skincard${onId === 'screen' ? ' on' : ''}" data-skin="screen" title="Default phone look"><span class="sk sk-own" style="background:${bg}"><span class="skm" style="background:${bg};color:${ink}"><b style="color:${ac}">16</b> For God so <i style="color:${ac}">loved</i></span></span><span class="skn">Phone Studio (default)</span></button>`;
+      grid.innerHTML = own + addonEntries.map(([id, s]) => {
+        const v = s.v;
+        return `<button class="skincard${onId === id ? ' on' : ''}" data-skin="${id}" title="${esc(s.name)}">
+          <span class="sk" style="background:${v.bg}">
+            <span class="skt" style="background:${v.tool}"></span>
+            <span class="skl" style="background:${v.panel}"><i style="background:${v['cap-bible']}"></i><i style="background:${v['cap-lib']}"></i></span>
+            <span class="skm" style="background:${v.textbg};color:${v.text}"><b style="color:${v.accent}">16</b> For God so <i style="color:${v.woj}">loved</i></span>
+            <span class="skr" style="background:${v.panel}"><i style="background:${v['cap-cmt']}"></i><i style="background:${v['cap-dict']}"></i></span>
+          </span><span class="skn">${esc(s.name)}${s.dark ? ' · dark' : ''} · Add-on</span></button>`;
+      }).join('');
+      grid.querySelectorAll('[data-skin]').forEach(b => b.onclick = () => {
+        const id = b.dataset.skin;
+        A().phoneSkin = id; A().wmPage = 'skin';
+        if (id === 'screen') { store(); apply(); } else setSkin(id);
+        fillSkinGrid();
+        syncWatchmakerForm();
+      });
+      return;
+    }
+    if (grid) grid.classList.remove('hidden');
+    if (head) { head.classList.remove('hidden'); head.textContent = 'Skin'; }
+    grid.innerHTML = Object.entries(SKINS).map(([id, s]) => {
       const v = s.v; const fx = s.fx;
       return `<button class="skincard${onId === id ? ' on' : ''}${fx ? ' fxcard' : ''}" data-skin="${id}" title="${esc(s.name)}${fx ? ` — from your Firefox${s.fxt.author ? ', by ' + esc(s.fxt.author) : ''}` : ''}">
         <span class="sk" style="background:${v.bg}">
@@ -733,9 +764,8 @@
           <span class="skr" style="background:${v.panel}"><i style="background:${v['cap-cmt']}"></i><i style="background:${v['cap-dict']}"></i></span>
         </span><span class="skn">${esc(s.name)}${s.dark ? ' · dark' : ''}${s.custom ? ' · Custom' : ''}${s.addon ? ' · Add-on' : ''}${fx ? ' · Firefox' : ''}</span></button>`;
     }).join('');
-    $('#skinGrid').querySelectorAll('[data-skin]').forEach(b => b.onclick = () => {
-      const id = b.dataset.skin;
-      if (phone) { A().phoneSkin = id; A().wmPage = 'skin'; if (id === 'screen') { store(); apply(); } else setSkin(id); } else setSkin(id);
+    grid.querySelectorAll('[data-skin]').forEach(b => b.onclick = () => {
+      setSkin(b.dataset.skin);
       fillSkinGrid();
       syncWatchmakerForm();
     });
@@ -759,7 +789,6 @@
     fill('#wmKeySel', Object.entries(WM.KEYS).map(([k, v]) => [k, v.name]), cfg.key);
     fill('#wmMenuSideSel', WM.MENU_SIDES || [['left', 'Left'], ['right', 'Right']], cfg.menuSide);
     fill('#wmSizeSel', WM.SIZES || [['1', 'Compact (100%)'], ['1.15', 'Medium (115%)'], ['1.3', 'Large (130%)'], ['1.45', 'Extra Large (145%)'], ['1.6', 'Huge (160%)']], cfg.size);
-    if ($('#wmHideStatus')) $('#wmHideStatus').checked = !!cfg.hideStatus;
     if ($('#wmBibleMode')) $('#wmBibleMode').checked = !!cfg.bibleMode;
     if ($('#wmBibleModeBooks')) $('#wmBibleModeBooks').checked = cfg.bibleModeBooks !== false;
     if ($('#wmWelcomePrompt')) $('#wmWelcomePrompt').checked = cfg.welcomePrompt !== false;
@@ -818,7 +847,6 @@
     if ($('#wmKeySel')) $('#wmKeySel').onchange = () => set({ wmKey: $('#wmKeySel').value });
     if ($('#wmMenuSideSel')) $('#wmMenuSideSel').onchange = () => set({ wmMenuSide: $('#wmMenuSideSel').value });
     if ($('#wmSizeSel')) $('#wmSizeSel').onchange = () => set({ wmSize: $('#wmSizeSel').value });
-    if ($('#wmHideStatus')) $('#wmHideStatus').onchange = () => set({ wmHideStatus: $('#wmHideStatus').checked });
     if ($('#wmBibleMode')) $('#wmBibleMode').onchange = () => {
       const want = $('#wmBibleMode').checked;
       if (want && window.TimotheosSkins && TimotheosSkins.openBibleModeDialog) {
