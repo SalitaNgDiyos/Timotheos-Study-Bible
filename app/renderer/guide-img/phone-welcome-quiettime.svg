@@ -1,0 +1,68 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Edmund P. Valdez -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" width="880" height="480">
+<defs>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#14171f"/><stop offset="100%" stop-color="#1d2230"/>
+  </linearGradient>
+  <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#e5c687"/><stop offset="100%" stop-color="#b88d42"/>
+  </linearGradient>
+  <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#485063"/><stop offset="50%" stop-color="#2c3240"/><stop offset="100%" stop-color="#3c4456"/>
+  </linearGradient>
+  <filter id="sh" x="-5%" y="-5%" width="110%" height="115%">
+    <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/>
+  </filter>
+  <style>
+    .ui { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    .sf { font-family: Georgia, 'Gentium Plus', serif; }
+    .mono { font-family: ui-monospace, 'Cascadia Code', monospace; }
+    .badge { font-size: 11px; font-weight: 700; fill: #14171f; }
+    .cap { font-size: 11px; font-weight: 600; fill: #d7dce6; }
+    .muted { font-size: 11px; fill: #8e98ad; }
+    .lbl { font-size: 12px; font-weight: 700; fill: #e8c77b; }
+    .sub { font-size: 11px; fill: #b8c2d6; }
+  </style>
+</defs>
+<rect width="880" height="480" rx="16" fill="url(#bgGrad)"/>
+
+  <!-- Phone 1: Startup Welcome -->
+  <rect x="110" y="22" width="290" height="384" rx="28" fill="#14171f" stroke="#454e63" stroke-width="2" filter="url(#sh)"/>
+  <rect x="120" y="34" width="270" height="360" rx="20" fill="#1b1f2a"/>
+  <text x="255" y="68" text-anchor="middle" class="sf" font-size="17" font-weight="700" fill="#e8c77b">Welcome to Timotheos</text>
+  <text x="255" y="86" text-anchor="middle" class="ui muted">Where would you like to begin?</text>
+  <rect x="136" y="102" width="238" height="54" rx="12" fill="#273045" stroke="#4c5c80"/>
+  <text x="150" y="124" class="ui" font-size="12.5" font-weight="700" fill="#fff">1. Go back to last session</text>
+  <text x="150" y="142" class="ui muted">John 3:16 · AMB+</text>
+  <rect x="136" y="166" width="238" height="84" rx="12" fill="#242b3c" stroke="#404c69"/>
+  <text x="150" y="188" class="ui" font-size="12.5" font-weight="700" fill="#fff">2. What’s on your mind?</text>
+  <text x="150" y="205" class="ui muted">Type 1–2 words &amp; pick any Bible or All</text>
+  <rect x="150" y="214" width="134" height="24" rx="6" fill="#14171f" stroke="#4b5875"/>
+  <text x="158" y="230" class="ui muted">peace, anxiety…</text>
+  <rect x="290" y="214" width="72" height="24" rx="6" fill="#324161" stroke="#5a709e"/>
+  <text x="326" y="230" text-anchor="middle" class="ui" font-size="10.5" fill="#f5d791">AMB+ ▾</text>
+  <rect x="136" y="260" width="238" height="62" rx="12" fill="#242b3c" stroke="#404c69"/>
+  <text x="150" y="282" class="ui" font-size="12.5" font-weight="700" fill="#fff">3. Interesting Bible topics</text>
+  <text x="150" y="300" class="ui muted">Curated OT &amp; NT passages with shuffle</text>
+  <text x="148" y="360" class="ui" font-size="11" fill="#9fb0cc">☑ Show on startup (toggleable)</text>
+
+  <!-- Phone 2: Quiet Time Mode -->
+  <rect x="480" y="22" width="290" height="384" rx="28" fill="#14171f" stroke="#e5c687" stroke-width="2" filter="url(#sh)"/>
+  <rect x="490" y="34" width="270" height="360" rx="20" fill="#1b1f2a"/>
+  <text x="625" y="66" text-anchor="middle" class="ui" font-size="15" font-weight="700" fill="#e8c77b">Quiet Time Mode</text>
+  <text x="625" y="84" text-anchor="middle" class="ui muted">Auto-DND · Restores when you leave</text>
+  <rect x="506" y="98" width="238" height="40" rx="10" fill="#273045" stroke="#404d6b"/>
+  <text x="520" y="122" class="ui" font-size="11.5" fill="#dbe3f2">Notifications only (calls still ring)</text>
+  <rect x="506" y="144" width="238" height="40" rx="10" fill="#273045" stroke="#404d6b"/>
+  <text x="520" y="168" class="ui" font-size="11.5" fill="#dbe3f2">Calls &amp; notifications (alarms work)</text>
+  <rect x="506" y="190" width="238" height="44" rx="10" fill="#372f22" stroke="#e5c687"/>
+  <text x="520" y="210" class="ui" font-size="11.5" font-weight="700" fill="#f5d791">★ Silence everything (All)</text>
+  <text x="520" y="225" class="ui muted">Media / Read Aloud stays audible</text>
+  <text x="512" y="260" class="ui" font-size="11" fill="#e2e8f2">☑ Hide top status bar (edge-to-edge)</text>
+  <text x="512" y="282" class="ui" font-size="11" fill="#e2e8f2">☑ Include non-Bible books (Library)</text>
+  <rect x="510" y="316" width="230" height="38" rx="19" fill="#b88d42" stroke="#e5c687"/><text x="625.0" y="339.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#14171f">Turn on Quiet Time Mode</text>
+
+  <circle cx="110" cy="434" r="11" fill="url(#goldGrad)"/><text x="110" y="438" text-anchor="middle" class="ui badge">1</text><text x="128" y="438" class="ui lbl">Startup Welcome Prompt</text><text x="128" y="453" class="ui sub">Instant resume, search, or curated topics</text>
+  <circle cx="480" cy="434" r="11" fill="url(#goldGrad)"/><text x="480" y="438" text-anchor="middle" class="ui badge">2</text><text x="498" y="438" class="ui lbl">Quiet Time Mode (Auto-DND)</text><text x="498" y="453" class="ui sub">Distraction-free Bible &amp; Books + Read Aloud</text>
+
+</svg>

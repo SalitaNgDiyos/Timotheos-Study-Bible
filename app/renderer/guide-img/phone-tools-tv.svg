@@ -1,0 +1,73 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Edmund P. Valdez -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" width="880" height="480">
+<defs>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#14171f"/><stop offset="100%" stop-color="#1d2230"/>
+  </linearGradient>
+  <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#e5c687"/><stop offset="100%" stop-color="#b88d42"/>
+  </linearGradient>
+  <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#485063"/><stop offset="50%" stop-color="#2c3240"/><stop offset="100%" stop-color="#3c4456"/>
+  </linearGradient>
+  <filter id="sh" x="-5%" y="-5%" width="110%" height="115%">
+    <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/>
+  </filter>
+  <style>
+    .ui { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    .sf { font-family: Georgia, 'Gentium Plus', serif; }
+    .mono { font-family: ui-monospace, 'Cascadia Code', monospace; }
+    .badge { font-size: 11px; font-weight: 700; fill: #14171f; }
+    .cap { font-size: 11px; font-weight: 600; fill: #d7dce6; }
+    .muted { font-size: 11px; fill: #8e98ad; }
+    .lbl { font-size: 12px; font-weight: 700; fill: #e8c77b; }
+    .sub { font-size: 11px; fill: #b8c2d6; }
+  </style>
+</defs>
+<rect width="880" height="480" rx="16" fill="url(#bgGrad)"/>
+
+  <!-- Smart TV Slide -->
+  <rect x="28" y="26" width="440" height="252" rx="12" fill="#0e1420" stroke="#4f5e7d" stroke-width="3" filter="url(#sh)"/>
+  <rect x="38" y="36" width="420" height="232" rx="6" fill="#172236"/>
+  <text x="248" y="76" text-anchor="middle" class="ui" font-size="14" font-weight="700" fill="#e8c77b">JOHN 3:16 · AMB+</text>
+  <line x1="160" y1="88" x2="336" y2="88" stroke="#e8c77b" stroke-opacity="0.4"/>
+  <text x="248" y="126" text-anchor="middle" class="sf" font-size="17" fill="#f7f4ec">“For God so loved the world,</text>
+  <text x="248" y="152" text-anchor="middle" class="sf" font-size="17" fill="#f7f4ec">that He gave His only begotten Son,</text>
+  <text x="248" y="178" text-anchor="middle" class="sf" font-size="17" fill="#f7f4ec">that whoever believes in Him</text>
+  <text x="248" y="204" text-anchor="middle" class="sf" font-size="17" fill="#f7f4ec">should not perish…”</text>
+  <text x="248" y="248" text-anchor="middle" class="ui muted">Smart TV Presenter · Bible &amp; Library Books · Piper Natural TTS</text>
+  <!-- TV Stand -->
+  <rect x="218" y="278" width="60" height="12" fill="#3a4459"/>
+  <rect x="178" y="290" width="140" height="8" rx="4" fill="#4f5e7d"/>
+  <!-- Reading View & TV Controller Card -->
+  <rect x="28" y="314" width="440" height="92" rx="10" fill="#1d2230" stroke="#374259"/>
+  <text x="44" y="338" class="ui" font-size="12" font-weight="700" fill="#e8c77b">Phone Reading View &amp; TV Controls</text>
+  <text x="44" y="358" class="ui sub">• Reading View: Text size, Margins, Line height, Align, ¶ Paragraphs / One per line</text>
+  <text x="44" y="376" class="ui sub">• TV Presenter: Stream active Bible verse or scrolled Library Book topic to any Smart TV</text>
+  <text x="44" y="394" class="ui sub">• Piper Natural Voices: Offline neural TTS with lock-screen background playback</text>
+
+  <!-- Right: Phone Word Correction & TBM Developer Mode -->
+  <rect x="498" y="22" width="354" height="384" rx="22" fill="#181c26" stroke="#454f66" stroke-width="2" filter="url(#sh)"/>
+  <text x="518" y="54" class="ui" font-size="14" font-weight="700" fill="#e8c77b">Word Correction · John 3:16 (AMB+)</text>
+  <rect x="516" y="68" width="318" height="54" rx="8" fill="#222838" stroke="#3a455e"/>
+  <text x="528" y="86" class="ui" font-size="10.5" font-weight="700" fill="#8ab4f8">Lemma Definition · TGBEL (GBL)</text>
+  <text x="528" y="104" class="ui muted">G25 ἀγαπάω — to love, cherish, show goodwill…</text>
+  <rect x="516" y="128" width="318" height="44" rx="8" fill="#222838" stroke="#3a455e"/>
+  <text x="528" y="146" class="ui" font-size="10.5" font-weight="700" fill="#c79dff">Morph Code · PMAD / RMAC</text>
+  <text x="528" y="162" class="ui muted">V-AAI-3S — Verb, Aorist Active Indicative, 3rd Sing.</text>
+  <text x="518" y="194" class="ui muted">Selected word(s) to revise</text>
+  <rect x="516" y="200" width="318" height="28" rx="6" fill="#12151d" stroke="#414d66"/>
+  <text x="526" y="218" class="ui" font-size="11.5" fill="#edf2fa">pag-ibig</text>
+  <text x="518" y="248" class="ui muted">New word(s)</text>
+  <rect x="516" y="254" width="318" height="28" rx="6" fill="#12151d" stroke="#414d66"/>
+  <text x="526" y="272" class="ui" font-size="11.5" fill="#9ce0a8">pagmamahal</text>
+  <text x="518" y="302" class="ui muted">Reason for the change</text>
+  <rect x="516" y="308" width="318" height="32" rx="6" fill="#12151d" stroke="#414d66"/>
+  <text x="526" y="328" class="ui muted">Natural phrasing in context…</text>
+  <rect x="516" y="352" width="318" height="36" rx="10" fill="#b88d42" stroke="#e5c687"/><text x="675.0" y="374.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#14171f">Save Correction for TBM (or Send Email)</text>
+
+  <circle cx="40" cy="434" r="11" fill="url(#goldGrad)"/><text x="40" y="438" text-anchor="middle" class="ui badge">1</text><text x="58" y="438" class="ui lbl">Smart TV Presenter</text><text x="58" y="453" class="ui sub">Landscape slides + Piper Read Aloud</text>
+  <circle cx="330" cy="434" r="11" fill="url(#goldGrad)"/><text x="330" y="438" text-anchor="middle" class="ui badge">2</text><text x="348" y="438" class="ui lbl">Book Long-Press Menu</text><text x="348" y="453" class="ui sub">Dictionary, Find in Bible, Copy</text>
+  <circle cx="600" cy="434" r="11" fill="url(#goldGrad)"/><text x="600" y="438" text-anchor="middle" class="ui badge">3</text><text x="618" y="438" class="ui lbl">TBM Correction Handoff</text><text x="618" y="453" class="ui sub">Email or silent Developer Mode queue</text>
+
+</svg>

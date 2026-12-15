@@ -1,0 +1,60 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Edmund P. Valdez -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 430" width="880" height="430">
+<defs>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#14171f"/><stop offset="100%" stop-color="#1d2230"/>
+  </linearGradient>
+  <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#e5c687"/><stop offset="100%" stop-color="#b88d42"/>
+  </linearGradient>
+  <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#485063"/><stop offset="50%" stop-color="#2c3240"/><stop offset="100%" stop-color="#3c4456"/>
+  </linearGradient>
+  <filter id="sh" x="-5%" y="-5%" width="110%" height="115%">
+    <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/>
+  </filter>
+  <style>
+    .ui { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    .sf { font-family: Georgia, 'Gentium Plus', serif; }
+    .mono { font-family: ui-monospace, 'Cascadia Code', monospace; }
+    .badge { font-size: 11px; font-weight: 700; fill: #14171f; }
+    .cap { font-size: 11px; font-weight: 600; fill: #d7dce6; }
+    .muted { font-size: 11px; fill: #8e98ad; }
+    .lbl { font-size: 12px; font-weight: 700; fill: #e8c77b; }
+    .sub { font-size: 11px; fill: #b8c2d6; }
+  </style>
+</defs>
+<rect width="880" height="430" rx="16" fill="url(#bgGrad)"/>
+
+  <rect x="24" y="20" width="530" height="330" rx="10" fill="#181b22" stroke="#343c4e" filter="url(#sh)"/>
+  <rect x="34" y="32" width="250" height="306" rx="6" fill="#1f2533" stroke="#3a455e"/>
+  <text x="46" y="52" class="ui cap">Bible View 1</text>
+  <rect x="292" y="32" width="252" height="148" rx="6" fill="#212a38" stroke="#e5c687" stroke-dasharray="5,4"/>
+  <text x="304" y="52" class="ui cap">Drop Target (Top Half)</text>
+  <!-- Compass overlay -->
+  <circle cx="418" cy="186" r="46" fill="#141822" fill-opacity="0.92" stroke="#e5c687" stroke-width="1.5"/>
+  <text x="418" y="158" text-anchor="middle" class="ui" font-size="14" fill="#e8c77b">▲</text>
+  <text x="418" y="222" text-anchor="middle" class="ui" font-size="14" fill="#e8c77b">▼</text>
+  <text x="386" y="191" text-anchor="middle" class="ui" font-size="14" fill="#e8c77b">◀</text>
+  <text x="450" y="191" text-anchor="middle" class="ui" font-size="14" fill="#e8c77b">▶</text>
+  <circle cx="418" cy="186" r="10" fill="url(#goldGrad)"/>
+  <rect x="292" y="190" width="252" height="148" rx="6" fill="#1f2533" stroke="#3a455e"/>
+  <text x="304" y="210" class="ui cap">Commentary</text>
+  <!-- Popped-out floating window -->
+  <rect x="576" y="42" width="280" height="296" rx="10" fill="#1e2433" stroke="#e5c687" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="576" y="42" width="280" height="30" rx="10" fill="#2b354b"/>
+  <text x="590" y="61" class="ui cap">Popped-out Book Module</text>
+  <rect x="732" y="47" width="114" height="20" rx="5" fill="#3c4d6e" stroke="#657aa3"/><text x="789.0" y="61.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#f5d791">Dock back in</text>
+  <text x="592" y="96" class="ui" font-size="12" font-weight="700" fill="#e8c77b">Second Monitor Ready</text>
+  <text x="592" y="116" class="ui sub">• Drag any panel onto a second screen</text>
+  <text x="592" y="136" class="ui sub">• Maximize / Restore from panel header</text>
+  <text x="592" y="156" class="ui sub">• Save unlimited named layouts</text>
+  <text x="592" y="176" class="ui sub">• Switch layouts via top/bottom strip</text>
+  <rect x="592" y="200" width="248" height="32" rx="6" fill="#141822" stroke="#343e54"/>
+  <text x="602" y="220" class="ui" font-size="11" fill="#cdd5e3">Layouts:  [Study]  [Greek]  [Preach]</text>
+
+  <circle cx="40" cy="382" r="11" fill="url(#goldGrad)"/><text x="40" y="386" text-anchor="middle" class="ui badge">1</text><text x="58" y="386" class="ui lbl">Zero-Overlap Split</text><text x="58" y="401" class="ui sub">Every open panel gets its own space</text>
+  <circle cx="310" cy="382" r="11" fill="url(#goldGrad)"/><text x="310" y="386" text-anchor="middle" class="ui badge">2</text><text x="328" y="386" class="ui lbl">Compass Docking</text><text x="328" y="401" class="ui sub">Split left, right, above, or below</text>
+  <circle cx="585" cy="382" r="11" fill="url(#goldGrad)"/><text x="585" y="386" text-anchor="middle" class="ui badge">3</text><text x="603" y="386" class="ui lbl">Pop-Out &amp; Save Layouts</text><text x="603" y="401" class="ui sub">Multi-monitor &amp; 1-click layout tabs</text>
+
+</svg>
