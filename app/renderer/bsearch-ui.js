@@ -51,10 +51,17 @@
   }
   /** open a result in the Library, with the words marked */
   async function openHit(li) {
+    const modId = li.dataset.mod;
     const tid = isNaN(+li.dataset.tid) ? li.dataset.tid : +li.dataset.tid;
-    await TimotheosModules.openBookModule(li.dataset.mod, tid);
+    const words = last ? last.words : null;
     document.querySelectorAll('#bsResults .bshit.cur').forEach(x => x.classList.remove('cur')); li.classList.add('cur');
-    if (last) markIn($('#libBody'), last.words);
+    if (document.documentElement.classList.contains('sk') && window.PUI && PUI.openModule) {
+      await PUI.openModule(modId, tid);
+      requestAnimationFrame(() => { if (words) markIn($('#libBody'), words); });
+      return;
+    }
+    await TimotheosModules.openBookModule(modId, tid);
+    if (words) markIn($('#libBody'), words);
   }
   // [F5] Safely escape regex/wildcard characters in markIn() so ?/* or punctuation never cause errors or false matches
   function markIn(root, words) {
