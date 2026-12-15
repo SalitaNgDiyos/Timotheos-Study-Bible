@@ -205,11 +205,9 @@
   function navPillMenu() {
     const speaking = !!(window.TimotheosSpeech && TimotheosSpeech.isSpeaking());
     const bmOn = !!(window.TimotheosSkins && TimotheosSkins.WM && TimotheosSkins.WM.cfg().bibleMode);
-    const paraOn = typeof effShow === 'function' ? effShow('paragraph') : (state.settings && state.settings.show ? state.settings.show.paragraph !== false : true);
     const s = sheet(`<div class="rows">
       <button type="button" class="prr" data-pm="read">${ic('speaker', 20)}<span>${speaking ? 'Stop reading aloud' : 'Read aloud'}</span></button>
       <button type="button" class="prr" data-pm="biblemode">${ic('book', 20)}<span>Quiet Time Mode: ${bmOn ? 'On' : 'Off'}</span><small>${bmOn ? 'Notifications silenced — tap to turn off' : 'Silence interruptions during quiet time'}</small></button>
-      <button type="button" class="prr" data-pm="para"><span class="ic" style="display:inline-grid;place-items:center;width:20px;height:20px;font:700 17px/1 Georgia,serif" aria-hidden="true">¶</span><span>Paragraphs: ${paraOn ? 'On' : 'Off'}</span><small>${paraOn ? 'Flowing paragraphs — tap for one verse per line' : 'One verse per line — tap for flowing paragraphs'}</small></button>
       <button type="button" class="prr" data-pm="view">${ic('text', 20)}<span>Reading view</span><small>text size, paragraphs, Strong’s, colours</small></button>
       <button type="button" class="prr" data-pm="tv">${ic('eye', 20)}<span>Present to TV</span><small>show active verse on Smart TV</small></button>
       <button type="button" class="prr" data-pm="bible">${ic('book', 20)}<span>Choose Bible</span><small>${esc(bibleAbbr())}</small></button>
@@ -224,7 +222,6 @@
       const a = b.dataset.pm; closeSheet();
       if (a === 'read') readHere();
       else if (a === 'biblemode') { if (window.TimotheosSkins && TimotheosSkins.toggleBibleMode) TimotheosSkins.toggleBibleMode(); }
-      else if (a === 'para') { const next = !paraOn; setShow('paragraph', next); flash(next ? 'Paragraph mode: ON (flowing paragraphs)' : 'Paragraph mode: OFF (one verse per line)'); }
       else if (a === 'view') setTimeout(() => readingSheet(), 60);
       else if (a === 'tv') setTimeout(() => { if (window.TimotheosTv) TimotheosTv.openModal(); }, 60);
       else if (a === 'bible') setTimeout(() => chooseBible(), 60);
