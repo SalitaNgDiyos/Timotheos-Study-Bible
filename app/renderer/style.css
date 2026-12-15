@@ -849,9 +849,6 @@ html.mobile .parbar .pphic.on { background: var(--accent-soft); }
 html.mobile .parbar .pphic.parsave { color: var(--accent); }
 html.mobile .ptable .phd > * { padding: 3px 6px; font-size: 11px; line-height: 1.15; }
 html.mobile .ptable .pth small { display: none; }
-html.mobile .parbar .pphvs { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 26px; background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,.4); overflow: hidden; }
-html.mobile .parbar .pphvs button { width: 52px; height: 52px; padding: 0; justify-content: center; border: 0; border-radius: 0; background: none; color: var(--text); }
-html.mobile .parbar .pphvs button + button { border-top: 1px solid var(--line); }
 html.mobile .parxmenu .parmtop { flex-wrap: wrap; gap: 8px; }
 html.mobile .parxmenu .parmtop button, html.mobile .parxmenu label { min-height: 40px; }
 /* the phone page: Parallel Bibles fills the page, so only the verses scroll and the bar stays at the top */
