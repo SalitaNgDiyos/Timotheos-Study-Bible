@@ -184,8 +184,7 @@
         <span class="pargrow"></span>
         <button type="button" class="pphic" data-pn="hist" aria-label="Recent passages">${ic('history', 20)}</button>
         <button type="button" class="pphic parmore${open ? ' on' : ''}" data-a="more" aria-haspopup="true" aria-expanded="${open ? 'true' : 'false'}" aria-label="More: layout, Differences, Follow, Show">${ic('dots', 20)}</button>
-      </div>
-      ${set ? `<div class="pphvs" role="group" aria-label="Verse"><button type="button" data-pn="prevVerse" aria-label="Previous verse">${ic('up', 24)}</button><button type="button" data-pn="nextVerse" aria-label="Next verse">${ic('down', 24)}</button></div>` : ''}`;
+      </div>`;
     if (menu) {
       const ps = pshow();
       menu.querySelector('.parmtop').innerHTML = `<span class="parseg" role="group" aria-label="Layout"><button type="button" data-a="cols" class="${mode === 'cols' ? 'on' : ''}">Columns</button><button type="button" data-a="stack" class="${mode === 'stack' ? 'on' : ''}">Stacked</button></span>
