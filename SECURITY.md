@@ -13,8 +13,9 @@ software, and the reporter is credited in the release notes if they wish.
 ## What is covered
 
 The current release of Timotheos, built from this repository. Timotheos works offline: it contains no online account,
-no server and no tracking. It reads module files (theWord, e-Sword) that the user chooses, so reports about a crafted
-module file that crashes the program or reads other files are welcome.
+no server and no tracking. It reads module files (theWord, e-Sword, MySword, SWORD, USFM, USFX) and documents (.txt, .rtf,
+.docx, .odt) that the user chooses, so reports about a crafted file that crashes the program or reads other files are
+welcome.
 
 ## How the Android app is signed
 
