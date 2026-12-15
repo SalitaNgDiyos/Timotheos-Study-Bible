@@ -21,14 +21,77 @@
     else if (window.PUI && PUI.flash) PUI.flash(msg);
   };
 
+  let lastEstimate = null;
+
   function selectedBackupOpts() {
-    return {
+    const incUserMods = !!($('#bakIncUserMods') && $('#bakIncUserMods').checked);
+    const opts = {
       settings: !$('#bakIncSettings') || $('#bakIncSettings').checked,
       study: !$('#bakIncStudy') || $('#bakIncStudy').checked,
-      userModules: !$('#bakIncUserMods') || $('#bakIncUserMods').checked,
+      userModules: incUserMods,
       addons: !!($('#bakIncAddons') && $('#bakIncAddons').checked),
       importedModules: !!($('#bakIncImported') && $('#bakIncImported').checked)
     };
+    if (incUserMods) {
+      const picker = $('#bakUserModPicker');
+      const boxes = picker ? [...picker.querySelectorAll('input[data-umf]')] : [];
+      if (boxes.length) {
+        opts.userModuleFiles = boxes.filter(c => c.checked).map(c => c.dataset.umf);
+        if (!opts.userModuleFiles.length) opts.userModules = false;
+      }
+    }
+    return opts;
+  }
+
+  function updateUserPickerSummary() {
+    const picker = $('#bakUserModPicker');
+    if (!picker) return;
+    const sumEl = picker.querySelector('.bak-psum');
+    if (!sumEl) return;
+    const boxes = [...picker.querySelectorAll('input[data-umf]')];
+    let n = 0, bytes = 0;
+    for (const c of boxes) { if (c.checked) { n++; bytes += Number(c.dataset.umsz) || 0; } }
+    sumEl.textContent = `${n} of ${boxes.length} selected (${fmtBytes(bytes)})`;
+  }
+
+  function renderUserModPicker(est) {
+    const picker = $('#bakUserModPicker');
+    if (!picker) return;
+    const mods = (est && est.userModules) || [];
+    if (!mods.length) {
+      picker.innerHTML = '<span class="small">No editable user modules found.</span>';
+      return;
+    }
+    const SMALL_LIMIT = 5 * 1024 * 1024;
+    picker.innerHTML =
+      `<div class="bak-picker-bar"><span class="bak-psum"></span><span class="bak-pbtns"><button type="button" class="pill" data-ump="small">Small (&lt;5 MB)</button><button type="button" class="pill" data-ump="all">All</button><button type="button" class="pill" data-ump="none">None</button></span></div>` +
+      mods.map(m => {
+        const checked = m.sizeBytes < SMALL_LIMIT ? ' checked' : '';
+        return `<label title="${esc(m.name)}"><span class="bak-pm-l"><input type="checkbox" data-umf="${esc(m.name)}" data-umsz="${m.sizeBytes}"${checked}> ${esc(m.title)}</span><span class="bak-pm-sz">${fmtBytes(m.sizeBytes)}</span></label>`;
+      }).join('');
+    updateUserPickerSummary();
+  }
+
+  async function refreshEstimate() {
+    if (!window.api || typeof api.backupEstimate !== 'function') return;
+    try {
+      const est = await api.backupEstimate();
+      lastEstimate = est;
+      const umMeta = $('#bakUserModsMeta');
+      if (umMeta) {
+        const n = (est.userModules || []).length;
+        umMeta.textContent = n ? `(${n} module${n === 1 ? '' : 's'}, ~${fmtBytes(est.userModulesTotalBytes)})` : '(none)';
+      }
+      const adMeta = $('#bakAddonsMeta');
+      if (adMeta) {
+        adMeta.textContent = est.addonsCount ? `(optional — ${est.addonsCount} add-on${est.addonsCount === 1 ? '' : 's'}, ~${fmtBytes(est.addonsTotalBytes)})` : '(optional — none installed)';
+      }
+      const imMeta = $('#bakImportedMeta');
+      if (imMeta) {
+        imMeta.textContent = est.importedCount ? `(optional — ${est.importedCount} file${est.importedCount === 1 ? '' : 's'}, ~${fmtBytes(est.importedTotalBytes)})` : '(optional — none)';
+      }
+      renderUserModPicker(est);
+    } catch (_) {}
   }
 
   function setStatus(msg, isErr) {
@@ -554,6 +617,33 @@
         if (b) restoreCloud(b.dataset.crest);
       });
     }
+    const umChk = $('#bakIncUserMods');
+    const umPick = $('#bakUserModPicker');
+    if (umChk && umPick && !umChk._w) {
+      umChk._w = 1;
+      umChk.addEventListener('change', () => {
+        umPick.classList.toggle('hidden', !umChk.checked);
+        if (umChk.checked && !lastEstimate) refreshEstimate();
+      });
+    }
+    if (umPick && !umPick._w) {
+      umPick._w = 1;
+      umPick.addEventListener('change', () => updateUserPickerSummary());
+      umPick.addEventListener('click', e => {
+        const btn = e.target.closest('[data-ump]');
+        if (!btn) return;
+        const mode = btn.dataset.ump;
+        const SMALL_LIMIT = 5 * 1024 * 1024;
+        umPick.querySelectorAll('input[data-umf]').forEach(c => {
+          if (mode === 'all') c.checked = true;
+          else if (mode === 'none') c.checked = false;
+          else if (mode === 'small') c.checked = (Number(c.dataset.umsz) || 0) < SMALL_LIMIT;
+        });
+        updateUserPickerSummary();
+      });
+    }
+    if (umChk && umPick) umPick.classList.toggle('hidden', !umChk.checked);
+    refreshEstimate();
     if (hasAndroidBridge()) syncAndroidFolderUi();
     else loadCloudList();
   }
