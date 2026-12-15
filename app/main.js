@@ -1278,6 +1278,28 @@ app.whenReady().then(async () => {
     if (res.userModules || res.importedModules) await rescanAll();
     return Object.assign(res, { settings });
   });
+  handle('backup:packB64', opts => {
+    const fb = require('./lib/fullbackup');
+    const packed = fb.packBackup(fullBackupCtx(), opts || {});
+    return {
+      name: `Timotheos-Backup_${fb.stampNow()}.tmbak`,
+      b64: packed.buffer.toString('base64'),
+      counts: packed.counts,
+      sizeBytes: packed.sizeBytes
+    };
+  });
+  handle('backup:inspectB64', b64 => {
+    const fb = require('./lib/fullbackup');
+    const buf = Buffer.from(String(b64 || ''), 'base64');
+    return { info: fb.inspectBackup(buf) };
+  });
+  handle('backup:restoreB64', async (b64, opts) => {
+    const fb = require('./lib/fullbackup');
+    const buf = Buffer.from(String(b64 || ''), 'base64');
+    const res = fb.restoreBackup(buf, fullBackupCtx(), opts || {});
+    if (res.userModules || res.importedModules) await rescanAll();
+    return Object.assign(res, { settings });
+  });
   handle('ud:get', () => userData.get());
   handle('ud:set', (key, value) => userData.set(key, value));
   handle('plans:presets', () => Object.entries(plans.PRESETS).map(([id, p]) => ({ id, label: p.label, groups: p.groups })));
