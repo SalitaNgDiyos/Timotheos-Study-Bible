@@ -13,8 +13,13 @@ import android.os.Environment
 import android.os.PowerManager
 import android.graphics.Color
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.provider.Settings
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -166,11 +171,72 @@ class MainActivity : TauriActivity() {
   // The page hears the outcome through window.__twSaved("saved" | "cancelled" | "failed").
   private var pendingSave: File? = null
   private val saveRequest = 7411
+  private val backupTreeRequest = 7413
+  private val backupOpenRequest = 7414
   private fun saved(how: String) { web?.evaluateJavascript("window.__twSaved && window.__twSaved('$how')", null) }
+  private fun jsCall(code: String) { runOnUiThread { web?.evaluateJavascript(code, null) } }
+
+  private fun treeLabel(treeUri: Uri): String {
+    return try {
+      val docId = DocumentsContract.getTreeDocumentId(treeUri)
+      val tail = docId.substringAfterLast(':').ifBlank { docId }
+      tail.trimEnd('/')
+    } catch (_: Exception) { treeUri.lastPathSegment ?: "Selected folder" }
+  }
+
+  private fun readUriToJs(uri: Uri) {
+    Thread {
+      try {
+        var name = "backup.tmbak"
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+          if (c.moveToFirst() && !c.isNull(0)) name = c.getString(0)
+        }
+        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw Exception("Could not read file")
+        val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+        val payload = JSONObject().apply {
+          put("ok", true); put("name", name); put("uri", uri.toString()); put("b64", b64)
+        }.toString()
+        jsCall("window.__twBackupRead && window.__twBackupRead(" + JSONObject.quote(payload) + ")")
+      } catch (e: Exception) {
+        val payload = JSONObject().apply { put("ok", false); put("error", e.message ?: "Could not read backup") }.toString()
+        jsCall("window.__twBackupRead && window.__twBackupRead(" + JSONObject.quote(payload) + ")")
+      }
+    }.start()
+  }
 
   @Deprecated("Deprecated in Java")
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
     super.onActivityResult(requestCode, resultCode, data)
+    if (requestCode == backupTreeRequest) {
+      val uri = data?.data
+      if (resultCode != Activity.RESULT_OK || uri == null) {
+        jsCall("window.__twBackupFolderPicked && window.__twBackupFolderPicked('')")
+        return
+      }
+      try {
+        val flags = (data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION))
+          .let { if (it == 0) (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) else it }
+        contentResolver.takePersistableUriPermission(uri, flags)
+      } catch (_: Exception) {}
+      val label = treeLabel(uri)
+      getSharedPreferences("timotheos_backup", Context.MODE_PRIVATE).edit()
+        .putString("tree_uri", uri.toString())
+        .putString("tree_label", label)
+        .apply()
+      val payload = JSONObject().apply { put("uri", uri.toString()); put("label", label) }.toString()
+      jsCall("window.__twBackupFolderPicked && window.__twBackupFolderPicked(" + JSONObject.quote(payload) + ")")
+      return
+    }
+    if (requestCode == backupOpenRequest) {
+      val uri = data?.data
+      if (resultCode != Activity.RESULT_OK || uri == null) {
+        val payload = JSONObject().apply { put("ok", false); put("canceled", true) }.toString()
+        jsCall("window.__twBackupRead && window.__twBackupRead(" + JSONObject.quote(payload) + ")")
+        return
+      }
+      readUriToJs(uri)
+      return
+    }
     if (requestCode != saveRequest) return
     val src = pendingSave; pendingSave = null
     val uri = data?.data
@@ -287,6 +353,116 @@ class MainActivity : TauriActivity() {
           web?.evaluateJavascript("window.__twTbmSaved && window.__twTbmSaved('$status')", null)
         }
       }.start()
+    }
+
+    @JavascriptInterface
+    fun getBackupFolder(): String {
+      val prefs = getSharedPreferences("timotheos_backup", Context.MODE_PRIVATE)
+      val uri = prefs.getString("tree_uri", "") ?: ""
+      val label = prefs.getString("tree_label", "") ?: ""
+      if (uri.isBlank()) return ""
+      return JSONObject().apply { put("uri", uri); put("label", label.ifBlank { "Selected folder" }) }.toString()
+    }
+
+    @JavascriptInterface
+    fun pickBackupFolder() {
+      runOnUiThread {
+        try {
+          val i = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
+          }
+          @Suppress("DEPRECATION") startActivityForResult(i, backupTreeRequest)
+        } catch (_: Exception) {
+          jsCall("window.__twBackupFolderPicked && window.__twBackupFolderPicked('')")
+        }
+      }
+    }
+
+    @JavascriptInterface
+    fun saveBackupToFolder(fileName: String, b64: String) {
+      Thread {
+        try {
+          val prefs = getSharedPreferences("timotheos_backup", Context.MODE_PRIVATE)
+          val treeStr = prefs.getString("tree_uri", "") ?: ""
+          if (treeStr.isBlank()) throw Exception("No backup folder selected")
+          val treeUri = Uri.parse(treeStr)
+          val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
+          val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
+          val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+          val docUri = DocumentsContract.createDocument(contentResolver, parentUri, "application/octet-stream", safeName)
+            ?: throw Exception("Could not create backup file in selected folder")
+          val bytes = Base64.decode(b64, Base64.DEFAULT)
+          contentResolver.openOutputStream(docUri)?.use { it.write(bytes); it.flush() }
+            ?: throw Exception("Could not open backup file for writing")
+          val payload = JSONObject().apply {
+            put("ok", true); put("name", safeName); put("uri", docUri.toString()); put("sizeBytes", bytes.size)
+          }.toString()
+          jsCall("window.__twBackupSaved && window.__twBackupSaved(" + JSONObject.quote(payload) + ")")
+        } catch (e: Exception) {
+          val payload = JSONObject().apply { put("ok", false); put("error", e.message ?: "Backup save failed") }.toString()
+          jsCall("window.__twBackupSaved && window.__twBackupSaved(" + JSONObject.quote(payload) + ")")
+        }
+      }.start()
+    }
+
+    @JavascriptInterface
+    fun listFolderBackups(): String {
+      val arr = JSONArray()
+      try {
+        val prefs = getSharedPreferences("timotheos_backup", Context.MODE_PRIVATE)
+        val treeStr = prefs.getString("tree_uri", "") ?: ""
+        if (treeStr.isBlank()) return "[]"
+        val treeUri = Uri.parse(treeStr)
+        val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
+        val proj = arrayOf(
+          DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+          DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+          DocumentsContract.Document.COLUMN_SIZE,
+          DocumentsContract.Document.COLUMN_LAST_MODIFIED
+        )
+        val rows = ArrayList<JSONObject>()
+        contentResolver.query(childrenUri, proj, null, null, null)?.use { c ->
+          while (c.moveToNext()) {
+            val docId = c.getString(0) ?: continue
+            val name = c.getString(1) ?: continue
+            if (!name.endsWith(".tmbak", ignoreCase = true) && !name.endsWith(".tmbak.bin", ignoreCase = true)) continue
+            val size = if (c.isNull(2)) 0L else c.getLong(2)
+            val mtime = if (c.isNull(3)) 0L else c.getLong(3)
+            val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+            rows.add(JSONObject().apply {
+              put("name", name)
+              put("uri", docUri.toString())
+              put("sizeBytes", size)
+              put("mtime", mtime)
+            })
+          }
+        }
+        rows.sortByDescending { it.optLong("mtime", 0L) }
+        for (r in rows) arr.put(r)
+      } catch (_: Exception) {}
+      return arr.toString()
+    }
+
+    @JavascriptInterface
+    fun readBackupUri(uriStr: String) {
+      readUriToJs(Uri.parse(uriStr))
+    }
+
+    @JavascriptInterface
+    fun pickBackupFile() {
+      runOnUiThread {
+        try {
+          val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+          }
+          @Suppress("DEPRECATION") startActivityForResult(i, backupOpenRequest)
+        } catch (e: Exception) {
+          val payload = JSONObject().apply { put("ok", false); put("error", e.message ?: "Could not open file picker") }.toString()
+          jsCall("window.__twBackupRead && window.__twBackupRead(" + JSONObject.quote(payload) + ")")
+        }
+      }
     }
   }
 
