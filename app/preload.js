@@ -73,6 +73,7 @@ contextBridge.exposeInMainWorld('api', {
   backupCloudList: () => call('backup:cloudList'),
   backupCloudInspect: p => call('backup:cloudInspect', p),
   backupCloudRestore: (p, opts) => call('backup:cloudRestore', p, opts),
+  backupCloudDelete: p => call('backup:cloudDelete', p),
   backupPackB64: opts => call('backup:packB64', opts),
   backupInspectB64: b64 => call('backup:inspectB64', b64),
   backupRestoreB64: (b64, opts) => call('backup:restoreB64', b64, opts),
