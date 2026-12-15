@@ -7,11 +7,13 @@ Offline Bible study (BETA) with **theWord**, **e-Sword** (unencrypted), **MySwor
 
 ## Screenshots (Android)
 
-| Quiet Reader | Tools & Navigation | Offline Bible Search |
+| Quiet Reader (Dark) | Strong's Greek Lookup (AMB Light) | Verse Menu (AMB Light) |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/android-quiet-reader.jpg" alt="Quiet Reader on Android" width="240"> | <img src="docs/screenshots/android-tools-menu.jpg" alt="Tools and Navigation menu on Android" width="240"> | <img src="docs/screenshots/android-bible-search.jpg" alt="Offline Bible Search on Android" width="240"> |
-| **Read Aloud Player** | **Library Book Reader** | **In-App Module Downloads** |
-| <img src="docs/screenshots/android-read-aloud.jpg" alt="Read Aloud player on Android" width="240"> | <img src="docs/screenshots/android-library-book.jpg" alt="Library Book Reader on Android" width="240"> | <img src="docs/screenshots/android-download-modules.jpg" alt="In-app module downloads from eBible.org" width="240"> |
+| <img src="docs/screenshots/android-quiet-reader.jpg" alt="Quiet Reader on Android" width="210"> | <img src="docs/screenshots/android-strongs-lookup.jpg" alt="Strong's Greek lexicon lookup over Ang Malayang Biblia" width="210"> | <img src="docs/screenshots/android-verse-menu.jpg" alt="Verse tools menu on Android" width="210"> |
+| **Tools & Navigation** | **Offline Bible Search** | **Read Aloud Player** |
+| <img src="docs/screenshots/android-tools-menu.jpg" alt="Tools and Navigation menu on Android" width="210"> | <img src="docs/screenshots/android-bible-search.jpg" alt="Offline Bible Search on Android" width="210"> | <img src="docs/screenshots/android-read-aloud.jpg" alt="Read Aloud player on Android" width="210"> |
+| **Library Book Reader** | **In-App Module Downloads** | **Backup & Restore** |
+| <img src="docs/screenshots/android-library-book.jpg" alt="Library Book Reader on Android" width="210"> | <img src="docs/screenshots/android-download-modules.jpg" alt="In-app module downloads from eBible.org" width="210"> | <img src="docs/screenshots/android-backup-restore.jpg" alt="Backup and Restore options on Android" width="210"> |
 
 ## Project layout & building
 
