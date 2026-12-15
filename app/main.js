@@ -1250,7 +1250,7 @@ app.whenReady().then(async () => {
     const fb = require('./lib/fullbackup');
     const buf = await fs.promises.readFile(String(filePath));
     const res = fb.restoreBackup(buf, fullBackupCtx(), opts || {});
-    if (res.userModules || res.importedModules) await rescanAll();
+    if (res.bibles || res.userModules || res.importedModules) await rescanAll();
     return Object.assign(res, { settings });
   });
   handle('backup:cloudSave', async opts => {
@@ -1275,7 +1275,7 @@ app.whenReady().then(async () => {
     const fb = require('./lib/fullbackup');
     const buf = await fb.cloudReadBackup(String(filePath));
     const res = fb.restoreBackup(buf, fullBackupCtx(), opts || {});
-    if (res.userModules || res.importedModules) await rescanAll();
+    if (res.bibles || res.userModules || res.importedModules) await rescanAll();
     return Object.assign(res, { settings });
   });
   handle('backup:cloudDelete', async filePath => {
@@ -1303,7 +1303,7 @@ app.whenReady().then(async () => {
     const fb = require('./lib/fullbackup');
     const buf = Buffer.from(String(b64 || ''), 'base64');
     const res = fb.restoreBackup(buf, fullBackupCtx(), opts || {});
-    if (res.userModules || res.importedModules) await rescanAll();
+    if (res.bibles || res.userModules || res.importedModules) await rescanAll();
     return Object.assign(res, { settings });
   });
   handle('backup:preparePlan', opts => {
@@ -1333,7 +1333,7 @@ app.whenReady().then(async () => {
       const tmpRoot = path.resolve(app.getPath('temp'));
       if (path.resolve(fp).startsWith(tmpRoot)) fs.rmSync(fp, { force: true });
     } catch (_) {}
-    if (res.userModules || res.importedModules) await rescanAll();
+    if (res.bibles || res.userModules || res.importedModules) await rescanAll();
     return Object.assign(res, { settings });
   });
   handle('ud:get', () => userData.get());
