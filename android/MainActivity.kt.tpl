@@ -31,7 +31,12 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import java.io.BufferedOutputStream
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 // Android 15 draws every app under the status bar and the navigation bar. The web view is kept between them:
 // the content view gets the size of the bars (and of the keyboard) as padding, and the page tells us which colour
@@ -191,13 +196,25 @@ class MainActivity : TauriActivity() {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
           if (c.moveToFirst() && !c.isNull(0)) name = c.getString(0)
         }
-        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw Exception("Could not read file")
-        val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+        val outFile = File(cacheDir, "timotheos-restore.tmbak")
+        var total = 0L
+        contentResolver.openInputStream(uri)?.use { inp ->
+          FileOutputStream(outFile).use { out ->
+            val buf = ByteArray(65536)
+            while (true) {
+              val n = inp.read(buf)
+              if (n <= 0) break
+              out.write(buf, 0, n)
+              total += n
+            }
+            out.flush()
+          }
+        } ?: throw Exception("Could not read file")
         val payload = JSONObject().apply {
-          put("ok", true); put("name", name); put("uri", uri.toString()); put("b64", b64)
+          put("ok", true); put("name", name); put("uri", uri.toString()); put("path", outFile.absolutePath); put("sizeBytes", total)
         }.toString()
         jsCall("window.__twBackupRead && window.__twBackupRead(" + JSONObject.quote(payload) + ")")
-      } catch (e: Exception) {
+      } catch (e: Throwable) {
         val payload = JSONObject().apply { put("ok", false); put("error", e.message ?: "Could not read backup") }.toString()
         jsCall("window.__twBackupRead && window.__twBackupRead(" + JSONObject.quote(payload) + ")")
       }
@@ -379,6 +396,67 @@ class MainActivity : TauriActivity() {
     }
 
     @JavascriptInterface
+    fun writeBackupZipToFolder(fileName: String, planJson: String) {
+      Thread {
+        var stageDir: File? = null
+        try {
+          val prefs = getSharedPreferences("timotheos_backup", Context.MODE_PRIVATE)
+          val treeStr = prefs.getString("tree_uri", "") ?: ""
+          if (treeStr.isBlank()) throw Exception("No backup folder selected")
+          val plan = JSONObject(planJson)
+          val stagePath = plan.optString("stageDir", "")
+          if (stagePath.isNotBlank()) stageDir = File(stagePath)
+          val entries = plan.optJSONArray("entries") ?: JSONArray()
+          val treeUri = Uri.parse(treeStr)
+          val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
+          val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
+          val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+          val docUri = DocumentsContract.createDocument(contentResolver, parentUri, "application/octet-stream", safeName)
+            ?: throw Exception("Could not create backup file in selected folder")
+          contentResolver.openOutputStream(docUri)?.use { rawOut ->
+            ZipOutputStream(BufferedOutputStream(rawOut, 65536)).use { zos ->
+              val buf = ByteArray(65536)
+              val seen = HashSet<String>()
+              for (idx in 0 until entries.length()) {
+                val item = entries.optJSONObject(idx) ?: continue
+                val zipPath = item.optString("zipPath", "").replace('\\', '/').trimStart('/')
+                val fsPath = item.optString("fsPath", "")
+                if (zipPath.isBlank() || fsPath.isBlank() || !seen.add(zipPath)) continue
+                val f = File(fsPath)
+                if (!f.isFile) continue
+                zos.putNextEntry(ZipEntry(zipPath))
+                FileInputStream(f).use { inp ->
+                  while (true) {
+                    val n = inp.read(buf)
+                    if (n <= 0) break
+                    zos.write(buf, 0, n)
+                  }
+                }
+                zos.closeEntry()
+              }
+              zos.finish()
+            }
+          } ?: throw Exception("Could not open backup file for writing")
+          var sizeBytes = 0L
+          try {
+            contentResolver.query(docUri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+              if (c.moveToFirst() && !c.isNull(0)) sizeBytes = c.getLong(0)
+            }
+          } catch (_: Throwable) {}
+          val payload = JSONObject().apply {
+            put("ok", true); put("name", safeName); put("uri", docUri.toString()); put("sizeBytes", sizeBytes)
+          }.toString()
+          jsCall("window.__twBackupSaved && window.__twBackupSaved(" + JSONObject.quote(payload) + ")")
+        } catch (e: Throwable) {
+          val payload = JSONObject().apply { put("ok", false); put("error", e.message ?: "Backup save failed") }.toString()
+          jsCall("window.__twBackupSaved && window.__twBackupSaved(" + JSONObject.quote(payload) + ")")
+        } finally {
+          try { stageDir?.deleteRecursively() } catch (_: Throwable) {}
+        }
+      }.start()
+    }
+
+    @JavascriptInterface
     fun saveBackupToFolder(fileName: String, b64: String) {
       Thread {
         try {
@@ -398,7 +476,7 @@ class MainActivity : TauriActivity() {
             put("ok", true); put("name", safeName); put("uri", docUri.toString()); put("sizeBytes", bytes.size)
           }.toString()
           jsCall("window.__twBackupSaved && window.__twBackupSaved(" + JSONObject.quote(payload) + ")")
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
           val payload = JSONObject().apply { put("ok", false); put("error", e.message ?: "Backup save failed") }.toString()
           jsCall("window.__twBackupSaved && window.__twBackupSaved(" + JSONObject.quote(payload) + ")")
         }
