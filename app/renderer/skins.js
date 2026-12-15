@@ -241,7 +241,8 @@
       size: WM_SIZES.some(x => x[0] === String(a.wmSize)) ? String(a.wmSize) : '1',
       hideStatus: a.wmHideStatus !== false,
       bibleMode: !!a.wmBibleMode,
-      bibleModeScope: (a.wmBibleModeScope === 'notifications' || a.wmBibleModeScope === 'calls') ? a.wmBibleModeScope : 'all'
+      bibleModeScope: (a.wmBibleModeScope === 'notifications' || a.wmBibleModeScope === 'calls') ? a.wmBibleModeScope : 'all',
+      welcomePrompt: a.wmWelcomePrompt !== false
     };
   }
   function pageThemeVars(p) {
@@ -414,44 +415,134 @@
     openBibleModeDialog();
     return false;
   }
+  /* ---- Startup Welcome Prompt ("Go back to last session" / "What's on your mind?") ---- */
+  function showWelcomePrompt() {
+    if (!root.classList.contains('sk') || !wmCfg().welcomePrompt) return;
+    if (document.getElementById('pWelcome')) return;
+    const p = window.PUI;
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const ti = (p && p.par) ? p.par.top() : 0;
+    const refTxt = (p && p.rn && typeof state !== 'undefined' && state.ref) ? p.rn(state.ref) : ((p && p.par && p.par.label(ti)) || 'Last passage');
+    const bibAbbr = (p && p.par && p.par.shortAbbr) ? p.par.shortAbbr(ti) : ((p && p.bibleAbbr && p.bibleAbbr()) || 'Bible');
+    const curBid = (typeof views === 'function' && views()[ti] && views()[ti].bible) || (typeof state !== 'undefined' && state.settings && state.settings.openBibles && state.settings.openBibles[0]) || '';
+    const chips = ['Peace', 'Strength', 'Wisdom', 'Comfort', 'Forgive', 'Hope', 'Faith', 'Grace'];
+    const el = document.createElement('div');
+    el.id = 'pWelcome';
+    el.innerHTML = `<div class="pw-card">
+      <div class="pw-kicker">TIMOTHEOS</div>
+      <div class="pw-step" data-step="1">
+        <h2 class="pw-title">How would you like to begin?</h2>
+        <div class="pw-choices">
+          <button type="button" class="pw-choice" data-pw="last">
+            <strong>Go back to last session</strong>
+            <small>${esc(refTxt)}${bibAbbr ? ' · ' + esc(bibAbbr) : ''}</small>
+          </button>
+          <button type="button" class="pw-choice pw-accent" data-pw="mind">
+            <strong>What’s on your mind?</strong>
+            <small>Describe a verse or topic you’re looking for</small>
+          </button>
+        </div>
+      </div>
+      <div class="pw-step hidden" data-step="2">
+        <h2 class="pw-title">What’s on your mind?</h2>
+        <label class="pw-q">
+          <span>1. Give one or two words that describe the verse you want to look for</span>
+          <input type="search" id="pwWords" placeholder="e.g. peace, strength, shepherd…" autocomplete="off" enterkeyhint="search">
+        </label>
+        <div class="pw-chips">${chips.map(w => `<button type="button" class="pw-chip" data-pw-chip="${w.toLowerCase()}">${w}</button>`).join('')}</div>
+        <div class="pw-q" style="margin-top:14px">
+          <span>2. Where would you like to look?</span>
+          <div class="pw-scopes">
+            <button type="button" class="pw-sc on" data-pw-sc="cur">${esc(bibAbbr || 'Current Bible')}</button>
+            <button type="button" class="pw-sc" data-pw-sc="all">All Bibles</button>
+            <button type="button" class="pw-sc" data-pw-sc="books">Books &amp; Library</button>
+          </div>
+        </div>
+        <div class="pw-acts">
+          <button type="button" class="pw-btn" data-pw="back">Back</button>
+          <button type="button" class="pw-btn primary" data-pw="go">Find verses</button>
+        </div>
+      </div>
+      <label class="pw-foot">
+        <input type="checkbox" id="pwEnableCb" checked>
+        <span>Show this screen when opening Timotheos</span>
+      </label>
+    </div>`;
+    document.body.appendChild(el);
+    let scope = 'cur';
+    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 180); };
+    const runSearch = () => {
+      const inp = el.querySelector('#pwWords');
+      const q = (inp ? inp.value : '').trim();
+      if (!q) { if (inp) inp.focus(); return; }
+      close();
+      if (window.PUI && PUI.search) {
+        if (scope === 'books') PUI.search({ q, mode: 'books' });
+        else if (scope === 'cur' && curBid) PUI.search({ q, only: curBid });
+        else PUI.search({ q });
+      }
+    };
+    el.addEventListener('change', e => {
+      if (e.target && e.target.id === 'pwEnableCb') {
+        const O = window.TimotheosOptions;
+        if (O && O.appearance) {
+          const a = O.appearance(); a.wmWelcomePrompt = !!e.target.checked;
+          if (typeof save === 'function' && state && state.settings) save({ appearance: a });
+        }
+      }
+    });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'pwWords') { e.preventDefault(); runSearch(); } });
+    el.addEventListener('click', e => {
+      const ch = e.target.closest('[data-pw-chip]');
+      if (ch) { const inp = el.querySelector('#pwWords'); if (inp) { inp.value = ch.dataset.pwChip; inp.focus(); } return; }
+      const sc = e.target.closest('[data-pw-sc]');
+      if (sc) { scope = sc.dataset.pwSc; el.querySelectorAll('[data-pw-sc]').forEach(b => b.classList.toggle('on', b === sc)); return; }
+      const act = e.target.closest('[data-pw]');
+      if (!act) return;
+      const k = act.dataset.pw;
+      if (k === 'last') return close();
+      if (k === 'mind') {
+        el.querySelector('[data-step="1"]').classList.add('hidden');
+        el.querySelector('[data-step="2"]').classList.remove('hidden');
+        setTimeout(() => { const inp = el.querySelector('#pwWords'); if (inp) inp.focus(); }, 60);
+        return;
+      }
+      if (k === 'back') {
+        el.querySelector('[data-step="2"]').classList.add('hidden');
+        el.querySelector('[data-step="1"]').classList.remove('hidden');
+        return;
+      }
+      if (k === 'go') runSearch();
+    });
+  }
+
   // A phone starts in Quiet Reader (a tablet in the Tablet Workbench, see tauri-shim/host.js); "Change screen" switches between the two.
-  // A phone that used Clear Tabs or Study Desk is told once that they were retired.
-  // The dark Timotheos cover hides the half-built page from frame 0 until the Bible view is ready, and recovers cleanly if a post-update launch stalls.
+  // Splash animation removed: opens immediately into Quiet Reader (and shows the startup Welcome prompt when enabled).
   let pendingBoot = null;
   function start() {
     const last = 'a';
     if (!SK[lsGet('tw.ui')]) lsSet('tw.ui', 'a');
     const savedDark = lsGet('tw.splashDark');
     const isDark = savedDark === '0' ? false : (savedDark === '1' ? true : true);
-    let d = $('#skPick');
-    if (!d) { d = document.createElement('div'); d.id = 'skPick'; d.className = 'skp-wait'; d.innerHTML = '<div class="skp-in"><h1>Timotheos</h1></div>'; document.body.appendChild(d); }
-    else { d.className = 'skp-wait'; }
-    d.classList.toggle('skp-light', !isDark);
+    const d = $('#skPick');
+    if (d) d.classList.toggle('skp-light', !isDark);
     if (window.TwBars) { try { window.TwBars.set(isDark ? '#0d0f13' : '#faf7f0', !isDark); } catch (e) { /* none */ } }
     const t0 = Date.now();
-    let timer = null, done = false, animDone = !window.TimotheosSplash, splashCtl = null;
+    let timer = null, done = false;
     const finish = () => {
       if (done) return;
       done = true; pendingBoot = null; clearTimeout(timer);
-      if (splashCtl) { try { splashCtl.stop(); } catch (e) { /* none */ } splashCtl = null; }
       try { sessionStorage.removeItem('tw.bootReload'); } catch (e) { /* none */ }
       root.classList.add('sk-boot-done');
-      try { apply(last); d.classList.add('out'); setTimeout(() => d.remove(), 340); retiredNote(); } catch (e) { d.remove(); picker(false); }
+      if (d) d.remove();
+      try { apply(last); retiredNote(); setTimeout(showWelcomePrompt, 120); } catch (e) { picker(false); }
     };
     const isReady = () => !!(window.PUI && window.TimotheosPhone && typeof state !== 'undefined' && state.settings && (document.querySelector('.bv') || ($('#empty') && !$('#empty').classList.contains('hidden'))));
-    const tryFinish = () => { if (!done && animDone && isReady()) finish(); };
-    if (window.TimotheosSplash) {
-      splashCtl = window.TimotheosSplash.mount(d, { dark: isDark, onDone: () => { animDone = true; tryFinish(); } });
-      d.addEventListener('click', e => {
-        if (e.target && e.target.closest && e.target.closest('.skp-retry')) return;
-        if (isReady()) { animDone = true; finish(); }
-      });
-    }
+    const tryFinish = () => { if (!done && isReady()) finish(); };
     const go = () => {
       if (done) return;
-      if (isReady()) { if (animDone) return finish(); timer = setTimeout(go, 120); return; }
+      if (isReady()) return finish();
       const elapsed = Date.now() - t0;
-      // After an Android APK update, a stale WebView/Worker can stall on first launch: reload once automatically, then offer a tap-to-reload button on the dark splash.
       if (elapsed >= 15000) {
         let reloaded = false;
         try { reloaded = sessionStorage.getItem('tw.bootReload') === '1'; } catch (e) { /* none */ }
@@ -460,15 +551,8 @@
           location.reload();
           return;
         }
-        if (!d.querySelector('.skp-retry')) {
-          const btn = document.createElement('button');
-          btn.type = 'button'; btn.className = 'skp-retry'; btn.textContent = 'Tap to reload';
-          btn.onclick = () => { try { sessionStorage.removeItem('tw.bootReload'); } catch (e) { /* none */ } location.reload(); };
-          const box = d.querySelector('.skp-in') || d;
-          box.appendChild(btn);
-        }
       }
-      timer = setTimeout(go, 150);
+      timer = setTimeout(go, 120);
     };
     pendingBoot = () => { tryFinish(); };
     go();
