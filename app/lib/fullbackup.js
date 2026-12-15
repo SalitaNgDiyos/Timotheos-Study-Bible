@@ -331,6 +331,252 @@ async function cloudReadBackup(filePath) {
   return await withTimeout(fs.promises.readFile(filePath), 30000, 'Reading cloud backup');
 }
 
+/* ---------- Streaming File-Based Backup & Restore (Android / Low-RAM) ---------- */
+/**
+ * Prepare a streaming backup plan without reading binary modules into JS memory.
+ * Writes only the small JSON metadata files into stageDir and returns { stageDir, entries, manifest, counts }.
+ */
+function prepareBackupPlan(ctx, opts = {}, stageDir) {
+  const inc = {
+    settings: opts.settings !== false,
+    study: opts.study !== false,
+    userModules: opts.userModules !== false,
+    addons: !!opts.addons,
+    importedModules: !!opts.importedModules
+  };
+  fs.mkdirSync(stageDir, { recursive: true });
+  const entries = [];
+  const counts = { settings: false, study: null, userModules: 0, importedModules: 0, addons: 0 };
+  const userModNames = [];
+  const importedModNames = [];
+  const addonIds = [];
+
+  if (inc.settings && ctx.settings) {
+    const clean = syncLib.extractSyncPayload(ctx.settings, os.hostname()).settings;
+    const p = path.join(stageDir, 'settings.json');
+    fs.writeFileSync(p, JSON.stringify(clean, null, 2), 'utf8');
+    entries.push({ zipPath: 'settings.json', fsPath: p });
+    counts.settings = true;
+  }
+
+  if (inc.study && ctx.userData) {
+    const packed = studybackup.pack(ctx.userData, ctx.appVersion || '');
+    const p = path.join(stageDir, 'study-data.json');
+    fs.writeFileSync(p, packed, 'utf8');
+    entries.push({ zipPath: 'study-data.json', fsPath: p });
+    counts.study = studybackup.counts(ctx.userData);
+  }
+
+  const userModPaths = new Set();
+  if (inc.userModules && ctx.lib && typeof ctx.lib.list === 'function') {
+    const listed = ctx.lib.list();
+    const allBooks = (listed && listed.books) || [];
+    for (const m of allBooks) {
+      if (!m || !m.user) continue;
+      const fp = ctx.lib.fileOf ? ctx.lib.fileOf(m.id) : null;
+      if (!fp || !fs.existsSync(fp)) continue;
+      const base = path.basename(fp);
+      userModPaths.add(path.resolve(fp));
+      entries.push({ zipPath: `user-modules/${base}`, fsPath: fp });
+      userModNames.push(base);
+    }
+    counts.userModules = userModNames.length;
+  }
+
+  if (inc.importedModules && ctx.importedDir && fs.existsSync(ctx.importedDir)) {
+    for (const f of walkDir(ctx.importedDir)) {
+      if (userModPaths.has(path.resolve(f.abs))) continue;
+      if (/\.(tmp|bak|wal|shm|journal)$/i.test(f.rel)) continue;
+      entries.push({ zipPath: `imported-modules/${f.rel}`, fsPath: f.abs });
+      importedModNames.push(f.rel);
+    }
+    counts.importedModules = importedModNames.length;
+  }
+
+  if (inc.addons && ctx.addonsDir && fs.existsSync(ctx.addonsDir)) {
+    const regPath = path.join(ctx.addonsDir, 'registry.json');
+    if (fs.existsSync(regPath)) {
+      try {
+        const reg = JSON.parse(fs.readFileSync(regPath, 'utf8'));
+        for (const a of (reg.addons || [])) if (a && a.id) addonIds.push(a.id);
+      } catch (_) {}
+    }
+    for (const f of walkDir(ctx.addonsDir)) {
+      if (/\.tmp$/i.test(f.rel)) continue;
+      entries.push({ zipPath: `addons/${f.rel}`, fsPath: f.abs });
+    }
+    counts.addons = addonIds.length;
+  }
+
+  const manifest = {
+    kind: KIND,
+    schema: SCHEMA,
+    app: 'Timotheos',
+    appVersion: ctx.appVersion || '',
+    device: os.hostname(),
+    createdAt: new Date().toISOString(),
+    included: inc,
+    counts,
+    userModules: userModNames,
+    importedModules: importedModNames,
+    addons: addonIds
+  };
+  const mfPath = path.join(stageDir, 'backup-manifest.json');
+  fs.writeFileSync(mfPath, JSON.stringify(manifest, null, 2), 'utf8');
+  entries.unshift({ zipPath: 'backup-manifest.json', fsPath: mfPath });
+
+  return { stageDir, entries, manifest, counts };
+}
+
+function inspectExtractedDir(dir, sizeBytes) {
+  const mfPath = path.join(dir, 'backup-manifest.json');
+  if (!fs.existsSync(mfPath)) throw new Error('This file is not a Timotheos full backup (.tmbak).');
+  let mf;
+  try { mf = JSON.parse(fs.readFileSync(mfPath, 'utf8')); }
+  catch (e) { throw new Error('Backup manifest is damaged: ' + e.message); }
+  if (!mf || mf.kind !== KIND) throw new Error('This file is not a Timotheos full backup (.tmbak).');
+  if ((mf.schema || 1) > SCHEMA) throw new Error('This backup was made by a newer Timotheos. Update Timotheos first.');
+
+  const all = walkDir(dir);
+  const rels = all.map(x => x.rel.replace(/\\/g, '/'));
+  const names = new Set(rels);
+  return {
+    manifest: mf,
+    createdAt: mf.createdAt || '',
+    device: mf.device || '',
+    appVersion: mf.appVersion || '',
+    sizeBytes: sizeBytes || 0,
+    hasSettings: names.has('settings.json'),
+    hasStudy: names.has('study-data.json'),
+    userModules: rels.filter(n => n.startsWith('user-modules/')).map(n => n.slice('user-modules/'.length)),
+    importedModules: rels.filter(n => n.startsWith('imported-modules/')).map(n => n.slice('imported-modules/'.length)),
+    addons: Array.isArray(mf.addons) ? mf.addons : [],
+    hasAddons: rels.some(n => n.startsWith('addons/')),
+    counts: mf.counts || {}
+  };
+}
+
+function inspectBackupFile(filePath, tmpDir) {
+  const st = fs.statSync(filePath);
+  if (typeof fs.unzipToDirSync !== 'function') {
+    return inspectBackup(fs.readFileSync(filePath));
+  }
+  const dir = path.join(tmpDir || os.tmpdir(), `tmbak-insp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
+  try {
+    const r = fs.unzipToDirSync(filePath, dir, 0);
+    if (r && r.code === 'ERROR') throw new Error(r.error || 'Could not read backup archive');
+    return inspectExtractedDir(dir, st.size);
+  } finally {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {}
+  }
+}
+
+function restoreBackupFile(filePath, ctx, opts = {}, tmpDir) {
+  if (typeof fs.unzipToDirSync !== 'function') {
+    return restoreBackup(fs.readFileSync(filePath), ctx, opts);
+  }
+  const st = fs.statSync(filePath);
+  const dir = path.join(tmpDir || os.tmpdir(), `tmbak-rst-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
+  try {
+    const r = fs.unzipToDirSync(filePath, dir, 0);
+    if (r && r.code === 'ERROR') throw new Error(r.error || 'Could not unpack backup archive');
+    const info = inspectExtractedDir(dir, st.size);
+    const mode = opts.mode === 'replace' ? 'replace' : 'merge';
+    const want = {
+      settings: opts.settings !== false && info.hasSettings,
+      study: opts.study !== false && info.hasStudy,
+      userModules: opts.userModules !== false && info.userModules.length > 0,
+      addons: !!opts.addons && info.hasAddons,
+      importedModules: !!opts.importedModules && info.importedModules.length > 0
+    };
+    const restored = { settings: false, study: false, userModules: 0, importedModules: 0, addons: 0, safetyPath: null };
+
+    const settingsFile = path.join(dir, 'settings.json');
+    if (want.settings && fs.existsSync(settingsFile)) {
+      const incoming = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+      const merged = syncLib.mergeSyncPayload(ctx.settings || {}, { settings: incoming });
+      ctx.applySettings(merged);
+      restored.settings = true;
+    }
+
+    const studyFile = path.join(dir, 'study-data.json');
+    if (want.study && fs.existsSync(studyFile)) {
+      const raw = fs.readFileSync(studyFile, 'utf8');
+      const parsed = studybackup.read(raw);
+      const nextData = mode === 'replace'
+        ? parsed.data
+        : studybackup.merge(ctx.userData || {}, parsed.data);
+      ctx.applyUserData(nextData);
+      restored.study = true;
+    }
+
+    const umDir = path.join(dir, 'user-modules');
+    if (want.userModules && ctx.importedDir && fs.existsSync(umDir)) {
+      fs.mkdirSync(ctx.importedDir, { recursive: true });
+      for (const f of walkDir(umDir)) {
+        if (!isSafeRel(f.rel)) continue;
+        const dst = path.join(ctx.importedDir, path.basename(f.rel));
+        if (mode === 'merge' && fs.existsSync(dst)) continue;
+        if (ctx.lib && typeof ctx.lib.release === 'function') try { ctx.lib.release(dst); } catch (_) {}
+        fs.copyFileSync(f.abs, dst);
+        restored.userModules++;
+      }
+    }
+
+    const imDir = path.join(dir, 'imported-modules');
+    if (want.importedModules && ctx.importedDir && fs.existsSync(imDir)) {
+      fs.mkdirSync(ctx.importedDir, { recursive: true });
+      for (const f of walkDir(imDir)) {
+        if (!isSafeRel(f.rel)) continue;
+        const dst = path.join(ctx.importedDir, f.rel);
+        if (mode === 'merge' && fs.existsSync(dst)) continue;
+        fs.mkdirSync(path.dirname(dst), { recursive: true });
+        if (ctx.lib && typeof ctx.lib.release === 'function') try { ctx.lib.release(dst); } catch (_) {}
+        fs.copyFileSync(f.abs, dst);
+        restored.importedModules++;
+      }
+    }
+
+    const adDir = path.join(dir, 'addons');
+    if (want.addons && ctx.addonsDir && fs.existsSync(adDir)) {
+      fs.mkdirSync(ctx.addonsDir, { recursive: true });
+      if (mode === 'replace') {
+        fs.rmSync(ctx.addonsDir, { recursive: true, force: true });
+        fs.mkdirSync(ctx.addonsDir, { recursive: true });
+      }
+      let incomingReg = null;
+      const inRegPath = path.join(adDir, 'registry.json');
+      if (fs.existsSync(inRegPath)) {
+        try { incomingReg = JSON.parse(fs.readFileSync(inRegPath, 'utf8')); } catch (_) {}
+      }
+      for (const f of walkDir(adDir)) {
+        if (f.rel === 'registry.json' || !isSafeRel(f.rel)) continue;
+        const dst = path.join(ctx.addonsDir, f.rel);
+        if (mode === 'merge' && fs.existsSync(dst)) continue;
+        fs.mkdirSync(path.dirname(dst), { recursive: true });
+        fs.copyFileSync(f.abs, dst);
+      }
+      const regPath = path.join(ctx.addonsDir, 'registry.json');
+      if (incomingReg && Array.isArray(incomingReg.addons)) {
+        let curReg = { schema: 1, addons: [] };
+        if (mode === 'merge' && fs.existsSync(regPath)) {
+          try { curReg = JSON.parse(fs.readFileSync(regPath, 'utf8')); } catch (_) {}
+        }
+        const byId = new Map((curReg.addons || []).map(a => [a.id, a]));
+        for (const a of incomingReg.addons) {
+          if (!a || !a.id) continue;
+          if (mode === 'replace' || !byId.has(a.id)) { byId.set(a.id, a); restored.addons++; }
+        }
+        fs.writeFileSync(regPath, JSON.stringify({ schema: 1, addons: [...byId.values()] }, null, 2), 'utf8');
+      }
+    }
+
+    return restored;
+  } finally {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {}
+  }
+}
+
 module.exports = {
   KIND,
   SCHEMA,
@@ -338,6 +584,9 @@ module.exports = {
   packBackup,
   inspectBackup,
   restoreBackup,
+  prepareBackupPlan,
+  inspectBackupFile,
+  restoreBackupFile,
   cloudBackupDir,
   cloudSaveBackup,
   cloudListBackups,
