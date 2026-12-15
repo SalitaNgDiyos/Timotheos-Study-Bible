@@ -129,7 +129,7 @@
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
     tbMode: 'both', density: 'comfy', showStatus: true, roundedWindow: false, nativeFrame: false, customSkins: {},
-    wmPage: 'skin', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched', wmMenuSide: 'left', wmSize: '1', wmHideStatus: true, wmBibleMode: false, wmBibleModeScope: 'all', wmWelcomePrompt: true
+    wmPage: 'skin', wmPageSurface: 'default', wmPageTone: 'default', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched', wmMenuSide: 'left', wmSize: '1', wmHideStatus: true, wmBibleMode: false, wmBibleModeScope: 'all', wmWelcomePrompt: true
   };
   const BUNDLED = ['Gentium Plus', 'Literata', 'Source Serif 4', 'Inter', 'Noto Serif Hebrew'];
   const COMMON = ['Cambria', 'Constantia', 'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', 'Segoe UI', 'Calibri', 'Verdana', 'Tahoma', 'Arial', 'SBL Greek', 'SBL Hebrew', 'Ezra SIL', 'Cardo'];
@@ -661,6 +661,8 @@
     };
     const cfg = WM.cfg();
     fill('#wmPageSel', Object.entries(WM.PAGES).map(([k, v]) => [k, v.name]), cfg.page);
+    fill('#wmPageSurfaceSel', WM.PAGE_SURFACES || [['default', 'Default (from background)']], cfg.pageSurface);
+    fill('#wmPageToneSel', Object.entries(WM.PAGE_TONES || { default: { name: 'Default (from background)' } }).map(([k, v]) => [k, v.name]), cfg.pageTone);
     fill('#wmSurfaceSel', WM.SURFACES, cfg.surface);
     fill('#wmToneSel', Object.entries(WM.TONES).map(([k, v]) => [k, v.name]), cfg.tone);
     fill('#wmFinishSel', WM.FINISHES, cfg.finish);
@@ -713,6 +715,8 @@
     $('#bgTexture').onchange = () => set({ texture: $('#bgTexture').value });
     if ($('#paneTexture')) $('#paneTexture').onchange = () => set({ paneTexture: $('#paneTexture').value });
     if ($('#wmPageSel')) $('#wmPageSel').onchange = () => set({ wmPage: $('#wmPageSel').value });
+    if ($('#wmPageSurfaceSel')) $('#wmPageSurfaceSel').onchange = () => set({ wmPageSurface: $('#wmPageSurfaceSel').value });
+    if ($('#wmPageToneSel')) $('#wmPageToneSel').onchange = () => set({ wmPageTone: $('#wmPageToneSel').value });
     if ($('#wmSurfaceSel')) $('#wmSurfaceSel').onchange = () => set({ wmSurface: $('#wmSurfaceSel').value });
     if ($('#wmToneSel')) $('#wmToneSel').onchange = () => set({ wmTone: $('#wmToneSel').value });
     if ($('#wmFinishSel')) $('#wmFinishSel').onchange = () => set({ wmFinish: $('#wmFinishSel').value });
