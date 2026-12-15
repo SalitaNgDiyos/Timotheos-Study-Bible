@@ -43,9 +43,11 @@
   }
   function setLabel(i, text) {
     const v = views()[i]; if (!v) return;
-    const inf = state.infos.get(v.bible); const t = String(text || '').trim();
-    if (!t || (inf && (t === inf.abbr || t === inf.title))) delete v.label; else v.label = t;
+    const t = String(text || '').trim();
+    if (!t) delete v.label; else v.label = t;
     storeViews(); ensurePanes();
+    if (window.refreshPaneNames) refreshPaneNames();
+    if (window.TimotheosSkins && TimotheosSkins.refresh) TimotheosSkins.refresh();
   }
 
   /* ---------------- Bible chooser: opens on click or hover, stays while the mouse travels to it ---------------- */
@@ -78,7 +80,7 @@
       m.querySelectorAll('[data-b]').forEach(b => b.onclick = async () => {
         m.remove(); openFor = null;
         if (typeof switchPaneBible === 'function') await switchPaneBible(i, b.dataset.b);
-        else { await ensureInfo(b.dataset.b); if (b.dataset.b !== v.bible) delete v.label; v.bible = b.dataset.b; await setViews([...views()]); }
+        else { await ensureInfo(b.dataset.b); v.bible = b.dataset.b; await setViews([...views()]); }
       });
     });
     // the menu sits right under the label: no gap to cross
