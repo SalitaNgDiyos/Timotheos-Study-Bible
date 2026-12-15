@@ -331,6 +331,16 @@ async function cloudReadBackup(filePath) {
   return await withTimeout(fs.promises.readFile(filePath), 30000, 'Reading cloud backup');
 }
 
+async function cloudDeleteBackup(folder, filePath) {
+  const dir = path.resolve(cloudBackupDir(folder));
+  const target = path.resolve(String(filePath || ''));
+  if (!target.startsWith(dir + path.sep) || !/\.tmbak$/i.test(target)) {
+    throw new Error('Can only delete .tmbak files inside the cloud backup folder.');
+  }
+  await withTimeout(fs.promises.unlink(target), 10000, 'Deleting cloud backup');
+  return { ok: true };
+}
+
 /* ---------- Streaming File-Based Backup & Restore (Android / Low-RAM) ---------- */
 /**
  * Prepare a streaming backup plan without reading binary modules into JS memory.
@@ -590,5 +600,6 @@ module.exports = {
   cloudBackupDir,
   cloudSaveBackup,
   cloudListBackups,
-  cloudReadBackup
+  cloudReadBackup,
+  cloudDeleteBackup
 };
