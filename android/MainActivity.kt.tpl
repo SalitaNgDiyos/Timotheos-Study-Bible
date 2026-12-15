@@ -89,28 +89,19 @@ class MainActivity : TauriActivity() {
             prevDndFilter = nm.currentInterruptionFilter
             prevPolicy = nm.notificationPolicy
           }
-          when (bibleModeScope) {
-            "notifications" -> {
-              val allowCalls = NotificationManager.Policy(
-                NotificationManager.Policy.PRIORITY_CATEGORY_CALLS or
-                  NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS or
-                  NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS,
-                NotificationManager.Policy.PRIORITY_SENDERS_ANY,
-                NotificationManager.Policy.PRIORITY_SENDERS_STARRED
-              )
-              nm.notificationPolicy = allowCalls
-              policyChanged = true
-              nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
-            }
-            "calls" -> {
-              if (policyChanged && prevPolicy != null) { nm.notificationPolicy = prevPolicy; policyChanged = false }
-              nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS)
-            }
-            else -> {
-              if (policyChanged && prevPolicy != null) { nm.notificationPolicy = prevPolicy; policyChanged = false }
-              nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE)
-            }
+          val mediaCat = if (Build.VERSION.SDK_INT >= 28) NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA else 0
+          val cats = when (bibleModeScope) {
+            "notifications" -> mediaCat or NotificationManager.Policy.PRIORITY_CATEGORY_CALLS or NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS or NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS
+            "calls" -> mediaCat or NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS
+            else -> mediaCat
           }
+          nm.notificationPolicy = NotificationManager.Policy(
+            cats,
+            NotificationManager.Policy.PRIORITY_SENDERS_ANY,
+            NotificationManager.Policy.PRIORITY_SENDERS_STARRED
+          )
+          policyChanged = true
+          nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
           dndApplied = true
         }
       } else if (dndApplied) {

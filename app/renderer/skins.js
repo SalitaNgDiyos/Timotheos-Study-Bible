@@ -200,6 +200,27 @@
     ['leather', 'Debossed Fine Leather'],
     ['aperture', 'Date-Window Aperture']
   ];
+  const WM_PAGE_SURFACES = [
+    ['default', 'Default (from background)'],
+    ['none', 'Smooth solid (no texture)'],
+    ['cloth', 'Bookcloth Weave'],
+    ['brushed', 'Brushed Hairline Metal'],
+    ['glass', 'Soft Frosted Sheen'],
+    ['fluted', 'Fluted Vertical Ribbing'],
+    ['bookplate', 'Inlaid Bookplate Vignette'],
+    ['sunray', 'Sunray Dial Glow'],
+    ['leather', 'Debossed Fine Leather']
+  ];
+  const WM_PAGE_TONES = {
+    default:   { name: 'Default (from background)', dark: null },
+    obsidian:  { name: 'Obsidian · dark', dark: true, bg: '#131417', bg2: '#1b1d22', card: '#20232a', line: 'rgba(255,255,255,.09)', ink: '#f2ece0', muted: '#958f83', acc: '#d8b46f', recTone: 'obsidian', recKey: 'gold' },
+    alabaster: { name: 'Alabaster · light', dark: false, bg: '#faf7f1', bg2: '#f0eae0', card: '#ffffff', line: 'rgba(45,34,20,.10)', ink: '#1e1b18', muted: '#70685c', acc: '#9a7239', recTone: 'alabaster', recKey: 'gold' },
+    linen:     { name: 'Warm Linen · light', dark: false, bg: '#ebe2d1', bg2: '#e0d5c0', card: '#f5eee0', line: 'rgba(85,58,32,.14)', ink: '#2f2114', muted: '#6b5845', acc: '#8c5a26', recTone: 'linen', recKey: 'copper' },
+    navy:      { name: 'Tailored Navy · dark', dark: true, bg: '#131d30', bg2: '#1a2740', card: '#20304f', line: 'rgba(212,182,115,.16)', ink: '#eff3fa', muted: '#93a2bd', acc: '#dfb860', recTone: 'navy', recKey: 'gold' },
+    walnut:    { name: 'Espresso Walnut · dark', dark: true, bg: '#1d150f', bg2: '#291e16', card: '#31241a', line: 'rgba(235,208,148,.14)', ink: '#f0e2ca', muted: '#a5917a', acc: '#e2b578', recTone: 'walnut', recKey: 'copper' },
+    oxblood:   { name: 'Imperial Oxblood · dark', dark: true, bg: '#2b1015', bg2: '#3b161d', card: '#451a22', line: 'rgba(232,198,130,.16)', ink: '#faf1e2', muted: '#bfa19b', acc: '#e3c078', recTone: 'oxblood', recKey: 'gold' },
+    forest:    { name: 'Botanical Forest · dark', dark: true, bg: '#112119', bg2: '#183024', card: '#1e3b2c', line: 'rgba(220,200,138,.15)', ink: '#eef5ef', muted: '#8fa99a', acc: '#d4ba77', recTone: 'forest', recKey: 'brass' }
+  };
   const WM_TONES = {
     matched:   { name: 'Matched to page' },
     obsidian:  { name: 'Obsidian', base: '#181715', top: '#272522', bot: '#141311', ink: '#faf6ee', ring: 'rgba(216,180,111,.34)', inlay: 'rgba(216,180,111,.46)', hi: 'rgba(255,250,235,.15)', lo: 'rgba(255,255,255,.045)', glass: 'rgba(22,21,19,.74)', well: 'rgba(0,0,0,.36)', wline: 'rgba(255,255,255,.09)', sh: '0 8px 20px rgba(12,10,8,.28)' },
@@ -234,6 +255,8 @@
     const O = window.TimotheosOptions; const a = (O && O.appearance ? O.appearance() : null) || {};
     return {
       page: WM_PAGES[a.wmPage] ? a.wmPage : 'skin',
+      pageSurface: WM_PAGE_SURFACES.some(x => x[0] === a.wmPageSurface) ? a.wmPageSurface : 'default',
+      pageTone: WM_PAGE_TONES[a.wmPageTone] ? a.wmPageTone : 'default',
       surface: WM_SURFACES.some(x => x[0] === a.wmSurface) ? a.wmSurface : 'brushed',
       tone: WM_TONES[a.wmTone] ? a.wmTone : 'matched',
       finish: a.wmFinish === 'enamel' ? 'enamel' : 'metal',
@@ -257,10 +280,24 @@
       '--p-float': p.card, '--p-tabs': rgba(p.bg, .97), '--p-pop': dk ? p.card : p.ink, '--p-popink': dk ? p.ink : p.bg
     };
   }
+  function pageSurfaceStyle(surf, dk) {
+    const lo = dk ? 'rgba(255,255,255,.038)' : 'rgba(65,48,24,.042)';
+    const hi = dk ? 'rgba(255,250,235,.075)' : 'rgba(255,255,255,.55)';
+    if (surf === 'none') return { tex: 'none', size: 'auto', vig: 'none' };
+    if (surf === 'cloth') return { tex: `repeating-linear-gradient(45deg,${lo} 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,${lo} 0 1px,transparent 1px 4px)`, size: 'auto', vig: 'none' };
+    if (surf === 'brushed') return { tex: `repeating-linear-gradient(0deg,transparent 0 1px,${lo} 1px 2px),linear-gradient(125deg,transparent 20%,${hi} 48%,transparent 68%)`, size: 'auto', vig: 'none' };
+    if (surf === 'glass') return { tex: `linear-gradient(180deg,${hi} 0%,transparent 36%,${lo} 100%)`, size: 'auto', vig: dk ? 'inset 0 0 36px rgba(255,255,255,.04)' : 'inset 0 0 36px rgba(60,45,20,.05)' };
+    if (surf === 'fluted') return { tex: `repeating-linear-gradient(90deg,${lo} 0 1px,transparent 1px 6px)`, size: 'auto', vig: 'none' };
+    if (surf === 'bookplate') return { tex: `radial-gradient(ellipse at 50% 35%,${hi} 0%,transparent 70%)`, size: 'auto', vig: dk ? 'inset 0 0 46px rgba(0,0,0,.38)' : 'inset 0 0 44px rgba(105,68,26,.14)' };
+    if (surf === 'sunray') return { tex: `radial-gradient(ellipse 95% 65% at 50% 0%,${hi} 0%,transparent 62%)`, size: 'auto', vig: 'none' };
+    if (surf === 'leather') return { tex: `radial-gradient(${lo} .8px,transparent .8px)`, size: '4px 4px', vig: dk ? 'inset 0 0 42px rgba(0,0,0,.35)' : 'inset 0 0 36px rgba(95,62,28,.11)' };
+    return null;
+  }
   function applyWatchmaker(skinId, dk) {
     const cfg = wmCfg();
+    const pt = cfg.pageTone !== 'default' ? WM_PAGE_TONES[cfg.pageTone] : null;
     const pg = cfg.page !== 'skin' ? WM_PAGES[cfg.page] : null;
-    const rec = pg ? [pg.recTone, pg.recKey] : (SKIN_WM_REC[skinId] || (dk ? ['obsidian', 'gold'] : ['obsidian', 'gold']));
+    const rec = pt ? [pt.recTone, pt.recKey] : (pg ? [pg.recTone, pg.recKey] : (SKIN_WM_REC[skinId] || ['obsidian', 'gold']));
     const toneId = cfg.tone === 'matched' ? rec[0] : cfg.tone;
     const keyId = cfg.key === 'matched' ? rec[1] : cfg.key;
     const tn = WM_TONES[toneId] || WM_TONES.obsidian;
@@ -286,9 +323,10 @@
     root.style.setProperty('--wm-k-mink', ky.mink);
     root.style.setProperty('--wm-k-enamel', ky.enamel);
     root.style.setProperty('--wm-k-eink', ky.eink);
-    root.style.setProperty('--p-bg-tex', pg ? pg.tex : 'none');
-    root.style.setProperty('--p-bg-size', pg ? pg.size : 'auto');
-    root.style.setProperty('--p-vignette', pg ? pg.vig : 'none');
+    const ps = pageSurfaceStyle(cfg.pageSurface, dk);
+    root.style.setProperty('--p-bg-tex', ps ? ps.tex : (pg ? pg.tex : 'none'));
+    root.style.setProperty('--p-bg-size', ps ? ps.size : (pg ? pg.size : 'auto'));
+    root.style.setProperty('--p-vignette', ps ? ps.vig : (pg ? pg.vig : 'none'));
     root.style.setProperty('--wm-orb-bg', dk ? 'rgba(30,33,41,.86)' : 'rgba(255,252,246,.88)');
     root.style.setProperty('--wm-orb-line', dk ? 'rgba(255,255,255,.11)' : 'rgba(45,34,20,.12)');
     root.style.setProperty('--wm-orb-ink', dk ? '#d6cfc0' : '#332e27');
@@ -301,17 +339,19 @@
   }
   function effDark() {
     const cfg = wmCfg();
+    if (cfg.pageTone !== 'default' && WM_PAGE_TONES[cfg.pageTone]) return !!WM_PAGE_TONES[cfg.pageTone].dark;
     if (cfg.page !== 'skin' && WM_PAGES[cfg.page]) return !!WM_PAGES[cfg.page].dark;
     const s = colorSkin(); return s ? !!s.dark : cur === 'a';
   }
   function colors() {
     if (!root.classList.contains('sk')) return;
     const cfg = wmCfg();
-    const pg = cfg.page !== 'skin' ? WM_PAGES[cfg.page] : null;
-    const s = pg ? null : colorSkin();
-    const vars = pg ? pageThemeVars(pg) : (s ? themeVars(s) : null);
+    const pt = cfg.pageTone !== 'default' ? WM_PAGE_TONES[cfg.pageTone] : null;
+    const pg = !pt && cfg.page !== 'skin' ? WM_PAGES[cfg.page] : null;
+    const s = (pt || pg) ? null : colorSkin();
+    const vars = pt ? pageThemeVars(pt) : (pg ? pageThemeVars(pg) : (s ? themeVars(s) : null));
     for (const k of PV) { if (vars) root.style.setProperty(k, vars[k]); else root.style.removeProperty(k); }
-    root.classList.toggle('sk-themed', !!(pg || s));
+    root.classList.toggle('sk-themed', !!(pt || pg || s));
     const dk = effDark();
     root.dataset.theme = dk ? 'dark' : 'light';
     lsSet('tw.splashDark', dk ? '1' : '0');
@@ -448,6 +488,12 @@
     const refTxt = (p && p.rn && typeof state !== 'undefined' && state.ref) ? p.rn(state.ref) : ((p && p.par && p.par.label(ti)) || 'Last passage');
     const bibAbbr = (p && p.par && p.par.shortAbbr) ? p.par.shortAbbr(ti) : ((p && p.bibleAbbr && p.bibleAbbr()) || 'Bible');
     const curBid = (typeof views === 'function' && views()[ti] && views()[ti].bible) || (typeof state !== 'undefined' && state.settings && state.settings.openBibles && state.settings.openBibles[0]) || '';
+    const allBibles = (typeof state !== 'undefined' && state.modules && state.modules.bibles) || [];
+    const bibleOpts = allBibles.map(b => {
+      const inf = (typeof state !== 'undefined' && state.infos && state.infos.get(b.id)) || {};
+      const lbl = (inf.abbr || b.abbr || b.name) + (inf.title && inf.title !== (inf.abbr || b.abbr) ? ` — ${inf.title}` : '');
+      return `<option value="${esc(b.id)}"${b.id === curBid ? ' selected' : ''}>${esc(lbl)}</option>`;
+    }).join('');
     const chips = ['Peace', 'Strength', 'Wisdom', 'Comfort', 'Forgive', 'Hope', 'Faith', 'Grace'];
     const availBooks = new Set((typeof state !== 'undefined' && state.nav || []).map(x => x.id));
     const topicPool = INTERESTING_TOPICS.filter(t => !availBooks.size || availBooks.has(t[2]));
@@ -489,10 +535,11 @@
         <div class="pw-q" style="margin-top:14px">
           <span>2. Where would you like to look?</span>
           <div class="pw-scopes">
-            <button type="button" class="pw-sc on" data-pw-sc="cur">${esc(bibAbbr || 'Current Bible')}</button>
+            <button type="button" class="pw-sc on" data-pw-sc="cur">One Bible</button>
             <button type="button" class="pw-sc" data-pw-sc="all">All Bibles</button>
             <button type="button" class="pw-sc" data-pw-sc="books">Books &amp; Library</button>
           </div>
+          ${bibleOpts ? `<select id="pwBibleSel" class="pw-bsel" aria-label="Choose Bible to search">${bibleOpts}</select>` : ''}
         </div>
         <div class="pw-acts">
           <button type="button" class="pw-btn" data-pw="back">Back</button>
@@ -520,14 +567,21 @@
       const inp = el.querySelector('#pwWords');
       const q = (inp ? inp.value : '').trim();
       if (!q) { if (inp) inp.focus(); return; }
+      const bsel = el.querySelector('#pwBibleSel');
+      const targetBid = (bsel && bsel.value) || curBid;
       close();
       if (window.PUI && PUI.search) {
         if (scope === 'books') PUI.search({ q, mode: 'books' });
-        else if (scope === 'cur' && curBid) PUI.search({ q, only: curBid });
+        else if (scope === 'cur' && targetBid) PUI.search({ q, only: targetBid });
         else PUI.search({ q });
       }
     };
     el.addEventListener('change', e => {
+      if (e.target && e.target.id === 'pwBibleSel') {
+        scope = 'cur';
+        el.querySelectorAll('[data-pw-sc]').forEach(b => b.classList.toggle('on', b.dataset.pwSc === 'cur'));
+        return;
+      }
       if (e.target && e.target.id === 'pwEnableCb') {
         const O = window.TimotheosOptions;
         if (O && O.appearance) {
@@ -548,7 +602,13 @@
       const ch = e.target.closest('[data-pw-chip]');
       if (ch) { const inp = el.querySelector('#pwWords'); if (inp) { inp.value = ch.dataset.pwChip; inp.focus(); } return; }
       const sc = e.target.closest('[data-pw-sc]');
-      if (sc) { scope = sc.dataset.pwSc; el.querySelectorAll('[data-pw-sc]').forEach(b => b.classList.toggle('on', b === sc)); return; }
+      if (sc) {
+        scope = sc.dataset.pwSc;
+        el.querySelectorAll('[data-pw-sc]').forEach(b => b.classList.toggle('on', b === sc));
+        const bsel = el.querySelector('#pwBibleSel');
+        if (bsel) bsel.style.display = scope === 'cur' ? '' : 'none';
+        return;
+      }
       const act = e.target.closest('[data-pw]');
       if (!act) return;
       const k = act.dataset.pw;
@@ -642,5 +702,5 @@
     new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, openBibleModeDialog, WM: { PAGES: WM_PAGES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
+  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, openBibleModeDialog, WM: { PAGES: WM_PAGES, PAGE_SURFACES: WM_PAGE_SURFACES, PAGE_TONES: WM_PAGE_TONES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
 })();
