@@ -128,7 +128,8 @@
     skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true, addedSameColor: false,
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
-    tbMode: 'both', density: 'comfy', showStatus: true, customSkins: {}
+    tbMode: 'both', density: 'comfy', showStatus: true, customSkins: {},
+    wmPage: 'skin', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched'
   };
   const BUNDLED = ['Gentium Plus', 'Literata', 'Source Serif 4', 'Inter', 'Noto Serif Hebrew'];
   const COMMON = ['Cambria', 'Constantia', 'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', 'Segoe UI', 'Calibri', 'Verdana', 'Tahoma', 'Arial', 'SBL Greek', 'SBL Hebrew', 'Ezra SIL', 'Cardo'];
@@ -731,9 +732,30 @@
     }).join('');
     $('#skinGrid').querySelectorAll('[data-skin]').forEach(b => b.onclick = () => {
       const id = b.dataset.skin;
-      if (phone) { A().phoneSkin = id; if (id === 'screen') { store(); apply(); } else setSkin(id); } else setSkin(id);
+      if (phone) { A().phoneSkin = id; A().wmPage = 'skin'; if (id === 'screen') { store(); apply(); } else setSkin(id); } else setSkin(id);
       fillSkinGrid();
+      syncWatchmakerForm();
     });
+  }
+
+  function syncWatchmakerForm() {
+    const WM = window.TimotheosSkins && TimotheosSkins.WM;
+    if (!WM || !$('#wmPageSel')) return;
+    const fill = (sel, pairs, val) => {
+      const el = $(sel); if (!el) return;
+      if (!el.options.length) el.innerHTML = pairs.map(([k, label]) => `<option value="${esc(k)}">${esc(label)}</option>`).join('');
+      el.value = val;
+    };
+    const cfg = WM.cfg();
+    fill('#wmPageSel', Object.entries(WM.PAGES).map(([k, v]) => [k, v.name]), cfg.page);
+    fill('#wmSurfaceSel', WM.SURFACES, cfg.surface);
+    fill('#wmToneSel', Object.entries(WM.TONES).map(([k, v]) => [k, v.name]), cfg.tone);
+    fill('#wmFinishSel', WM.FINISHES, cfg.finish);
+    fill('#wmKeySel', Object.entries(WM.KEYS).map(([k, v]) => [k, v.name]), cfg.key);
+    const pv = $('#wmPreview');
+    if (pv) {
+      pv.className = `wm-prev wm-tex-${cfg.surface} wm-fin-${cfg.finish}`;
+    }
   }
 
   function syncForm() {
@@ -764,6 +786,7 @@
     if ($('#optTreeAutoCollapse')) $('#optTreeAutoCollapse').checked = !!(state.settings && state.settings.treeAutoCollapse);
     if (window.TimotheosNet && TimotheosNet.syncUi) TimotheosNet.syncUi();
     if ($('#skinGrid').children.length) fillSkinGrid();
+    syncWatchmakerForm();
     renderShortcutsEditor();
   }
 
@@ -774,6 +797,11 @@
     $('#bgColor').oninput = () => set({ bgMode: 'color', bgColor: $('#bgColor').value });
     $('#bgTexture').onchange = () => set({ texture: $('#bgTexture').value });
     if ($('#paneTexture')) $('#paneTexture').onchange = () => set({ paneTexture: $('#paneTexture').value });
+    if ($('#wmPageSel')) $('#wmPageSel').onchange = () => set({ wmPage: $('#wmPageSel').value });
+    if ($('#wmSurfaceSel')) $('#wmSurfaceSel').onchange = () => set({ wmSurface: $('#wmSurfaceSel').value });
+    if ($('#wmToneSel')) $('#wmToneSel').onchange = () => set({ wmTone: $('#wmToneSel').value });
+    if ($('#wmFinishSel')) $('#wmFinishSel').onchange = () => set({ wmFinish: $('#wmFinishSel').value });
+    if ($('#wmKeySel')) $('#wmKeySel').onchange = () => set({ wmKey: $('#wmKeySel').value });
     const col = (id, k) => { $(id).oninput = () => { A().colors[k] = $(id).value; set({}); }; };
     col('#colWoj', 'woj'); if ($('#colAdded')) col('#colAdded', 'added'); col('#colVnum', 'vnum'); col('#colStrong', 'strong'); col('#colSel', 'sel');
     if ($('#optAddedSameColor')) $('#optAddedSameColor').onchange = () => set({ addedSameColor: $('#optAddedSameColor').checked });
