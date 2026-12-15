@@ -1296,6 +1296,32 @@ app.whenReady().then(async () => {
     if (res.userModules || res.importedModules) await rescanAll();
     return Object.assign(res, { settings });
   });
+  handle('backup:preparePlan', opts => {
+    const fb = require('./lib/fullbackup');
+    const stageDir = path.join(app.getPath('temp'), `tmbak-stage-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
+    const plan = fb.prepareBackupPlan(fullBackupCtx(), opts || {}, stageDir);
+    return {
+      name: `Timotheos-Backup_${fb.stampNow()}.tmbak`,
+      stageDir: plan.stageDir,
+      entries: plan.entries,
+      counts: plan.counts
+    };
+  });
+  handle('backup:inspectFile', filePath => {
+    const fb = require('./lib/fullbackup');
+    return { info: fb.inspectBackupFile(String(filePath || ''), app.getPath('temp')) };
+  });
+  handle('backup:restoreFile', async (filePath, opts) => {
+    const fb = require('./lib/fullbackup');
+    const fp = String(filePath || '');
+    const res = fb.restoreBackupFile(fp, fullBackupCtx(), opts || {}, app.getPath('temp'));
+    try {
+      const tmpRoot = path.resolve(app.getPath('temp'));
+      if (path.resolve(fp).startsWith(tmpRoot)) fs.rmSync(fp, { force: true });
+    } catch (_) {}
+    if (res.userModules || res.importedModules) await rescanAll();
+    return Object.assign(res, { settings });
+  });
   handle('ud:get', () => userData.get());
   handle('ud:set', (key, value) => userData.set(key, value));
   handle('plans:presets', () => Object.entries(plans.PRESETS).map(([id, p]) => ({ id, label: p.label, groups: p.groups })));
