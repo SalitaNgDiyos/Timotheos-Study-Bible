@@ -98,7 +98,82 @@ async function showLookup(o) {
 }
 window.showLookup = showLookup;
 
+const PC_WISDOM_VERSES = [
+  ['Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.', 'Proverbs 3:5–6'],
+  ['The fear of the LORD is the beginning of wisdom: and the knowledge of the holy is understanding.', 'Proverbs 9:10'],
+  ['The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he leadeth me beside the still waters.', 'Psalm 23:1–2'],
+  ['Thy word is a lamp unto my feet, and a light unto my path.', 'Psalm 119:105'],
+  ['Keep thy heart with all diligence; for out of it are the issues of life.', 'Proverbs 4:23'],
+  ['Be still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth.', 'Psalm 46:10'],
+  ['To every thing there is a season, and a time to every purpose under the heaven.', 'Ecclesiastes 3:1'],
+  ['Commit thy works unto the LORD, and thy thoughts shall be established.', 'Proverbs 16:3'],
+  ['The LORD is my light and my salvation; whom shall I fear? the LORD is the strength of my life; of whom shall I be afraid?', 'Psalm 27:1'],
+  ['Behold, the fear of the Lord, that is wisdom; and to depart from evil is understanding.', 'Job 28:28'],
+  ['A soft answer turneth away wrath: but grievous words stir up anger.', 'Proverbs 15:1'],
+  ['Delight thyself also in the LORD; and he shall give thee the desires of thine heart.', 'Psalm 37:4'],
+  ['The name of the LORD is a strong tower: the righteous runneth into it, and is safe.', 'Proverbs 18:10'],
+  ['So teach us to number our days, that we may apply our hearts unto wisdom.', 'Psalm 90:12'],
+  ['Iron sharpeneth iron; so a man sharpeneth the countenance of his friend.', 'Proverbs 27:17'],
+  ['I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth.', 'Psalm 121:1–2'],
+  ['For the LORD giveth wisdom: out of his mouth cometh knowledge and understanding.', 'Proverbs 2:6'],
+  ['Let us hear the conclusion of the whole matter: Fear God, and keep his commandments: for this is the whole duty of man.', 'Ecclesiastes 12:13'],
+  ['Create in me a clean heart, O God; and renew a right spirit within me.', 'Psalm 51:10'],
+  ['The liberal soul shall be made fat: and he that watereth shall be watered also himself.', 'Proverbs 11:25']
+];
+let pcSplashCtrl = null;
+function initPcSplash() {
+  const el = document.getElementById('pcSplash');
+  if (!el) return null;
+  const root = document.documentElement;
+  const isPhone = root.classList.contains('mobile') || root.classList.contains('sk') || /Android/i.test(navigator.userAgent);
+  const isDlg = root.classList.contains('dlgwin') || new URLSearchParams(location.search).has('dlg');
+  const isPop = !!(window.TimotheosPop && TimotheosPop.isPop && TimotheosPop.isPop());
+  if (isPhone || isDlg || isPop) { el.remove(); return null; }
+  const pool = PC_WISDOM_VERSES.slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  let idx = 0, timer = 0, closed = false;
+  const wrap = el.querySelector('#pcsVerseWrap'), qEl = el.querySelector('#pcsQuote'), rEl = el.querySelector('#pcsRef'), bar = el.querySelector('#pcsProgBar');
+  const show = (nextIdx, animate) => {
+    idx = (nextIdx + pool.length) % pool.length;
+    const [txt, ref] = pool[idx];
+    const paint = () => {
+      if (qEl) qEl.textContent = `“${txt}”`;
+      if (rEl) rEl.textContent = ref;
+      if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
+    };
+    if (!animate || !wrap) { paint(); return; }
+    wrap.classList.add('swap');
+    setTimeout(() => { paint(); wrap.classList.remove('swap'); }, 220);
+  };
+  const restartTimer = () => { clearInterval(timer); timer = setInterval(() => { if (!closed) show(idx + 1, true); }, 5000); };
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    clearInterval(timer);
+    document.removeEventListener('keydown', onKey);
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 260);
+  };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  el.querySelector('#pcsClose')?.addEventListener('click', close);
+  el.querySelector('#pcsGo')?.addEventListener('click', close);
+  el.querySelector('#pcsNext')?.addEventListener('click', () => { show(idx + 1, true); restartTimer(); });
+  show(0, false);
+  restartTimer();
+  return {
+    ready() {
+      if (closed) return;
+      el.classList.add('ready');
+      const st = el.querySelector('#pcsStatus');
+      if (st) st.textContent = 'Ready — click Continue whenever you’re ready';
+    },
+    close
+  };
+}
+
 async function init() {
+  pcSplashCtrl = initPcSplash();
   state.settings = await api.getSettings();
   if (state.settings.apocryphaPlacement === 'end') { state.settings.apocryphaPlacement = 'file'; api.setSettings({ apocryphaPlacement: 'file' }).catch(() => {}); }
   try {
@@ -139,6 +214,7 @@ async function init() {
   TimotheosTools.init();
   window.BOOK_ABBR = {}; for (const bk of await api.books()) window.BOOK_ABBR[bk.id] = bk.abbr;
   await refreshModules((await firstList) || undefined);
+  if (pcSplashCtrl) pcSplashCtrl.ready();
   if (window.TimotheosSkins && TimotheosSkins.onAppReady) TimotheosSkins.onAppReady();
   if (window.TimotheosI18n) TimotheosI18n.apply(state.settings.lang || 'en');
   if (dlgParam) { openStandaloneDialog(dlgParam, new URLSearchParams(location.search).get('arg') || ''); return; }
