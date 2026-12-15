@@ -929,6 +929,9 @@
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.try) sample(t.dataset.try);
       else if (t.id === 'ttsPiperInstall') {
+        if (window.TimotheosNet && !TimotheosNet.isAllowed(state.settings)) {
+          if (TimotheosNet.requireOnline && !(await TimotheosNet.requireOnline('Download Natural Voice'))) return;
+        }
         const pick = root.querySelector('#ttsPiperPick');
         const st = root.querySelector('#ttsPiperStatus');
         const id = pick ? pick.value : 'en_US-lessac-medium';

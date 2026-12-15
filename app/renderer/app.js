@@ -150,9 +150,12 @@ async function init() {
     }
   } catch (e) { /* the list stays as it was */ }
   if (window.TimotheosSkins && TimotheosSkins.onAppReady) TimotheosSkins.onAppReady();
-  if (window.TimotheosTour) TimotheosTour.auto().catch(() => {});   // first start: the tour; after an update: the tour of what is new (once, never when switched off)
   if (window.TimotheosI18n) TimotheosI18n.apply(state.settings.lang || 'en');
   if (dlgParam) { openStandaloneDialog(dlgParam, new URLSearchParams(location.search).get('arg') || ''); return; }
+  if (!popped && window.TimotheosNet && TimotheosNet.promptFirstRun) {
+    try { await TimotheosNet.promptFirstRun(); } catch (_) {}
+  }
+  if (window.TimotheosTour) TimotheosTour.auto().catch(() => {});   // first start: the tour; after an update: the tour of what is new (once, never when switched off)
   if (api.onSettingsChanged) api.onSettingsChanged(s => {
     if (!s) return;
     state.settings = (window.TimotheosPop && TimotheosPop.isPop && TimotheosPop.isPop() && TimotheosPop.mergeRemoteSettings)
@@ -162,9 +165,10 @@ async function init() {
     try { applyZoom(); renderFolders(); } catch (_) {}
   });
   if (popped) { TimotheosPop.afterInit(); return; }   // the start-up checks run in the main window only
-  setTimeout(() => { try { if (window.TimotheosOptions && TimotheosOptions.startupAutoSync) TimotheosOptions.startupAutoSync(); } catch (e) {} }, 3000);
-  setTimeout(() => { try { TimotheosUpdates.startup(); } catch (e) { /* the quiet look at start-up never gets in the way */ } }, 5000);
-  setTimeout(() => { try { if (window.TimotheosDownload && TimotheosDownload.checkModuleUpdatesStartup) TimotheosDownload.checkModuleUpdatesStartup(); } catch (e) {} }, 7500);
+  const netAllowed = () => !window.TimotheosNet || TimotheosNet.isAllowed(state.settings);
+  setTimeout(() => { try { if (netAllowed() && window.TimotheosOptions && TimotheosOptions.startupAutoSync) TimotheosOptions.startupAutoSync(); } catch (e) {} }, 3000);
+  setTimeout(() => { try { if (netAllowed()) TimotheosUpdates.startup(); } catch (e) { /* the quiet look at start-up never gets in the way */ } }, 5000);
+  setTimeout(() => { try { if (netAllowed() && window.TimotheosDownload && TimotheosDownload.checkModuleUpdatesStartup) TimotheosDownload.checkModuleUpdatesStartup(); } catch (e) {} }, 7500);
   if (api.onExternalSync) api.onExternalSync(handleExternalSync);
   setTimeout(() => { try { if (window.TimotheosPop) TimotheosPop.restore(); } catch (e) {} }, 1200);   // the popped-out windows of last time
 }

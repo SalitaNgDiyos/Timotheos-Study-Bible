@@ -670,6 +670,7 @@ const TimotheosDownload = (() => {
 
   async function autoUpdateBundledAmb(cat = null) {
     if (typeof state === 'undefined' || (state.settings && state.settings.ambAutoUpdate === false)) return null;
+    if (typeof window !== 'undefined' && window.TimotheosNet && !TimotheosNet.isAllowed(state.settings)) return null;
     if (!net()) return null;
     let mods = cat && Array.isArray(cat.modules) ? cat.modules : null;
     if (!mods) {
@@ -717,6 +718,7 @@ const TimotheosDownload = (() => {
   }
 
   async function checkModuleUpdates(interactive = false) {
+    if (typeof window !== 'undefined' && window.TimotheosNet && !TimotheosNet.isAllowed(typeof state !== 'undefined' ? state.settings : null)) return [];
     if (!net()) return [];
     const cat = await loadOfficial(true);
     let ambRes = null;
@@ -735,6 +737,7 @@ const TimotheosDownload = (() => {
 
   async function checkModuleUpdatesStartup() {
     if (typeof state !== 'undefined' && state.settings && state.settings.updAuto === false) return;
+    if (typeof window !== 'undefined' && window.TimotheosNet && !TimotheosNet.isAllowed(typeof state !== 'undefined' ? state.settings : null)) return;
     if (!net()) return;
     // On Electron desktop, skip heavy startup GitHub scraping / auto-import so startup never freezes;
     // users can still run module update checks on demand inside Download Modules.
@@ -792,6 +795,9 @@ const TimotheosDownload = (() => {
   }
   async function open() {
     if (!net()) return TimotheosModules.messageBox('Download modules', '<p>This build of Timotheos cannot download. Use <b>Import modules</b> with files you downloaded yourself.</p>');
+    if (typeof window !== 'undefined' && window.TimotheosNet && !TimotheosNet.isAllowed(typeof state !== 'undefined' ? state.settings : null)) {
+      if (!(await TimotheosNet.requireOnline('Download modules'))) return;
+    }
     active.clear();
     const p = TimotheosModules.modal('Download modules', frame(), [{ label: 'Close', value: null }], true);
     wire(); show();
