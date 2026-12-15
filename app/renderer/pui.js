@@ -1480,19 +1480,20 @@
   const gIdx = id => { const m = /^bv(\d+)$/.exec(id || ''); return m ? +m[1] : null; };
   const shortBibleCode = (raw, id) => {
     const s = String(raw || '').trim();
-    if (s && s.length <= 8 && !/\s/.test(s)) return s;
-    const stem = String(id || '').replace(/^\w+:/, '').replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9+_-]/g, '');
-    if (stem && stem.length >= 2 && stem.length <= 8) return stem === stem.toLowerCase() ? stem.toUpperCase() : stem;
-    if (!s) return stem ? stem.slice(0, 8) : 'Bible';
+    if (s && s.length <= 14) return s;
+    const stem = String(id || '').replace(/^\w+:/, '').replace(/\.[^.]+$/, '').trim();
+    if (stem && stem.length >= 2 && stem.length <= 14) return stem === stem.toLowerCase() ? stem.toUpperCase() : stem;
+    if (!s) return stem ? stem.slice(0, 12) : 'Bible';
     const clean = s.replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}+\s-]/gu, ' ').trim();
+    if (clean && clean.length <= 14) return clean;
     const parts = clean.split(/[\s-]+/).filter(Boolean);
     if (parts.length >= 2) {
       const skip = new Set(['of', 'the', 'and', 'in', 'to', 'for', 'with', 'a', 'an', 'ng', 'sa', 'na', 'at']);
       const sig = parts.filter((w, idx) => idx === 0 || !skip.has(w.toLowerCase()));
       const ac = (sig.length >= 2 ? sig : parts).map(w => w[0]).join('').toUpperCase();
-      return (ac + (/\+/.test(s) && !ac.includes('+') ? '+' : '')).slice(0, 7);
+      return (ac + (/\+/.test(s) && !ac.includes('+') ? '+' : '')).slice(0, 10);
     }
-    return clean.slice(0, 7) + (/\+$/.test(s) && !/\+$/.test(clean.slice(0, 7)) ? '+' : '');
+    return clean.slice(0, 12) + (/\+$/.test(s) && !/\+$/.test(clean.slice(0, 12)) ? '+' : '');
   };
   const par = {
     on: () => !!(window.TimotheosPhone && TimotheosPhone.splitId()),
