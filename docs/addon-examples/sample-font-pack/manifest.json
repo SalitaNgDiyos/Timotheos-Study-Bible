@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "org.timotheos.example.script-font-pack",
+  "type": "font",
+  "name": "Example Script Font Pack",
+  "version": "1.0.0",
+  "description": "Template showing how to bundle .woff2 or .ttf fonts into a zero-JS .tmfont package.",
+  "author": "Timotheos Community",
+  "license": "OFL-1.1",
+  "platforms": ["desktop", "android"],
+  "contributes": {
+    "fonts": [
+      {
+        "family": "My Study Serif",
+        "scripts": ["latin", "greek"],
+        "role": "bible",
+        "lineHeight": 1.48,
+        "files": {
+          "regular": "fonts/MyStudySerif-Regular.woff2",
+          "italic": "fonts/MyStudySerif-Italic.woff2",
+          "bold": "fonts/MyStudySerif-Bold.woff2"
+        }
+      }
+    ]
+  }
+}
