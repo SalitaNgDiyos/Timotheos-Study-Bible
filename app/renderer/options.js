@@ -129,7 +129,7 @@
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
     tbMode: 'both', density: 'comfy', showStatus: true, roundedWindow: false, nativeFrame: false, customSkins: {},
-    wmPage: 'skin', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched'
+    wmPage: 'skin', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched', wmMenuSide: 'left'
   };
   const BUNDLED = ['Gentium Plus', 'Literata', 'Source Serif 4', 'Inter', 'Noto Serif Hebrew'];
   const COMMON = ['Cambria', 'Constantia', 'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', 'Segoe UI', 'Calibri', 'Verdana', 'Tahoma', 'Arial', 'SBL Greek', 'SBL Hebrew', 'Ezra SIL', 'Cardo'];
@@ -665,9 +665,10 @@
     fill('#wmToneSel', Object.entries(WM.TONES).map(([k, v]) => [k, v.name]), cfg.tone);
     fill('#wmFinishSel', WM.FINISHES, cfg.finish);
     fill('#wmKeySel', Object.entries(WM.KEYS).map(([k, v]) => [k, v.name]), cfg.key);
+    fill('#wmMenuSideSel', WM.MENU_SIDES || [['left', 'Left'], ['right', 'Right']], cfg.menuSide);
     const pv = $('#wmPreview');
     if (pv) {
-      pv.className = `wm-prev wm-tex-${cfg.surface} wm-fin-${cfg.finish}`;
+      pv.className = `wm-prev wm-tex-${cfg.surface} wm-fin-${cfg.finish}${cfg.menuSide === 'right' ? ' wm-menu-right' : ''}`;
     }
   }
 
@@ -712,6 +713,7 @@
     if ($('#wmToneSel')) $('#wmToneSel').onchange = () => set({ wmTone: $('#wmToneSel').value });
     if ($('#wmFinishSel')) $('#wmFinishSel').onchange = () => set({ wmFinish: $('#wmFinishSel').value });
     if ($('#wmKeySel')) $('#wmKeySel').onchange = () => set({ wmKey: $('#wmKeySel').value });
+    if ($('#wmMenuSideSel')) $('#wmMenuSideSel').onchange = () => set({ wmMenuSide: $('#wmMenuSideSel').value });
     const col = (id, k) => { $(id).oninput = () => { A().colors[k] = $(id).value; set({}); }; };
     col('#colWoj', 'woj'); col('#colVnum', 'vnum'); col('#colStrong', 'strong'); col('#colSel', 'sel');
     document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => { delete A().colors[b.dataset.reset]; set({}); });
