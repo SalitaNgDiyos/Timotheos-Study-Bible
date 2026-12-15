@@ -5,12 +5,15 @@ package __PKG__
 import android.app.Activity
 import android.app.NotificationManager
 import android.Manifest
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Environment
 import android.os.PowerManager
 import android.graphics.Color
 import android.net.Uri
+import android.provider.MediaStore
 import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
@@ -247,6 +250,43 @@ class MainActivity : TauriActivity() {
           }
         }
       }
+    }
+
+    @JavascriptInterface
+    fun saveTbmCorrection(fileName: String, jsonBody: String) {
+      Thread {
+        var ok = false
+        try {
+          val raw = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+          val safeName = if (raw.endsWith(".json", ignoreCase = true)) raw else "$raw.json"
+          val bytes = jsonBody.toByteArray(Charsets.UTF_8)
+          if (Build.VERSION.SDK_INT >= 29) {
+            val cv = ContentValues().apply {
+              put(MediaStore.MediaColumns.DISPLAY_NAME, safeName)
+              put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+              put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/TBM-Corrections/")
+              put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = contentResolver.insert(MediaStore.Files.getContentUri("external"), cv)
+            if (uri != null) {
+              contentResolver.openOutputStream(uri)?.use { it.write(bytes); it.flush() }
+              val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+              contentResolver.update(uri, done, null, null)
+              ok = true
+            }
+          } else {
+            @Suppress("DEPRECATION")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "TBM-Corrections")
+            dir.mkdirs()
+            File(dir, safeName).writeBytes(bytes)
+            ok = true
+          }
+        } catch (_: Exception) { ok = false }
+        val status = if (ok) "ok" else "failed"
+        runOnUiThread {
+          web?.evaluateJavascript("window.__twTbmSaved && window.__twTbmSaved('$status')", null)
+        }
+      }.start()
     }
   }
 
