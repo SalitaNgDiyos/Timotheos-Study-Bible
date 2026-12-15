@@ -598,7 +598,7 @@ function openPopWin(label, relUrl, opts = {}) {
   pw.on('closed', () => {
     clearTimeout(bTimer);
     popWins.delete(key);
-    if (win && !win.isDestroyed()) {
+    if (!pw.__redocking && win && !win.isDestroyed()) {
       try { win.webContents.send('pop:msg', { t: 'closed', label: key }); } catch (_) {}
     }
   });
@@ -733,9 +733,10 @@ app.whenReady().then(async () => {
     }
     const pw = BrowserWindow.fromWebContents(e.sender);
     if (pw && pw !== win && !pw.isDestroyed()) {
+      pw.__redocking = true;
       try { pw.close(); } catch (_) {}
     }
-    return true;
+    return { ok: true, data: true };
   });
   handle('win:openDialog', (dlg, arg, opts) => openDialogWin(dlg, arg, opts || {}));
   ipcMain.handle('win:icon', (e, variant) => {
