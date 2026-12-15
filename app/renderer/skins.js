@@ -498,13 +498,14 @@
   function showWelcomePrompt() {
     if (!root.classList.contains('sk') || !wmCfg().welcomePrompt) return;
     if (document.getElementById('pWelcome')) return;
+    const allBibles = (typeof state !== 'undefined' && state.modules && state.modules.bibles) || [];
+    if (!allBibles.length) return;   // let the empty-state screen show Import / Restore from backup directly
     const p = window.PUI;
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const ti = (p && p.par) ? p.par.top() : 0;
     const refTxt = (p && p.rn && typeof state !== 'undefined' && state.ref) ? p.rn(state.ref) : ((p && p.par && p.par.label(ti)) || 'Last passage');
     const bibAbbr = (p && p.par && p.par.shortAbbr) ? p.par.shortAbbr(ti) : ((p && p.bibleAbbr && p.bibleAbbr()) || 'Bible');
     const curBid = (typeof views === 'function' && views()[ti] && views()[ti].bible) || (typeof state !== 'undefined' && state.settings && state.settings.openBibles && state.settings.openBibles[0]) || '';
-    const allBibles = (typeof state !== 'undefined' && state.modules && state.modules.bibles) || [];
     const bibleOpts = allBibles.map(b => {
       const inf = (typeof state !== 'undefined' && state.infos && state.infos.get(b.id)) || {};
       const lbl = (inf.abbr || b.abbr || b.name) + (inf.title && inf.title !== (inf.abbr || b.abbr) ? ` — ${inf.title}` : '');
