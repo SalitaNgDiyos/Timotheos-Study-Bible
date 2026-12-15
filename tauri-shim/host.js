@@ -269,7 +269,7 @@ const api = {
   userData: () => call('ud:get'), studyBackup: () => call('study:backup'), studyRestoreRead: () => call('study:restoreRead'), studyRestoreApply: (f, m) => call('study:restoreApply', f, m),
   backupPackB64: opts => call('backup:packB64', opts), backupInspectB64: b64 => call('backup:inspectB64', b64), backupRestoreB64: (b64, opts) => call('backup:restoreB64', b64, opts),
   backupPreparePlan: opts => call('backup:preparePlan', opts), backupInspectFile: p => call('backup:inspectFile', p), backupRestoreFile: (p, opts) => call('backup:restoreFile', p, opts),
-  backupCloudDelete: p => call('backup:cloudDelete', p),
+  backupCloudDelete: p => call('backup:cloudDelete', p), backupEstimate: () => call('backup:estimate'),
   setUserData: (k, v) => { if (popCh) popCh.postMessage({ t: 'ud', key: k, value: v, from: POP || 'main' }); return call('ud:set', k, v); },
   planPresets: () => call('plans:presets'), createPlan: (o, ids) => call('plans:create', o, ids), planCatchUp: p => call('plans:catchUp', p), planRestart: p => call('plans:restart', p),
   copyText: (t, h) => call('clipboard:write', t, h), print: () => call('print'), lookup: (k, key, b) => call('lookup', k, key, b),

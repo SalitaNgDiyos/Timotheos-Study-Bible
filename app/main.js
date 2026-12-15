@@ -1321,6 +1321,10 @@ app.whenReady().then(async () => {
     const fb = require('./lib/fullbackup');
     return { info: fb.inspectBackupFile(String(filePath || ''), app.getPath('temp')) };
   });
+  handle('backup:estimate', () => {
+    const fb = require('./lib/fullbackup');
+    return fb.estimateBackupSizes(fullBackupCtx());
+  });
   handle('backup:restoreFile', async (filePath, opts) => {
     const fb = require('./lib/fullbackup');
     const fp = String(filePath || '');
