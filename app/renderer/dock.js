@@ -1354,8 +1354,11 @@
     // the place a panel leaves when it floats stays empty (nothing beside it grows), and Dock puts it back there when that place is still free
     if (at.float) {
       const home = at.g.home; detach(id);
-      if (home && !L.areas.some(a => hit(a, home))) L.areas.push({ x0: home.x0, y0: home.y0, x1: home.x1, y1: home.y1, panels: [id], active: id });
+      L.hidden = (L.hidden || []).filter(x => x !== id);
+      const validHome = home && (home.x1 - home.x0 >= MINW - EPS) && (home.y1 - home.y0 >= MINH - EPS) && !L.areas.some(a => hit(a, home));
+      if (validHome) L.areas.push({ x0: home.x0, y0: home.y0, x1: home.x1, y1: home.y1, panels: [id], active: id });
       else placeHome(L, id);
+      if (focusMode) focusMode = false;
     } else {
       const el = PANELS.get(id).el.closest('.dgroup'); const r = el ? el.getBoundingClientRect() : { left: 200, top: 120 };
       const home = detach(id, true);
