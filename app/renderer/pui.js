@@ -357,7 +357,7 @@
   }
   function decorateAll() { $$('#workbench .bv').forEach(decorate); }
   const obs = new MutationObserver(ms => { if (!root.classList.contains('sk')) return; const secs = new Set(); for (const m of ms) { const s = m.target.closest && m.target.closest('.bv'); if (s) secs.add(s); } secs.forEach(decorate); });
-  window.addEventListener('load', () => { const w = $('#workbench'); if (w) obs.observe(w, { childList: true, subtree: true }); });
+  window.addEventListener('load', () => { if (!root.classList.contains('mobile') && !root.classList.contains('sk')) return; const w = $('#workbench'); if (w) obs.observe(w, { childList: true, subtree: true }); });
 
   /** the verse under an element: { v, row, cell, ref, col, sec } */
   function verseOf(el) {
@@ -1385,7 +1385,7 @@
     window.PUI_over = over;
     const later = () => { if (!pend) { pend = true; requestAnimationFrame(over); } };
     new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    window.addEventListener('load', () => new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }));
+    window.addEventListener('load', () => { if (!root.classList.contains('mobile') && !root.classList.contains('sk')) return; new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); });
   })();
   /* ---- popups that the old screens open (view menus, the Bible list, dialogs, Study Desk's panels) can be dragged back too ---- */
   let lastTap = null;
@@ -1419,6 +1419,7 @@
     const gone = new MutationObserver(() => { if (!m.isConnected) { gone.disconnect(); dropBack('menu'); } }); gone.observe(document.body, { childList: true });
   }
   window.addEventListener('load', () => {
+    if (!root.classList.contains('mobile') && !root.classList.contains('sk')) return;
     new MutationObserver(ms => { if (!root.classList.contains('sk')) return; for (const mu of ms) for (const n of mu.addedNodes) if (n.nodeType === 1 && n.classList.contains('bvmenu')) wireMenu(n); }).observe(document.body, { childList: true });
     const dlgBox = id => document.querySelector(`#${id} > .box, #${id} > div, #${id} > section`);
     const shut = id => { const el = document.getElementById(id); if (!el || el.classList.contains('hidden')) return;
