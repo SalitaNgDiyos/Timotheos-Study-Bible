@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "org.timotheos.example.olive-parchment",
+  "type": "skin",
+  "name": "Olive & Parchment (Example Skin)",
+  "version": "1.0.0",
+  "description": "Warm olive-leaf accents on soft parchment, with a matching phone Bible background preset.",
+  "author": "Timotheos Community",
+  "license": "CC-BY-4.0",
+  "platforms": ["desktop", "android"],
+  "contributes": {
+    "themes": [
+      {
+        "id": "olive-light",
+        "label": "Olive Parchment",
+        "mode": "light",
+        "vars": {
+          "bg": "#f6f4ec",
+          "panel": "#ece8da",
+          "card": "#fdfcf7",
+          "line": "#d6d0bc",
+          "text": "#23251d",
+          "muted": "#626756",
+          "accent": "#4d6b3c",
+          "accent-soft": "#e3ecd9",
+          "heading": "#364f29",
+          "textbg": "#fbf9f1",
+          "tool": "#e7e3d3",
+          "tooltext": "#23251d"
+        },
+        "css": "themes/olive.css"
+      }
+    ],
+    "phonePresets": {
+      "bibleBackgrounds": [
+        {
+          "id": "olive-vellum",
+          "label": "Olive Vellum",
+          "bg": "#f6f4ec",
+          "ink": "#23251d",
+          "muted": "#626756",
+          "accent": "#4d6b3c",
+          "dark": false
+        }
+      ],
+      "keycaps": [
+        {
+          "id": "olive-enamel",
+          "label": "Olive Grove",
+          "bg": "#4d6b3c",
+          "ink": "#f6f4ec",
+          "border": "rgba(255,255,255,0.22)"
+        }
+      ]
+    }
+  }
+}
