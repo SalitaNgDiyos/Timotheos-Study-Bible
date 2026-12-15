@@ -497,6 +497,10 @@ async function refreshModules(list, opts) {
   const describeLater = () => { if ((state.modules.books || []).some(b => !b.opened)) api.describeModules().then(l => { state.allModules = Object.assign(l, { errors: state.modules.errors }); state.modules = visibleModules(state.allModules); renderDictSelects(); renderModuleManager(); TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); if (window.TimotheosBookViews) TimotheosBookViews.refreshAll(); }).catch(() => {}); };
   $('#empty').classList.toggle('hidden', ids.length > 0);
   const ei = $('#emptyImport'); if (ei && !ei.onclick) ei.onclick = () => runCommand('import');
+  const er = $('#emptyRestore'); if (er && !er.onclick) er.onclick = () => {
+    if (window.TimotheosBackup && TimotheosBackup.restoreLocal) TimotheosBackup.restoreLocal();
+    else if (window.TimotheosOptions && TimotheosOptions.open) TimotheosOptions.open('backup');
+  };
   const eg = $('#emptyGet'); if (eg && !eg.onclick) eg.onclick = () => runCommand('getModules');
   statusMods();
   $('#grid').classList.toggle('hidden', ids.length === 0);
