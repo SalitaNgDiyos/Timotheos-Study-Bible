@@ -58,7 +58,7 @@ class MainActivity : TauriActivity() {
     val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
     val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
     val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-    val top = if (hideStatusBar || bibleMode) cutout.top else bars.top
+    val top = if (hideStatusBar) cutout.top else bars.top
     val bottom = if (ime.bottom > 0) ime.bottom else if (edge) 0 else bars.bottom
     v.setPadding(bars.left, top, bars.right, bottom)
     val h = bars.bottom / resources.displayMetrics.density
@@ -125,15 +125,13 @@ class MainActivity : TauriActivity() {
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
-    if (hasFocus && (hideStatusBar || bibleMode)) applyStatusBar(true)
+    if (hasFocus && hideStatusBar) applyStatusBar(true)
   }
 
   override fun onResume() {
     super.onResume()
-    if (bibleMode) {
-      applyBibleModeDnd(true)
-      applyStatusBar(true)
-    }
+    if (bibleMode) applyBibleModeDnd(true)
+    if (hideStatusBar) applyStatusBar(true)
   }
 
   override fun onWebViewCreate(webView: WebView) {
@@ -366,7 +364,7 @@ class MainActivity : TauriActivity() {
     fun statusBar(hide: Boolean) {
       runOnUiThread {
         hideStatusBar = hide
-        applyStatusBar(hide || bibleMode)
+        applyStatusBar(hide)
       }
     }
 
@@ -395,7 +393,7 @@ class MainActivity : TauriActivity() {
         bibleMode = on
         bibleModeScope = if (scope == "notifications" || scope == "calls" || scope == "all") scope else "all"
         applyBibleModeDnd(on)
-        applyStatusBar(on || hideStatusBar)
+        if (!on) { hideStatusBar = false; applyStatusBar(false) }
       }
     }
   }
