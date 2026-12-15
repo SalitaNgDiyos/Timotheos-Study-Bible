@@ -344,6 +344,14 @@
     if (cfg.page !== 'skin' && WM_PAGES[cfg.page]) return !!WM_PAGES[cfg.page].dark;
     const s = colorSkin(); return s ? !!s.dark : cur === 'a';
   }
+  function previewCustom(draft) {
+    if (!root.classList.contains('sk') || !draft || !draft.v) return;
+    const vars = themeVars(draft);
+    for (const k of PV) root.style.setProperty(k, vars[k]);
+    root.classList.add('sk-themed');
+    root.dataset.theme = draft.dark ? 'dark' : 'light';
+    bars();
+  }
   function colors() {
     if (!root.classList.contains('sk')) return;
     const cfg = wmCfg();
@@ -711,5 +719,5 @@
     new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, openBibleModeDialog, WM: { PAGES: WM_PAGES, PAGE_SURFACES: WM_PAGE_SURFACES, PAGE_TONES: WM_PAGE_TONES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
+  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, previewCustom, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, openBibleModeDialog, WM: { PAGES: WM_PAGES, PAGE_SURFACES: WM_PAGE_SURFACES, PAGE_TONES: WM_PAGE_TONES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
 })();
