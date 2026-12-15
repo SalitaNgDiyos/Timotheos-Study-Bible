@@ -1198,6 +1198,82 @@ app.whenReady().then(async () => {
     userData.save();
     return { counts: sb.counts(userData.get()), kept: path.basename(keep) };
   });
+  // Full Timotheos Backup & Restore (.tmbak: settings, study data, user modules, optional add-ons & imported modules)
+  const fullBackupCtx = () => ({
+    settings,
+    userData: userData.get(),
+    lib,
+    userDataDir: app.getPath('userData'),
+    importedDir: MODULES_DIR(),
+    addonsDir: ADDONSDIR(),
+    appVersion: app.getVersion(),
+    applySettings: next => {
+      settings = Object.assign({}, next);
+      if (settings.apocryphaPlacement) canon.setOrder(settings.apocryphaPlacement);
+      saveSettings(true);
+    },
+    applyUserData: next => {
+      const sb = require('./lib/studybackup');
+      for (const k of sb.KEYS) if (next[k] !== undefined) userData.data[k] = next[k];
+      userData.save();
+    }
+  });
+  handle('backup:localSave', async opts => {
+    const fb = require('./lib/fullbackup');
+    const defName = `Timotheos-Backup_${fb.stampNow()}.tmbak`;
+    const r = await dialog.showSaveDialog(win, {
+      title: 'Save Timotheos Full Backup',
+      defaultPath: defName,
+      filters: [{ name: 'Timotheos Full Backup (.tmbak)', extensions: ['tmbak'] }]
+    });
+    if (r.canceled || !r.filePath) return { canceled: true };
+    const packed = fb.packBackup(fullBackupCtx(), opts || {});
+    await fs.promises.writeFile(r.filePath, packed.buffer);
+    return { canceled: false, path: r.filePath, counts: packed.counts, sizeBytes: packed.sizeBytes };
+  });
+  handle('backup:localInspect', async () => {
+    const fb = require('./lib/fullbackup');
+    const r = await dialog.showOpenDialog(win, {
+      title: 'Choose a Timotheos Full Backup (.tmbak)',
+      properties: ['openFile'],
+      filters: [{ name: 'Timotheos Full Backup (.tmbak)', extensions: ['tmbak', 'zip'] }]
+    });
+    if (r.canceled || !r.filePaths || !r.filePaths[0]) return { canceled: true };
+    const buf = await fs.promises.readFile(r.filePaths[0]);
+    return { canceled: false, path: r.filePaths[0], info: fb.inspectBackup(buf) };
+  });
+  handle('backup:localRestore', async (filePath, opts) => {
+    const fb = require('./lib/fullbackup');
+    const buf = await fs.promises.readFile(String(filePath));
+    const res = fb.restoreBackup(buf, fullBackupCtx(), opts || {});
+    if (res.userModules || res.importedModules) await rescanAll();
+    return Object.assign(res, { settings });
+  });
+  handle('backup:cloudSave', async opts => {
+    const fb = require('./lib/fullbackup');
+    const cfg = syncCfg();
+    if (!cfg.folder) throw new Error('Choose a cloud folder (Google Drive, Dropbox, or OneDrive) in Options → Sync (PC) first.');
+    const packed = fb.packBackup(fullBackupCtx(), opts || {});
+    const saved = await fb.cloudSaveBackup(cfg.folder, packed.buffer);
+    return { path: saved.path, name: saved.name, counts: packed.counts, sizeBytes: saved.sizeBytes };
+  });
+  handle('backup:cloudList', async () => {
+    const fb = require('./lib/fullbackup');
+    const cfg = syncCfg();
+    return { folder: cfg.folder || '', list: cfg.folder ? await fb.cloudListBackups(cfg.folder) : [] };
+  });
+  handle('backup:cloudInspect', async filePath => {
+    const fb = require('./lib/fullbackup');
+    const buf = await fb.cloudReadBackup(String(filePath));
+    return { path: String(filePath), info: fb.inspectBackup(buf) };
+  });
+  handle('backup:cloudRestore', async (filePath, opts) => {
+    const fb = require('./lib/fullbackup');
+    const buf = await fb.cloudReadBackup(String(filePath));
+    const res = fb.restoreBackup(buf, fullBackupCtx(), opts || {});
+    if (res.userModules || res.importedModules) await rescanAll();
+    return Object.assign(res, { settings });
+  });
   handle('ud:get', () => userData.get());
   handle('ud:set', (key, value) => userData.set(key, value));
   handle('plans:presets', () => Object.entries(plans.PRESETS).map(([id, p]) => ({ id, label: p.label, groups: p.groups })));
