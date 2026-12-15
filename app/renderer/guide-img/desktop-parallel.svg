@@ -1,0 +1,72 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Edmund P. Valdez -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 430" width="880" height="430">
+<defs>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#14171f"/><stop offset="100%" stop-color="#1d2230"/>
+  </linearGradient>
+  <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#e5c687"/><stop offset="100%" stop-color="#b88d42"/>
+  </linearGradient>
+  <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#485063"/><stop offset="50%" stop-color="#2c3240"/><stop offset="100%" stop-color="#3c4456"/>
+  </linearGradient>
+  <filter id="sh" x="-5%" y="-5%" width="110%" height="115%">
+    <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/>
+  </filter>
+  <style>
+    .ui { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    .sf { font-family: Georgia, 'Gentium Plus', serif; }
+    .mono { font-family: ui-monospace, 'Cascadia Code', monospace; }
+    .badge { font-size: 11px; font-weight: 700; fill: #14171f; }
+    .cap { font-size: 11px; font-weight: 600; fill: #d7dce6; }
+    .muted { font-size: 11px; fill: #8e98ad; }
+    .lbl { font-size: 12px; font-weight: 700; fill: #e8c77b; }
+    .sub { font-size: 11px; fill: #b8c2d6; }
+  </style>
+</defs>
+<rect width="880" height="430" rx="16" fill="url(#bgGrad)"/>
+
+  <rect x="24" y="20" width="832" height="330" rx="10" fill="#181b22" stroke="#343c4e" filter="url(#sh)"/>
+  <rect x="24" y="20" width="832" height="34" rx="10" fill="#232a3a"/>
+  <text x="42" y="42" class="ui" font-size="12" font-weight="700" fill="#e8c77b">Parallel Bibles · Set: Study Comparison</text>
+  <rect x="520" y="27" width="92" height="20" rx="8" fill="#3a4663" stroke="#5a6b91"/><text x="566.0" y="41.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#f5d791">★ Base: KJV</text>
+  <rect x="618" y="27" width="108" height="20" rx="8" fill="#2a3347" stroke="#46526d"/><text x="672.0" y="41.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#e5ecf8">Switch / Edit Set ▾</text>
+  <rect x="732" y="27" width="112" height="20" rx="8" fill="#2a3347" stroke="#46526d"/><text x="788.0" y="41.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#b8c3d9">Single Bible View</text>
+  <!-- 3 Columns -->
+  <rect x="34" y="64" width="266" height="274" rx="6" fill="#fbf9f3"/>
+  <rect x="34" y="64" width="266" height="26" rx="6" fill="#2a354d"/>
+  <text x="48" y="81" class="ui cap">★ KJV (Base)</text>
+  <rect x="42" y="100" width="250" height="86" rx="5" fill="#f2ead4"/>
+  <text x="50" y="118" class="sf" font-size="12.5" fill="#231f1a"><tspan font-weight="700" fill="#8b5a2b">16 </tspan>For God so loved the world,</text>
+  <text x="50" y="136" class="sf" font-size="12.5" fill="#231f1a">that he gave his only begotten</text>
+  <text x="50" y="154" class="sf" font-size="12.5" fill="#231f1a">Son, that whosoever believeth</text>
+  <text x="50" y="172" class="sf" font-size="12.5" fill="#231f1a">in him should not perish…</text>
+  <text x="50" y="210" class="sf" font-size="12.5" fill="#231f1a"><tspan font-weight="700" fill="#8b5a2b">17 </tspan>For God sent not his Son</text>
+  <text x="50" y="228" class="sf" font-size="12.5" fill="#231f1a">into the world to condemn…</text>
+
+  <rect x="307" y="64" width="266" height="274" rx="6" fill="#fbf9f3"/>
+  <rect x="307" y="64" width="266" height="26" rx="6" fill="#2a354d"/>
+  <text x="321" y="81" class="ui cap">AMB+ (Tagalog)</text>
+  <rect x="315" y="100" width="250" height="86" rx="5" fill="#f2ead4"/>
+  <text x="323" y="118" class="sf" font-size="12.5" fill="#231f1a"><tspan font-weight="700" fill="#8b5a2b">16 </tspan>Sapagkat gayon na lamang</text>
+  <text x="323" y="136" class="sf" font-size="12.5" fill="#231f1a">ang pag-ibig ng Diyos sa</text>
+  <text x="323" y="154" class="sf" font-size="12.5" fill="#231f1a">sanlibutan, na ibinigay Niya</text>
+  <text x="323" y="172" class="sf" font-size="12.5" fill="#231f1a">ang Kanyang bugtong na Anak…</text>
+  <text x="323" y="210" class="sf" font-size="12.5" fill="#231f1a"><tspan font-weight="700" fill="#8b5a2b">17 </tspan>Sapagkat hindi isinugo ng</text>
+  <text x="323" y="228" class="sf" font-size="12.5" fill="#231f1a">Diyos ang Anak sa sanlibutan…</text>
+
+  <rect x="580" y="64" width="266" height="274" rx="6" fill="#fbf9f3"/>
+  <rect x="580" y="64" width="266" height="26" rx="6" fill="#2a354d"/>
+  <text x="594" y="81" class="ui cap">TRi (Greek NT)</text>
+  <rect x="588" y="100" width="250" height="86" rx="5" fill="#f2ead4"/>
+  <text x="596" y="118" class="sf" font-size="12.5" fill="#231f1a"><tspan font-weight="700" fill="#8b5a2b">16 </tspan>Οὕτως γὰρ ἠγάπησεν ὁ Θεὸς</text>
+  <text x="596" y="136" class="sf" font-size="12.5" fill="#231f1a">τὸν κόσμον, ὥστε τὸν υἱὸν</text>
+  <text x="596" y="154" class="sf" font-size="12.5" fill="#231f1a">αὐτοῦ τὸν μονογενῆ ἔδωκεν…</text>
+  <text x="596" y="210" class="sf" font-size="12.5" fill="#231f1a"><tspan font-weight="700" fill="#8b5a2b">17 </tspan>οὐ γὰρ ἀπέστειλεν ὁ Θεὸς</text>
+  <text x="596" y="228" class="sf" font-size="12.5" fill="#231f1a">τὸν υἱὸν αὐτοῦ εἰς τὸν κόσμον…</text>
+
+  <circle cx="40" cy="382" r="11" fill="url(#goldGrad)"/><text x="40" y="386" text-anchor="middle" class="ui badge">1</text><text x="58" y="386" class="ui lbl">Synchronized Rows</text><text x="58" y="401" class="ui sub">Every verse aligns across translations</text>
+  <circle cx="325" cy="382" r="11" fill="url(#goldGrad)"/><text x="325" y="386" text-anchor="middle" class="ui badge">2</text><text x="343" y="386" class="ui lbl">Custom Parallel Sets</text><text x="343" y="401" class="ui sub">Save named groups &amp; reorder columns</text>
+  <circle cx="615" cy="382" r="11" fill="url(#goldGrad)"/><text x="615" y="386" text-anchor="middle" class="ui badge">3</text><text x="633" y="386" class="ui lbl">Inline or Dedicated</text><text x="633" y="401" class="ui sub">Toggle parallel right inside any Bible view</text>
+
+</svg>

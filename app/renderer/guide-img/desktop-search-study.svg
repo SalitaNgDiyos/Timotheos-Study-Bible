@@ -1,0 +1,76 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Edmund P. Valdez -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 430" width="880" height="430">
+<defs>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#14171f"/><stop offset="100%" stop-color="#1d2230"/>
+  </linearGradient>
+  <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#e5c687"/><stop offset="100%" stop-color="#b88d42"/>
+  </linearGradient>
+  <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#485063"/><stop offset="50%" stop-color="#2c3240"/><stop offset="100%" stop-color="#3c4456"/>
+  </linearGradient>
+  <filter id="sh" x="-5%" y="-5%" width="110%" height="115%">
+    <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/>
+  </filter>
+  <style>
+    .ui { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    .sf { font-family: Georgia, 'Gentium Plus', serif; }
+    .mono { font-family: ui-monospace, 'Cascadia Code', monospace; }
+    .badge { font-size: 11px; font-weight: 700; fill: #14171f; }
+    .cap { font-size: 11px; font-weight: 600; fill: #d7dce6; }
+    .muted { font-size: 11px; fill: #8e98ad; }
+    .lbl { font-size: 12px; font-weight: 700; fill: #e8c77b; }
+    .sub { font-size: 11px; fill: #b8c2d6; }
+  </style>
+</defs>
+<rect width="880" height="430" rx="16" fill="url(#bgGrad)"/>
+
+  <!-- Search Panel -->
+  <rect x="24" y="20" width="410" height="330" rx="10" fill="#181b22" stroke="#343c4e" filter="url(#sh)"/>
+  <rect x="24" y="20" width="410" height="30" rx="10" fill="#232c3d"/>
+  <text x="40" y="39" class="ui cap">Bible &amp; Book Search</text>
+  <rect x="38" y="60" width="100" height="22" rx="8" fill="#3b4a69" stroke="#5c7099"/><text x="88.0" y="75.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#f5d791">Word Search</text>
+  <rect x="144" y="60" width="108" height="22" rx="8" fill="#242b3a" stroke="#394358"/><text x="198.0" y="75.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#b6c0d4">Book Search</text>
+  <rect x="38" y="90" width="300" height="28" rx="6" fill="#12151c" stroke="#44506b"/>
+  <text x="48" y="108" class="mono" font-size="11.5" fill="#e6ebf5">"grace" AND G26  (NT)</text>
+  <rect x="344" y="90" width="76" height="28" rx="8" fill="#b88d42" stroke="#d9b56c"/><text x="382.0" y="108.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#14171f">Find</text>
+  <text x="38" y="138" class="ui muted">42 verses in 14 books  ·  Right-click any hit for actions</text>
+  <rect x="38" y="148" width="382" height="54" rx="6" fill="#1f2431" stroke="#30384b"/>
+  <text x="48" y="166" class="ui" font-size="11.5" font-weight="700" fill="#e8c77b">John 1:14 · KJV</text>
+  <text x="48" y="184" class="ui" font-size="11" fill="#dbe2f0">…full of <tspan font-weight="700" fill="#f5d791">grace</tspan> and truth.</text>
+  <rect x="38" y="208" width="382" height="54" rx="6" fill="#1f2431" stroke="#30384b"/>
+  <text x="48" y="226" class="ui" font-size="11.5" font-weight="700" fill="#e8c77b">Ephesians 2:8 · KJV</text>
+  <text x="48" y="244" class="ui" font-size="11" fill="#dbe2f0">For by <tspan font-weight="700" fill="#f5d791">grace</tspan> are ye saved through faith…</text>
+  <rect x="38" y="268" width="382" height="68" rx="6" fill="#1b212d" stroke="#334157"/>
+  <text x="48" y="286" class="ui" font-size="11" font-weight="700" fill="#8ab4f8">Syntax Helpers:  +phrase  AND  OR  NEAR  G26</text>
+  <text x="48" y="304" class="ui muted">Search Bibles by Strong’s numbers, lemmas, ranges,</text>
+  <text x="48" y="320" class="ui muted">or search across your entire Commentary &amp; Book library.</text>
+
+  <!-- My Study Panel -->
+  <rect x="446" y="20" width="410" height="330" rx="10" fill="#181b22" stroke="#343c4e" filter="url(#sh)"/>
+  <rect x="446" y="20" width="410" height="30" rx="10" fill="#32283d"/>
+  <text x="462" y="39" class="ui cap">My Study · Notes, Highlights, Lists &amp; Plans</text>
+  <rect x="460" y="60" width="68" height="22" rx="8" fill="#4a3a5e" stroke="#6b5585"/><text x="494.0" y="75.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#f5d791">Notes</text>
+  <rect x="534" y="60" width="82" height="22" rx="8" fill="#242b3a" stroke="#394358"/><text x="575.0" y="75.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#b6c0d4">Highlights</text>
+  <rect x="622" y="60" width="82" height="22" rx="8" fill="#242b3a" stroke="#394358"/><text x="663.0" y="75.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#b6c0d4">Bookmarks</text>
+  <rect x="710" y="60" width="56" height="22" rx="8" fill="#242b3a" stroke="#394358"/><text x="738.0" y="75.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#b6c0d4">Lists</text>
+  <rect x="772" y="60" width="68" height="22" rx="8" fill="#242b3a" stroke="#394358"/><text x="806.0" y="75.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#b6c0d4">Plans</text>
+  <rect x="460" y="94" width="382" height="72" rx="6" fill="#1f2431" stroke="#343d52"/>
+  <text x="472" y="114" class="ui" font-size="11.5" font-weight="700" fill="#e8c77b">My Topical Verses · Grace › Free Gift</text>
+  <text x="472" y="132" class="ui" font-size="11" fill="#dbe2f0">Organize notes by Topic &amp; Subtopic, automatically</text>
+  <text x="472" y="148" class="ui" font-size="11" fill="#dbe2f0">building your own personal study dictionary.</text>
+  <rect x="460" y="176" width="382" height="72" rx="6" fill="#1f2431" stroke="#343d52"/>
+  <text x="472" y="196" class="ui" font-size="11.5" font-weight="700" fill="#8ad4a0">Highlights &amp; Underlines</text>
+  <rect x="472" y="208" width="22" height="16" rx="4" fill="#f7e074"/><rect x="500" y="208" width="22" height="16" rx="4" fill="#88d498"/><rect x="528" y="208" width="22" height="16" rx="4" fill="#8bb9f0"/><rect x="556" y="208" width="22" height="16" rx="4" fill="#f09bb4"/><rect x="584" y="208" width="22" height="16" rx="4" fill="#c7a2f0"/>
+  <text x="618" y="220" class="ui muted">Word or whole-verse marks</text>
+  <rect x="460" y="258" width="382" height="78" rx="6" fill="#1f2431" stroke="#343d52"/>
+  <text x="472" y="278" class="ui" font-size="11.5" font-weight="700" fill="#e8c77b">Reading Plans &amp; Study Backup</text>
+  <text x="472" y="296" class="ui muted">Track daily chapters with catch-up support, and</text>
+  <text x="472" y="312" class="ui muted">back up / restore all notes &amp; highlights anytime.</text>
+
+  <circle cx="40" cy="382" r="11" fill="url(#goldGrad)"/><text x="40" y="386" text-anchor="middle" class="ui badge">1</text><text x="58" y="386" class="ui lbl">Fast Offline Search</text><text x="58" y="401" class="ui sub">Words, phrases, Strong’s, &amp; Books</text>
+  <circle cx="335" cy="382" r="11" fill="url(#goldGrad)"/><text x="335" y="386" text-anchor="middle" class="ui badge">2</text><text x="353" y="386" class="ui lbl">Structured Notes</text><text x="353" y="401" class="ui sub">Topic › Subtopic personal dictionary</text>
+  <circle cx="625" cy="382" r="11" fill="url(#goldGrad)"/><text x="625" y="386" text-anchor="middle" class="ui badge">3</text><text x="643" y="386" class="ui lbl">Safe Local Data</text><text x="643" y="401" class="ui sub">1-click study backup &amp; restore</text>
+
+</svg>

@@ -1,0 +1,95 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Edmund P. Valdez -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" width="880" height="480">
+<defs>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#14171f"/><stop offset="100%" stop-color="#1d2230"/>
+  </linearGradient>
+  <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#e5c687"/><stop offset="100%" stop-color="#b88d42"/>
+  </linearGradient>
+  <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#485063"/><stop offset="50%" stop-color="#2c3240"/><stop offset="100%" stop-color="#3c4456"/>
+  </linearGradient>
+  <filter id="sh" x="-5%" y="-5%" width="110%" height="115%">
+    <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/>
+  </filter>
+  <style>
+    .ui { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    .sf { font-family: Georgia, 'Gentium Plus', serif; }
+    .mono { font-family: ui-monospace, 'Cascadia Code', monospace; }
+    .badge { font-size: 11px; font-weight: 700; fill: #14171f; }
+    .cap { font-size: 11px; font-weight: 600; fill: #d7dce6; }
+    .muted { font-size: 11px; fill: #8e98ad; }
+    .lbl { font-size: 12px; font-weight: 700; fill: #e8c77b; }
+    .sub { font-size: 11px; fill: #b8c2d6; }
+  </style>
+</defs>
+<rect width="880" height="480" rx="16" fill="url(#bgGrad)"/>
+
+  <!-- Phone 1: Watchmaker Toolbar + Paragraphs -->
+  <rect x="44" y="22" width="244" height="384" rx="28" fill="#14171f" stroke="#454e63" stroke-width="2" filter="url(#sh)"/>
+  <rect x="54" y="34" width="224" height="360" rx="20" fill="#f6f1e6"/>
+  <!-- Watchmaker Top Bar -->
+  <rect x="64" y="48" width="204" height="34" rx="17" fill="url(#metalGrad)" stroke="#68738c"/>
+  <circle cx="82" cy="65" r="11" fill="#1e2330" stroke="#7a86a3"/>
+  <text x="82" y="69" text-anchor="middle" class="ui" font-size="11" fill="#e8c77b">=</text>
+  <text x="148" y="69" text-anchor="middle" class="ui" font-size="12" font-weight="700" fill="#f2f5fb">John 3</text>
+  <rect x="206" y="54" width="52" height="22" rx="11" fill="#8b2c2c" stroke="#c98585"/>
+  <text x="232" y="69" text-anchor="middle" class="ui" font-size="10.5" font-weight="700" fill="#fff">AMB+</text>
+  <!-- Flowing Paragraphs -->
+  <text x="68" y="106" class="sf" font-size="13" font-weight="700" fill="#5c3e1e">John 3 · Paragraphs ON</text>
+  <text x="68" y="128" class="sf" font-size="12" fill="#231f1a"><tspan font-weight="700" fill="#8b5a2b" font-size="9">16 </tspan>For God so loved the world,</text>
+  <text x="68" y="146" class="sf" font-size="12" fill="#231f1a">that He gave His only begotten</text>
+  <text x="68" y="164" class="sf" font-size="12" fill="#231f1a">Son, that whoever believes in</text>
+  <text x="68" y="182" class="sf" font-size="12" fill="#231f1a">Him should not perish. <tspan font-weight="700" fill="#8b5a2b" font-size="9">17 </tspan>For</text>
+  <text x="68" y="200" class="sf" font-size="12" fill="#231f1a">God did not send His Son into</text>
+  <text x="68" y="218" class="sf" font-size="12" fill="#231f1a">the world to condemn it…</text>
+  <!-- Floating Nav Pill -->
+  <rect x="122" y="346" width="144" height="34" rx="17" fill="#1e2330" stroke="#535e78" filter="url(#sh)"/>
+  <text x="150" y="368" text-anchor="middle" class="ui" font-size="14" fill="#d7dfef">‹</text>
+  <text x="194" y="368" text-anchor="middle" class="ui" font-size="14" fill="#d7dfef">›</text>
+  <text x="238" y="368" text-anchor="middle" class="ui" font-size="14" font-weight="700" fill="#e8c77b">⋮</text>
+
+  <!-- Phone 2: One Verse Per Line + Dark Obsidian -->
+  <rect x="318" y="22" width="244" height="384" rx="28" fill="#14171f" stroke="#454e63" stroke-width="2" filter="url(#sh)"/>
+  <rect x="328" y="34" width="224" height="360" rx="20" fill="#12141a"/>
+  <!-- Watchmaker Bar with Menu Right -->
+  <rect x="338" y="48" width="204" height="34" rx="17" fill="#232836" stroke="#4c5670"/>
+  <rect x="346" y="54" width="46" height="22" rx="11" fill="#2c4e6b" stroke="#6fa3cf"/>
+  <text x="369" y="69" text-anchor="middle" class="ui" font-size="10.5" font-weight="700" fill="#fff">KJV</text>
+  <text x="444" y="69" text-anchor="middle" class="ui" font-size="12" font-weight="700" fill="#e8c77b">Psalm 23</text>
+  <circle cx="524" cy="65" r="11" fill="#171b24" stroke="#6f7b96"/>
+  <text x="524" y="69" text-anchor="middle" class="ui" font-size="11" fill="#e8c77b">=</text>
+  <!-- One verse per line -->
+  <text x="342" y="106" class="sf" font-size="13" font-weight="700" fill="#e8c77b">One Verse Per Line</text>
+  <text x="342" y="130" class="sf" font-size="12" fill="#e5e1d8"><tspan font-weight="700" fill="#d8b46f" font-size="9">1 </tspan>The LORD is my shepherd;</text>
+  <text x="342" y="148" class="sf" font-size="12" fill="#e5e1d8">I shall not want.</text>
+  <text x="342" y="174" class="sf" font-size="12" fill="#e5e1d8"><tspan font-weight="700" fill="#d8b46f" font-size="9">2 </tspan>He maketh me to lie down</text>
+  <text x="342" y="192" class="sf" font-size="12" fill="#e5e1d8">in green pastures:</text>
+  <text x="342" y="218" class="sf" font-size="12" fill="#e5e1d8"><tspan font-weight="700" fill="#d8b46f" font-size="9">3 </tspan>He restoreth my soul…</text>
+
+  <!-- Phone 3: Global Phone Skin Customization -->
+  <rect x="592" y="22" width="244" height="384" rx="28" fill="#14171f" stroke="#454e63" stroke-width="2" filter="url(#sh)"/>
+  <rect x="602" y="34" width="224" height="360" rx="20" fill="#1c202b"/>
+  <text x="616" y="62" class="ui" font-size="13" font-weight="700" fill="#e8c77b">Phone Skin Studio</text>
+  <text x="616" y="80" class="ui muted">Applies globally to Bible, Books &amp; Menus</text>
+  <rect x="614" y="94" width="200" height="44" rx="8" fill="#262c3d" stroke="#3c465e"/>
+  <text x="624" y="112" class="ui" font-size="11" font-weight="700" fill="#edf2fa">Bible Background &amp; Surface</text>
+  <text x="624" y="128" class="ui muted">10 themes · 9 surfaces · 7 tones</text>
+  <rect x="614" y="146" width="200" height="44" rx="8" fill="#262c3d" stroke="#3c465e"/>
+  <text x="624" y="164" class="ui" font-size="11" font-weight="700" fill="#edf2fa">Watchmaker Toolbar</text>
+  <text x="624" y="180" class="ui muted">Brushed Metal / Matte Enamel keycaps</text>
+  <rect x="614" y="198" width="200" height="44" rx="8" fill="#262c3d" stroke="#3c465e"/>
+  <text x="624" y="216" class="ui" font-size="11" font-weight="700" fill="#edf2fa">Menu Orb &amp; Scale</text>
+  <text x="624" y="232" class="ui muted">Left or Right · 100% to 160% size</text>
+  <rect x="614" y="254" width="200" height="120" rx="8" fill="#14171f" stroke="#353f54"/>
+  <text x="626" y="276" class="ui" font-size="11" font-weight="700" fill="#e8c77b">Live Preview</text>
+  <rect x="626" y="286" width="176" height="24" rx="12" fill="url(#metalGrad)" stroke="#68738c"/>
+  <text x="714" y="302" text-anchor="middle" class="ui" font-size="10.5" fill="#fff">John 3  ·  AMB+</text>
+  <text x="626" y="330" class="sf" font-size="11" fill="#dce2ee">16 For God so loved the world…</text>
+
+  <circle cx="44" cy="434" r="11" fill="url(#goldGrad)"/><text x="44" y="438" text-anchor="middle" class="ui badge">1</text><text x="62" y="438" class="ui lbl">Watchmaker Toolbar</text><text x="62" y="453" class="ui sub">Book + Chapter + Abbr. Bible keycap</text>
+  <circle cx="318" cy="434" r="11" fill="url(#goldGrad)"/><text x="318" y="438" text-anchor="middle" class="ui badge">2</text><text x="336" y="438" class="ui lbl">Paragraphs or Per-Line</text><text x="336" y="453" class="ui sub">Switch anytime in Reading View</text>
+  <circle cx="592" cy="434" r="11" fill="url(#goldGrad)"/><text x="592" y="438" text-anchor="middle" class="ui badge">3</text><text x="610" y="438" class="ui lbl">Global Phone Skin</text><text x="610" y="453" class="ui sub">Themes Bible, Library, &amp; Sheets</text>
+
+</svg>

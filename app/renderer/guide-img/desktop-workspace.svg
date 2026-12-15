@@ -1,0 +1,109 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (C) 2026 Edmund P. Valdez -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 470" width="880" height="470">
+<defs>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#14171f"/><stop offset="100%" stop-color="#1d2230"/>
+  </linearGradient>
+  <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#e5c687"/><stop offset="100%" stop-color="#b88d42"/>
+  </linearGradient>
+  <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#485063"/><stop offset="50%" stop-color="#2c3240"/><stop offset="100%" stop-color="#3c4456"/>
+  </linearGradient>
+  <filter id="sh" x="-5%" y="-5%" width="110%" height="115%">
+    <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/>
+  </filter>
+  <style>
+    .ui { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    .sf { font-family: Georgia, 'Gentium Plus', serif; }
+    .mono { font-family: ui-monospace, 'Cascadia Code', monospace; }
+    .badge { font-size: 11px; font-weight: 700; fill: #14171f; }
+    .cap { font-size: 11px; font-weight: 600; fill: #d7dce6; }
+    .muted { font-size: 11px; fill: #8e98ad; }
+    .lbl { font-size: 12px; font-weight: 700; fill: #e8c77b; }
+    .sub { font-size: 11px; fill: #b8c2d6; }
+  </style>
+</defs>
+<rect width="880" height="470" rx="16" fill="url(#bgGrad)"/>
+
+  <!-- App Window -->
+  <rect x="24" y="20" width="832" height="370" rx="10" fill="#181b22" stroke="#343c4e" filter="url(#sh)"/>
+  <!-- Title Bar -->
+  <rect x="24" y="20" width="832" height="30" rx="10" fill="#202532"/>
+  <rect x="24" y="38" width="832" height="12" fill="#202532"/>
+  <text x="42" y="40" class="ui" font-size="12" font-weight="700" fill="#e5c687">Timotheos</text>
+  <text x="122" y="40" class="ui" font-size="11" fill="#cdd5e3">File    View    Help</text>
+  <circle cx="810" cy="35" r="5" fill="#4f5a72"/><circle cx="826" cy="35" r="5" fill="#4f5a72"/><circle cx="842" cy="35" r="5" fill="#b84a4a"/>
+  <!-- Main Toolbar -->
+  <rect x="24" y="50" width="832" height="32" fill="#1b202b" stroke="#2c3344"/>
+  <rect x="36" y="56" width="62" height="20" rx="8" fill="#2a3142" stroke="#3b455c"/><text x="67.0" y="70.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#e6ebf5">Import</text>
+  <rect x="104" y="56" width="108" height="20" rx="8" fill="#2a3142" stroke="#3b455c"/><text x="158.0" y="70.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#e6ebf5">Layout &amp; Panels</text>
+  <rect x="218" y="56" width="56" height="20" rx="8" fill="#2a3142" stroke="#3b455c"/><text x="246.0" y="70.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#e6ebf5">Skin</text>
+  <rect x="280" y="56" width="66" height="20" rx="8" fill="#2a3142" stroke="#3b455c"/><text x="313.0" y="70.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#e6ebf5">Options</text>
+  <rect x="720" y="56" width="124" height="20" rx="8" fill="#252c3d" stroke="#524936"/><text x="782.0" y="70.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#e8c77b">John 3:16  ▾</text>
+  <!-- Left: Bible Tree -->
+  <rect x="30" y="88" width="142" height="274" rx="6" fill="#14171f" stroke="#2c3445"/>
+  <rect x="30" y="88" width="142" height="24" rx="6" fill="#242b3b"/>
+  <text x="40" y="104" class="ui cap">Bible Tree</text>
+  <text x="40" y="130" class="ui muted">▸ Genesis (50)</text>
+  <text x="40" y="148" class="ui muted">▸ Psalms (150)</text>
+  <text x="40" y="166" class="ui muted">▸ Matthew (28)</text>
+  <rect x="36" y="174" width="130" height="20" rx="4" fill="#2c364d"/>
+  <text x="42" y="188" class="ui" font-size="11" font-weight="700" fill="#e8c77b">▾ John (21)</text>
+  <text x="54" y="206" class="ui muted">1  2  [3]  4  5  6</text>
+  <text x="40" y="228" class="ui muted">▸ Acts (28)</text>
+  <text x="40" y="246" class="ui muted">▸ Romans (16)</text>
+  <text x="40" y="264" class="ui muted">▸ Revelation (22)</text>
+  <!-- Center: Bible View -->
+  <rect x="178" y="88" width="424" height="274" rx="6" fill="#fbf9f3" stroke="#3a4254"/>
+  <rect x="178" y="88" width="424" height="26" rx="6" fill="#263147"/>
+  <text x="190" y="105" class="ui cap">AMB+  ▾   ·   John 3</text>
+  <rect x="440" y="92" width="24" height="18" rx="4" fill="#394a69" stroke="#5a6c91"/><text x="452.0" y="105.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#f5d791">¶</text>
+  <rect x="468" y="92" width="26" height="18" rx="4" fill="#394a69" stroke="#5a6c91"/><text x="481.0" y="105.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#e5ecf8">S</text>
+  <rect x="498" y="92" width="26" height="18" rx="4" fill="#2c374f" stroke="#44516e"/><text x="511.0" y="105.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#b4bfd4">M</text>
+  <rect x="528" y="92" width="30" height="18" rx="4" fill="#2c374f" stroke="#44516e"/><text x="543.0" y="105.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#e5ecf8">🔊▾</text>
+  <rect x="562" y="92" width="34" height="18" rx="4" fill="#2c374f" stroke="#44516e"/><text x="579.0" y="105.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#e5ecf8">A− A+</text>
+  <!-- Left icon strip inside Bible View -->
+  <rect x="178" y="114" width="26" height="248" fill="#efebe0" stroke="#ddd6c5"/>
+  <text x="191" y="136" text-anchor="middle" class="ui" font-size="11" fill="#5e5446">¶</text>
+  <text x="191" y="158" text-anchor="middle" class="ui" font-size="11" fill="#5e5446">G</text>
+  <text x="191" y="180" text-anchor="middle" class="ui" font-size="11" fill="#5e5446">H</text>
+  <text x="191" y="202" text-anchor="middle" class="ui" font-size="11" fill="#5e5446">🖍</text>
+  <!-- Scripture text -->
+  <text x="216" y="138" class="sf" font-size="14" font-weight="700" fill="#5b3e22">Ang Pag-ibig ng Diyos sa Sanlibutan</text>
+  <rect x="212" y="148" width="378" height="58" rx="5" fill="#f3ebd6"/>
+  <text x="218" y="166" class="sf" font-size="13.5" fill="#231f1a"><tspan font-weight="700" fill="#8b5a2b" font-size="10">16 </tspan>Sapagkat gayon na lamang ang pag-ibig<tspan fill="#2864a8" font-size="9"> G25</tspan> ng</text>
+  <text x="218" y="184" class="sf" font-size="13.5" fill="#231f1a">Diyos<tspan fill="#2864a8" font-size="9"> G2316</tspan> sa sanlibutan, na ibinigay Niya ang</text>
+  <text x="218" y="200" class="sf" font-size="13.5" fill="#231f1a">Kanyang bugtong na Anak…</text>
+  <text x="218" y="226" class="sf" font-size="13.5" fill="#231f1a"><tspan font-weight="700" fill="#8b5a2b" font-size="10">17 </tspan>Sapagkat hindi isinugo ng Diyos ang Anak sa</text>
+  <text x="218" y="244" class="sf" font-size="13.5" fill="#231f1a">sanlibutan upang hatulan ang sanlibutan…</text>
+  <!-- Hover Word Popup -->
+  <rect x="330" y="262" width="256" height="86" rx="8" fill="#1e2330" stroke="#d8b46f" filter="url(#sh)"/>
+  <text x="344" y="282" class="ui" font-size="12" font-weight="700" fill="#e8c77b">G25 · ἀγαπάω (agapaō)</text>
+  <text x="344" y="298" class="ui" font-size="10.5" fill="#9fb0cc">TGBEL (GBL) · V-AAI-3S (Aorist Active Ind.)</text>
+  <text x="344" y="316" class="ui" font-size="11" fill="#e2e8f2">To love dearly, cherish, show self-giving</text>
+  <text x="344" y="332" class="ui" font-size="11" fill="#e2e8f2">devotion and goodwill.</text>
+  <!-- Right: Book Module & Commentary -->
+  <rect x="608" y="88" width="242" height="134" rx="6" fill="#14171f" stroke="#2c3445"/>
+  <rect x="608" y="88" width="242" height="24" rx="6" fill="#2f3f36"/>
+  <text x="618" y="104" class="ui cap">Book Module · Nave's Topical</text>
+  <text x="618" y="128" class="ui" font-size="11.5" font-weight="700" fill="#e5ebf5">LOVE OF GOD</text>
+  <text x="618" y="146" class="ui" font-size="11" fill="#8ab4f8">John 3:16; Rom 5:8; 1 John 4:8–10</text>
+  <text x="618" y="164" class="ui muted">Hover any link for full verse-range</text>
+  <text x="618" y="180" class="ui muted">or whole-chapter previews.</text>
+  <rect x="608" y="228" width="242" height="134" rx="6" fill="#14171f" stroke="#2c3445"/>
+  <rect x="608" y="228" width="242" height="24" rx="6" fill="#3c2f3f"/>
+  <text x="618" y="244" class="ui cap">Commentary · John 3:16</text>
+  <text x="618" y="268" class="ui" font-size="11" fill="#dce3f0">Follows your active verse automatically</text>
+  <text x="618" y="284" class="ui muted">across all installed commentaries.</text>
+  <text x="618" y="310" class="ui" font-size="10.5" fill="#e8c77b">★ My Note: Covenant love in action</text>
+  <!-- Status bar -->
+  <rect x="24" y="368" width="832" height="22" rx="6" fill="#14171f"/>
+  <text x="38" y="383" class="ui muted">John 3:16  ·  16 Bibles · 31 library modules · Offline mode</text>
+  <!-- Callout Legend -->
+  <circle cx="40" cy="418" r="11" fill="url(#goldGrad)"/><text x="40" y="422" text-anchor="middle" class="ui badge">1</text><text x="58" y="422" class="ui lbl">Bible Tree</text><text x="58" y="437" class="ui sub">Instant book &amp; chapter jump</text>
+  <circle cx="248" cy="418" r="11" fill="url(#goldGrad)"/><text x="248" y="422" text-anchor="middle" class="ui badge">2</text><text x="266" y="422" class="ui lbl">Bible View &amp; Tags</text><text x="266" y="437" class="ui sub">¶ Paragraphs, Strong’s, Morph, TTS</text>
+  <circle cx="490" cy="418" r="11" fill="url(#goldGrad)"/><text x="490" y="422" text-anchor="middle" class="ui badge">3</text><text x="508" y="422" class="ui lbl">Live Word &amp; Verse Popups</text><text x="508" y="437" class="ui sub">Lexicon + verse-range previews</text>
+  <circle cx="710" cy="418" r="11" fill="url(#goldGrad)"/><text x="710" y="422" text-anchor="middle" class="ui badge">4</text><text x="728" y="422" class="ui lbl">Unlimited Panels</text><text x="728" y="437" class="ui sub">Book Modules &amp; Commentaries</text>
+
+</svg>
