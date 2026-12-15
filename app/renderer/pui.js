@@ -205,8 +205,10 @@
   function navPillMenu() {
     const barsHidden = root.classList.contains('sk-baroff');
     const hasPos = !!(state.settings && state.settings.navPillPos);
+    const bmOn = !!(window.TimotheosSkins && TimotheosSkins.WM && TimotheosSkins.WM.cfg().bibleMode);
     const s = sheet(`<div class="rows">
       ${lastBook && lastBook.id ? `<button type="button" class="prr" data-pm="lastbook">${ic('book', 20)}<span>${esc(lastBook.title || 'Last book')}</span><small>Return to book</small></button>` : ''}
+      <button type="button" class="prr" data-pm="biblemode">${ic('book', 20)}<span>Bible Mode: ${bmOn ? 'On' : 'Off'}</span><small>${bmOn ? 'Notifications silenced — tap to turn off' : 'Silence all notifications while reading'}</small></button>
       <button type="button" class="prr" data-pm="bars">${ic('eye', 20)}<span>${barsHidden ? 'Show navigation bars' : 'Hide navigation bars'}</span></button>
       <button type="button" class="prr" data-pm="view">${ic('text', 20)}<span>Reading view</span><small>text size, Strong’s, colours</small></button>
       <button type="button" class="prr" data-pm="tv">${ic('eye', 20)}<span>Present to TV</span><small>show active verse on Smart TV</small></button>
@@ -220,6 +222,7 @@
       const b = e.target.closest('[data-pm]'); if (!b) return;
       const a = b.dataset.pm; closeSheet();
       if (a === 'lastbook') setTimeout(() => openLastBook(), 60);
+      else if (a === 'biblemode') { if (window.TimotheosSkins && TimotheosSkins.toggleBibleMode) TimotheosSkins.toggleBibleMode(); }
       else if (a === 'bars') { if (window.PUI_bars) window.PUI_bars(!barsHidden); }
       else if (a === 'view') setTimeout(() => readingSheet(), 60);
       else if (a === 'tv') setTimeout(() => { if (window.TimotheosTv) TimotheosTv.openModal(); }, 60);
