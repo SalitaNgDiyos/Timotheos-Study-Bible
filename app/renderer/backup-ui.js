@@ -326,7 +326,7 @@
       }
       box.innerHTML = items.slice(0, 20).map(it => {
         const dt = it.mtime ? new Date(it.mtime).toLocaleString() : '';
-        return `<div class="bak-cloud-row"><span><b>${esc(it.name)}</b><small>${esc(dt)}${dt ? ' · ' : ''}${fmtBytes(it.sizeBytes)}</small></span><button type="button" class="pill" data-arest="${esc(it.uri)}">Restore…</button></div>`;
+        return `<div class="bak-cloud-row"><span><b>${esc(it.name)}</b><small>${esc(dt)}${dt ? ' · ' : ''}${fmtBytes(it.sizeBytes)}</small></span><span class="bak-row-btns" style="display:inline-flex;gap:6px;flex-shrink:0"><button type="button" class="pill" data-arest="${esc(it.uri)}">Restore…</button><button type="button" class="pill" data-adel="${esc(it.uri)}" data-aname="${esc(it.name)}" title="Delete this backup">Delete</button></span></div>`;
       }).join('');
     } catch (e) {
       box.innerHTML = `<p class="small">Could not read backup folder: ${esc(e.message || e)}</p>`;
@@ -457,7 +457,7 @@
       }
       box.innerHTML = `<p class="small" style="margin-bottom:6px">Cloud folder: <code>${esc(r.folder)}</code></p>` + r.list.slice(0, 15).map(it => {
         const dt = new Date(it.mtime).toLocaleString();
-        return `<div class="bak-cloud-row"><span><b>${esc(it.name)}</b><small>${esc(dt)} · ${fmtBytes(it.sizeBytes)}</small></span><button type="button" class="pill" data-crest="${esc(it.path)}">Restore…</button></div>`;
+        return `<div class="bak-cloud-row"><span><b>${esc(it.name)}</b><small>${esc(dt)} · ${fmtBytes(it.sizeBytes)}</small></span><span class="bak-row-btns" style="display:inline-flex;gap:6px;flex-shrink:0"><button type="button" class="pill" data-crest="${esc(it.path)}">Restore…</button><button type="button" class="pill" data-cdel="${esc(it.path)}" data-cname="${esc(it.name)}" title="Delete this backup">Delete</button></span></div>`;
       }).join('');
     } catch (e) {
       box.innerHTML = `<p class="small">Could not list cloud backups: ${esc(e.message || e)}</p>`;
@@ -475,6 +475,42 @@
       const out = await api.backupCloudRestore(filePath, choice);
       await applyPostRestore(out);
     } catch (e) { setStatus('Cloud restore failed: ' + (e.message || e), true); }
+  }
+
+  async function confirmDelete(name) {
+    if (window.TimotheosModules && TimotheosModules.modal) {
+      return !!(await TimotheosModules.modal(
+        'Delete Backup',
+        `<p>Permanently delete <b>${esc(name || 'this backup')}</b>?</p><p class="small">This cannot be undone.</p>`,
+        [{ label: 'Cancel', value: false }, { label: 'Delete', value: true, primary: true }]
+      ));
+    }
+    return window.confirm(`Permanently delete ${name || 'this backup'}?`);
+  }
+
+  async function deleteAndroidBackup(uri, name) {
+    if (!window.TwFiles || typeof window.TwFiles.deleteBackupUri !== 'function') {
+      setStatus('Delete is not supported on this build.', true); return;
+    }
+    if (!(await confirmDelete(name))) return;
+    try {
+      const r = JSON.parse(window.TwFiles.deleteBackupUri(uri) || '{}');
+      if (!r.ok) throw new Error(r.error || 'Could not delete backup');
+      setStatus(`Deleted ${name || 'backup'}`);
+      notify(`Deleted ${name || 'backup'}`);
+      loadAndroidFolderList();
+    } catch (e) { setStatus('Delete failed: ' + (e.message || e), true); }
+  }
+
+  async function deleteCloudBackup(filePath, name) {
+    if (!window.api || typeof api.backupCloudDelete !== 'function') return;
+    if (!(await confirmDelete(name))) return;
+    try {
+      await api.backupCloudDelete(filePath);
+      setStatus(`Deleted ${name || 'backup'}`);
+      notify(`Deleted ${name || 'backup'}`);
+      await loadCloudList();
+    } catch (e) { setStatus('Delete failed: ' + (e.message || e), true); }
   }
 
   function wire() {
@@ -497,6 +533,8 @@
     if (al && !al._w) {
       al._w = 1;
       al.addEventListener('click', async e => {
+        const del = e.target.closest('[data-adel]');
+        if (del) { await deleteAndroidBackup(del.dataset.adel, del.dataset.aname); return; }
         const b = e.target.closest('[data-arest]');
         if (!b) return;
         try {
@@ -510,6 +548,8 @@
     if (cl && !cl._w) {
       cl._w = 1;
       cl.addEventListener('click', e => {
+        const del = e.target.closest('[data-cdel]');
+        if (del) { deleteCloudBackup(del.dataset.cdel, del.dataset.cname); return; }
         const b = e.target.closest('[data-crest]');
         if (b) restoreCloud(b.dataset.crest);
       });
