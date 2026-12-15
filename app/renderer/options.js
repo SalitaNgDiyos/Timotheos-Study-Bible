@@ -127,7 +127,7 @@
   const DEFAULTS = {
     skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true, addedSameColor: false,
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
-    lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
+    lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none', otqLayout: 'default', otqBold: false, otqItalic: false,
     tbMode: 'both', density: 'comfy', showStatus: true, customSkins: {},
     wmPage: 'skin', wmPageSurface: 'default', wmPageTone: 'default', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched', wmMenuSide: 'left', wmSize: '1', wmHideStatus: true, wmBibleMode: false, wmBibleModeScope: 'all', wmBibleModeBooks: true, wmWelcomePrompt: true, wmTbmDevMode: false
   };
@@ -296,6 +296,9 @@
     root.style.setProperty('--size', (state.settings.fontSize || 17) + 'px');
     root.dataset.vnstyle = a.vnStyle;
     root.dataset.vnpos = a.vnPos;
+    root.dataset.otqLayout = a.otqLayout || 'default';
+    root.dataset.otqBold = a.otqBold ? '1' : '0';
+    root.dataset.otqItalic = a.otqItalic ? '1' : '0';
     root.dataset.caps = a.capColor ? 'color' : 'plain';
     root.dataset.tb = a.tbMode;
     root.dataset.density = a.density;
@@ -832,6 +835,9 @@
     document.querySelectorAll('input[name="vnPos"]').forEach(r => { r.checked = r.value === (a.vnPos === 'hidden' ? 'hidden' : 'inline'); });   // the verses flow as paragraphs: no number column
     $('#vnStyle').value = a.vnStyle; $('#vnSize').value = a.vnSize; $('#vnSizeV').textContent = Math.round(a.vnSize * 100) + '%';
     $('#chapNum').value = a.chapNum;
+    if ($('#otqLayout')) $('#otqLayout').value = a.otqLayout || 'default';
+    if ($('#otqBold')) $('#otqBold').checked = !!a.otqBold;
+    if ($('#otqItalic')) $('#otqItalic').checked = !!a.otqItalic;
     document.querySelectorAll('input[name="tbMode"]').forEach(r => { r.checked = r.value === a.tbMode; });
     $('#density').value = a.density; $('#showStatus').checked = a.showStatus;
     if ($('#uiLang')) $('#uiLang').value = state.settings.lang || 'en';
@@ -906,6 +912,9 @@
     $('#vnStyle').onchange = () => set({ vnStyle: $('#vnStyle').value });
     $('#vnSize').oninput = () => set({ vnSize: +$('#vnSize').value });
     $('#chapNum').onchange = () => set({ chapNum: $('#chapNum').value }, true);
+    if ($('#otqLayout')) $('#otqLayout').onchange = () => set({ otqLayout: $('#otqLayout').value });
+    if ($('#otqBold')) $('#otqBold').onchange = () => set({ otqBold: $('#otqBold').checked });
+    if ($('#otqItalic')) $('#otqItalic').onchange = () => set({ otqItalic: $('#otqItalic').checked });
     document.querySelectorAll('input[name="tbMode"]').forEach(r => r.onchange = () => set({ tbMode: r.value }));
     $('#density').onchange = () => set({ density: $('#density').value });
     $('#showStatus').onchange = () => set({ showStatus: $('#showStatus').checked });
