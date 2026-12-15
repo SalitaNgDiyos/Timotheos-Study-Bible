@@ -1881,18 +1881,36 @@ function fillVrefText(a) {
   const txt = a.textContent.trim();
   if (!/^\[(?:v?ref|verse)\]$/i.test(txt)) return;
   if (a.querySelector('img')) return;
-  const m = /^tw:\/\/bible\.[^?]*\?(?:[^#]*&)?id=(\d+)\.(\d+)\.(\d+)(?:-(\d+)\.(\d+)\.(\d+))?/i.exec(a.dataset.href || '');
-  if (!m) return;
+  const href = a.dataset.href || '';
+  if (!/^tw:\/\/bible/i.test(href)) return;
+  const rawM = /[?&|]id=([^&#|\s]+)/i.exec(href) || /^tw:\/\/bible[^?]*\?(\d+\.\d+[^&#|\s]*)/i.exec(href);
+  if (!rawM) return;
   const nm = b => { const k = (state.nav || []).find(x => x.id === b); return k ? k.abbr : (window.BOOK_ABBR || {})[b] || String(b); };
-  const [b, c, v] = [+m[1], +m[2], +m[3]];
-  let out = `${nm(b)} ${c}:${v}`;
-  if (m[4]) {
-    const [b2, c2, v2] = [+m[4], +m[5], +m[6]];
-    if (b2 !== b) out += `\u2013${nm(b2)} ${c2}:${v2}`;
-    else if (c2 !== c) out += `\u2013${c2}:${v2}`;
-    else if (v2 !== v) out += `\u2013${v2}`;
-  }
-  a.textContent = out;
+  const fmtOne = seg => {
+    const [lhs, rhs] = seg.split('-');
+    const L = (lhs || '').split('.').map(Number);
+    if (L.length < 2 || !L[0] || !L[1]) return '';
+    const b = L[0], c = L[1], v = (L.length >= 3 && L[2] > 0) ? L[2] : 0;
+    let out = v ? `${nm(b)} ${c}:${v}` : `${nm(b)} ${c}`;
+    if (rhs) {
+      const R = rhs.split('.').map(Number);
+      if (R.length === 1 && R[0] > 0) {
+        if (v && R[0] !== v) out += `\u2013${R[0]}`;
+        else if (!v && R[0] !== c) out += `\u2013${R[0]}`;
+      } else if (R.length === 2 && R[0] > 0) {
+        if (v) out += R[0] !== c ? `\u2013${R[0]}:${R[1]}` : (R[1] !== v ? `\u2013${R[1]}` : '');
+        else out += R[0] !== b ? `\u2013${nm(R[0])} ${R[1]}` : (R[1] !== c ? `\u2013${R[1]}` : '');
+      } else if (R.length >= 3 && R[0] > 0 && R[1] > 0) {
+        const [b2, c2, v2] = [R[0], R[1], R[2] > 0 ? R[2] : 0];
+        if (b2 !== b) out += v2 ? `\u2013${nm(b2)} ${c2}:${v2}` : `\u2013${nm(b2)} ${c2}`;
+        else if (c2 !== c) out += v2 ? `\u2013${c2}:${v2}` : `\u2013${c2}`;
+        else if (v2 && v2 !== v) out += `\u2013${v2}`;
+      }
+    }
+    return out;
+  };
+  const formatted = rawM[1].split(/[;,]/).map(fmtOne).filter(Boolean).join('; ');
+  if (formatted) a.textContent = formatted;
 }
 
 async function noteHtml(el) {
