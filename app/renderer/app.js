@@ -127,6 +127,9 @@ async function init() {
   applyToolbarItems();
   syncViewMenu();
   wireUi();
+  api.onMenu(cmd => runCommand(cmd));
+  TimotheosTitlebar.init();
+  TimotheosProps.init();
   wireViews(); wireScrollSync(); wireSwipe(); TimotheosViewUI.init();
   TimotheosModules.wireModules();
   await TimotheosStudy.init();
@@ -148,9 +151,6 @@ async function init() {
   } catch (e) { /* the list stays as it was */ }
   if (window.TimotheosSkins && TimotheosSkins.onAppReady) TimotheosSkins.onAppReady();
   if (window.TimotheosTour) TimotheosTour.auto().catch(() => {});   // first start: the tour; after an update: the tour of what is new (once, never when switched off)
-  api.onMenu(cmd => runCommand(cmd));
-  TimotheosTitlebar.init();
-  TimotheosProps.init();
   if (window.TimotheosI18n) TimotheosI18n.apply(state.settings.lang || 'en');
   if (dlgParam) { openStandaloneDialog(dlgParam, new URLSearchParams(location.search).get('arg') || ''); return; }
   if (api.onSettingsChanged) api.onSettingsChanged(s => {
@@ -465,12 +465,9 @@ async function refreshModules(list, opts) {
   state.settings.views = vs; if (state.active >= vs.length) state.active = Math.max(0, vs.length - 1);
   state.ref = refOfView(state.active);
   syncOpen();
-  for (const v of vs) await ensureInfo(v.bible);
-  renderModuleList(); renderDictSelects(); renderPopupSelects(); renderFolders(); renderModuleManager();
+  await Promise.all(vs.map(v => ensureInfo(v.bible)));
+  renderModuleList(); renderDictSelects(); renderPopupSelects(); renderFolders();
   TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); if (window.TimotheosSearch && TimotheosSearch.fillBibleList) TimotheosSearch.fillBibleList();
-  if (force && TimotheosModules.lib && TimotheosModules.lib.cur && (state.modules.books || []).some(b => b.id === TimotheosModules.lib.cur)) {
-    await TimotheosModules.openBookModule(TimotheosModules.lib.cur, TimotheosModules.lib.curTid, false, null, { quiet: true, force: true });
-  } else if (TimotheosModules.restoreLibraryState) TimotheosModules.restoreLibraryState();
   const describeLater = () => { if ((state.modules.books || []).some(b => !b.opened)) api.describeModules().then(l => { state.allModules = Object.assign(l, { errors: state.modules.errors }); state.modules = visibleModules(state.allModules); renderDictSelects(); renderModuleManager(); TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); }).catch(() => {}); };
   $('#empty').classList.toggle('hidden', ids.length > 0);
   const ei = $('#emptyImport'); if (ei && !ei.onclick) ei.onclick = () => runCommand('import');
@@ -482,7 +479,15 @@ async function refreshModules(list, opts) {
   if (window.TimotheosSkins && TimotheosSkins.refresh) TimotheosSkins.refresh();
   // the Bible text comes first (0.6.127): reading the other Bibles and the library modules waits until it is on screen,
   // so that work does not hold up the text on a computer or phone with many modules
-  setTimeout(() => { preloadBibles(); describeLater(); }, 400);
+  setTimeout(async () => {
+    renderModuleManager();
+    if (window.TimotheosBookViews) await TimotheosBookViews.refreshAll(force);
+    if (window.TimotheosMultiPanels) TimotheosMultiPanels.refreshAll();
+    if (force && TimotheosModules.lib && TimotheosModules.lib.cur && (state.modules.books || []).some(b => b.id === TimotheosModules.lib.cur)) {
+      await TimotheosModules.openBookModule(TimotheosModules.lib.cur, TimotheosModules.lib.curTid, false, null, { quiet: true, force: true });
+    } else if (TimotheosModules.restoreLibraryState) TimotheosModules.restoreLibraryState();
+  }, 0);
+  setTimeout(() => { preloadBibles(); describeLater(); }, 1200);
 }
 function statusMods() {
   const ids = state.modules.bibles;
@@ -502,17 +507,20 @@ async function ensureInfo(id, transient) {
 /* ---------------- Bibles: no drawer. Every Bible is listed in the name menu of a Bible view; Panels → Bible View adds a view ---------------- */
 /** preload what is known of every Bible (name, abbreviation, features) so the menus are complete at once */
 let bibleSwitchBusy = 0;
+let lastUserAct = 0;
+window.addEventListener('pointerdown', () => { lastUserAct = Date.now(); }, { capture: true, passive: true });
+window.addEventListener('keydown', () => { lastUserAct = Date.now(); }, { capture: true, passive: true });
 function preloadBibles() {
   let ids = state.modules.bibles.map(b => b.id).filter(id => !state.infos.has(id));
   // the Bibles of the Parallel Bibles panel first, when it is on screen (0.6.128)
   try { if (window.TimotheosParallel && TimotheosParallel.visible()) { const first = TimotheosParallel.setBibles(); ids = [...ids.filter(x => first.includes(x)), ...ids.filter(x => !first.includes(x))]; } } catch (e) { /* */ }
   let i = 0;
   const next = async () => {
-    if (bibleSwitchBusy > 0) { setTimeout(next, 150); return; }
+    if (bibleSwitchBusy > 0 || Date.now() - lastUserAct < 1200) { setTimeout(next, 350); return; }
     if (i >= ids.length) { renderPopupSelects(); refreshPaneNames(); return; }
-    await ensureInfo(ids[i++], true); setTimeout(next, 20);
+    await ensureInfo(ids[i++], true); setTimeout(next, 100);
   };
-  setTimeout(next, 50);
+  setTimeout(next, 100);
 }
 function renderModuleList() {
   const errs = $('#modErrors'); if (!errs) return; errs.innerHTML = '';
