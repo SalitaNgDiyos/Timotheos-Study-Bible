@@ -956,11 +956,11 @@ app.whenReady().then(async () => {
     if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 240)}`);
     return { status: res.status, body: text };
   };
-  handle('sync:status', () => {
+  handle('sync:status', async () => {
     const cfg = syncCfg(), toks = readSyncTokens();
-    return { cfg, signedIn: { gdrive: !!(toks.gdrive && toks.gdrive.refreshToken), dropbox: !!(toks.dropbox && toks.dropbox.refreshToken), onedrive: !!(toks.onedrive && toks.onedrive.refreshToken) }, detected: syncLib.detectCloudFolders() };
+    return { cfg, signedIn: { gdrive: !!(toks.gdrive && toks.gdrive.refreshToken), dropbox: !!(toks.dropbox && toks.dropbox.refreshToken), onedrive: !!(toks.onedrive && toks.onedrive.refreshToken) }, detected: await syncLib.detectCloudFoldersAsync() };
   });
-  handle('sync:detectFolders', () => syncLib.detectCloudFolders());
+  handle('sync:detectFolders', () => syncLib.detectCloudFoldersAsync());
   handle('sync:chooseFolder', async () => {
     const r = await dialog.showOpenDialog(win, { title: 'Choose your Google Drive, Dropbox, or OneDrive folder', properties: ['openDirectory'] });
     if (r.canceled || !r.filePaths[0]) return null;
@@ -1017,7 +1017,7 @@ app.whenReady().then(async () => {
       res = await syncLib.syncWithCloud(cfg.provider, tok.accessToken, settings, syncHttpReq, { direction: dir, localUpdatedAt: cfg.localUpdatedAt, lastSyncAt: cfg.lastSyncAt });
     } else {
       if (!cfg.folder) throw new Error('Choose a Google Drive, Dropbox, or OneDrive folder first.');
-      res = syncLib.syncWithFolder(settings, cfg.folder, { direction: dir, localUpdatedAt: cfg.localUpdatedAt, lastSyncAt: cfg.lastSyncAt });
+      res = await syncLib.syncWithFolderAsync(settings, cfg.folder, { direction: dir, localUpdatedAt: cfg.localUpdatedAt, lastSyncAt: cfg.lastSyncAt });
     }
     if (res.action === 'pulled' && res.settings) {
       settings = Object.assign(res.settings, { sync: Object.assign(cfg, { lastSyncAt: res.updatedAt, lastDevice: res.device || '', lastAction: 'pulled', localUpdatedAt: res.updatedAt }) });
@@ -1663,20 +1663,54 @@ app.whenReady().then(async () => {
     return best;
   }
 
-  function checkSyncInFile() {
+  const syncInMtimes = new Map();
+  let syncInBusy = false;
+  async function checkSyncInFile() {
+    if (syncInBusy || !syncWinReady) return;
+    syncInBusy = true;
     try {
-      const best = pickNewestSyncIn();
+      const dirs = getSyncDirs();
+      let best = null;
+      let anyChanged = false;
+      const stats = [];
+      for (const dir of dirs) {
+        const f = path.join(dir, 'ibiblia-sync-in.json');
+        try {
+          const st = await fs.promises.stat(f);
+          stats.push({ f, mtimeMs: st.mtimeMs });
+          if (syncInMtimes.get(f) !== st.mtimeMs) anyChanged = true;
+        } catch (_) {
+          syncInMtimes.delete(f);
+        }
+      }
+      if (!anyChanged || !stats.length) return;
+      for (const { f, mtimeMs } of stats) {
+        syncInMtimes.set(f, mtimeMs);
+        try {
+          const raw = await fs.promises.readFile(f, 'utf8');
+          if (!raw || !raw.trim()) continue;
+          const data = JSON.parse(raw);
+          if (!data || !data.b) continue;
+          const ts = typeof data.ts === 'number' ? data.ts : 0;
+          const seq = typeof data.seq === 'number' ? data.seq : 0;
+          if (!best || mtimeMs > best.score || (mtimeMs === best.score && (ts > best.ts || seq > best.seq))) {
+            best = { data, ts, seq, score: mtimeMs };
+          }
+        } catch (_) {}
+      }
       if (!best) return;
       const { data, ts, seq } = best;
       const key = `${seq}|${ts}|${data.b}.${data.c}.${data.v}`;
-      if (!syncWinReady) return;
       if (key === lastSyncInKey) return;
       lastSyncInKey = key;
       if (ts > lastSyncOutTs) lastSyncOutTs = ts;
       if (win && !win.isDestroyed() && win.webContents) {
         win.webContents.send('external:sync', data);
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      syncInBusy = false;
+    }
   }
 
   // Seed baseline once from any pre-existing ibiblia-sync-in.json before watching live changes
@@ -1686,8 +1720,12 @@ app.whenReady().then(async () => {
       lastSyncInKey = `${initIn.seq}|${initIn.ts}|${initIn.data.b}.${initIn.data.c}.${initIn.data.v}`;
       if (initIn.ts > lastSyncOutTs) lastSyncOutTs = initIn.ts;
     }
+    for (const dir of getSyncDirs()) {
+      const f = path.join(dir, 'ibiblia-sync-in.json');
+      try { syncInMtimes.set(f, fs.statSync(f).mtimeMs); } catch (_) {}
+    }
   }
-  setInterval(checkSyncInFile, 300);
+  setInterval(() => { checkSyncInFile(); }, 1500);
   for (const dir of getSyncDirs()) {
     try {
       fs.watch(dir, (evt, fname) => {
