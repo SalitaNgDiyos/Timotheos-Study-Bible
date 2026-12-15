@@ -80,7 +80,7 @@ function packBackup(ctx, opts = {}) {
     counts.study = studybackup.counts(ctx.userData);
   }
 
-  // Collect Bible files from library
+  // Collect Bible files (single-file modules AND multi-file folders such as USFM Bibles)
   const biblePaths = new Set();
   const allowedBibleFiles = Array.isArray(opts.bibleFiles) ? new Set(opts.bibleFiles) : null;
   if (inc.bibles && ctx.lib && typeof ctx.lib.list === 'function') {
@@ -93,10 +93,24 @@ function packBackup(ctx, opts = {}) {
       if (!fp || !fs.existsSync(fp)) continue;
       const base = path.basename(fp);
       if (allowedBibleFiles && !allowedBibleFiles.has(base)) continue;
-      if (biblePaths.has(path.resolve(fp))) continue;
-      biblePaths.add(path.resolve(fp));
-      files[`bibles/${base}`] = fs.readFileSync(fp);
-      bibleNames.push(base);
+      const abs = path.resolve(fp);
+      if (biblePaths.has(abs)) continue;
+      biblePaths.add(abs);
+      let isDir = false;
+      try { isDir = fs.statSync(fp).isDirectory(); } catch (_) {}
+      if (isDir) {
+        let addedAny = false;
+        for (const f of walkDir(fp)) {
+          if (/\.(tmp|bak|wal|shm|journal)$/i.test(f.rel)) continue;
+          biblePaths.add(path.resolve(f.abs));
+          files[`bibles/${base}/${f.rel}`] = fs.readFileSync(f.abs);
+          addedAny = true;
+        }
+        if (addedAny) bibleNames.push(base);
+      } else {
+        files[`bibles/${base}`] = fs.readFileSync(fp);
+        bibleNames.push(base);
+      }
     }
     counts.bibles = bibleNames.length;
   }
@@ -186,7 +200,7 @@ function inspectBackup(buf) {
     sizeBytes: buf.length,
     hasSettings: names.has('settings.json'),
     hasStudy: names.has('study-data.json'),
-    bibles: ents.filter(e => e.name.startsWith('bibles/') && !e.name.endsWith('/')).map(e => e.name.slice('bibles/'.length)),
+    bibles: [...new Set(ents.filter(e => e.name.startsWith('bibles/') && !e.name.endsWith('/')).map(e => e.name.slice('bibles/'.length).split('/')[0]).filter(Boolean))],
     userModules: ents.filter(e => e.name.startsWith('user-modules/') && !e.name.endsWith('/')).map(e => e.name.slice('user-modules/'.length)),
     importedModules: ents.filter(e => e.name.startsWith('imported-modules/') && !e.name.endsWith('/')).map(e => e.name.slice('imported-modules/'.length)),
     addons: Array.isArray(mf.addons) ? mf.addons : [],
@@ -248,16 +262,19 @@ function restoreBackup(buf, ctx, opts = {}) {
 
   if (want.bibles && ctx.importedDir) {
     fs.mkdirSync(ctx.importedDir, { recursive: true });
+    const restoredBibNames = new Set();
     for (const e of ents) {
       if (!e.name.startsWith('bibles/') || e.name.endsWith('/')) continue;
       const rel = e.name.slice('bibles/'.length);
       if (!isSafeRel(rel)) continue;
-      const dst = path.join(ctx.importedDir, path.basename(rel));
+      const dst = path.join(ctx.importedDir, rel);
       if (mode === 'merge' && fs.existsSync(dst)) continue;
+      fs.mkdirSync(path.dirname(dst), { recursive: true });
       if (ctx.lib && typeof ctx.lib.release === 'function') try { ctx.lib.release(dst); } catch (_) {}
       fs.writeFileSync(dst, zip.extract(buf, e));
-      restored.bibles++;
+      restoredBibNames.add(rel.split('/')[0]);
     }
+    restored.bibles = restoredBibNames.size;
   }
 
   if (want.userModules && ctx.importedDir) {
@@ -435,10 +452,24 @@ function prepareBackupPlan(ctx, opts = {}, stageDir) {
       if (!fp || !fs.existsSync(fp)) continue;
       const base = path.basename(fp);
       if (allowedBibleFiles && !allowedBibleFiles.has(base)) continue;
-      if (biblePaths.has(path.resolve(fp))) continue;
-      biblePaths.add(path.resolve(fp));
-      entries.push({ zipPath: `bibles/${base}`, fsPath: fp });
-      bibleNames.push(base);
+      const abs = path.resolve(fp);
+      if (biblePaths.has(abs)) continue;
+      biblePaths.add(abs);
+      let isDir = false;
+      try { isDir = fs.statSync(fp).isDirectory(); } catch (_) {}
+      if (isDir) {
+        let addedAny = false;
+        for (const f of walkDir(fp)) {
+          if (/\.(tmp|bak|wal|shm|journal)$/i.test(f.rel)) continue;
+          biblePaths.add(path.resolve(f.abs));
+          entries.push({ zipPath: `bibles/${base}/${f.rel}`, fsPath: f.abs });
+          addedAny = true;
+        }
+        if (addedAny) bibleNames.push(base);
+      } else {
+        entries.push({ zipPath: `bibles/${base}`, fsPath: fp });
+        bibleNames.push(base);
+      }
     }
     counts.bibles = bibleNames.length;
   }
@@ -528,7 +559,7 @@ function inspectExtractedDir(dir, sizeBytes) {
     sizeBytes: sizeBytes || 0,
     hasSettings: names.has('settings.json'),
     hasStudy: names.has('study-data.json'),
-    bibles: rels.filter(n => n.startsWith('bibles/')).map(n => n.slice('bibles/'.length)),
+    bibles: [...new Set(rels.filter(n => n.startsWith('bibles/')).map(n => n.slice('bibles/'.length).split('/')[0]).filter(Boolean))],
     userModules: rels.filter(n => n.startsWith('user-modules/')).map(n => n.slice('user-modules/'.length)),
     importedModules: rels.filter(n => n.startsWith('imported-modules/')).map(n => n.slice('imported-modules/'.length)),
     addons: Array.isArray(mf.addons) ? mf.addons : [],
@@ -595,14 +626,17 @@ function restoreBackupFile(filePath, ctx, opts = {}, tmpDir) {
     const bibDir = path.join(dir, 'bibles');
     if (want.bibles && ctx.importedDir && fs.existsSync(bibDir)) {
       fs.mkdirSync(ctx.importedDir, { recursive: true });
+      const restoredBibNames = new Set();
       for (const f of walkDir(bibDir)) {
         if (!isSafeRel(f.rel)) continue;
-        const dst = path.join(ctx.importedDir, path.basename(f.rel));
+        const dst = path.join(ctx.importedDir, f.rel);
         if (mode === 'merge' && fs.existsSync(dst)) continue;
+        fs.mkdirSync(path.dirname(dst), { recursive: true });
         if (ctx.lib && typeof ctx.lib.release === 'function') try { ctx.lib.release(dst); } catch (_) {}
         fs.copyFileSync(f.abs, dst);
-        restored.bibles++;
+        restoredBibNames.add(f.rel.replace(/\\/g, '/').split('/')[0]);
       }
+      restored.bibles = restoredBibNames.size;
     }
 
     const umDir = path.join(dir, 'user-modules');
@@ -690,9 +724,17 @@ function estimateBackupSizes(ctx) {
       const abs = path.resolve(fp);
       if (biblePaths.has(abs)) continue;
       let sizeBytes = 0;
-      try { sizeBytes = fs.statSync(fp).size || 0; } catch (_) {}
-      const name = path.basename(fp);
+      let isDir = false;
+      try { const st = fs.statSync(fp); isDir = st.isDirectory(); sizeBytes = isDir ? 0 : (st.size || 0); } catch (_) {}
       biblePaths.add(abs);
+      if (isDir) {
+        for (const f of walkDir(fp)) {
+          if (/\.(tmp|bak|wal|shm|journal)$/i.test(f.rel)) continue;
+          biblePaths.add(path.resolve(f.abs));
+          try { sizeBytes += fs.statSync(f.abs).size || 0; } catch (_) {}
+        }
+      }
+      const name = path.basename(fp);
       bibles.push({ id: b.id, name, title: b.abbr ? `${b.abbr} — ${b.title || name}` : (b.title || name), sizeBytes });
       biblesTotalBytes += sizeBytes;
     }
