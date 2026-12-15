@@ -803,7 +803,8 @@ async function rescan() {
 }
 
 /* ---------------- Bible views ---------------- */
-const VIEW_KEYS = ['strongs', 'morph', 'lemma', 'columns', 'footnotes', 'headings', 'woj', 'added', 'xrefs', 'tags'];
+const VIEW_KEYS = ['strongs', 'morph', 'lemma', 'columns', 'footnotes', 'headings', 'woj', 'added', 'xrefs', 'tags', 'paragraph'];
+const defaultShowVal = key => key === 'paragraph' ? state.settings.show.paragraph !== false : !!state.settings.show[key];
 const SIDE = [['strongs', 'S', "Strong's numbers (S)"], ['morph', 'M', 'Morphology codes (M)'], ['lemma', 'L', 'Lemmas (L)'], ['columns', '⫼', 'Intralinear View: each word over its original word (Alt+I)'], ['footnotes', 'F', 'Footnotes (F)'], ['headings', 'H', 'Headings (H)'],
   ['woj', 'J', 'Words of Jesus in red (J)'], ['added', 'I', 'Added words in italics (I)'], ['xrefs', 'X', 'Cross-references (X)']];
 const views = () => state.settings.views || [];
@@ -874,7 +875,7 @@ function verseEnd(pv, html) {
   else pv.insertAdjacentHTML('beforeend', html);
 }
 window.verseEnd = verseEnd;
-function viewShow(i) { const s = Object.assign({}, state.settings.show); const v = views()[i]; if (v && v.show) Object.assign(s, v.show); s.paragraph = true; return s; }   // Bibles always read as paragraphs
+function viewShow(i) { const s = Object.assign({ paragraph: true }, state.settings.show); const v = views()[i]; if (v && v.show) Object.assign(s, v.show); s.paragraph = s.paragraph !== false; return s; }
 function effShow(key, i = state.active) { return !!viewShow(i)[key]; }
 window.effShow = effShow;
 function sameMove(i, j) { const vs = views(); return i === j || (vs[i] && vs[j] && vs[i].linked && vs[j].linked); }
@@ -898,7 +899,7 @@ async function setViews(vs) {
 function applyNewBibleViewDefaults(v) {
   v.show = {
     strongs: false, morph: false, woj: true, footnotes: true, headings: true,
-    lemma: false, columns: false, added: true, xrefs: true, tags: false
+    lemma: false, columns: false, added: true, xrefs: true, tags: false, paragraph: true
   };
   v.align = 'left';
   const ap = window.TimotheosOptions ? TimotheosOptions.appearance() : {};
@@ -1071,7 +1072,7 @@ function toggleViewShow(i, key, on) {
   const v = views()[i]; if (!v) return;
   const val = on === undefined ? !effShow(key, i) : on;
   v.show = Object.assign({}, v.show, { [key]: val });
-  if (val === !!state.settings.show[key]) delete v.show[key];
+  if (val === defaultShowVal(key)) delete v.show[key];
   storeViews(); syncViewMenu(); renderChapter(false);
   return val;
 }
@@ -1239,7 +1240,7 @@ function toggleLink(i) {
 function setViewShowMany(i, obj) {
   const v = views()[i]; if (!v) return;
   v.show = Object.assign({}, v.show, obj);
-  for (const k of Object.keys(obj)) if (!!obj[k] === !!state.settings.show[k]) delete v.show[k];
+  for (const k of Object.keys(obj)) if (!!obj[k] === defaultShowVal(k)) delete v.show[k];
   storeViews(); syncViewMenu(); renderChapter(false);
 }
 function setVerseNumbers(i, on) {
