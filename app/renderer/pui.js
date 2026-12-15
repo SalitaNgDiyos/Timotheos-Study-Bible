@@ -223,10 +223,12 @@
   function navPillMenu() {
     const speaking = !!(window.TimotheosSpeech && TimotheosSpeech.isSpeaking());
     const bmOn = !!(window.TimotheosSkins && TimotheosSkins.WM && TimotheosSkins.WM.cfg().bibleMode);
+    const paraOn = typeof effShow === 'function' ? effShow('paragraph') : (state.settings && state.settings.show ? state.settings.show.paragraph !== false : true);
     const s = sheet(`<div class="rows">
       <button type="button" class="prr" data-pm="read">${ic('speaker', 20)}<span>${speaking ? 'Stop reading aloud' : 'Read aloud'}</span></button>
       <button type="button" class="prr" data-pm="biblemode">${ic('book', 20)}<span>Bible Mode: ${bmOn ? 'On' : 'Off'}</span><small>${bmOn ? 'Notifications silenced — tap to turn off' : 'Silence all notifications while reading'}</small></button>
-      <button type="button" class="prr" data-pm="view">${ic('text', 20)}<span>Reading view</span><small>text size, Strong’s, colours</small></button>
+      <button type="button" class="prr" data-pm="para"><span class="ic" style="display:inline-grid;place-items:center;width:20px;height:20px;font:700 17px/1 Georgia,serif" aria-hidden="true">¶</span><span>Paragraphs: ${paraOn ? 'On' : 'Off'}</span><small>${paraOn ? 'Flowing paragraphs — tap for one verse per line' : 'One verse per line — tap for flowing paragraphs'}</small></button>
+      <button type="button" class="prr" data-pm="view">${ic('text', 20)}<span>Reading view</span><small>text size, paragraphs, Strong’s, colours</small></button>
       <button type="button" class="prr" data-pm="tv">${ic('eye', 20)}<span>Present to TV</span><small>show active verse on Smart TV</small></button>
       <button type="button" class="prr" data-pm="bible">${ic('book', 20)}<span>Choose Bible</span><small>${esc(bibleAbbr())}</small></button>
       <button type="button" class="prr" data-pm="library">${ic('library', 20)}<span>Library</span></button>
@@ -240,6 +242,7 @@
       const a = b.dataset.pm; closeSheet();
       if (a === 'read') readHere();
       else if (a === 'biblemode') { if (window.TimotheosSkins && TimotheosSkins.toggleBibleMode) TimotheosSkins.toggleBibleMode(); }
+      else if (a === 'para') { const next = !paraOn; setShow('paragraph', next); flash(next ? 'Paragraph mode: ON (flowing paragraphs)' : 'Paragraph mode: OFF (one verse per line)'); }
       else if (a === 'view') setTimeout(() => readingSheet(), 60);
       else if (a === 'tv') setTimeout(() => { if (window.TimotheosTv) TimotheosTv.openModal(); }, 60);
       else if (a === 'bible') setTimeout(() => chooseBible(), 60);
@@ -831,18 +834,21 @@
   function formatFor(i) { if (i != null) par.focus(i); readingSheet(); }
   function readingSheet() {
     const iv = state.active;   // the view this sheet is for (kept: a tap elsewhere must not move it to the other Bible)
-    const v = views()[state.active] || {}; const sh = Object.assign({}, state.settings.show, v.show || {});
+    const v = views()[state.active] || {}; const sh = Object.assign({ paragraph: true }, state.settings.show, v.show || {});
+    sh.paragraph = sh.paragraph !== false;
     const tog = (k, l, i) => `<button type="button" class="tgl${sh[k] ? ' on' : ''}" data-show="${k}">${ic(i, 20)}<span>${l}</span></button>`;
     const s = sheet(`<div class="prow"><span>Bible</span><span class="pbi"><button type="button" class="pchip" data-x="bible">${esc(bibleAbbr() || 'Choose')} ${ic('chevD', 14)}</button><button type="button" class="pib" data-x="info" aria-label="About this Bible (module information)">${ic('info', 20)}</button></span></div>
       <div class="prow"><span>Text size</span><span class="stepper"><button type="button" class="pib" data-z="-1">${ic('textDown', 20)}</button><b>${Math.round((v.zoom || 1) * 100)}%</b><button type="button" class="pib" data-z="1">${ic('textUp', 20)}</button></span></div>
       <div class="prow pr3"><span>Margins</span><div class="pseg" data-rd="m">${RD.m.map((x, i) => `<button type="button" data-i="${i}" class="${rdGet().m === i ? 'on' : ''}">${x[0]}</button>`).join('')}</div></div>
       <div class="prow pr3"><span>Line height</span><div class="pseg" data-rd="l">${RD.l.map((x, i) => `<button type="button" data-i="${i}" class="${rdGet().l === i ? 'on' : ''}">${x[0]}</button>`).join('')}</div></div>
       <div class="prow pr3"><span>Align</span><div class="pseg palign">${['left', 'center', 'justify', 'right'].map(k => `<button type="button" data-al="${k}" class="${(v.align || 'left') === k ? 'on' : ''}" aria-label="${window.TimotheosAlign ? TimotheosAlign.names[k][0] : k}">${window.TimotheosAlign ? TimotheosAlign.icon(k, 18) : k}</button>`).join('')}</div></div>
+      <div class="prow pr3"><span>Verses</span><div class="pseg" data-para><button type="button" data-p="1" class="${sh.paragraph ? 'on' : ''}">¶ Paragraphs</button><button type="button" data-p="0" class="${!sh.paragraph ? 'on' : ''}">One per line</button></div></div>
       <h4 class="sec">Show in the text</h4><div class="tgls">${tog('strongs', "Strong's", 'lexicon')}${tog('morph', 'Morphology', 'hash')}${tog('columns', 'Interlinear', 'compare')}${tog('footnotes', 'Footnotes', 'note')}${tog('headings', 'Headings', 'outline')}${tog('woj', 'Words of Jesus', 'fontColor')}${tog('added', 'Added words', 'type')}${tog('xrefs', 'Cross-refs', 'xref')}${tog('highlights', 'My highlights', 'highlight')}${tog('notes', 'My notes', 'note')}${tog('tags', 'Module tags (developer)', 'cmd')}</div>
       <h4 class="sec">This view</h4><div class="pills"><button type="button" class="pill" data-x="font">${ic('type', 16)} Font</button><button type="button" class="pill" data-x="hfont">${ic('outline', 16)} Heading font</button><button type="button" class="pill" data-x="fcolor">${ic('fontColor', 16)} Text colour</button><button type="button" class="pill" data-x="selbg">${ic('verseBg', 16)} Active verse colour</button><button type="button" class="pill" data-x="pen">${ic('highlighter', 16)} Highlighter pen</button><button type="button" class="pill" data-x="ul">${ic('underline', 16)} Underline pen</button><button type="button" class="pill${v.linked ? ' on' : ''}" data-x="link">${ic('link', 16)} Move with other views</button><button type="button" class="pill" data-x="vn">${ic('hash', 16)} Verse numbers</button><button type="button" class="pill" data-x="menu">${ic('menu', 16)} All view options</button><button type="button" class="pill" data-x="info">${ic('info', 16)} About this Bible</button></div>`, { title: 'Reading view' });
     s.addEventListener('click', e => {
       const z = e.target.closest('[data-z]'); if (z) { zoomView(state.active, +z.dataset.z); const vv = views()[state.active] || {}; z.parentNode.querySelector('b').textContent = Math.round((vv.zoom || 1) * 100) + '%'; return; }
       const al = e.target.closest('[data-al]'); if (al) { setTextAlign(state.active, al.dataset.al); al.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === al)); return; }
+      const pb = e.target.closest('[data-para] > button'); if (pb) { const on = pb.dataset.p === '1'; setShow('paragraph', on); pb.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === pb)); flash(on ? 'Paragraph mode: ON (flowing paragraphs)' : 'Paragraph mode: OFF (one verse per line)'); return; }
       const rb = e.target.closest('[data-rd] > button'); if (rb) { rdSet(rb.parentNode.dataset.rd, +rb.dataset.i); rb.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === rb)); return; }
       const t = e.target.closest('[data-show]'); if (t) { const on = !t.classList.contains('on'); setShow(t.dataset.show, on); t.classList.toggle('on', on); return; }
       const x = e.target.closest('[data-x]'); if (!x) return; const a = x.dataset.x;
