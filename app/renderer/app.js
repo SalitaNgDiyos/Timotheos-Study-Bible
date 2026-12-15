@@ -2014,7 +2014,7 @@ function resolveBibleSpec(modSpec) {
 window.resolveBibleSpec = resolveBibleSpec;
 
 const popupChapterCache = new Map();
-async function versePreview(b, c, v1, v2, modSpec) {
+async function versePreview(b, c, v1, v2, modSpec, opts) {
   const PB = window.TimotheosPopupBibles;
   let targetIds = PB
     ? PB.resolvePopupTargets({ b, settings: state.settings, bibles: state.modules.bibles, infosMap: state.infos, openBibles: state.settings.openBibles, modSpec, resolveBibleSpecFn: resolveBibleSpec })
@@ -2042,9 +2042,12 @@ async function versePreview(b, c, v1, v2, modSpec) {
     popupChapterCache.set(pck, data);
   }
   const show = Object.assign({}, state.settings.show, { strongs: false, morph: false, footnotes: false });
-  const rows = data.rows.filter(r => r.v >= v1 && r.v <= v2);
+  const isWhole = !!((opts && opts.wholeChapter) || v2 >= 999);
+  const rows = isWhole ? data.rows.filter(r => r.v >= v1) : data.rows.filter(r => r.v >= v1 && r.v <= v2);
   const modAttr = modSpec && modSpec !== '*' ? modSpec : '*';
-  const refLabel = `${esc(data.book.name)} ${c}:${v1}${v2 > v1 ? '–' + v2 : ''}`;
+  const refLabel = isWhole
+    ? `${esc(data.book.name)} ${c}`
+    : `${esc(data.book.name)} ${c}:${v1}${v2 > v1 ? '–' + v2 : ''}`;
   const renderCol = (idx, inf) => {
     const colRows = rows.filter(r => r.cells[idx] != null).map(r => ({ v: r.v, cells: [r.cells[idx]] }));
     if (!colRows.length) return '<div class="src">Not in this Bible</div>';
