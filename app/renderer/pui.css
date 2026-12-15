@@ -165,7 +165,11 @@ label.pfield, .pfield { display: flex; align-items: center; gap: 10px; backgroun
 .fullpanel .pgbody { padding: 0 12px 30px; }
 .fullpanel .pgbody > * { display: block !important; position: static !important; height: auto !important; max-height: none !important; }
 /* Parallel Bibles fills its page, so only the verses scroll and its bar stays at the top */
-.fullpanel .pgbody:has(> #tab-par) { padding-bottom: 0; overflow: hidden; display: flex; flex-direction: column; }
+.fullpanel .pgbody:has(> #tab-par) { padding: 0 4px 0; overflow: hidden; display: flex; flex-direction: column; }
+.fullpanel:has(> .pgbody > #tab-par) > .pgbar { height: 28px; padding: 0 6px; }
+.fullpanel:has(> .pgbody > #tab-par) > .pgbar .pgtitle { font-size: 13px; line-height: 1.1; }
+.fullpanel:has(> .pgbody > #tab-par) > .pgbar .pib { width: 28px; height: 28px; }
+.fullpanel:has(> .pgbody > #tab-par) > .pgbar .pib svg { width: 17px; height: 17px; }
 .fullpanel .pgbody > #tab-par { display: flex !important; flex-direction: column; flex: 1 1 auto; min-height: 0; height: auto !important; }
 .fullpanel .pgbody > #tab-par > .parmain { flex: 1 1 auto; min-height: 0; }
 .fullpanel #studyBody, .fullpanel #tab-search, .fullpanel #tab-bsearch { color: var(--p-ink); background: transparent; font-family: var(--p-ui); }
