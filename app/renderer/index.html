@@ -583,7 +583,14 @@
         </section>
         <section class="optpage hidden" data-o="backup">
           <h4>Backup &amp; Restore (.tmbak)</h4>
-          <p class="small">Save or restore all your Timotheos settings, study data, user-created modules, and optional add-ons or imported modules as a single <code>.tmbak</code> archive — locally or to your Cloud Sync folder.</p>
+          <p class="small">Save or restore all your Timotheos settings, study data, user-created modules, and optional add-ons or imported modules as a single <code>.tmbak</code> archive<span class="nophone"> — locally or to your Cloud Sync folder</span>.</p>
+          <div class="bak-card onlyphone" id="bakAndroidFolderCard">
+            <h5>Backup folder on this device</h5>
+            <p id="bakAndroidFolderLbl" class="small">No backup folder selected yet. Tap below to choose or create a folder.</p>
+            <div class="bak-actions">
+              <button type="button" id="bakPickFolderBtn">Choose / Create Folder…</button>
+            </div>
+          </div>
           <div class="bak-card">
             <h5>What to include in backup</h5>
             <div class="bak-checks">
@@ -603,9 +610,11 @@
             <p class="small">You can preview every backup and choose <b>Merge</b> (keep existing items) or <b>Replace</b> (automatic safety backup saved first).</p>
             <div class="bak-actions">
               <button type="button" id="bakLocalRestoreBtn">Restore from Local File (.tmbak)…</button>
+              <button type="button" id="bakAndroidRefreshBtn" class="onlyphone">Refresh Folder Backups</button>
               <button type="button" id="bakCloudRefreshBtn" class="nophone">Refresh Cloud Backups</button>
             </div>
-            <div id="bakCloudList" class="bak-cloud-list"></div>
+            <div id="bakAndroidList" class="bak-cloud-list onlyphone"></div>
+            <div id="bakCloudList" class="bak-cloud-list nophone"></div>
           </div>
           <p id="bakStatus" class="small" style="margin-top:8px"></p>
         </section>
