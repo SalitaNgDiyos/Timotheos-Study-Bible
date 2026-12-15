@@ -1116,13 +1116,37 @@
       if (e.target.closest('[data-tolist]') && last) return TimotheosStudy.addToList((filterB ? last.results.filter(x => `${x.id}|${x.b}` === filterB) : last.results).map(x => ({ b: x.b, c: x.c, v: x.v, v2: x.v2 > x.v ? x.v2 : undefined })));
       if (e.target.closest('[data-copyall]') && last) return api.copyText(last.results.map(x => `${x.ref} ${x.text}`).join('\n')).then(() => flash(`${last.results.length} verses copied`));
       const h = e.target.closest('.hit'); if (!h) return;
-      if (h.dataset.mod) { openModule(h.dataset.mod, isNaN(+h.dataset.tid) ? h.dataset.tid : +h.dataset.tid).then(() => { try { TimotheosBookSearch.markIn($('#libBody'), lastB.words); } catch (x) { /* */ } }); return; }
+      if (h.dataset.mod) {
+        const modId = h.dataset.mod;
+        const tid = isNaN(+h.dataset.tid) ? h.dataset.tid : +h.dataset.tid;
+        const words = lastB && lastB.words;
+        openModule(modId, tid).then(() => {
+          requestAnimationFrame(() => {
+            try { if (words) TimotheosBookSearch.markIn($('#libBody'), words); } catch (x) { /* */ }
+          });
+        });
+        return;
+      }
       const x = last.results[+h.dataset.i];
+      if (!x) return;
       const pgBody = box.closest('.pgbody');
       const snap = { mode, scope, q: q.value.trim(), last, lastB, filterB, scrollTop: pgBody ? pgBody.scrollTop : 0 };
       const backEntry = { t: 'search', reopen: () => search({ restore: snap }) };
       if (o.onGo) o.onGo();
-      Promise.resolve(go({ b: x.b, c: x.c, v: x.v })).then(() => navPush(backEntry));
+      (async () => {
+        try {
+          const av = views()[state.active];
+          if (x.id && av && av.bible !== x.id && typeof switchPaneBible === 'function') {
+            await switchPaneBible(state.active, x.id);
+          }
+          await go({ b: x.b, c: x.c, v: x.v });
+          navPush(backEntry);
+          requestAnimationFrame(() => {
+            const pv = document.querySelector(`.bv[data-i="${state.active}"] .pv[data-v="${x.v}"]`) || document.querySelector(`.bv .pv[data-v="${x.v}"]`);
+            if (pv && pv.scrollIntoView) pv.scrollIntoView({ block: 'center', behavior: 'instant' });
+          });
+        } catch (_) {}
+      })();
     });
     q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); q.blur(); run(); } });
     drawScopes();
@@ -1165,11 +1189,18 @@
     if (!o.q && !o.restore) setTimeout(s.focus, 250);
     return p;
   }
-  window.addEventListener('timotheos-search-jump', () => {
+  window.addEventListener('timotheos-search-jump', ev => {
     if (!isSk() || !stack.length) return;
     const top = stack[stack.length - 1];
     if (top && top.el && top.el.classList.contains('fullpanel') && top.el.querySelector('#tab-search')) {
       clearPages();
+      const d = ev && ev.detail;
+      if (d && d.v) {
+        requestAnimationFrame(() => {
+          const pv = document.querySelector(`.bv[data-i="${state.active}"] .pv[data-v="${d.v}"]`) || document.querySelector(`.bv .pv[data-v="${d.v}"]`);
+          if (pv && pv.scrollIntoView) pv.scrollIntoView({ block: 'center', behavior: 'instant' });
+        });
+      }
       setTimeout(() => navPush({ t: 'search', reopen: () => fullPanel('search') }), 20);
     }
   });
