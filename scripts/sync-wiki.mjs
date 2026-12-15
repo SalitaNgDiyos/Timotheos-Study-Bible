@@ -50,6 +50,11 @@ function htmlToMd(fragment) {
     return '\n\n' + lines.join('\n') + '\n\n';
   });
 
+  // Convert <figure class="guide-fig"> images cleanly for GitHub Wiki
+  s = s.replace(/<figure\b[^>]*>[\s\S]*?<img\b[^>]*src="guide-img\/([^"]+)"[^>]*alt="([^"]*)"[^>]*>[\s\S]*?(?:<figcaption>([\s\S]*?)<\/figcaption>)?[\s\S]*?<\/figure>/gi, (_, file, alt, cap) => {
+    const c = cap ? `\n*${cap.replace(/<[^>]+>/g, '').trim()}*` : '';
+    return `\n\n![${alt}](images/${file})${c}\n\n`;
+  });
   // Headings
   s = s.replace(/<h([1-5])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_, lvl, inner) => `\n\n${'#'.repeat(+lvl)} ${inner.trim()}\n\n`);
   // Inline formatting
@@ -120,6 +125,17 @@ Timotheos is a free, offline-first Bible study program (\`AGPL-3.0-or-later\`) f
 };
 
 fs.mkdirSync(outDir, { recursive: true });
+// Copy GUI feature illustrations to <outDir>/images/
+const imgSrcDir = path.join(root, 'app', 'renderer', 'guide-img');
+const imgDstDir = path.join(outDir, 'images');
+if (fs.existsSync(imgSrcDir)) {
+  fs.mkdirSync(imgDstDir, { recursive: true });
+  for (const f of fs.readdirSync(imgSrcDir)) {
+    if (/\.(svg|png|jpg|jpeg|webp)$/i.test(f)) {
+      fs.copyFileSync(path.join(imgSrcDir, f), path.join(imgDstDir, f));
+    }
+  }
+}
 for (const [name, content] of Object.entries(pages)) {
   fs.writeFileSync(path.join(outDir, name), content, 'utf8');
   console.log(`Wrote ${name} (${content.length} bytes)`);
