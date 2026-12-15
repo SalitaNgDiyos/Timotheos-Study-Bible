@@ -39,8 +39,8 @@
   <text x="40" y="208" class="ui muted">Modules</text>
   <rect x="30" y="220" width="154" height="26" rx="6" fill="#2c354b"/>
   <text x="40" y="237" class="ui" font-size="11.5" font-weight="700" fill="#e8c77b">Add-ons</text>
-  <text x="40" y="264" class="ui muted">Shortcuts</text>
-  <text x="40" y="290" class="ui muted">Internet &amp; Privacy</text>
+  <text x="40" y="264" class="ui muted">Backup &amp; Restore</text>
+  <text x="40" y="290" class="ui muted">Shortcuts</text>
   <text x="40" y="316" class="ui muted">Sync (PC)</text>
   <!-- Right content -->
   <text x="210" y="80" class="ui" font-size="14" font-weight="700" fill="#edf2fa">Modular Add-ons (.tmskin · .tmfont · .tmx · .tmpkg)</text>
@@ -62,13 +62,13 @@
   <text x="222" y="243" class="ui muted">Zero-JS .tmfont bundle · Auto-registers in Options → Fonts &amp; per-view pickers</text>
   <rect x="756" y="214" width="64" height="22" rx="11" fill="#2c4234" stroke="#466953"/><text x="788.0" y="229.0" text-anchor="middle" class="ui" font-size="11" font-weight="600" fill="#9ce0a8">On  ✓</text>
 
-  <!-- Offline privacy bar -->
+  <!-- Backup & Sync bar -->
   <rect x="210" y="270" width="624" height="62" rx="8" fill="#29221d" stroke="#7d5d32"/>
-  <text x="224" y="292" class="ui" font-size="12" font-weight="700" fill="#f0c878">Offline by Default · Internet &amp; Privacy Gate</text>
-  <text x="224" y="312" class="ui sub">All network activity (updates, downloads, cloud sync) stays OFF until explicitly enabled.</text>
+  <text x="224" y="292" class="ui" font-size="12" font-weight="700" fill="#f0c878">Backup &amp; Restore (.tmbak) · Optional PC Config Sync</text>
+  <text x="224" y="312" class="ui sub">Back up study data, settings, and modules locally or sync layouts across PCs.</text>
 
   <circle cx="40" cy="382" r="11" fill="url(#goldGrad)"/><text x="40" y="386" text-anchor="middle" class="ui badge">1</text><text x="58" y="386" class="ui lbl">Skins &amp; Fonts</text><text x="58" y="401" class="ui sub">Built-in, Firefox themes, &amp; add-ons</text>
   <circle cx="330" cy="382" r="11" fill="url(#goldGrad)"/><text x="330" y="386" text-anchor="middle" class="ui badge">2</text><text x="348" y="386" class="ui lbl">Zero-JS Safe Packs</text><text x="348" y="401" class="ui sub">Drop .tmskin / .tmfont to install</text>
-  <circle cx="615" cy="382" r="11" fill="url(#goldGrad)"/><text x="615" y="386" text-anchor="middle" class="ui badge">3</text><text x="633" y="386" class="ui lbl">Privacy-First</text><text x="633" y="401" class="ui sub">Offline default for restricted regions</text>
+  <circle cx="615" cy="382" r="11" fill="url(#goldGrad)"/><text x="615" y="386" text-anchor="middle" class="ui badge">3</text><text x="633" y="386" class="ui lbl">Backup &amp; Sync</text><text x="633" y="401" class="ui sub">Local .tmbak &amp; optional PC sync</text>
 
 </svg>

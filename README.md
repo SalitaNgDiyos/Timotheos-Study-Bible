@@ -1,18 +1,18 @@
 # Timotheos
 
-Offline Bible study with theWord and e-Sword modules. This branch is the Tauri 2 edition (Windows, Linux, Android).
+Offline Bible study (BETA) with **theWord**, **e-Sword** (unencrypted), **MySword**, **SWORD (CrossWire)**, **USFM**, and **USFX** modules. This branch (`Neon`) builds **Electron** desktop releases (Windows, Linux) and **Tauri 2** Android APKs.
 
 - `app/renderer/` – the screens (plain JavaScript, no framework)
-- `app/main.js`, `app/lib/` – module readers, search, settings (the former Electron main process; unchanged)
-- `tauri-shim/` – lets that code run inside Tauri: it runs in a Web Worker and reaches files and SQLite databases
+- `app/main.js`, `app/lib/` – module readers, search, settings (Electron main process on desktop; also runs in the Android shim)
+- `tauri-shim/` – lets that code run inside Tauri 2 on Android: it runs in a Web Worker and reaches files and SQLite databases
   through the Rust side (`src-tauri/src/lib.rs`, custom protocol `tfs://`)
 - `scripts/build-web.mjs` – builds `dist/`
 - `test/tauri/` – the UI checks (`bash test/tauri/all.sh`, needs `xvfb`)
 
-Build: `npm ci`, then `npx tauri build` (desktop) or `npx tauri android build --apk` (needs the Android SDK and NDK).
+Build: `npm ci`, then `npm run build:electron:linux` or `npm run build:electron:win` (desktop) or `npx tauri android build --apk` (Android, needs the Android SDK and NDK).
 GitHub Actions builds all three (see `.github/workflows/build.yml`).
 
-The Electron edition lives on the branch `electron-0.6`. That edition was published earlier under the MIT licence; versions
+An older Electron-only branch lives on `electron-0.6`. That earlier edition was published under the MIT licence; versions
 released from this branch are under the AGPL, as below.
 
 ## Licence
@@ -47,5 +47,6 @@ to the repository and shows the licence texts (**Legal**), so they travel with t
 - [`NOTICE`](NOTICE): the name and logo are not covered by the software licence; user data and privacy; hosting and support.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) (contributions come in under the same licence, with a DCO sign-off),
   [`SECURITY.md`](SECURITY.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
-- Bible and other modules you open (theWord, e-Sword) are your own files and keep their publishers' licences; none is
-  included.
+- Timotheos bundles one Bible, *Ang Malayang Biblia, Bagong Testamento* (AMB), included by its translator (see `NOTICE`).
+  All other Bible and library modules you open (theWord, e-Sword, MySword, SWORD, USFM, USFX) are your own files and keep
+  their publishers' licences; none is included.
