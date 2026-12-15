@@ -56,6 +56,11 @@
     const words = last ? last.words : null;
     document.querySelectorAll('#bsResults .bshit.cur').forEach(x => x.classList.remove('cur'));
     li.classList.add('cur');
+    if (document.documentElement.classList.contains('sk') && window.PUI && PUI.openModule) {
+      await PUI.openModule(modId, tid);
+      requestAnimationFrame(() => { if (words) markIn($('#libBody'), words); });
+      return;
+    }
     const hasBm = !!(window.TimotheosBookViews && TimotheosBookViews.hasOpen && TimotheosBookViews.hasOpen());
     const libVis = !!(window.TimotheosDock && TimotheosDock.isVisible && TimotheosDock.isVisible('lib'));
     if (hasBm) {
