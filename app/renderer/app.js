@@ -549,6 +549,7 @@ function visibleModules(l) {
 async function refreshModules(list, opts) {
   const force = !!(opts && opts.force);
   if (window.TimotheosModules && TimotheosModules.invalidateChapterCache) TimotheosModules.invalidateChapterCache();
+  popupChapterCache.clear();
   state.allModules = list || await api.listModules();
   // The first start, with no Bible at all: the Bible that comes with Timotheos (Ang Malayang Biblia, New Testament) is
   // put in, once. Uninstalling it later does not bring it back.
@@ -2070,6 +2071,7 @@ function resolveBibleSpec(modSpec) {
 }
 window.resolveBibleSpec = resolveBibleSpec;
 
+const popupChapterCache = new Map();
 async function versePreview(b, c, v1, v2, modSpec) {
   const PB = window.TimotheosPopupBibles;
   let targetIds = PB
@@ -2090,7 +2092,13 @@ async function versePreview(b, c, v1, v2, modSpec) {
   }
   if (!targetIds.length) return '';
   await Promise.all(targetIds.map(id => ensureInfo(id)));
-  const data = await api.chapter(targetIds, b, c);
+  const pck = `${targetIds.join('|')}|${b}.${c}`;
+  let data = popupChapterCache.get(pck);
+  if (!data) {
+    data = await api.chapter(targetIds, b, c);
+    if (popupChapterCache.size >= 40) popupChapterCache.delete(popupChapterCache.keys().next().value);
+    popupChapterCache.set(pck, data);
+  }
   const show = Object.assign({}, state.settings.show, { strongs: false, morph: false, footnotes: false });
   const rows = data.rows.filter(r => r.v >= v1 && r.v <= v2);
   const modAttr = modSpec && modSpec !== '*' ? modSpec : '*';

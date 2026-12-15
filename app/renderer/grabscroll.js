@@ -96,11 +96,12 @@
   addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
   addEventListener('selectstart', e => { if (st && st.moved) e.preventDefault(); }, true);
   // panes are built and rebuilt by the app: keep the buttons and the cursor in step
-  let raf = 0; const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; refresh(); }); };
+  let t = 0; const later = () => { if (!t) t = setTimeout(() => { t = 0; refresh(); }, 180); };
   addEventListener('DOMContentLoaded', () => {
     const w = document.getElementById('workbench') || document.body;
     new MutationObserver(later).observe(w, { childList: true, subtree: true });
-    let n = 0; const iv = setInterval(() => { refresh(); if (++n > 50) clearInterval(iv); }, 200);
+    refresh();
+    setTimeout(refresh, 800);
   });
   window.TimotheosGrab = { refresh, toggle, isOn };
 })();
