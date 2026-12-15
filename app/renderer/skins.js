@@ -211,6 +211,7 @@
     forest:    { name: 'Botanical Forest', base: '#173124', top: '#214433', bot: '#11261c', ink: '#f2f7f2', ring: 'rgba(220,200,138,.32)', inlay: 'rgba(220,200,138,.46)', hi: 'rgba(215,250,232,.15)', lo: 'rgba(220,255,235,.048)', glass: 'rgba(22,48,36,.78)', well: 'rgba(6,20,13,.42)', wline: 'rgba(200,240,218,.12)', sh: '0 8px 20px rgba(10,32,20,.30)' }
   };
   const WM_FINISHES = [['metal', 'Brushed Metal'], ['enamel', 'Matte Enamel']];
+  const WM_MENU_SIDES = [['left', 'Left'], ['right', 'Right']];
   const WM_KEYS = {
     matched: { name: 'Matched to page' },
     gold:    { name: 'Champagne Gold', metal: 'linear-gradient(135deg,#ebd094 0%,#c89f54 55%,#b68a3e 100%)', mink: '#1a1409', enamel: '#8a5a12', eink: '#fffaf0' },
@@ -235,7 +236,8 @@
       surface: WM_SURFACES.some(x => x[0] === a.wmSurface) ? a.wmSurface : 'brushed',
       tone: WM_TONES[a.wmTone] ? a.wmTone : 'matched',
       finish: a.wmFinish === 'enamel' ? 'enamel' : 'metal',
-      key: WM_KEYS[a.wmKey] ? a.wmKey : 'matched'
+      key: WM_KEYS[a.wmKey] ? a.wmKey : 'matched',
+      menuSide: a.wmMenuSide === 'right' ? 'right' : 'left'
     };
   }
   function pageThemeVars(p) {
@@ -260,6 +262,7 @@
     for (const [id] of WM_SURFACES) root.classList.toggle('wm-tex-' + id, id === cfg.surface);
     root.classList.toggle('wm-fin-metal', cfg.finish === 'metal');
     root.classList.toggle('wm-fin-enamel', cfg.finish === 'enamel');
+    root.classList.toggle('wm-menu-right', cfg.menuSide === 'right');
     root.style.setProperty('--wm-c-base', tn.base);
     root.style.setProperty('--wm-c-top', tn.top);
     root.style.setProperty('--wm-c-bot', tn.bot);
@@ -414,5 +417,5 @@
     new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, WM: { PAGES: WM_PAGES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
+  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, WM: { PAGES: WM_PAGES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
 })();
