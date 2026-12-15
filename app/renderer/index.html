@@ -340,7 +340,7 @@
           <h4>Tours</h4>
           <label><input type="checkbox" id="tourOn" checked> Show the guided tours (the first tour, and a short tour of what is new after an update)</label>
           <p class="small">Help → Start the Tour (on phones: More → Start the tour) plays the first tour at any time.</p>
-          <h4>Skin</h4>
+          <h4 id="skinSecHead">Skin</h4>
           <div id="skinGrid" class="skingrid"></div>
           <div id="wmOptBox" class="wm-opt-box onlyphone">
             <h5>Phone toolbar &amp; Bible background</h5>
@@ -388,18 +388,20 @@
               <span class="olbl">Toolbar &amp; menu size</span>
               <select id="wmSizeSel"></select>
             </div>
-            <div class="orow">
-              <label><input type="checkbox" id="wmBibleMode"> Quiet Time Mode — distraction-free reading (Do Not Disturb)</label>
-            </div>
-            <div class="orow">
-              <label><input type="checkbox" id="wmBibleModeBooks" checked> Include non-Bible books (Library &amp; Books) in Quiet Time Mode</label>
-            </div>
-            <div class="orow">
-              <label><input type="checkbox" id="wmWelcomePrompt" checked> Show startup welcome (“Last session” / “What’s on your mind?”)</label>
-            </div>
-            <div class="orow">
-              <label><input type="checkbox" id="wmTbmDevMode"> Developer Mode — save word corrections directly for The Bible Maker (TBM)</label>
-            </div>
+          </div>
+          <h4 class="onlyphone">Quiet Time &amp; Startup</h4>
+          <div class="orow onlyphone">
+            <label><input type="checkbox" id="wmBibleMode"> Quiet Time Mode — distraction-free reading (Do Not Disturb)</label>
+          </div>
+          <div class="orow onlyphone">
+            <label><input type="checkbox" id="wmBibleModeBooks" checked> Include non-Bible books (Library &amp; Books) in Quiet Time Mode</label>
+          </div>
+          <div class="orow onlyphone">
+            <label><input type="checkbox" id="wmWelcomePrompt" checked> Show startup welcome (“Last session” / “What’s on your mind?”)</label>
+          </div>
+          <h4 class="onlyphone">Developer</h4>
+          <div class="orow onlyphone">
+            <label><input type="checkbox" id="wmTbmDevMode"> Developer Mode — save word corrections directly for The Bible Maker (TBM)</label>
           </div>
           <div class="orow nophone" style="margin-top:8px">
             <span class="olbl">Tabs &amp; buttons style</span>
@@ -412,9 +414,9 @@
               <option value="chamfered">45° Chamfered Architectural Grid</option>
             </select>
           </div>
-          <div class="orow fxrow"><button type="button" id="fxImportBtn" class="btn">Import themes from my Firefox…</button><span class="small">Copies the themes installed in your Firefox on this computer.</span></div>
-          <div class="orow" style="margin-top:6px"><button type="button" id="skinEditBtn" class="btn">Customize / Create Skin…</button><button type="button" id="skinImportBtn" class="btn">Import Skin JSON…</button><input type="file" id="skinImportFile" accept=".json,application/json" class="hidden"></div>
-          <div id="skinEditor" class="skinedit hidden">
+          <div class="orow fxrow nophone"><button type="button" id="fxImportBtn" class="btn">Import themes from my Firefox…</button><span class="small">Copies the themes installed in your Firefox on this computer.</span></div>
+          <div class="orow nophone" style="margin-top:6px"><button type="button" id="skinEditBtn" class="btn">Customize / Create Skin…</button><button type="button" id="skinImportBtn" class="btn">Import Skin JSON…</button><input type="file" id="skinImportFile" accept=".json,application/json" class="hidden"></div>
+          <div id="skinEditor" class="skinedit hidden nophone">
             <div class="se-head">
               <input type="text" id="seName" placeholder="My Custom Skin" maxlength="48" aria-label="Custom skin name">
               <label><input type="checkbox" id="seDark"> Dark skin</label>
@@ -428,8 +430,6 @@
               <button type="button" id="seCancel">Cancel</button>
             </div>
           </div>
-          <label class="phoneonly"><input type="checkbox" id="stackName"> Long book names: put the Bible's name above the book name</label>
-          <p class="small phoneonly">Only when the name does not fit on one line in the top bar (Quiet Reader already does it).</p>
           <h4 class="nophone">Bible text background</h4>
           <div class="orow nophone"><label><input type="radio" name="bgMode" value="skin"> Skin colour</label><label><input type="radio" name="bgMode" value="color"> My colour <input type="color" id="bgColor"></label></div>
           <div class="orow nophone"><span class="olbl">Texture</span><select id="bgTexture"><option value="none">None</option><option value="paper">Paper</option><option value="linen">Linen</option><option value="vignette">Soft edges</option></select></div>
