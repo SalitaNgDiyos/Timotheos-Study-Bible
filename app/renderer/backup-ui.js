@@ -24,14 +24,24 @@
   let lastEstimate = null;
 
   function selectedBackupOpts() {
+    const incBibles = !!($('#bakIncBibles') && $('#bakIncBibles').checked);
     const incUserMods = !!($('#bakIncUserMods') && $('#bakIncUserMods').checked);
     const opts = {
       settings: !$('#bakIncSettings') || $('#bakIncSettings').checked,
       study: !$('#bakIncStudy') || $('#bakIncStudy').checked,
+      bibles: incBibles,
       userModules: incUserMods,
       addons: !!($('#bakIncAddons') && $('#bakIncAddons').checked),
       importedModules: !!($('#bakIncImported') && $('#bakIncImported').checked)
     };
+    if (incBibles) {
+      const bp = $('#bakBiblePicker');
+      const boxes = bp ? [...bp.querySelectorAll('input[data-bf]')] : [];
+      if (boxes.length) {
+        opts.bibleFiles = boxes.filter(c => c.checked).map(c => c.dataset.bf);
+        if (!opts.bibleFiles.length) opts.bibles = false;
+      }
+    }
     if (incUserMods) {
       const picker = $('#bakUserModPicker');
       const boxes = picker ? [...picker.querySelectorAll('input[data-umf]')] : [];
@@ -41,6 +51,31 @@
       }
     }
     return opts;
+  }
+
+  function updateBiblePickerSummary() {
+    const picker = $('#bakBiblePicker');
+    if (!picker) return;
+    const sumEl = picker.querySelector('.bak-psum');
+    if (!sumEl) return;
+    const boxes = [...picker.querySelectorAll('input[data-bf]')];
+    let n = 0, bytes = 0;
+    for (const c of boxes) { if (c.checked) { n++; bytes += Number(c.dataset.bsz) || 0; } }
+    sumEl.textContent = `${n} of ${boxes.length} selected (${fmtBytes(bytes)})`;
+  }
+
+  function renderBiblePicker(est) {
+    const picker = $('#bakBiblePicker');
+    if (!picker) return;
+    const mods = (est && est.bibles) || [];
+    if (!mods.length) {
+      picker.innerHTML = '<span class="small">No Bible modules found.</span>';
+      return;
+    }
+    picker.innerHTML =
+      `<div class="bak-picker-bar"><span class="bak-psum"></span><span class="bak-pbtns"><button type="button" class="pill" data-bp="all">All</button><button type="button" class="pill" data-bp="none">None</button></span></div>` +
+      mods.map(m => `<label title="${esc(m.name)}"><span class="bak-pm-l"><input type="checkbox" data-bf="${esc(m.name)}" data-bsz="${m.sizeBytes}" checked> ${esc(m.title)}</span><span class="bak-pm-sz">${fmtBytes(m.sizeBytes)}</span></label>`).join('');
+    updateBiblePickerSummary();
   }
 
   function updateUserPickerSummary() {
@@ -77,6 +112,11 @@
     try {
       const est = await api.backupEstimate();
       lastEstimate = est;
+      const bMeta = $('#bakBiblesMeta');
+      if (bMeta) {
+        const nb = (est.bibles || []).length;
+        bMeta.textContent = nb ? `(${nb} Bible${nb === 1 ? '' : 's'}, ~${fmtBytes(est.biblesTotalBytes)})` : '(none)';
+      }
       const umMeta = $('#bakUserModsMeta');
       if (umMeta) {
         const n = (est.userModules || []).length;
@@ -90,6 +130,7 @@
       if (imMeta) {
         imMeta.textContent = est.importedCount ? `(optional — ${est.importedCount} file${est.importedCount === 1 ? '' : 's'}, ~${fmtBytes(est.importedTotalBytes)})` : '(optional — none)';
       }
+      renderBiblePicker(est);
       renderUserModPicker(est);
     } catch (_) {}
   }
@@ -248,9 +289,10 @@
       <div class="bak-checks">
         ${info.hasSettings ? `<label><input type="checkbox" id="rstSettings" checked> Settings &amp; Layouts</label>` : ''}
         ${info.hasStudy ? `<label><input type="checkbox" id="rstStudy" checked> My Study Data (${esc(studyLine)})</label>` : ''}
+        ${(info.bibles && info.bibles.length) ? `<label><input type="checkbox" id="rstBibles" checked> Bibles (${info.bibles.length})</label>` : ''}
         ${info.userModules.length ? `<label><input type="checkbox" id="rstUserMods" checked> User Modules (${info.userModules.length})</label>` : ''}
         ${info.hasAddons ? `<label><input type="checkbox" id="rstAddons" checked> Installed Add-ons (${info.addons.length || 'included'})</label>` : ''}
-        ${info.importedModules.length ? `<label><input type="checkbox" id="rstImported"> Imported Modules (${info.importedModules.length})</label>` : ''}
+        ${info.importedModules.length ? `<label><input type="checkbox" id="rstImported"> Imported Library Modules (${info.importedModules.length})</label>` : ''}
       </div>
       <div class="bak-mode">
         <label><input type="radio" name="rstMode" value="merge" checked> <b>Merge</b> (recommended — keep existing items and add missing ones)</label>
@@ -267,6 +309,7 @@
       mode: modeEl ? modeEl.value : 'merge',
       settings: !!($('#rstSettings') && $('#rstSettings').checked),
       study: !!($('#rstStudy') && $('#rstStudy').checked),
+      bibles: !!($('#rstBibles') && $('#rstBibles').checked),
       userModules: !!($('#rstUserMods') && $('#rstUserMods').checked),
       addons: !!($('#rstAddons') && $('#rstAddons').checked),
       importedModules: !!($('#rstImported') && $('#rstImported').checked)
@@ -285,12 +328,13 @@
     if (res && res.addons && window.TimotheosAddons && TimotheosAddons.refresh) {
       try { await TimotheosAddons.refresh(true); } catch (_) {}
     }
-    if (res && (res.userModules || res.importedModules) && window.refreshModules) {
+    if (res && (res.bibles || res.userModules || res.importedModules) && window.refreshModules) {
       try { await refreshModules(); } catch (_) {}
     }
     const parts = [];
     if (res.settings) parts.push('settings');
     if (res.study) parts.push('study data');
+    if (res.bibles) parts.push(`${res.bibles} Bible${res.bibles === 1 ? '' : 's'}`);
     if (res.userModules) parts.push(`${res.userModules} user module${res.userModules === 1 ? '' : 's'}`);
     if (res.importedModules) parts.push(`${res.importedModules} imported module${res.importedModules === 1 ? '' : 's'}`);
     if (res.addons) parts.push(`${res.addons} add-on${res.addons === 1 ? '' : 's'}`);
@@ -453,7 +497,7 @@
   /* ---------------- Actions ---------------- */
   async function saveLocal() {
     const opts = selectedBackupOpts();
-    if (!opts.settings && !opts.study && !opts.userModules && !opts.addons && !opts.importedModules) {
+    if (!opts.settings && !opts.study && !opts.bibles && !opts.userModules && !opts.addons && !opts.importedModules) {
       setStatus('Select at least one item to back up.', true); return;
     }
     setStatus('Creating local backup…');
@@ -617,6 +661,27 @@
         if (b) restoreCloud(b.dataset.crest);
       });
     }
+    const bibChk = $('#bakIncBibles');
+    const bibPick = $('#bakBiblePicker');
+    if (bibChk && bibPick && !bibChk._w) {
+      bibChk._w = 1;
+      bibChk.addEventListener('change', () => {
+        bibPick.classList.toggle('hidden', !bibChk.checked);
+        if (bibChk.checked && !lastEstimate) refreshEstimate();
+      });
+    }
+    if (bibPick && !bibPick._w) {
+      bibPick._w = 1;
+      bibPick.addEventListener('change', () => updateBiblePickerSummary());
+      bibPick.addEventListener('click', e => {
+        const btn = e.target.closest('[data-bp]');
+        if (!btn) return;
+        const on = btn.dataset.bp === 'all';
+        bibPick.querySelectorAll('input[data-bf]').forEach(c => { c.checked = on; });
+        updateBiblePickerSummary();
+      });
+    }
+    if (bibChk && bibPick) bibPick.classList.toggle('hidden', !bibChk.checked);
     const umChk = $('#bakIncUserMods');
     const umPick = $('#bakUserModPicker');
     if (umChk && umPick && !umChk._w) {
