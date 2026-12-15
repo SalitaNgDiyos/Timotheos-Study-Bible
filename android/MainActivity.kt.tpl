@@ -3,6 +3,7 @@
 package __PKG__
 
 import android.app.Activity
+import android.app.NotificationManager
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -14,6 +15,7 @@ import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.core.content.FileProvider
@@ -34,6 +36,9 @@ class MainActivity : TauriActivity() {
   private var lastInsets: WindowInsetsCompat? = null
   private var edge = false
   private var hideStatusBar = false
+  private var bibleMode = false
+  private var dndApplied = false
+  private var prevDndFilter = NotificationManager.INTERRUPTION_FILTER_ALL
 
   override fun onCreate(savedInstanceState: Bundle?) {
     WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -50,21 +55,56 @@ class MainActivity : TauriActivity() {
     val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
     val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
     val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-    val top = if (hideStatusBar) cutout.top else bars.top
+    val top = if (hideStatusBar || bibleMode) cutout.top else bars.top
     val bottom = if (ime.bottom > 0) ime.bottom else if (edge) 0 else bars.bottom
     v.setPadding(bars.left, top, bars.right, bottom)
     val h = bars.bottom / resources.displayMetrics.density
     web?.evaluateJavascript("document.documentElement.style.setProperty('--nav-h','${h}px')", null)
   }
 
+  private fun applyStatusBar(hide: Boolean) {
+    try {
+      val c = WindowCompat.getInsetsController(window, window.decorView)
+      c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+      if (hide) c.hide(WindowInsetsCompat.Type.statusBars())
+      else c.show(WindowInsetsCompat.Type.statusBars())
+      val v = content; val i = lastInsets
+      if (v != null && i != null) pad(v, i)
+    } catch (e: Exception) { /* keep as is */ }
+  }
+
+  private fun applyBibleModeDnd(active: Boolean) {
+    try {
+      if (active) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+      else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    } catch (e: Exception) { /* keep as is */ }
+    try {
+      val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      if (active) {
+        if (nm.isNotificationPolicyAccessGranted) {
+          if (!dndApplied) prevDndFilter = nm.currentInterruptionFilter
+          nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE)
+          dndApplied = true
+        }
+      } else if (dndApplied) {
+        if (nm.isNotificationPolicyAccessGranted) {
+          nm.setInterruptionFilter(prevDndFilter)
+        }
+        dndApplied = false
+      }
+    } catch (e: Exception) { /* keep as is */ }
+  }
+
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
-    if (hasFocus && hideStatusBar) {
-      try {
-        val c = WindowCompat.getInsetsController(window, window.decorView)
-        c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        c.hide(WindowInsetsCompat.Type.statusBars())
-      } catch (e: Exception) { /* keep as is */ }
+    if (hasFocus && (hideStatusBar || bibleMode)) applyStatusBar(true)
+  }
+
+  override fun onResume() {
+    super.onResume()
+    if (bibleMode) {
+      applyBibleModeDnd(true)
+      applyStatusBar(true)
     }
   }
 
@@ -83,16 +123,19 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onPause() {
+    if (dndApplied) applyBibleModeDnd(false)
     try { web?.evaluateJavascript("window.__twFlushState && window.__twFlushState()", null) } catch (e: Exception) { /* closing */ }
     super.onPause()
   }
 
   override fun onStop() {
+    if (dndApplied) applyBibleModeDnd(false)
     try { web?.evaluateJavascript("window.__twFlushState && window.__twFlushState()", null) } catch (e: Exception) { /* closing */ }
     super.onStop()
   }
 
   override fun onDestroy() {
+    if (dndApplied) applyBibleModeDnd(false)
     SpeechState.sink = null
     super.onDestroy()
   }
@@ -294,15 +337,36 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun statusBar(hide: Boolean) {
       runOnUiThread {
+        hideStatusBar = hide
+        applyStatusBar(hide || bibleMode)
+      }
+    }
+
+    @JavascriptInterface
+    fun hasDndAccess(): Boolean {
+      return try {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.isNotificationPolicyAccessGranted
+      } catch (e: Exception) { false }
+    }
+
+    @JavascriptInterface
+    fun requestDndAccess() {
+      runOnUiThread {
         try {
-          hideStatusBar = hide
-          val c = WindowCompat.getInsetsController(window, window.decorView)
-          c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-          if (hide) c.hide(WindowInsetsCompat.Type.statusBars())
-          else c.show(WindowInsetsCompat.Type.statusBars())
-          val v = content; val i = lastInsets
-          if (v != null && i != null) pad(v, i)
-        } catch (e: Exception) { /* keep as is */ }
+          val i = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+          i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          startActivity(i)
+        } catch (e: Exception) { /* unavailable */ }
+      }
+    }
+
+    @JavascriptInterface
+    fun setBibleMode(on: Boolean) {
+      runOnUiThread {
+        bibleMode = on
+        applyBibleModeDnd(on)
+        applyStatusBar(on || hideStatusBar)
       }
     }
   }
