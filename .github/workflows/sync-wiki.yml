@@ -5,6 +5,7 @@ on:
     branches: [Timotheos-XPC, Neon]
     paths:
       - 'app/renderer/guide.html'
+      - 'app/renderer/guide-img/**'
       - 'scripts/sync-wiki.mjs'
   workflow_dispatch:
 
