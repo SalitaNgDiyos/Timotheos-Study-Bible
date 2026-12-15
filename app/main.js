@@ -1278,6 +1278,12 @@ app.whenReady().then(async () => {
     if (res.userModules || res.importedModules) await rescanAll();
     return Object.assign(res, { settings });
   });
+  handle('backup:cloudDelete', async filePath => {
+    const fb = require('./lib/fullbackup');
+    const cfg = syncCfg();
+    if (!cfg.folder) throw new Error('No cloud folder configured.');
+    return await fb.cloudDeleteBackup(cfg.folder, String(filePath));
+  });
   handle('backup:packB64', opts => {
     const fb = require('./lib/fullbackup');
     const packed = fb.packBackup(fullBackupCtx(), opts || {});
