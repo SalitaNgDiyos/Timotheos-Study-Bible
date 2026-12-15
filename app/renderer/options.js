@@ -1396,5 +1396,5 @@
     else if (m) fillPanelsMenu();
   }
 
-  window.TimotheosOptions = { layoutWindowOpen, syncLayoutHistory, init, apply, importMyFx, loadMyFx, refreshAddons, open, openPanelsDialog, togglePanelsDialog, toggleDetachEdges, stepUiSize, syncDockToggles, startupAutoSync, scheduleAutoSyncPush, SKINS, DEFAULTS, DEFAULT_SHORTCUTS, shortcuts, setSkin, appearance: () => A(), fonts: () => { const af = (window.TimotheosAddons && TimotheosAddons.fonts) ? TimotheosAddons.fonts() : []; return [...new Set([...af, ...BUNDLED, ...COMMON, ...(installed || [])])].filter(f => af.includes(f) || BUNDLED.includes(f) || hasFont(f)); } };
+  window.TimotheosOptions = { layoutWindowOpen, syncLayoutHistory, init, apply, syncForm: syncFormSafe, importMyFx, loadMyFx, refreshAddons, open, openPanelsDialog, togglePanelsDialog, toggleDetachEdges, stepUiSize, syncDockToggles, startupAutoSync, scheduleAutoSyncPush, SKINS, DEFAULTS, DEFAULT_SHORTCUTS, shortcuts, setSkin, appearance: () => A(), fonts: () => { const af = (window.TimotheosAddons && TimotheosAddons.fonts) ? TimotheosAddons.fonts() : []; return [...new Set([...af, ...BUNDLED, ...COMMON, ...(installed || [])])].filter(f => af.includes(f) || BUNDLED.includes(f) || hasFont(f)); } };
 })();
