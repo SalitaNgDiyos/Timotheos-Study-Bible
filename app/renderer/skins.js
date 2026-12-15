@@ -416,7 +416,29 @@
     openBibleModeDialog();
     return false;
   }
-  /* ---- Startup Welcome Prompt ("Go back to last session" / "What's on your mind?") ---- */
+  /* ---- Startup Welcome Prompt ("Go back to last session" / "What's on your mind?" / "Give me some interesting Bible topics") ---- */
+  const INTERESTING_TOPICS = [
+    ['The Armor of God', 'Standing firm in spiritual battle', 49, 6, 10, 'Ephesians 6:10'],
+    ['Faith’s Hall of Fame', 'Stories of courage and trust', 58, 11, 1, 'Hebrews 11:1'],
+    ['Love That Never Fails', 'What true love looks like', 46, 13, 1, '1 Corinthians 13:1'],
+    ['The Beatitudes', 'Jesus’ surprising path to blessing', 40, 5, 1, 'Matthew 5:1'],
+    ['The Prodigal Son', 'A father’s radical forgiveness', 42, 15, 11, 'Luke 15:11'],
+    ['The Road to Emmaus', 'Hearts burning as Scripture opens', 42, 24, 13, 'Luke 24:13'],
+    ['Jesus Calms the Storm', 'Peace when the waves rise', 41, 4, 35, 'Mark 4:35'],
+    ['The Vine and the Branches', 'Abiding in Christ day by day', 43, 15, 1, 'John 15:1'],
+    ['The New Heaven & Earth', 'Every tear wiped away forever', 66, 21, 1, 'Revelation 21:1'],
+    ['Nothing Can Separate Us', 'Unshakable assurance in God’s love', 45, 8, 31, 'Romans 8:31'],
+    ['The Sermon on Mars Hill', 'Paul speaks of the Unknown God', 44, 17, 22, 'Acts 17:22'],
+    ['The Transfiguration', 'A glimpse of Christ’s glory', 40, 17, 1, 'Matthew 17:1'],
+    ['The Good Shepherd', 'Walking through the dark valley', 19, 23, 1, 'Psalm 23:1'],
+    ['The Suffering Servant', 'Prophecy of the pierced Messiah', 23, 53, 1, 'Isaiah 53:1'],
+    ['The Fiery Furnace', 'Faith that refuses to bow', 27, 3, 16, 'Daniel 3:16'],
+    ['Trust in the Lord', 'Wisdom for life’s crossroads', 20, 3, 5, 'Proverbs 3:5'],
+    ['The Still Small Voice', 'God meets Elijah in the quiet', 11, 19, 9, '1 Kings 19:9'],
+    ['Valley of Dry Bones', 'God breathes new life into hope', 26, 37, 1, 'Ezekiel 37:1'],
+    ['In the Beginning', 'The creation of heaven and earth', 1, 1, 1, 'Genesis 1:1'],
+    ['Daniel in the Lions’ Den', 'Deliverance through steadfast prayer', 27, 6, 16, 'Daniel 6:16']
+  ];
   function showWelcomePrompt() {
     if (!root.classList.contains('sk') || !wmCfg().welcomePrompt) return;
     if (document.getElementById('pWelcome')) return;
@@ -427,6 +449,15 @@
     const bibAbbr = (p && p.par && p.par.shortAbbr) ? p.par.shortAbbr(ti) : ((p && p.bibleAbbr && p.bibleAbbr()) || 'Bible');
     const curBid = (typeof views === 'function' && views()[ti] && views()[ti].bible) || (typeof state !== 'undefined' && state.settings && state.settings.openBibles && state.settings.openBibles[0]) || '';
     const chips = ['Peace', 'Strength', 'Wisdom', 'Comfort', 'Forgive', 'Hope', 'Faith', 'Grace'];
+    const availBooks = new Set((typeof state !== 'undefined' && state.nav || []).map(x => x.id));
+    const topicPool = INTERESTING_TOPICS.filter(t => !availBooks.size || availBooks.has(t[2]));
+    const pickTopics = () => {
+      const arr = (topicPool.length ? topicPool : INTERESTING_TOPICS).slice();
+      for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+      return arr.slice(0, 6);
+    };
+    const renderTopics = () => pickTopics().map(([title, sub, b, c, v, refLbl]) =>
+      `<button type="button" class="pw-topic" data-pw-go="${b}.${c}.${v}"><strong>${esc(title)}</strong><small>${esc(sub)} · <em>${esc(refLbl)}</em></small></button>`).join('');
     const el = document.createElement('div');
     el.id = 'pWelcome';
     el.innerHTML = `<div class="pw-card">
@@ -441,6 +472,10 @@
           <button type="button" class="pw-choice pw-accent" data-pw="mind">
             <strong>What’s on your mind?</strong>
             <small>Describe a verse or topic you’re looking for</small>
+          </button>
+          <button type="button" class="pw-choice" data-pw="topics">
+            <strong>Give me some interesting Bible topics</strong>
+            <small>Explore memorable passages &amp; themes</small>
           </button>
         </div>
       </div>
@@ -464,6 +499,14 @@
           <button type="button" class="pw-btn primary" data-pw="go">Find verses</button>
         </div>
       </div>
+      <div class="pw-step hidden" data-step="3">
+        <h2 class="pw-title">Interesting Bible topics</h2>
+        <div class="pw-topics" id="pwTopicsList">${renderTopics()}</div>
+        <div class="pw-acts">
+          <button type="button" class="pw-btn" data-pw="back">Back</button>
+          <button type="button" class="pw-btn primary" data-pw="shuffle">More topics</button>
+        </div>
+      </div>
       <label class="pw-foot">
         <input type="checkbox" id="pwEnableCb" checked>
         <span>Show this screen when opening Timotheos</span>
@@ -472,6 +515,7 @@
     document.body.appendChild(el);
     let scope = 'cur';
     const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 180); };
+    const showStep = n => { el.querySelectorAll('.pw-step').forEach(s => s.classList.toggle('hidden', s.dataset.step !== String(n))); };
     const runSearch = () => {
       const inp = el.querySelector('#pwWords');
       const q = (inp ? inp.value : '').trim();
@@ -494,6 +538,13 @@
     });
     el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'pwWords') { e.preventDefault(); runSearch(); } });
     el.addEventListener('click', e => {
+      const tp = e.target.closest('[data-pw-go]');
+      if (tp) {
+        const [b, c, v] = tp.dataset.pwGo.split('.').map(Number);
+        close();
+        if (typeof go === 'function') go({ b, c, v });
+        return;
+      }
       const ch = e.target.closest('[data-pw-chip]');
       if (ch) { const inp = el.querySelector('#pwWords'); if (inp) { inp.value = ch.dataset.pwChip; inp.focus(); } return; }
       const sc = e.target.closest('[data-pw-sc]');
@@ -502,17 +553,10 @@
       if (!act) return;
       const k = act.dataset.pw;
       if (k === 'last') return close();
-      if (k === 'mind') {
-        el.querySelector('[data-step="1"]').classList.add('hidden');
-        el.querySelector('[data-step="2"]').classList.remove('hidden');
-        setTimeout(() => { const inp = el.querySelector('#pwWords'); if (inp) inp.focus(); }, 60);
-        return;
-      }
-      if (k === 'back') {
-        el.querySelector('[data-step="2"]').classList.add('hidden');
-        el.querySelector('[data-step="1"]').classList.remove('hidden');
-        return;
-      }
+      if (k === 'mind') { showStep(2); setTimeout(() => { const inp = el.querySelector('#pwWords'); if (inp) inp.focus(); }, 60); return; }
+      if (k === 'topics') { showStep(3); return; }
+      if (k === 'shuffle') { const box = el.querySelector('#pwTopicsList'); if (box) box.innerHTML = renderTopics(); return; }
+      if (k === 'back') { showStep(1); return; }
       if (k === 'go') runSearch();
     });
   }
