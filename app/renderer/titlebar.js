@@ -29,6 +29,7 @@
           ['Back Up…', '', 'backupStudy'],
           ['Restore…', '', 'restoreStudy'],
         ]],
+        ['Backup & Restore…', '', 'fullBackup', 'refresh'],
         ['Print', '', null, 'print', [
           ['This Window…', 'Ctrl+P', 'print', 'print'],
           ['Library Topic', '', 'printTopic'],

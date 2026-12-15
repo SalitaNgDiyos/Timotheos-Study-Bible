@@ -212,7 +212,7 @@ function runCommand(cmd) {
     // undo / redo of the layout: only while the Layout & Panels window is open (its arrows, or Ctrl+Alt+Z / Ctrl+Alt+Y)
     undoLayout: () => { if (window.TimotheosOptions && TimotheosOptions.layoutWindowOpen()) TimotheosDock.undo(); }, redoLayout: () => { if (window.TimotheosOptions && TimotheosOptions.layoutWindowOpen()) TimotheosDock.redo(); },
     copyVerses: () => TimotheosStudy.copyDialog(), daily: () => TimotheosStudy.openStudy('plans'), keys: () => TimotheosStudy.showKeys(), print: () => window.print(),
-    report: () => TimotheosReport.copy(), getModules, downloadModules: () => TimotheosDownload.open(), checkUpdates: () => TimotheosUpdates.check(), backupStudy: () => TimotheosStudy.backupStudy(), restoreStudy: () => TimotheosStudy.restoreStudy(),
+    report: () => TimotheosReport.copy(), getModules, downloadModules: () => TimotheosDownload.open(), checkUpdates: () => TimotheosUpdates.check(), backupStudy: () => TimotheosStudy.backupStudy(), restoreStudy: () => TimotheosStudy.restoreStudy(), fullBackup: () => TimotheosOptions.open('backup'),
     guide: () => api.appCmd('guide', TimotheosOptions.appearance().skin),
     tour: () => TimotheosTour.start('first')
   };

@@ -320,6 +320,7 @@
         <button data-o="speech" data-icon="speaker">Read aloud</button>
         <button data-o="mods" data-icon="puzzle">Modules</button>
         <button data-o="addons" data-icon="puzzle">Add-ons</button>
+        <button data-o="backup" data-icon="refresh">Backup &amp; Restore</button>
         <button data-o="keys" data-icon="keyboard">Shortcuts</button>
         <button data-o="sync" class="nophone" data-icon="refresh">Sync (PC)</button>
       </nav>
@@ -554,6 +555,34 @@
           </div>
           <div id="addonsList" class="addon-list"></div>
         </section>
+        <section class="optpage hidden" data-o="backup">
+          <h4>Backup &amp; Restore (.tmbak)</h4>
+          <p class="small">Save or restore all your Timotheos settings, study data, user-created modules, and optional add-ons or imported modules as a single <code>.tmbak</code> archive — locally or to your Cloud Sync folder.</p>
+          <div class="bak-card">
+            <h5>What to include in backup</h5>
+            <div class="bak-checks">
+              <label><input type="checkbox" id="bakIncSettings" checked> All Settings &amp; Layouts (skins, fonts, phone toolbar, Quiet Time Mode, shortcuts, parallel sets)</label>
+              <label><input type="checkbox" id="bakIncStudy" checked> My Study Data (notes, My Topical Verses, highlights, bookmarks, verse lists, reading plans)</label>
+              <label><input type="checkbox" id="bakIncUserMods" checked> My User Modules (your editable commentaries, dictionaries, and books)</label>
+              <label><input type="checkbox" id="bakIncAddons"> Installed Add-ons (<code>.tmskin</code>, <code>.tmfont</code>, <code>.tmx</code>) <span class="small">(optional)</span></label>
+              <label><input type="checkbox" id="bakIncImported"> Imported Third-Party Modules <span class="small">(optional — may create a large file)</span></label>
+            </div>
+            <div class="bak-actions">
+              <button type="button" id="bakLocalSaveBtn" class="primary">Save Local Backup (.tmbak)…</button>
+              <button type="button" id="bakCloudSaveBtn" class="nophone">Back up to Cloud Folder</button>
+            </div>
+          </div>
+          <div class="bak-card">
+            <h5>Restore from backup</h5>
+            <p class="small">You can preview every backup and choose <b>Merge</b> (keep existing items) or <b>Replace</b> (automatic safety backup saved first).</p>
+            <div class="bak-actions">
+              <button type="button" id="bakLocalRestoreBtn">Restore from Local File (.tmbak)…</button>
+              <button type="button" id="bakCloudRefreshBtn" class="nophone">Refresh Cloud Backups</button>
+            </div>
+            <div id="bakCloudList" class="bak-cloud-list"></div>
+          </div>
+          <p id="bakStatus" class="small" style="margin-top:8px"></p>
+        </section>
         <section class="optpage hidden nophone" data-o="sync">
           <h4>Multi-device PC Config Sync</h4>
           <p class="small">Sync your panel layouts, saved layouts, themes, fonts, colours, Bible View preferences, shortcuts, and all other app settings across your computers using <b>Google Drive (Gmail)</b>, <b>Dropbox</b>, or <b>Microsoft OneDrive</b>. Machine-specific module folder paths stay local to each PC.</p>
@@ -643,6 +672,7 @@
 <script src="tools-ui.js"></script>
 <script src="logo.js"></script>
 <script src="addons.js"></script>
+<script src="backup-ui.js"></script>
 <script src="options.js"></script>
 <script src="titlebar.js"></script>
 <script src="props.js"></script>

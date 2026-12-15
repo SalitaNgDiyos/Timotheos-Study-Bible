@@ -1963,3 +1963,15 @@ html.tts-on .tw-sen { cursor: pointer; }
 .addon-desc { margin: 6px 0 8px; font-size: 12.5px; color: var(--text); opacity: .9; }
 .addon-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 11.5px; color: var(--muted); }
 .addon-acts { display: inline-flex; gap: 6px; }
+
+/* ---------------- Full Backup & Restore (Options -> Backup & Restore) ---------------- */
+.bak-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); margin: 10px 0; }
+.bak-card h5 { margin: 0 0 8px; font-size: 13.5px; color: var(--text); }
+.bak-checks { display: flex; flex-direction: column; gap: 7px; margin: 8px 0 12px; }
+.bak-checks label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+.bak-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.bak-mode { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.bak-cloud-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.bak-cloud-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.bak-cloud-row span { display: flex; flex-direction: column; font-size: 12.5px; }
+.bak-cloud-row small { color: var(--muted); font-size: 11px; }
