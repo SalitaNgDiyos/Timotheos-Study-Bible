@@ -1003,7 +1003,6 @@ async function switchPaneBible(i, bible, fromNav = false, targetRef = null) {
         }
       }
     }
-    delete v.label; // a name you gave belongs to the Bible it was given for
     v.bible = bible;
     delete v.parSetId;
     syncOpen();
