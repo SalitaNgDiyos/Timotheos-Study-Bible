@@ -256,6 +256,19 @@
     });
   }
 
+  function androidWritePlanToFolder(name, plan) {
+    return new Promise((resolve, reject) => {
+      window.__twBackupSaved = raw => {
+        window.__twBackupSaved = null;
+        try {
+          const r = JSON.parse(raw || '{}');
+          if (r.ok) resolve(r); else reject(new Error(r.error || 'Could not save backup'));
+        } catch (e) { reject(e); }
+      };
+      window.TwFiles.writeBackupZipToFolder(name, JSON.stringify(plan));
+    });
+  }
+
   function androidSaveB64ToFolder(name, b64) {
     return new Promise((resolve, reject) => {
       window.__twBackupSaved = raw => {
@@ -328,7 +341,18 @@
       syncAndroidFolderUi();
       if (!folder || !folder.uri) { setStatus(''); return; }
     }
-    setStatus('Packing backup…');
+    setStatus('Preparing backup…');
+    if (window.TwFiles && typeof window.TwFiles.writeBackupZipToFolder === 'function' && window.api && typeof api.backupPreparePlan === 'function') {
+      const plan = await api.backupPreparePlan(opts);
+      setStatus('Writing backup to ' + folder.label + '…');
+      const saved = await androidWritePlanToFolder(plan.name, plan);
+      const sizeTxt = saved.sizeBytes ? ` (${fmtBytes(saved.sizeBytes)})` : '';
+      const msg = `Saved ${saved.name}${sizeTxt} to ${folder.label}`;
+      setStatus(msg);
+      notify(`Backup saved to ${folder.label}`);
+      loadAndroidFolderList();
+      return;
+    }
     if (!hasWorkerPack()) { await browserSaveLocal(opts); return; }
     const packed = await api.backupPackB64(opts);
     setStatus('Saving backup to ' + folder.label + '…');
@@ -341,6 +365,17 @@
 
   async function androidRestoreFromRead(readRes) {
     if (!readRes || readRes.canceled) return;
+    if (readRes.path && window.api && typeof api.backupInspectFile === 'function' && typeof api.backupRestoreFile === 'function') {
+      setStatus('Inspecting backup…');
+      const insp = await api.backupInspectFile(readRes.path);
+      setStatus('');
+      const choice = await showRestoreDialog(insp.info, readRes.name || 'backup.tmbak');
+      if (!choice) return;
+      setStatus('Restoring backup…');
+      const out = await api.backupRestoreFile(readRes.path, choice);
+      await applyPostRestore(out);
+      return;
+    }
     if (!hasWorkerPack()) throw new Error('Backup restore engine unavailable');
     setStatus('Inspecting backup…');
     const insp = await api.backupInspectB64(readRes.b64);
