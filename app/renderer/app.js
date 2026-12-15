@@ -939,16 +939,21 @@ function applyNewBibleViewDefaults(v) {
 }
 async function addView(bible, targetRect) {
   await ensureInfo(bible);
-  if (targetRect && window.TimotheosDock) {
+  if (window.TimotheosDock) {
     const vs0 = views();
     for (let k = 0; k < vs0.length; k++) {
       const loc = TimotheosDock.located('bv' + k);
-      if (loc && loc.hidden && TimotheosDock.placeInSpace('bv' + k, targetRect)) {
-        vs0[k].bible = bible;
-        if (!document.documentElement.classList.contains('mobile')) applyNewBibleViewDefaults(vs0[k]);
-        state.active = k;
-        await setViews([...vs0]);
-        return;
+      if (loc && loc.hidden) {
+        const placed = targetRect
+          ? TimotheosDock.placeInSpace('bv' + k, targetRect)
+          : await TimotheosDock.show('bv' + k, { quiet: true });
+        if (placed) {
+          vs0[k].bible = bible;
+          if (!document.documentElement.classList.contains('mobile')) applyNewBibleViewDefaults(vs0[k]);
+          state.active = k;
+          await setViews([...vs0]);
+          return;
+        }
       }
     }
   }
