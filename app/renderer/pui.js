@@ -1474,13 +1474,36 @@
 
   /* ---- two Bibles on screen (Parallel): the top and the bottom pane each have their own Bible and place ---- */
   const gIdx = id => { const m = /^bv(\d+)$/.exec(id || ''); return m ? +m[1] : null; };
+  const shortBibleCode = (raw, id) => {
+    const s = String(raw || '').trim();
+    if (s && s.length <= 8 && !/\s/.test(s)) return s;
+    const stem = String(id || '').replace(/^\w+:/, '').replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9+_-]/g, '');
+    if (stem && stem.length >= 2 && stem.length <= 8) return stem === stem.toLowerCase() ? stem.toUpperCase() : stem;
+    if (!s) return stem ? stem.slice(0, 8) : 'Bible';
+    const clean = s.replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}+\s-]/gu, ' ').trim();
+    const parts = clean.split(/[\s-]+/).filter(Boolean);
+    if (parts.length >= 2) {
+      const skip = new Set(['of', 'the', 'and', 'in', 'to', 'for', 'with', 'a', 'an', 'ng', 'sa', 'na', 'at']);
+      const sig = parts.filter((w, idx) => idx === 0 || !skip.has(w.toLowerCase()));
+      const ac = (sig.length >= 2 ? sig : parts).map(w => w[0]).join('').toUpperCase();
+      return (ac + (/\+/.test(s) && !ac.includes('+') ? '+' : '')).slice(0, 7);
+    }
+    return clean.slice(0, 7) + (/\+$/.test(s) && !/\+$/.test(clean.slice(0, 7)) ? '+' : '');
+  };
   const par = {
     on: () => !!(window.TimotheosPhone && TimotheosPhone.splitId()),
     top: () => { if (!par.on()) return state.active; const i = gIdx(TimotheosPhone.current()); return i == null ? state.active : i; },
     bot: () => (par.on() ? gIdx(TimotheosPhone.splitId()) : null),
     ref: i => { try { return views()[i] ? refOfView(i) : state.ref; } catch (e) { return state.ref; } },
     abbr: i => { try { return (views()[i] && viewName(i)) || bibleAbbr() || 'Bible'; } catch (e) { return 'Bible'; } },
-    shortAbbr: i => { try { const v = views()[i]; return (v && bibleAbbr(v.bible)) || bibleAbbr() || 'Bible'; } catch (e) { return 'Bible'; } },
+    shortAbbr: i => {
+      try {
+        const v = views()[i]; const id = (v && v.bible) || activeBible();
+        const mod = (state.modules && state.modules.bibles || []).find(b => b.id === id);
+        const raw = bibleAbbr(id) || (mod && mod.abbr) || '';
+        return shortBibleCode(raw, id);
+      } catch (e) { return 'Bible'; }
+    },
     label: i => { const r = par.ref(i), k = bookOf(r.b); return k ? `${k.name} ${r.c}` : ''; },
     linked: i => { const v = views()[i]; return !v || v.linked !== false; },
     // the pane a selector belongs to becomes the one that moves and changes Bible
