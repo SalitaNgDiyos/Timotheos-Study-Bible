@@ -487,6 +487,20 @@
             <label>Size <span><input type="range" id="vnSize" min="0.5" max="1.2" step="0.05"> <b id="vnSizeV"></b></span></label>
             <label>Chapter number <select id="chapNum"><option value="none">Only in the caption</option><option value="drop">Large at verse 1</option></select></label>
           </div>
+          <h4>Old Testament quotes (<code>&lt;FO&gt;</code>)</h4>
+          <div class="ogrid">
+            <label>Quote layout
+              <select id="otqLayout">
+                <option value="default">Default (inline, small caps)</option>
+                <option value="block">Indented block (double line break, first line double-indented)</option>
+                <option value="inline">Inline (no indents)</option>
+              </select>
+            </label>
+          </div>
+          <div class="orow" style="gap:16px">
+            <label><input type="checkbox" id="otqBold"> Bold quotes</label>
+            <label><input type="checkbox" id="otqItalic"> Italicized quotes</label>
+          </div>
         </section>
         <section class="optpage hidden" data-o="layout">
           <h4>Panel layout</h4>
