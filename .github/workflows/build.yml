@@ -219,7 +219,7 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: npm install --no-audit --no-fund
-      - name: Build the release APK (small) and sign it with the test key
+      - name: Build the release APK (small), not signed yet
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           echo "Android SDK: $ANDROID_HOME, NDK: $NDK_HOME"
@@ -256,7 +256,7 @@ jobs:
           printf '\nandroid {\n    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n            excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")\n        }\n    }\n}\n' >> "$G"
           grep -n -A4 "^dependencies {" "$G"
           # Fetch latest eBible.org Brenton LXX (most recent UpdateDate: eng-Brenton) and English Majority Text Version (engemtv) for the LXX+Byz APK
-          mkdir -p bundled-lxxbyz signed
+          mkdir -p bundled-lxxbyz unsigned
           curl -4 -fL "https://ebible.org/Scriptures/eng-Brenton_usfm.zip" -o bundled-lxxbyz/eng-Brenton_usfm.zip
           curl -4 -fL "https://ebible.org/Scriptures/engemtv_usfm.zip" -o bundled-lxxbyz/engemtv_usfm.zip
           ls -lh bundled-lxxbyz
@@ -270,15 +270,18 @@ jobs:
             local APK
             APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
             echo "built ($FLAVOR): $APK"
-            "$BT/zipalign" -p -f 4 "$APK" "signed/aligned-${FLAVOR}.apk"
-            "$BT/apksigner" sign --ks .github/test-signing.jks --ks-pass pass:timotheos --key-pass pass:timotheos --out "signed/${OUTNAME}" "signed/aligned-${FLAVOR}.apk"
-            "$BT/apksigner" verify "signed/${OUTNAME}"
-            rm -f "signed/aligned-${FLAVOR}.apk"
+            "$BT/zipalign" -p -f 4 "$APK" "unsigned/${OUTNAME}"
           }
           build_flavor clean "Timotheos-android.apk"
           build_flavor pinoy "Timotheos-android-PinoyPackage.apk"
           build_flavor lxx-byz "Timotheos-android-LXX+Byz.apk"
-          ls -lh signed
+          ls -lh unsigned
+      # The private key is only in the repository's secrets. It gets a step of its own, so that the build tools above never see it.
+      - name: Sign the APKs with the private release key
+        env:
+          TIMOTHEOS_KEYSTORE_B64: ${{ secrets.TIMOTHEOS_KEYSTORE_B64 }}
+          TIMOTHEOS_KEYSTORE_PASSWORD: ${{ secrets.TIMOTHEOS_KEYSTORE_PASSWORD }}
+        run: bash scripts/sign-apks.sh unsigned signed
       - uses: actions/upload-artifact@v4
         with:
           name: timotheos-android
@@ -344,7 +347,7 @@ jobs:
           ls -la out
           head -1 WHATSNEW.txt | grep -q "Timotheos $V" || { echo "WHATSNEW.txt must begin with: Timotheos $V"; exit 1; }
           git fetch --depth=12 origin "$GITHUB_REF_NAME" 2>/dev/null || true
-          { head -1 WHATSNEW.txt; echo; git log --no-merges --pretty=format:"- %s" -n 8; echo; echo; echo "Build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
+          { head -1 WHATSNEW.txt; echo; cat .github/android-notice.txt 2>/dev/null || true; git log --no-merges --pretty=format:"- %s" -n 8; echo; echo; echo "Build ${N} of ${GITHUB_SHA::7}"; } > notes.txt
           gh release delete neon -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
           gh release delete electron -R "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true
           gh release delete test -R "$GITHUB_REPOSITORY" --cleanup-tag -y || true
