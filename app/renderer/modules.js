@@ -1369,14 +1369,39 @@ function extractBookmarkSlice(html, hash) {
   return rest;
 }
 
-function parseTwBibleRef(href) {
+function parseTwBibleRefs(href) {
   const s = String(href || '');
   const bm = /^tw:\/\/bible\.([^?#]*)/i.exec(s);
-  const m = /[?&|]id=(\d+)\.(\d+)(?:\.(\d+))?(?:-\d+\.\d+\.(\d+))?/.exec(s) || /^tw:\/\/bible[^?]*\?(\d+)\.(\d+)(?:\.(\d+))?(?:-\d+\.\d+\.(\d+))?/.exec(s);
-  if (!m) return null;
-  const v1 = (m[3] && +m[3] > 0) ? +m[3] : 1;
-  const v2 = (m[4] && +m[4] > 0 && +m[4] >= v1) ? +m[4] : v1;
-  return { b: +m[1], c: +m[2], v1, v2, modSpec: bm ? bm[1] : '*' };
+  const modSpec = bm ? bm[1] : '*';
+  const rawM = /[?&|]id=([^&|#]+)/i.exec(s) || /^tw:\/\/bible[^?]*\?([^&|#]+)/i.exec(s);
+  if (!rawM) return [];
+  const out = [];
+  for (const seg of rawM[1].split(/[;,]/)) {
+    const t = seg.trim();
+    if (!t) continue;
+    // Supports: b.c | b.c.0 (whole chapter) | b.c.v | b.c.v1-v2 | b.c.v1-b2.c2.v2
+    const m = /^(\d+)\.(\d+)(?:\.(\d+))?(?:-(?:(\d+)\.(\d+)\.)?(\d+))?/.exec(t);
+    if (!m) continue;
+    const b = +m[1], c = +m[2];
+    const hasV = m[3] != null && +m[3] > 0;
+    const wholeChapter = !hasV && !m[6];
+    const v1 = hasV ? +m[3] : 1;
+    let v2 = v1;
+    if (wholeChapter) {
+      v2 = 999;
+    } else if (m[6]) {
+      const endB = m[4] ? +m[4] : b;
+      const endC = m[5] ? +m[5] : c;
+      if (endB === b && endC === c && +m[6] >= v1) v2 = +m[6];
+      else if (endB === b && endC > c) v2 = 999;
+    }
+    out.push({ b, c, v1, v2, wholeChapter, modSpec });
+  }
+  return out;
+}
+function parseTwBibleRef(href) {
+  const refs = parseTwBibleRefs(href);
+  return refs.length ? refs[0] : null;
 }
 const CP1252_80_9F = [
   0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
@@ -1511,10 +1536,17 @@ function wireModules() {
   // a finger tap also sends a "mouse over": on the phone screens a tap on a link goes straight to where the link leads, with no hover pop-up
   let touchAt = 0; document.addEventListener('touchstart', () => { touchAt = Date.now(); }, { passive: true, capture: true });
   const fingerTap = () => document.documentElement.classList.contains('sk') && Date.now() - touchAt < 1500;
-  // [B1 & B4] Hover preview for Bible links AND book/footnote bookmark links
-  document.addEventListener('mouseover', async e => {
+  // [B1 & B4] Hover preview for Bible links AND book/footnote bookmark links (deduplicated timer)
+  let linkHoverTimer = null, linkHoverEl = null;
+  document.addEventListener('mouseover', e => {
     const a = e.target.closest && e.target.closest('a[data-href]');
-    if (!a || a.closest('#popup') || fingerTap()) return;
+    if (!a || a.closest('#popup') || fingerTap()) {
+      if (linkHoverEl && !a) { clearTimeout(linkHoverTimer); linkHoverTimer = null; linkHoverEl = null; }
+      return;
+    }
+    if (a === linkHoverEl) return;
+    linkHoverEl = a;
+    clearTimeout(linkHoverTimer);
     const href = a.dataset.href || '';
     const popupParam = /[?&]popup=(\d)/i.exec(href);
     const popupMode = popupParam ? +popupParam[1] : 1;
@@ -1523,41 +1555,49 @@ function wireModules() {
 
     const txtPop = parseTwTextPopup(href);
     if (txtPop != null) {
-      await new Promise(r => setTimeout(r, 180));
-      if (!a.matches(':hover')) return;
-      window.showPopupHtml(a, `<div class="entry">${esc(txtPop).replace(/\r\n|\r|\n/g, '<br>')}</div>`, { fit: true });
+      linkHoverTimer = setTimeout(() => {
+        if (!a.matches(':hover')) return;
+        window.showPopupHtml(a, `<div class="entry">${esc(txtPop).replace(/\r\n|\r|\n/g, '<br>')}</div>`, { fit: true });
+      }, 180);
       return;
     }
 
     if (/^tw:\/\/bible/i.test(href)) {
-      const ref = parseTwBibleRef(href);
-      if (!ref) return;
-      await new Promise(r => setTimeout(r, 320));
-      if (!a.matches(':hover')) return;
-      const html = await versePreview(ref.b, ref.c, ref.v1, ref.v2, ref.modSpec);
-      if (a.matches(':hover') && html) window.showPopupHtml(a, html, { fit: true });
+      const refs = parseTwBibleRefs(href);
+      if (!refs.length) return;
+      linkHoverTimer = setTimeout(async () => {
+        if (!a.matches(':hover')) return;
+        const parts = [];
+        for (const ref of refs.slice(0, 6)) {
+          const h = await versePreview(ref.b, ref.c, ref.v1, ref.v2, ref.modSpec, { wholeChapter: ref.wholeChapter });
+          if (h) parts.push(h);
+        }
+        const html = parts.join('');
+        if (a.matches(':hover') && html) window.showPopupHtml(a, html, { fit: true });
+      }, 300);
       return;
     }
 
     if (isTwBookHref(href)) {
-      await new Promise(r => setTimeout(r, 320));
-      if (!a.matches(':hover')) return;
-      const legacyRef = window.legacyDeuteroForLink ? window.legacyDeuteroForLink(a) : (window.TimotheosPopupBibles ? TimotheosPopupBibles.parseLegacyDeuteroLink(href, a.textContent) : null);
-      const tgt = await resolveBookLinkTarget(href, a);
-      if (legacyRef) {
-        const apSelected = TimotheosPopupBibles.normalizePopupIds(state.settings && state.settings.popupAP, (state.modules.bibles || []).map(x => x.id));
-        if (apSelected.length || !tgt || tgt.tid == null) {
-          const html = await versePreview(legacyRef.b, legacyRef.c, legacyRef.v1, legacyRef.v2);
-          if (a.matches(':hover') && html) { window.showPopupHtml(a, html, { fit: true }); return; }
+      linkHoverTimer = setTimeout(async () => {
+        if (!a.matches(':hover')) return;
+        const legacyRef = window.legacyDeuteroForLink ? window.legacyDeuteroForLink(a) : (window.TimotheosPopupBibles ? TimotheosPopupBibles.parseLegacyDeuteroLink(href, a.textContent) : null);
+        const tgt = await resolveBookLinkTarget(href, a);
+        if (legacyRef) {
+          const apSelected = TimotheosPopupBibles.normalizePopupIds(state.settings && state.settings.popupAP, (state.modules.bibles || []).map(x => x.id));
+          if (apSelected.length || !tgt || tgt.tid == null) {
+            const html = await versePreview(legacyRef.b, legacyRef.c, legacyRef.v1, legacyRef.v2);
+            if (a.matches(':hover') && html) { window.showPopupHtml(a, html, { fit: true }); return; }
+          }
         }
-      }
-      if (!tgt || tgt.tid == null) return;
-      const topic = await api.bookTopic(tgt.id, tgt.tid).catch(() => null);
-      if (!topic || !a.matches(':hover')) return;
-      const slice = tgt.hash ? extractBookmarkSlice(topic.html, tgt.hash) : topic.html;
-      const info = (state.modules.books || []).find(b => b.id === tgt.id) || {};
-      const html = `<div class="entry"><h4>${esc(topic.subject)}</h4><div class="src">${esc(info.title || '')}</div>${sanitize(slice)}</div>`;
-      window.showPopupHtml(a, html, { fit: true });
+        if (!tgt || tgt.tid == null) return;
+        const topic = await api.bookTopic(tgt.id, tgt.tid).catch(() => null);
+        if (!topic || !a.matches(':hover')) return;
+        const slice = tgt.hash ? extractBookmarkSlice(topic.html, tgt.hash) : topic.html;
+        const info = (state.modules.books || []).find(b => b.id === tgt.id) || {};
+        const html = `<div class="entry"><h4>${esc(topic.subject)}</h4><div class="src">${esc(info.title || '')}</div>${sanitize(slice)}</div>`;
+        window.showPopupHtml(a, html, { fit: true });
+      }, 300);
     }
   });
   document.addEventListener('mouseover', async e => {
