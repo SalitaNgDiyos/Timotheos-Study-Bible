@@ -240,7 +240,8 @@
       menuSide: a.wmMenuSide === 'right' ? 'right' : 'left',
       size: WM_SIZES.some(x => x[0] === String(a.wmSize)) ? String(a.wmSize) : '1',
       hideStatus: !!a.wmHideStatus,
-      bibleMode: !!a.wmBibleMode
+      bibleMode: !!a.wmBibleMode,
+      bibleModeScope: (a.wmBibleModeScope === 'notifications' || a.wmBibleModeScope === 'calls') ? a.wmBibleModeScope : 'all'
     };
   }
   function pageThemeVars(p) {
@@ -331,29 +332,82 @@
     }
     if (window.TwBars && window.TwBars.setBibleMode) {
       const bm = root.classList.contains('sk') && !!cfg.bibleMode;
-      if (bm !== lastBibleMode) { lastBibleMode = bm; try { window.TwBars.setBibleMode(bm); } catch (e) { /* */ } }
+      const bmKey = bm ? ('1:' + cfg.bibleModeScope) : '0';
+      if (bmKey !== lastBibleMode) { lastBibleMode = bmKey; try { window.TwBars.setBibleMode(bm, cfg.bibleModeScope); } catch (e) { /* */ } }
     }
   }
-  function setBibleMode(on, silent) {
+  const BM_SCOPES = [
+    ['notifications', 'Notifications only', 'Silence app & message alerts; phone calls still ring'],
+    ['calls', 'Calls & notifications', 'Silence incoming calls and alerts; alarms still work'],
+    ['all', 'Silence everything (All)', 'Block all notifications, calls, and alerts completely']
+  ];
+  function setBibleMode(on, scope, silent) {
     const want = !!on;
+    const sc = (scope === 'notifications' || scope === 'calls' || scope === 'all') ? scope : wmCfg().bibleModeScope;
     const O = window.TimotheosOptions;
     if (O && O.appearance) {
       const a = O.appearance();
       a.wmBibleMode = want;
+      a.wmBibleModeScope = sc;
       if (typeof save === 'function' && state && state.settings) save({ appearance: a });
     }
     if (want && window.TwBars && window.TwBars.hasDndAccess && !window.TwBars.hasDndAccess()) {
-      if (!silent && window.PUI && PUI.flash) PUI.flash('Allow Do Not Disturb access for Timotheos so Bible Mode can silence notifications.');
+      if (!silent && window.PUI && PUI.flash) PUI.flash('Allow Do Not Disturb access for Timotheos so Bible Mode can silence interruptions.');
       try { window.TwBars.requestDndAccess(); } catch (e) { /* */ }
     } else if (!silent && window.PUI && PUI.flash) {
-      PUI.flash(want ? 'Bible Mode on — notifications silenced' : 'Bible Mode off');
+      const lbl = (BM_SCOPES.find(x => x[0] === sc) || BM_SCOPES[2])[1];
+      PUI.flash(want ? `Bible Mode on — ${lbl}` : 'Bible Mode off — phone restored');
     }
     lastBibleMode = null; lastHideStatus = null;
     edge();
     if (O && O.apply) try { O.apply(); } catch (e) { /* */ }
     return want;
   }
-  function toggleBibleMode() { return setBibleMode(!wmCfg().bibleMode); }
+  function openBibleModeDialog(onDone) {
+    if (!window.PUI || !PUI.sheet) { setBibleMode(true, wmCfg().bibleModeScope); if (onDone) onDone(true); return; }
+    const cfg = wmCfg();
+    let chosen = cfg.bibleModeScope || 'all';
+    const needPerm = !!(window.TwBars && window.TwBars.hasDndAccess && !window.TwBars.hasDndAccess());
+    const html = `
+      <p style="margin:0 0 12px;font:400 14px/1.5 var(--p-ui,sans-serif);color:var(--p-muted)">
+        Bible Mode helps you focus on Scripture by silencing selected phone interruptions, hiding the top status bar (Wi-Fi, battery, clock), and keeping the screen awake while you read.
+        <strong style="color:var(--p-ink)">Everything returns to normal automatically</strong> the moment you leave Timotheos or turn Bible Mode off.
+      </p>
+      <div class="grp" style="margin:10px 2px 8px">What to silence</div>
+      <div class="rows" id="bmScopes">
+        ${BM_SCOPES.map(([k, t, d]) => `<button type="button" class="prr${k === chosen ? ' hl' : ''}" data-bm-sc="${k}"><span>${t}</span><small>${d}</small></button>`).join('')}
+      </div>
+      ${needPerm ? `<p style="margin:10px 2px 0;font:400 12.5px/1.4 var(--p-ui,sans-serif);color:var(--p-acc)">First time: Android will open Do Not Disturb access settings so you can allow Timotheos.</p>` : ''}
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button type="button" class="pchip" data-bm-act="cancel" style="flex:1;justify-content:center;height:42px">Cancel</button>
+        <button type="button" class="pchip" data-bm-act="start" style="flex:1.5;justify-content:center;height:42px;background:var(--p-acc);color:var(--p-onacc);border-color:transparent;font-weight:700">Turn on Bible Mode</button>
+      </div>`;
+    let settled = false;
+    const s = PUI.sheet(html, { title: 'Bible Mode', onClose: () => { if (!settled && onDone) onDone(false); } });
+    s.addEventListener('click', e => {
+      const sc = e.target.closest('[data-bm-sc]');
+      if (sc) {
+        chosen = sc.dataset.bmSc;
+        s.querySelectorAll('[data-bm-sc]').forEach(b => b.classList.toggle('hl', b === sc));
+        return;
+      }
+      const act = e.target.closest('[data-bm-act]');
+      if (!act) return;
+      settled = true;
+      PUI.closeSheet();
+      if (act.dataset.bmAct === 'start') {
+        setBibleMode(true, chosen);
+        if (onDone) onDone(true);
+      } else if (onDone) {
+        onDone(false);
+      }
+    });
+  }
+  function toggleBibleMode() {
+    if (wmCfg().bibleMode) return setBibleMode(false);
+    openBibleModeDialog();
+    return false;
+  }
   // A phone starts in Quiet Reader (a tablet in the Tablet Workbench, see tauri-shim/host.js); "Change screen" switches between the two.
   // A phone that used Clear Tabs or Study Desk is told once that they were retired.
   // The dark Timotheos cover hides the half-built page from frame 0 until the Bible view is ready, and recovers cleanly if a post-update launch stalls.
@@ -453,5 +507,5 @@
     new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, WM: { PAGES: WM_PAGES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
+  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, openBibleModeDialog, WM: { PAGES: WM_PAGES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
 })();
