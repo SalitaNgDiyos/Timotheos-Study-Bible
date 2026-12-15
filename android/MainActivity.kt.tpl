@@ -49,6 +49,7 @@ class MainActivity : TauriActivity() {
     window.decorView.setBackgroundColor(Color.parseColor("#0d0f13"))
     @Suppress("DEPRECATION") window.navigationBarColor = Color.TRANSPARENT
     if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false   // no grey veil behind the buttons
+    if (Build.VERSION.SDK_INT >= 28) window.attributes.layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
     val c = findViewById<View>(android.R.id.content); content = c
     ViewCompat.setOnApplyWindowInsetsListener(c) { v, insets -> lastInsets = insets; pad(v, insets); WindowInsetsCompat.CONSUMED }
     ViewCompat.requestApplyInsets(c)
@@ -58,7 +59,7 @@ class MainActivity : TauriActivity() {
     val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
     val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
     val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-    val top = if (hideStatusBar) cutout.top else bars.top
+    val top = if (hideStatusBar) 0 else bars.top
     val bottom = if (ime.bottom > 0) ime.bottom else if (edge) 0 else bars.bottom
     v.setPadding(bars.left, top, bars.right, bottom)
     val h = bars.bottom / resources.displayMetrics.density
