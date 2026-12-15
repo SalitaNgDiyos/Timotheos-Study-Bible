@@ -807,6 +807,41 @@ app.whenReady().then(async () => {
   handle('fx:import', () => { const fx = require('./lib/fxthemes'); const r = fx.importInstalled(require('os').homedir(), process.platform, process.env, FXDIR()); return Object.assign(r, { list: fx.list(FXDIR()) }); });
   handle('fx:list', () => require('./lib/fxthemes').list(FXDIR()));
   handle('fx:remove', id => { fs.rmSync(path.join(FXDIR(), String(id).replace(/[^A-Za-z0-9._@-]+/g, '_')), { recursive: true, force: true }); return require('./lib/fxthemes').list(FXDIR()); });
+  // Timotheos Modular Add-ons (.tmskin, .tmfont, .tmx, .tmpkg)
+  const ADDONSDIR = () => path.join(app.getPath('userData'), 'addons');
+  handle('addons:list', () => require('./lib/addons').list(ADDONSDIR()));
+  handle('addons:installDialog', async () => {
+    const r = await dialog.showOpenDialog(win, {
+      title: 'Install Timotheos Add-on',
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: 'Timotheos Add-ons', extensions: ['tmskin', 'tmfont', 'tmx', 'tmpkg'] },
+        { name: 'Skin & Theme Packs (.tmskin)', extensions: ['tmskin'] },
+        { name: 'Font Packs (.tmfont)', extensions: ['tmfont'] },
+        { name: 'Extensions (.tmx)', extensions: ['tmx'] },
+        { name: 'Bundles (.tmpkg)', extensions: ['tmpkg'] }
+      ]
+    });
+    if (r.canceled || !r.filePaths.length) return { canceled: true, installed: [], list: require('./lib/addons').list(ADDONSDIR()) };
+    const addons = require('./lib/addons');
+    const installed = [], errors = [];
+    for (const p of r.filePaths) {
+      try { installed.push(...addons.installFile(p, ADDONSDIR())); }
+      catch (e) { errors.push({ file: path.basename(p), error: e.message || String(e) }); }
+    }
+    return { canceled: false, installed, errors, list: addons.list(ADDONSDIR()) };
+  });
+  handle('addons:installFiles', paths => {
+    const addons = require('./lib/addons');
+    const installed = [], errors = [];
+    for (const p of (Array.isArray(paths) ? paths : [paths])) {
+      try { installed.push(...addons.installFile(p, ADDONSDIR())); }
+      catch (e) { errors.push({ file: path.basename(String(p)), error: e.message || String(e) }); }
+    }
+    return { installed, errors, list: addons.list(ADDONSDIR()) };
+  });
+  handle('addons:setEnabled', (id, on) => require('./lib/addons').setEnabled(id, on, ADDONSDIR()));
+  handle('addons:remove', id => require('./lib/addons').remove(id, ADDONSDIR()));
   handle('modules:list', () => lib.list());
   handle('modules:rescan', async () => {
     await scanArchiveFolders({ forceMissing: false });
