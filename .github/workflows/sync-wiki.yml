@@ -1,0 +1,50 @@
+name: Sync User Guide to Wiki
+
+on:
+  push:
+    branches: [Timotheos-XPC, Neon]
+    paths:
+      - 'app/renderer/guide.html'
+      - 'scripts/sync-wiki.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-wiki:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Clone GitHub Wiki
+        id: clone_wiki
+        run: |
+          if git clone "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git" wiki-repo; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub Wiki is not initialized yet. Create the first page once on the Wiki tab, then re-run this workflow."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate Wiki pages from app/renderer/guide.html
+        if: steps.clone_wiki.outputs.exists == 'true'
+        run: node scripts/sync-wiki.mjs wiki-repo
+
+      - name: Push updated Wiki pages
+        if: steps.clone_wiki.outputs.exists == 'true'
+        working-directory: wiki-repo
+        run: |
+          git config user.name "Edmund Valdez"
+          git config user.email "46296587+SalitaNgDiyos@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki is already up to date with guide.html."
+          else
+            git commit -m "Sync Wiki with Timotheos User Guide (${{ github.sha }})"
+            git push
+          fi
