@@ -362,7 +362,7 @@
     edge();
   }
   // Android: on the Bible view (nothing laid over it) the navigation bar is see-through and the text runs under it;
-  // when Reading Mode is enabled, the Android status bar can be hidden and Do Not Disturb engaged while reading
+  // when Quiet Time Mode is enabled, the Android status bar can be hidden and Do Not Disturb engaged while reading
   // (optionally including non-Bible books in the Library), and everything restores automatically when leaving.
   let lastEdge = null, lastHideStatus = null, lastBibleMode = null;
   function edge() {
@@ -401,11 +401,11 @@
       if (typeof save === 'function' && state && state.settings) save({ appearance: a });
     }
     if (want && window.TwBars && window.TwBars.hasDndAccess && !window.TwBars.hasDndAccess()) {
-      if (!silent && window.PUI && PUI.flash) PUI.flash('Allow Do Not Disturb access for Timotheos so Reading Mode can silence interruptions.');
+      if (!silent && window.PUI && PUI.flash) PUI.flash('Allow Do Not Disturb access for Timotheos so Quiet Time Mode can silence interruptions.');
       try { window.TwBars.requestDndAccess(); } catch (e) { /* */ }
     } else if (!silent && window.PUI && PUI.flash) {
       const lbl = (BM_SCOPES.find(x => x[0] === sc) || BM_SCOPES[2])[1];
-      PUI.flash(want ? `Reading Mode on — ${lbl}${ib ? ' (Bible & Books)' : ' (Bible only)'}` : 'Reading Mode off — phone restored');
+      PUI.flash(want ? `Quiet Time Mode on — ${lbl}${ib ? ' (Bible & Books)' : ' (Bible only)'}` : 'Quiet Time Mode off — phone restored');
     }
     lastBibleMode = null; lastHideStatus = null;
     edge();
@@ -421,8 +421,8 @@
     const needPerm = !!(window.TwBars && window.TwBars.hasDndAccess && !window.TwBars.hasDndAccess());
     const html = `
       <p style="margin:0 0 12px;font:400 14px/1.5 var(--p-ui,sans-serif);color:var(--p-muted)">
-        Reading Mode helps you focus on reading by silencing selected phone interruptions and keeping the screen awake.
-        <strong style="color:var(--p-ink)">Everything returns to normal automatically</strong> the moment you leave Timotheos or turn Reading Mode off.
+        Quiet Time Mode helps you focus on reading by silencing selected phone interruptions and keeping the screen awake.
+        <strong style="color:var(--p-ink)">Everything returns to normal automatically</strong> the moment you leave Timotheos or turn Quiet Time Mode off.
       </p>
       <div class="grp" style="margin:10px 2px 8px">What to silence</div>
       <div class="rows" id="bmScopes">
@@ -433,10 +433,10 @@
       ${needPerm ? `<p style="margin:10px 2px 0;font:400 12.5px/1.4 var(--p-ui,sans-serif);color:var(--p-acc)">First time: Android will open Do Not Disturb access settings so you can allow Timotheos.</p>` : ''}
       <div style="display:flex;gap:8px;margin-top:16px">
         <button type="button" class="pchip" data-bm-act="cancel" style="flex:1;justify-content:center;height:42px">Cancel</button>
-        <button type="button" class="pchip" data-bm-act="start" style="flex:1.5;justify-content:center;height:42px;background:var(--p-acc);color:var(--p-onacc);border-color:transparent;font-weight:700">Turn on Reading Mode</button>
+        <button type="button" class="pchip" data-bm-act="start" style="flex:1.5;justify-content:center;height:42px;background:var(--p-acc);color:var(--p-onacc);border-color:transparent;font-weight:700">Turn on Quiet Time Mode</button>
       </div>`;
     let settled = false;
-    const s = PUI.sheet(html, { title: 'Reading Mode', onClose: () => { if (!settled && onDone) onDone(false); } });
+    const s = PUI.sheet(html, { title: 'Quiet Time Mode', onClose: () => { if (!settled && onDone) onDone(false); } });
     s.addEventListener('click', e => {
       const sc = e.target.closest('[data-bm-sc]');
       if (sc) {
