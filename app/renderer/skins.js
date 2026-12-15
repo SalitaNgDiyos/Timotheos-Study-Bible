@@ -239,7 +239,8 @@
       finish: a.wmFinish === 'enamel' ? 'enamel' : 'metal',
       key: WM_KEYS[a.wmKey] ? a.wmKey : 'matched',
       menuSide: a.wmMenuSide === 'right' ? 'right' : 'left',
-      size: WM_SIZES.some(x => x[0] === String(a.wmSize)) ? String(a.wmSize) : '1'
+      size: WM_SIZES.some(x => x[0] === String(a.wmSize)) ? String(a.wmSize) : '1',
+      hideStatus: !!a.wmHideStatus
     };
   }
   function pageThemeVars(p) {
@@ -314,12 +315,18 @@
     const O = window.TimotheosOptions; const a = (O && O.appearance ? O.appearance() : null) || {};
     applyWatchmaker(a.phoneSkin || a.skin || '', dk);
     bars();
+    edge();
   }
-  // Android: on the Bible view (nothing laid over it) the navigation bar is see-through and the text runs under it
-  let lastEdge = null;
+  // Android: on the Bible view (nothing laid over it) the navigation bar is see-through and the text runs under it;
+  // when "Hide top status bar" is enabled, the Android status bar (Wi-Fi, battery, clock) is also hidden while reading.
+  let lastEdge = null, lastHideStatus = null;
   function edge() {
     const on = root.classList.contains('sk') && !/(^|\s)(sk-dlg|pg-open|c-deskon|sk-selecting)(\s|$)/.test(root.className) && !document.getElementById('skPick') && !(window.TimotheosPhone && TimotheosPhone.over());
     if (window.TwBars && window.TwBars.edge) { root.classList.toggle('tw-edge', on); if (on !== lastEdge) { lastEdge = on; try { window.TwBars.edge(on); } catch (e) { /* */ } } }
+    if (window.TwBars && window.TwBars.statusBar) {
+      const hide = on && !!wmCfg().hideStatus;
+      if (hide !== lastHideStatus) { lastHideStatus = hide; try { window.TwBars.statusBar(hide); } catch (e) { /* */ } }
+    }
   }
   // A phone starts in Quiet Reader (a tablet in the Tablet Workbench, see tauri-shim/host.js); "Change screen" switches between the two.
   // A phone that used Clear Tabs or Study Desk is told once that they were retired.
