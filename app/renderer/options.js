@@ -235,7 +235,9 @@
     for (const [id, raw] of Object.entries(cs)) {
       if (!id.startsWith('usr-') || !raw || typeof raw !== 'object' || !raw.v) continue;
       const base = raw.dark ? SKINS.slate.v : SKINS.parchment.v;
-      SKINS[id] = { name: String(raw.name || 'Custom Skin').slice(0, 48), dark: !!raw.dark, custom: true, v: Object.assign({}, base, raw.v) };
+      const entry = { name: String(raw.name || 'Custom Skin').slice(0, 48), dark: !!raw.dark, custom: true, v: Object.assign({}, base, raw.v) };
+      if (raw.wm && typeof raw.wm === 'object') entry.wm = Object.assign({}, raw.wm);
+      SKINS[id] = entry;
     }
   }
   function ensure() {
@@ -722,31 +724,42 @@
     const onId = phone ? (a.phoneSkin || 'screen') : a.skin;
     const grid = $('#skinGrid'), head = $('#skinSecHead');
     if (phone) {
-      // Option B: On phones, hide desktop skin cards; show #skinGrid only when .tmskin add-on themes are installed
-      const addonEntries = Object.entries(SKINS).filter(([, s]) => s && s.addon);
-      if (!addonEntries.length) {
+      // On phones, hide desktop built-in skin cards; show #skinGrid for user-created custom skins and installed .tmskin add-ons
+      const phoneEntries = Object.entries(SKINS).filter(([, s]) => s && (s.custom || s.addon));
+      if (!phoneEntries.length) {
         if (grid) { grid.innerHTML = ''; grid.classList.add('hidden'); }
         if (head) head.classList.add('hidden');
         return;
       }
+      const hasCust = phoneEntries.some(([, s]) => s.custom);
+      const hasAdd = phoneEntries.some(([, s]) => s.addon);
       if (grid) grid.classList.remove('hidden');
-      if (head) { head.classList.remove('hidden'); head.textContent = 'Add-on skins'; }
+      if (head) {
+        head.classList.remove('hidden');
+        head.textContent = (hasCust && hasAdd) ? 'Custom & Add-on skins' : (hasCust ? 'My custom skins' : 'Add-on skins');
+      }
       const [bg, ink, ac] = (window.TimotheosSkins && TimotheosSkins.screenColors()) || ['#0f1013', '#ece6d8', '#d8b46f'];
       const own = `<button class="skincard${onId === 'screen' ? ' on' : ''}" data-skin="screen" title="Default phone look"><span class="sk sk-own" style="background:${bg}"><span class="skm" style="background:${bg};color:${ink}"><b style="color:${ac}">16</b> For God so <i style="color:${ac}">loved</i></span></span><span class="skn">Phone Studio (default)</span></button>`;
-      grid.innerHTML = own + addonEntries.map(([id, s]) => {
+      grid.innerHTML = own + phoneEntries.map(([id, s]) => {
         const v = s.v;
+        const badge = s.custom ? ' · Custom' : (s.addon ? ' · Add-on' : '');
         return `<button class="skincard${onId === id ? ' on' : ''}" data-skin="${id}" title="${esc(s.name)}">
           <span class="sk" style="background:${v.bg}">
             <span class="skt" style="background:${v.tool}"></span>
             <span class="skl" style="background:${v.panel}"><i style="background:${v['cap-bible']}"></i><i style="background:${v['cap-lib']}"></i></span>
             <span class="skm" style="background:${v.textbg};color:${v.text}"><b style="color:${v.accent}">16</b> For God so <i style="color:${v.woj}">loved</i></span>
             <span class="skr" style="background:${v.panel}"><i style="background:${v['cap-cmt']}"></i><i style="background:${v['cap-dict']}"></i></span>
-          </span><span class="skn">${esc(s.name)}${s.dark ? ' · dark' : ''} · Add-on</span></button>`;
+          </span><span class="skn">${esc(s.name)}${s.dark ? ' · dark' : ''}${badge}</span></button>`;
       }).join('');
       grid.querySelectorAll('[data-skin]').forEach(b => b.onclick = () => {
         const id = b.dataset.skin;
-        A().phoneSkin = id; A().wmPage = 'skin';
-        if (id === 'screen') { store(); apply(); } else setSkin(id);
+        const aCur = A();
+        aCur.phoneSkin = id;
+        aCur.wmPage = 'skin';
+        aCur.wmPageTone = 'default';
+        const sk = SKINS[id];
+        if (sk && sk.wm) applyWmSnapshot(aCur, sk.wm);
+        store(); apply();
         fillSkinGrid();
         syncWatchmakerForm();
       });
@@ -1031,16 +1044,59 @@
     } catch (_) {}
     return fallback || '#808080';
   }
+  function captureWmSnapshot(a) {
+    return {
+      surface: a.wmSurface || 'linen',
+      tone: a.wmTone || 'matched',
+      key: a.wmKey || 'matched',
+      finish: a.wmFinish || 'metal',
+      pageSurface: a.wmPageSurface || 'default',
+      size: a.wmSize || '1',
+      menuSide: a.wmMenuSide || 'left'
+    };
+  }
+  function applyWmSnapshot(a, wm) {
+    if (!wm || typeof wm !== 'object') return;
+    if (wm.surface) a.wmSurface = wm.surface;
+    if (wm.tone) a.wmTone = wm.tone;
+    if (wm.key) a.wmKey = wm.key;
+    if (wm.finish) a.wmFinish = wm.finish;
+    if (wm.pageSurface) a.wmPageSurface = wm.pageSurface;
+    if (wm.size) a.wmSize = wm.size;
+    if (wm.menuSide) a.wmMenuSide = wm.menuSide;
+  }
+  function seedPhonePaletteFromLive(a) {
+    const W = window.TimotheosSkins && TimotheosSkins.WM;
+    const pt = W && a.wmPageTone && a.wmPageTone !== 'default' ? W.PAGE_TONES[a.wmPageTone] : null;
+    const pg = !pt && W && a.wmPage && a.wmPage !== 'skin' ? W.PAGES[a.wmPage] : null;
+    const src = pt || pg;
+    if (!src) return null;
+    const dark = !!src.dark;
+    const base = Object.assign({}, dark ? SKINS.slate.v : SKINS.parchment.v);
+    if (src.bg) { base.textbg = src.bg; base.bg = src.bg; }
+    if (src.bg2) { base.panel = src.bg2; base.tool = src.bg2; }
+    if (src.card) base.card = src.card;
+    if (src.line) base.line = toHex6(src.line, base.line);
+    if (src.ink) { base.text = src.ink; base.heading = src.ink; base.tooltext = src.ink; }
+    if (src.muted) base.muted = src.muted;
+    if (src.acc) base.accent = src.acc;
+    return { name: String(src.name || 'Phone').split('·')[0].trim() + ' Custom', dark, v: base };
+  }
   function previewDraft() {
     if (!seDraft) return;
     const root = document.documentElement;
     root.dataset.theme = seDraft.dark ? 'dark' : 'light';
     for (const [k, v] of Object.entries(seDraft.v)) root.style.setProperty('--' + k, v);
+    if (root.classList.contains('sk') && window.TimotheosSkins && TimotheosSkins.previewCustom) {
+      TimotheosSkins.previewCustom(seDraft);
+    }
   }
   function renderSeFields() {
     const host = $('#seFields');
     if (!host || !seDraft) return;
-    host.innerHTML = SE_GROUPS.map(([title, items]) =>
+    const isPhone = document.documentElement.classList.contains('sk');
+    const groups = isPhone ? SE_GROUPS.slice(0, 3) : SE_GROUPS;
+    host.innerHTML = groups.map(([title, items]) =>
       `<div class="se-group"><div class="se-gtitle">${esc(title)}</div><div class="se-grid">` +
       items.map(([k, lbl]) => `<label class="se-item"><span>${esc(lbl)}</span><input type="color" data-sek="${k}" value="${toHex6(seDraft.v[k], '#808080')}"></label>`).join('') +
       '</div></div>'
@@ -1056,14 +1112,23 @@
     const ed = $('#skinEditor');
     if (!ed) return;
     const a = ensure();
-    const curId = a.skin;
+    const isPhone = document.documentElement.classList.contains('sk');
+    const curId = isPhone ? (a.phoneSkin || 'screen') : a.skin;
     const src = SKINS[curId] || SKINS.parchment;
     seEditId = curId && curId.startsWith('usr-') ? curId : null;
-    seDraft = {
-      name: seEditId ? src.name : (src.name + ' Custom'),
-      dark: !!src.dark,
-      v: Object.assign({}, src.v)
-    };
+    if (isPhone && !seEditId) {
+      const liveSeed = seedPhonePaletteFromLive(a);
+      seDraft = liveSeed
+        ? Object.assign(liveSeed, { wm: captureWmSnapshot(a) })
+        : { name: 'My Phone Skin', dark: !!(SKINS[curId] ? SKINS[curId].dark : true), v: Object.assign({}, (SKINS[curId] || SKINS.slate).v), wm: captureWmSnapshot(a) };
+    } else {
+      seDraft = {
+        name: seEditId ? src.name : (src.name + ' Custom'),
+        dark: !!src.dark,
+        v: Object.assign({}, src.v),
+        wm: isPhone ? captureWmSnapshot(a) : (src.wm ? Object.assign({}, src.wm) : null)
+      };
+    }
     const sel = $('#seClone');
     if (sel) {
       sel.innerHTML = '<option value="">Copy colours from…</option>' +
@@ -1112,19 +1177,31 @@
     if ($('#seSave')) $('#seSave').onclick = () => {
       if (!seDraft) return;
       const a = ensure();
+      const isPhone = document.documentElement.classList.contains('sk');
       const name = ($('#seName') && $('#seName').value.trim()) || 'Custom Skin';
       const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom';
       const id = seEditId || ('usr-' + slug + (a.customSkins['usr-' + slug] ? '-' + Date.now().toString(36).slice(-4) : ''));
-      a.customSkins[id] = { name: name.slice(0, 48), dark: !!seDraft.dark, v: Object.assign({}, seDraft.v) };
+      const saved = { name: name.slice(0, 48), dark: !!seDraft.dark, v: Object.assign({}, seDraft.v) };
+      if (isPhone) saved.wm = captureWmSnapshot(a);
+      else if (seDraft.wm) saved.wm = Object.assign({}, seDraft.wm);
+      a.customSkins[id] = saved;
       syncCustomSkins(a);
       closeSkinEditor(false);
-      setSkin(id);
-      fillSkinGrid();
+      if (isPhone) {
+        a.phoneSkin = id;
+        a.wmPage = 'skin';
+        a.wmPageTone = 'default';
+        store(); apply(); fillSkinGrid(); syncWatchmakerForm();
+      } else {
+        setSkin(id);
+        fillSkinGrid();
+      }
       if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash(`Saved skin "${name}"`);
     };
     if ($('#seDelete')) $('#seDelete').onclick = async () => {
       if (!seEditId) return;
       const a = ensure();
+      const isPhone = document.documentElement.classList.contains('sk');
       const nm = (a.customSkins[seEditId] && a.customSkins[seEditId].name) || 'this custom skin';
       const ok = window.TimotheosModules && TimotheosModules.confirmBox
         ? await TimotheosModules.confirmBox('Delete custom skin', `Delete "${nm}"?`)
@@ -1134,13 +1211,22 @@
       delete a.customSkins[delId];
       syncCustomSkins(a);
       closeSkinEditor(false);
-      setSkin(a.skin === delId ? 'parchment' : a.skin);
-      fillSkinGrid();
+      if (isPhone) {
+        if (a.phoneSkin === delId) a.phoneSkin = 'screen';
+        store(); apply(); fillSkinGrid(); syncWatchmakerForm();
+      } else {
+        setSkin(a.skin === delId ? 'parchment' : a.skin);
+        fillSkinGrid();
+      }
     };
     if ($('#seExport')) $('#seExport').onclick = () => {
       if (!seDraft) return;
+      const a = ensure();
       const name = ($('#seName') && $('#seName').value.trim()) || 'Custom Skin';
-      const payload = JSON.stringify({ format: 'timotheos-skin-v1', name, dark: !!seDraft.dark, v: seDraft.v }, null, 2);
+      const obj = { format: 'timotheos-skin-v1', name, dark: !!seDraft.dark, v: seDraft.v };
+      if (document.documentElement.classList.contains('sk')) obj.wm = captureWmSnapshot(a);
+      else if (seDraft.wm) obj.wm = seDraft.wm;
+      const payload = JSON.stringify(obj, null, 2);
       const blob = new Blob([payload], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const aEl = document.createElement('a');
@@ -1161,16 +1247,27 @@
           const obj = JSON.parse(await f.text());
           if (!obj || typeof obj !== 'object' || !obj.v || typeof obj.v !== 'object') throw new Error('Invalid skin JSON.');
           const a = ensure();
+          const isPhone = document.documentElement.classList.contains('sk');
           const name = String(obj.name || f.name.replace(/(\.timotheos-skin)?\.json$/i, '') || 'Imported Skin').slice(0, 48);
           const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'imported';
           const id = 'usr-' + slug + (a.customSkins['usr-' + slug] ? '-' + Date.now().toString(36).slice(-4) : '');
           const base = obj.dark ? SKINS.slate.v : SKINS.parchment.v;
           const cleanV = Object.assign({}, base);
           for (const k of Object.keys(base)) if (typeof obj.v[k] === 'string' && obj.v[k].trim()) cleanV[k] = obj.v[k].trim();
-          a.customSkins[id] = { name, dark: !!obj.dark, v: cleanV };
+          const saved = { name, dark: !!obj.dark, v: cleanV };
+          if (obj.wm && typeof obj.wm === 'object') saved.wm = Object.assign({}, obj.wm);
+          a.customSkins[id] = saved;
           syncCustomSkins(a);
-          setSkin(id);
-          fillSkinGrid();
+          if (isPhone) {
+            a.phoneSkin = id;
+            a.wmPage = 'skin';
+            a.wmPageTone = 'default';
+            if (saved.wm) applyWmSnapshot(a, saved.wm);
+            store(); apply(); fillSkinGrid(); syncWatchmakerForm();
+          } else {
+            setSkin(id);
+            fillSkinGrid();
+          }
           if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash(`Imported skin "${name}"`);
         } catch (err) {
           if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash('Could not import skin JSON: ' + ((err && err.message) || err));
