@@ -219,7 +219,18 @@
   function scanAll() { origScan(); hscan(); }
   document.addEventListener('click', e => { if (!e.target.closest('.hovf-menu, .hovf-btn')) hclose(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hclose(); });
-  const startAll = () => { scanAll(); new MutationObserver(soon).observe(document.getElementById('grid') || document.body, { childList: true, subtree: true }); };
+  const startAll = () => {
+    scanAll();
+    new MutationObserver(ms => {
+      for (const m of ms) {
+        for (const n of m.addedNodes) {
+          if (n.nodeType === 1 && ((n.matches && n.matches('.bv, .bvside, .dcap, .bvbar, .bmbar, .dock, .dslot, .dgrp')) || (n.querySelector && n.querySelector('.bvside, .bvbar, .bmbar')))) {
+            soon(); return;
+          }
+        }
+      }
+    }).observe(document.getElementById('grid') || document.body, { childList: true, subtree: true });
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAll); else startAll();
   window.TimotheosSideOvf = { fit, scan: scanAll, hfit, hscan };
 })();
