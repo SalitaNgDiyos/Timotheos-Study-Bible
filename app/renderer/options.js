@@ -129,7 +129,7 @@
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none',
     tbMode: 'both', density: 'comfy', showStatus: true, roundedWindow: false, nativeFrame: false, customSkins: {},
-    wmPage: 'skin', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched', wmMenuSide: 'left', wmSize: '1', wmHideStatus: false, wmBibleMode: false, wmBibleModeScope: 'all'
+    wmPage: 'skin', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched', wmMenuSide: 'left', wmSize: '1', wmHideStatus: true, wmBibleMode: false, wmBibleModeScope: 'all'
   };
   const BUNDLED = ['Gentium Plus', 'Literata', 'Source Serif 4', 'Inter', 'Noto Serif Hebrew'];
   const COMMON = ['Cambria', 'Constantia', 'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', 'Segoe UI', 'Calibri', 'Verdana', 'Tahoma', 'Arial', 'SBL Greek', 'SBL Hebrew', 'Ezra SIL', 'Cardo'];

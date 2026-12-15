@@ -239,7 +239,7 @@
       key: WM_KEYS[a.wmKey] ? a.wmKey : 'matched',
       menuSide: a.wmMenuSide === 'right' ? 'right' : 'left',
       size: WM_SIZES.some(x => x[0] === String(a.wmSize)) ? String(a.wmSize) : '1',
-      hideStatus: !!a.wmHideStatus,
+      hideStatus: a.wmHideStatus !== false,
       bibleMode: !!a.wmBibleMode,
       bibleModeScope: (a.wmBibleModeScope === 'notifications' || a.wmBibleModeScope === 'calls') ? a.wmBibleModeScope : 'all'
     };
@@ -327,7 +327,7 @@
     if (window.TwBars && window.TwBars.edge) { root.classList.toggle('tw-edge', on); if (on !== lastEdge) { lastEdge = on; try { window.TwBars.edge(on); } catch (e) { /* */ } } }
     const cfg = wmCfg();
     if (window.TwBars && window.TwBars.statusBar) {
-      const hide = on && (!!cfg.hideStatus || !!cfg.bibleMode);
+      const hide = on && !!cfg.bibleMode && !!cfg.hideStatus;
       if (hide !== lastHideStatus) { lastHideStatus = hide; try { window.TwBars.statusBar(hide); } catch (e) { /* */ } }
     }
     if (window.TwBars && window.TwBars.setBibleMode) {
@@ -341,14 +341,16 @@
     ['calls', 'Calls & notifications', 'Silence incoming calls and alerts; alarms still work'],
     ['all', 'Silence everything (All)', 'Block all notifications, calls, and alerts completely']
   ];
-  function setBibleMode(on, scope, silent) {
+  function setBibleMode(on, scope, hideSt, silent) {
     const want = !!on;
     const sc = (scope === 'notifications' || scope === 'calls' || scope === 'all') ? scope : wmCfg().bibleModeScope;
+    const hs = hideSt == null ? wmCfg().hideStatus : !!hideSt;
     const O = window.TimotheosOptions;
     if (O && O.appearance) {
       const a = O.appearance();
       a.wmBibleMode = want;
       a.wmBibleModeScope = sc;
+      a.wmHideStatus = hs;
       if (typeof save === 'function' && state && state.settings) save({ appearance: a });
     }
     if (want && window.TwBars && window.TwBars.hasDndAccess && !window.TwBars.hasDndAccess()) {
@@ -364,19 +366,21 @@
     return want;
   }
   function openBibleModeDialog(onDone) {
-    if (!window.PUI || !PUI.sheet) { setBibleMode(true, wmCfg().bibleModeScope); if (onDone) onDone(true); return; }
+    if (!window.PUI || !PUI.sheet) { setBibleMode(true, wmCfg().bibleModeScope, wmCfg().hideStatus); if (onDone) onDone(true); return; }
     const cfg = wmCfg();
     let chosen = cfg.bibleModeScope || 'all';
+    let hideSt = cfg.hideStatus !== false;
     const needPerm = !!(window.TwBars && window.TwBars.hasDndAccess && !window.TwBars.hasDndAccess());
     const html = `
       <p style="margin:0 0 12px;font:400 14px/1.5 var(--p-ui,sans-serif);color:var(--p-muted)">
-        Bible Mode helps you focus on Scripture by silencing selected phone interruptions, hiding the top status bar (Wi-Fi, battery, clock), and keeping the screen awake while you read.
+        Bible Mode helps you focus on Scripture by silencing selected phone interruptions and keeping the screen awake while you read.
         <strong style="color:var(--p-ink)">Everything returns to normal automatically</strong> the moment you leave Timotheos or turn Bible Mode off.
       </p>
       <div class="grp" style="margin:10px 2px 8px">What to silence</div>
       <div class="rows" id="bmScopes">
         ${BM_SCOPES.map(([k, t, d]) => `<button type="button" class="prr${k === chosen ? ' hl' : ''}" data-bm-sc="${k}"><span>${t}</span><small>${d}</small></button>`).join('')}
       </div>
+      <label style="display:flex;align-items:center;gap:10px;margin:12px 4px 0;font:500 13.5px var(--p-ui,sans-serif);color:var(--p-ink)"><input type="checkbox" id="bmHideStatusCb" ${hideSt ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--p-acc)"> Hide top status bar (Wi-Fi, battery, clock) while reading</label>
       ${needPerm ? `<p style="margin:10px 2px 0;font:400 12.5px/1.4 var(--p-ui,sans-serif);color:var(--p-acc)">First time: Android will open Do Not Disturb access settings so you can allow Timotheos.</p>` : ''}
       <div style="display:flex;gap:8px;margin-top:16px">
         <button type="button" class="pchip" data-bm-act="cancel" style="flex:1;justify-content:center;height:42px">Cancel</button>
@@ -394,9 +398,11 @@
       const act = e.target.closest('[data-bm-act]');
       if (!act) return;
       settled = true;
+      const cb = s.querySelector('#bmHideStatusCb');
+      hideSt = cb ? cb.checked : hideSt;
       PUI.closeSheet();
       if (act.dataset.bmAct === 'start') {
-        setBibleMode(true, chosen);
+        setBibleMode(true, chosen, hideSt);
         if (onDone) onDone(true);
       } else if (onDone) {
         onDone(false);
