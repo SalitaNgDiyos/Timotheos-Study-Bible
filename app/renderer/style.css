@@ -1975,3 +1975,11 @@ html.tts-on .tw-sen { cursor: pointer; }
 .bak-cloud-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .bak-cloud-row span { display: flex; flex-direction: column; font-size: 12.5px; }
 .bak-cloud-row small { color: var(--muted); font-size: 11px; }
+.bak-picker { margin: -2px 0 4px 22px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+.bak-picker.hidden { display: none; }
+.bak-picker-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; padding-bottom: 6px; margin-bottom: 2px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+.bak-picker-bar .bak-pbtns { display: inline-flex; gap: 6px; }
+.bak-picker-bar button { font-size: 11px; padding: 2px 7px; }
+.bak-picker label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text); cursor: pointer; }
+.bak-picker label .bak-pm-l { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bak-picker label .bak-pm-sz { color: var(--muted); font-size: 11px; flex-shrink: 0; }

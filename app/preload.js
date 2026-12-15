@@ -80,6 +80,7 @@ contextBridge.exposeInMainWorld('api', {
   backupPreparePlan: opts => call('backup:preparePlan', opts),
   backupInspectFile: p => call('backup:inspectFile', p),
   backupRestoreFile: (p, opts) => call('backup:restoreFile', p, opts),
+  backupEstimate: () => call('backup:estimate'),
   setUserData: (k, v) => call('ud:set', k, v),
   planPresets: () => call('plans:presets'),
   createPlan: (o, ids) => call('plans:create', o, ids),
