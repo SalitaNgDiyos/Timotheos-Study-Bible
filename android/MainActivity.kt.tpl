@@ -528,6 +528,16 @@ class MainActivity : TauriActivity() {
     }
 
     @JavascriptInterface
+    fun deleteBackupUri(uriStr: String): String {
+      return try {
+        val ok = DocumentsContract.deleteDocument(contentResolver, Uri.parse(uriStr))
+        JSONObject().apply { put("ok", ok); if (!ok) put("error", "Could not delete backup file") }.toString()
+      } catch (e: Throwable) {
+        JSONObject().apply { put("ok", false); put("error", e.message ?: "Could not delete backup file") }.toString()
+      }
+    }
+
+    @JavascriptInterface
     fun pickBackupFile() {
       runOnUiThread {
         try {
