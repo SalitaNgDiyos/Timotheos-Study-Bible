@@ -1925,3 +1925,27 @@ html.mobile .tv-live-pill .tvp-nav {
 .se-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; }
 .se-item input[type="color"] { width: 30px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: transparent; cursor: pointer; flex: none; }
 .se-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; }
+
+/* PC startup Wisdom verse overlay (desktop-only; stays until user closes it) */
+#pcSplash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--bg, #14181d) 92%, #000 8%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--text, #ece6d8); transition: opacity .24s ease; }
+html.mobile #pcSplash, html.sk #pcSplash, html.dlgwin #pcSplash { display: none !important; }
+#pcSplash.out { opacity: 0; pointer-events: none; }
+#pcSplash .pcs-card { position: relative; width: min(560px, 100%); background: var(--card, #1c2028); border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 20px; padding: 30px 32px 22px; box-shadow: 0 24px 64px rgba(0,0,0,.42); box-sizing: border-box; }
+#pcSplash .pcs-x { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: transparent; color: var(--muted, #9a968c); font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+#pcSplash .pcs-x:hover { color: var(--text, #ece6d8); background: var(--panel, rgba(255,255,255,.06)); }
+#pcSplash .pcs-kicker { font: 700 10.5px var(--font-ui, system-ui, sans-serif); letter-spacing: .22em; color: var(--accent, #d8b46f); margin-bottom: 16px; }
+#pcSplash .pcs-verse-wrap { min-height: 122px; display: flex; flex-direction: column; justify-content: center; transition: opacity .35s ease, transform .35s ease; }
+#pcSplash .pcs-verse-wrap.swap { opacity: 0; transform: translateY(6px); }
+#pcSplash .pcs-quote { margin: 0; font: 400 21px/1.55 Literata, 'Gentium Plus', Georgia, serif; color: var(--text, #ece6d8); }
+#pcSplash .pcs-ref { margin-top: 12px; font: 600 13px var(--font-ui, system-ui, sans-serif); letter-spacing: .04em; color: var(--accent, #d8b46f); }
+#pcSplash .pcs-prog { height: 2px; background: var(--line, rgba(255,255,255,.1)); border-radius: 2px; overflow: hidden; margin: 20px 0 16px; }
+#pcSplash .pcs-prog i { display: block; height: 100%; width: 100%; background: var(--accent, #d8b46f); transform-origin: 0 50%; animation: pcsTick 5s linear infinite; }
+@keyframes pcsTick { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+#pcSplash .pcs-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+#pcSplash .pcs-status { font: 500 12.5px var(--font-ui, system-ui, sans-serif); color: var(--muted, #9a968c); }
+#pcSplash.ready .pcs-status { color: var(--accent, #d8b46f); }
+#pcSplash .pcs-acts { display: flex; align-items: center; gap: 8px; }
+#pcSplash .pcs-next { height: 34px; padding: 0 13px; border-radius: 9px; border: 1px solid var(--line, rgba(255,255,255,.14)); background: transparent; color: var(--text, #ece6d8); font: 500 13px var(--font-ui, system-ui, sans-serif); cursor: pointer; }
+#pcSplash .pcs-next:hover { background: var(--panel, rgba(255,255,255,.06)); }
+#pcSplash .pcs-go { height: 34px; padding: 0 18px; border-radius: 9px; border: 0; background: var(--accent, #d8b46f); color: #17130b; font: 700 13px var(--font-ui, system-ui, sans-serif); cursor: pointer; opacity: .75; transition: opacity .2s ease; }
+#pcSplash.ready .pcs-go { opacity: 1; }
