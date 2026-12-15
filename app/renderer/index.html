@@ -319,6 +319,7 @@
         <button data-o="layout" data-icon="layout">Layout &amp; toolbar</button>
         <button data-o="speech" data-icon="speaker">Read aloud</button>
         <button data-o="mods" data-icon="puzzle">Modules</button>
+        <button data-o="addons" data-icon="puzzle">Add-ons</button>
         <button data-o="keys" data-icon="keyboard">Shortcuts</button>
         <button data-o="sync" class="nophone" data-icon="refresh">Sync (PC)</button>
       </nav>
@@ -533,6 +534,20 @@
           <div class="orow"><button id="resetShortcutsBtn">Reset all shortcuts to default</button></div>
           <div id="optKeysList"></div>
         </section>
+        <section class="optpage hidden" data-o="addons">
+          <h4>Add-ons</h4>
+          <p class="small">Extend Timotheos with free community skins (<code>.tmskin</code>), font packs (<code>.tmfont</code>), extensions (<code>.tmx</code>), and bundles (<code>.tmpkg</code>). Skin and font packs run zero JavaScript and work offline on PC and Android.</p>
+          <div class="addon-toolbar">
+            <button type="button" id="addonInstallBtn" class="primary">Install add-on…</button>
+            <div id="addonFilters" class="addon-filters" role="group" aria-label="Filter add-ons">
+              <button type="button" class="pill on" data-af="all">All</button>
+              <button type="button" class="pill" data-af="skin">Skins</button>
+              <button type="button" class="pill" data-af="font">Fonts</button>
+              <button type="button" class="pill" data-af="extension">Extensions</button>
+            </div>
+          </div>
+          <div id="addonsList" class="addon-list"></div>
+        </section>
         <section class="optpage hidden nophone" data-o="sync">
           <h4>Multi-device PC Config Sync</h4>
           <p class="small">Sync your panel layouts, saved layouts, themes, fonts, colours, Bible View preferences, shortcuts, and all other app settings across your computers using <b>Google Drive (Gmail)</b>, <b>Dropbox</b>, or <b>Microsoft OneDrive</b>. Machine-specific module folder paths stay local to each PC.</p>
@@ -601,7 +616,7 @@
 <div id="popup" class="popup hidden"></div>
 <div id="ctxMenu" class="menu ctx hidden"></div>
 <div id="modal" class="modal hidden"><div class="box"><h3 id="modalTitle"></h3><div id="modalBody"></div><div id="modalBtns" class="row end"></div></div></div>
-<div id="dropzone" class="dropzone hidden"><div>Drop theWord or e-Sword modules to import them</div></div>
+<div id="dropzone" class="dropzone hidden"><div>Drop Bible/book modules or Timotheos add-ons (.tmskin, .tmfont, .tmx, .tmpkg) to install</div></div>
 <script src="report.js"></script>
 <script src="download.js"></script>
 <script src="buildinfo.js"></script>
@@ -621,6 +636,7 @@
 <script src="speech-ui.js"></script>
 <script src="tools-ui.js"></script>
 <script src="logo.js"></script>
+<script src="addons.js"></script>
 <script src="options.js"></script>
 <script src="titlebar.js"></script>
 <script src="props.js"></script>
