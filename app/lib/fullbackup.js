@@ -203,7 +203,7 @@ function restoreBackup(buf, ctx, opts = {}) {
 
   if (want.settings && byName.has('settings.json')) {
     const incoming = JSON.parse(zip.extract(buf, byName.get('settings.json')).toString('utf8'));
-    const merged = syncLib.mergeSyncPayload(ctx.settings || {}, { settings: incoming });
+    const merged = syncLib.mergeSyncPayload(ctx.settings || {}, { timotheosSync: 1, settings: incoming });
     ctx.applySettings(merged);
     restored.settings = true;
   }
@@ -508,7 +508,7 @@ function restoreBackupFile(filePath, ctx, opts = {}, tmpDir) {
     const settingsFile = path.join(dir, 'settings.json');
     if (want.settings && fs.existsSync(settingsFile)) {
       const incoming = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
-      const merged = syncLib.mergeSyncPayload(ctx.settings || {}, { settings: incoming });
+      const merged = syncLib.mergeSyncPayload(ctx.settings || {}, { timotheosSync: 1, settings: incoming });
       ctx.applySettings(merged);
       restored.settings = true;
     }
