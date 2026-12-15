@@ -248,9 +248,9 @@
     a.uiSize = Math.max(11, Math.min(22, +a.uiSize || 13));
     a.paneSize = Math.max(11, Math.min(24, +a.paneSize || 14));
     if (!SKINS[a.skin]) {
-      // a theme imported from Firefox is read from the data folder a moment later (loadMyFx): until then a built-in
+      // a theme imported from Firefox or an add-on is read from the data folder a moment later: until then a built-in
       // skin stands in, but the choice itself is kept and comes back as soon as the theme is there
-      if (String(a.skin || '').startsWith('fxu-')) pendingFx = a.skin;
+      if (String(a.skin || '').startsWith('fxu-') || String(a.skin || '').startsWith('addon-')) pendingFx = a.skin;
       a.skin = state.settings.theme === 'dark' ? 'slate' : 'parchment';
     }
     return a;
@@ -272,6 +272,7 @@
     for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
     if (sk.fx) { root.dataset.fx = '1'; for (const [k, v] of Object.entries(sk.fx)) root.style.setProperty('--fx-' + k, v); }
     else delete root.dataset.fx;
+    if (window.TimotheosAddons && TimotheosAddons.syncActiveSkinCss) TimotheosAddons.syncActiveSkinCss();
     const c = a.colors;
     if (c.woj) root.style.setProperty('--woj', c.woj);
     if (a.addedSameColor) root.style.setProperty('--added', 'inherit');
@@ -706,8 +707,10 @@
   function fontOptions(sel, cur, withSystem) {
     const grp = (label, list) => `<optgroup label="${label}">${list.map(f => `<option value="${esc(f)}" style="font-family:${esc(q(f))}">${esc(f)}</option>`).join('')}</optgroup>`;
     let h = withSystem ? `<option value="system">${/Windows/.test(navigator.userAgent) ? 'Windows default (Segoe UI)' : 'System default'}</option>` : '';
+    const addonFonts = (window.TimotheosAddons && TimotheosAddons.fonts) ? TimotheosAddons.fonts() : [];
+    if (addonFonts.length) h += grp('Add-on fonts (.tmfont)', addonFonts);
     h += grp('Included with Timotheos', BUNDLED);
-    if (installed && installed.length) h += grp('Installed on this computer', installed.filter(f => !BUNDLED.includes(f)));
+    if (installed && installed.length) h += grp('Installed on this computer', installed.filter(f => !BUNDLED.includes(f) && !addonFonts.includes(f)));
     else h += grp('Common Windows fonts (if installed)', COMMON);
     sel.innerHTML = h;
     if (![...sel.options].some(o => o.value === cur)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(cur)}" style="font-family:${esc(q(cur))}">${esc(cur)}</option>`);
@@ -728,7 +731,7 @@
           <span class="skl" style="background:${v.panel}"><i style="background:${v['cap-bible']}"></i><i style="background:${v['cap-lib']}"></i></span>
           <span class="skm" style="background:${v.textbg};color:${v.text}"><b style="color:${v.accent}">16</b> For God so <i style="color:${v.woj}">loved</i></span>
           <span class="skr" style="background:${v.panel}"><i style="background:${v['cap-cmt']}"></i><i style="background:${v['cap-dict']}"></i></span>
-        </span><span class="skn">${esc(s.name)}${s.dark ? ' · dark' : ''}${s.custom ? ' · Custom' : ''}${fx ? ' · Firefox' : ''}</span></button>`;
+        </span><span class="skn">${esc(s.name)}${s.dark ? ' · dark' : ''}${s.custom ? ' · Custom' : ''}${s.addon ? ' · Add-on' : ''}${fx ? ' · Firefox' : ''}</span></button>`;
     }).join('');
     $('#skinGrid').querySelectorAll('[data-skin]').forEach(b => b.onclick = () => {
       const id = b.dataset.skin;
@@ -926,8 +929,19 @@
     await fontsP; fillFontSelects();
   }
 
+  function refreshAddons() {
+    if (pendingFx && SKINS[pendingFx]) { A().skin = pendingFx; pendingFx = null; apply(); syncFormSafe(); }
+    else if (A().skin && String(A().skin).startsWith('addon-') && SKINS[A().skin]) apply();
+    else if (A().skin && String(A().skin).startsWith('addon-') && !SKINS[A().skin]) { A().skin = state.settings.theme === 'dark' ? 'slate' : 'parchment'; apply(); syncFormSafe(); }
+    if ($('#skinGrid') && $('#skinGrid').children.length) fillSkinGrid();
+    try { fillFontSelects(); } catch (e) { /* none */ }
+    try { syncWatchmakerForm(); } catch (e) { /* none */ }
+    try { if (window.TimotheosIcons && TimotheosIcons.fillIcons) TimotheosIcons.fillIcons(); } catch (e) { /* none */ }
+  }
+
   function init() {
     ensure(); apply(); loadMyFx();
+    if (window.TimotheosAddons && TimotheosAddons.init) TimotheosAddons.init();
     TimotheosIcons.fillIcons();
     wireForm();
     if ($('#optionsBtn')) $('#optionsBtn').onclick = () => open();
@@ -1348,5 +1362,5 @@
     else if (m) fillPanelsMenu();
   }
 
-  window.TimotheosOptions = { layoutWindowOpen, syncLayoutHistory, setLayoutStripPos, renderLayoutStrip, init, apply, importMyFx, loadMyFx, open, openPanelsDialog, togglePanelsDialog, toggleDetachEdges, stepUiSize, syncDockToggles, startupAutoSync, scheduleAutoSyncPush, SKINS, DEFAULTS, DEFAULT_SHORTCUTS, shortcuts, setSkin, appearance: () => A(), fonts: () => [...new Set([...BUNDLED, ...COMMON, ...(installed || [])])].filter(f => BUNDLED.includes(f) || hasFont(f)) };
+  window.TimotheosOptions = { layoutWindowOpen, syncLayoutHistory, setLayoutStripPos, renderLayoutStrip, init, apply, importMyFx, loadMyFx, refreshAddons, open, openPanelsDialog, togglePanelsDialog, toggleDetachEdges, stepUiSize, syncDockToggles, startupAutoSync, scheduleAutoSyncPush, SKINS, DEFAULTS, DEFAULT_SHORTCUTS, shortcuts, setSkin, appearance: () => A(), fonts: () => { const af = (window.TimotheosAddons && TimotheosAddons.fonts) ? TimotheosAddons.fonts() : []; return [...new Set([...af, ...BUNDLED, ...COMMON, ...(installed || [])])].filter(f => af.includes(f) || BUNDLED.includes(f) || hasFont(f)); } };
 })();

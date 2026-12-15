@@ -178,7 +178,12 @@ function wireDrop() {
   window.addEventListener('drop', e => {
     e.preventDefault(); depth = 0; dz.classList.add('hidden');
     const paths = [...(e.dataTransfer.files || [])].map(f => api.pathForFile(f)).filter(Boolean);
-    if (paths.length) importModules(paths);
+    if (!paths.length) return;
+    const isAddon = p => window.TimotheosAddons && TimotheosAddons.isAddonFile(p);
+    const addonPaths = paths.filter(isAddon);
+    const modPaths = paths.filter(p => !isAddon(p));
+    if (addonPaths.length) TimotheosAddons.installPaths(addonPaths);
+    if (modPaths.length) importModules(modPaths);
   });
 }
 

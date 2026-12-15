@@ -1925,3 +1925,23 @@ html.mobile .tv-live-pill .tvp-nav {
 .se-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; }
 .se-item input[type="color"] { width: 30px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: transparent; cursor: pointer; flex: none; }
 .se-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; }
+
+/* ---------------- Modular Add-ons Manager (Options -> Add-ons) ---------------- */
+.addon-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 14px; }
+.addon-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.addon-filters .pill.on { background: var(--accent); color: #fff; border-color: transparent; }
+.addon-list { display: flex; flex-direction: column; gap: 10px; }
+.addon-empty { padding: 16px; border: 1px dashed var(--line); border-radius: 10px; background: var(--card); }
+.addon-empty ul { margin: 8px 0 0 18px; padding: 0; line-height: 1.55; }
+.addon-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); transition: opacity .15s ease; }
+.addon-card.off { opacity: .62; }
+.addon-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.addon-badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.addon-b-font { background: rgba(76, 132, 214, .16); color: var(--strong, var(--accent)); }
+.addon-b-extension { background: rgba(138, 86, 196, .16); color: var(--morph, var(--accent)); }
+.addon-name { font-size: 14px; color: var(--text); }
+.addon-ver { font-size: 11px; color: var(--muted); }
+.addon-tog { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.addon-desc { margin: 6px 0 8px; font-size: 12.5px; color: var(--text); opacity: .9; }
+.addon-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.addon-acts { display: inline-flex; gap: 6px; }
