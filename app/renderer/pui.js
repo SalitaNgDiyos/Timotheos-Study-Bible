@@ -534,6 +534,7 @@
     const bAbbr = bibleAbbr(bid);
     const verseLabel = rn(x.ref) || `${x.ref.b}:${x.ref.c}:${x.ref.v}`;
     const initTarget = (w && w.word) || copyWordNow || '';
+    const tbmDevMode = !!(window.TimotheosOptions && TimotheosOptions.appearance && TimotheosOptions.appearance().wmTbmDevMode);
     let tagState = { lemmaText: 'Looking up TGBEL (GBL)…', lemmaBadge: '', morphText: 'Looking up PMAD / RMAC…', morphBadge: '' };
 
     const s = sheet(`<div class="pcorr">
@@ -545,7 +546,7 @@
       <input type="text" class="pcorr-in" id="pcorrNew" placeholder="Enter replacement word(s)" autocomplete="off">
       <label class="pcorr-lbl" for="pcorrReason">Reason for the change</label>
       <textarea class="pcorr-ta" id="pcorrReason" rows="3" placeholder="Explain why this revision is needed…"></textarea>
-      <button type="button" class="pcorr-submit" id="pcorrSubmit">${ic('check', 18)} Submit &amp; Send Correction</button>
+      <button type="button" class="pcorr-submit" id="pcorrSubmit">${ic('check', 18)} ${tbmDevMode ? 'Save Correction for TBM' : 'Submit &amp; Send Correction'}</button>
     </div>`, { title: `Word Correction · ${esc(verseLabel)} <em>${esc(bAbbr)}</em>`, cls: 'tall corr', onClose: () => markVerse(null) });
 
     lookupCorrectionTags(w || {}, bid).then(res => {
@@ -569,6 +570,40 @@
 
       btn.disabled = true;
       try {
+        if (tbmDevMode && window.TwFiles && typeof window.TwFiles.saveTbmCorrection === 'function') {
+          const now = new Date();
+          const pad = n => String(n).padStart(2, '0');
+          const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+          const id = `corr_${stamp}_${x.ref.b}_${x.ref.c}_${x.ref.v}`;
+          const fileName = `tbm-correction_${stamp}_${x.ref.b}_${x.ref.c}_${x.ref.v}.json`;
+          const payload = {
+            schema: 1,
+            id,
+            createdAt: now.toISOString(),
+            sourceApp: 'Timotheos',
+            bibleId: bid || '',
+            bibleAbbr: bAbbr || '',
+            b: x.ref.b,
+            c: x.ref.c,
+            v: x.ref.v,
+            ref: verseLabel,
+            target,
+            replacement: newWord,
+            reason: reason || '',
+            lemma: tagState.lemmaText || '',
+            lemmaSource: tagState.lemmaBadge || '',
+            morph: tagState.morphText || '',
+            morphSource: tagState.morphBadge || ''
+          };
+          window.__twTbmSaved = status => {
+            window.__twTbmSaved = null;
+            if (status === 'ok') { closeSheet(); flash('Saved correction for TBM'); }
+            else { btn.disabled = false; flash('Could not save correction for TBM'); }
+          };
+          window.TwFiles.saveTbmCorrection(fileName, JSON.stringify(payload, null, 2));
+          return;
+        }
+
         const subject = `[${verseLabel}: “${target}” word correction]`;
         const body = [
           `Verse: ${verseLabel}${bAbbr ? ' (' + bAbbr + ')' : ''}`,
