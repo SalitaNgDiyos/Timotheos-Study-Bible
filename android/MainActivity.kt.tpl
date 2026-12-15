@@ -20,6 +20,7 @@ import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
 
 // Android 15 draws every app under the status bar and the navigation bar. The web view is kept between them:
@@ -32,6 +33,7 @@ class MainActivity : TauriActivity() {
   private var content: View? = null
   private var lastInsets: WindowInsetsCompat? = null
   private var edge = false
+  private var hideStatusBar = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
     WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -46,11 +48,24 @@ class MainActivity : TauriActivity() {
 
   private fun pad(v: View, insets: WindowInsetsCompat) {
     val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+    val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
     val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+    val top = if (hideStatusBar) cutout.top else bars.top
     val bottom = if (ime.bottom > 0) ime.bottom else if (edge) 0 else bars.bottom
-    v.setPadding(bars.left, bars.top, bars.right, bottom)
+    v.setPadding(bars.left, top, bars.right, bottom)
     val h = bars.bottom / resources.displayMetrics.density
     web?.evaluateJavascript("document.documentElement.style.setProperty('--nav-h','${h}px')", null)
+  }
+
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus && hideStatusBar) {
+      try {
+        val c = WindowCompat.getInsetsController(window, window.decorView)
+        c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        c.hide(WindowInsetsCompat.Type.statusBars())
+      } catch (e: Exception) { /* keep as is */ }
+    }
   }
 
   override fun onWebViewCreate(webView: WebView) {
@@ -273,6 +288,21 @@ class MainActivity : TauriActivity() {
         edge = on
         val v = content; val i = lastInsets
         if (v != null && i != null) pad(v, i)
+      }
+    }
+
+    @JavascriptInterface
+    fun statusBar(hide: Boolean) {
+      runOnUiThread {
+        try {
+          hideStatusBar = hide
+          val c = WindowCompat.getInsetsController(window, window.decorView)
+          c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+          if (hide) c.hide(WindowInsetsCompat.Type.statusBars())
+          else c.show(WindowInsetsCompat.Type.statusBars())
+          val v = content; val i = lastInsets
+          if (v != null && i != null) pad(v, i)
+        } catch (e: Exception) { /* keep as is */ }
       }
     }
   }
