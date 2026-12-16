@@ -234,6 +234,45 @@
   const WM_MENU_SIDES = [['left', 'Left'], ['right', 'Right']];
   const WM_SIZES = [['1', 'Compact (100%)'], ['1.15', 'Medium (115%)'], ['1.3', 'Large (130%)'], ['1.45', 'Extra Large (145%)'], ['1.6', 'Huge (160%)']];
   const WM_PILL_TILTS = [['0', 'Horizontal (0°)'], ['-90', 'Tilted 90° left'], ['90', 'Tilted 90° right']];
+  const WM_NAV_PILL_STYLES = [
+    ['classic', 'Classic Capsule'],
+    ['split-pebbles', 'Split Twin Pebbles'],
+    ['vertical-totem', 'Stacked Vertical Totem'],
+    ['liquid-mercury', 'Liquid Mercury Drop'],
+    ['clover-dpad', 'Clover D-Pad'],
+    ['teardrop-leaf', 'Teardrop Leaf'],
+    ['vertical-beads', 'Vertical Split Beads'],
+    ['peanut-hourglass', 'Peanut Hourglass'],
+    ['half-moon-dock', 'Half-Moon Edge Dock']
+  ];
+  const WM_NAV_PILL_SIZES = [
+    ['0.75', 'Extra Small (75%)'],
+    ['0.85', 'Small (85%)'],
+    ['1', 'Normal (100%)'],
+    ['1.15', 'Large (115%)'],
+    ['1.3', 'Extra Large (130%)'],
+    ['1.45', 'Huge (145%)']
+  ];
+  const _navPillAddons = [];
+  function allNavPillStyles() { return WM_NAV_PILL_STYLES.concat(_navPillAddons.map(x => [x.id, x.name])); }
+  window.TimotheosNavPills = {
+    list: allNavPillStyles,
+    register(spec) {
+      if (!spec || !spec.id || !spec.name) return false;
+      const id = String(spec.id).replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!id) return false;
+      const idx = _navPillAddons.findIndex(x => x.id === id);
+      if (idx >= 0) _navPillAddons[idx] = { id, name: String(spec.name) };
+      else _navPillAddons.push({ id, name: String(spec.name) });
+      if (spec.css) {
+        let st = document.querySelector(`style[data-np-addon="${id}"]`);
+        if (!st) { st = document.createElement('style'); st.dataset.npAddon = id; document.head.appendChild(st); }
+        st.textContent = String(spec.css);
+      }
+      if (window.TimotheosSkins && TimotheosSkins.colors) TimotheosSkins.colors();
+      return true;
+    }
+  };
   const WM_KEYS = {
     matched: { name: 'Matched to page' },
     gold:    { name: 'Champagne Gold', metal: 'linear-gradient(135deg,#ebd094 0%,#c89f54 55%,#b68a3e 100%)', mink: '#1a1409', enamel: '#8a5a12', eink: '#fffaf0' },
@@ -265,6 +304,8 @@
       size: WM_SIZES.some(x => x[0] === String(a.wmSize)) ? String(a.wmSize) : '1',
       pillMovable: a.wmPillMovable !== false,
       pillTilt: (a.wmPillTilt === '-90' || a.wmPillTilt === '90') ? a.wmPillTilt : '0',
+      navPillStyle: allNavPillStyles().some(x => x[0] === a.wmNavPillStyle) ? a.wmNavPillStyle : 'classic',
+      navPillSize: WM_NAV_PILL_SIZES.some(x => x[0] === String(a.wmNavPillSize)) ? String(a.wmNavPillSize) : '1',
       hideStatus: a.wmHideStatus !== false,
       bibleMode: !!a.wmBibleMode,
       bibleModeScope: (a.wmBibleModeScope === 'notifications' || a.wmBibleModeScope === 'calls') ? a.wmBibleModeScope : 'all',
@@ -313,6 +354,9 @@
     root.classList.toggle('wm-tilt-left', cfg.pillTilt === '-90');
     root.classList.toggle('wm-tilt-right', cfg.pillTilt === '90');
     root.style.setProperty('--wm-scale', cfg.size);
+    root.style.setProperty('--np-scale', cfg.navPillSize || '1');
+    const np = document.getElementById('pNavPill');
+    if (np) np.dataset.pillStyle = cfg.navPillStyle || 'classic';
     root.style.setProperty('--wm-c-base', tn.base);
     root.style.setProperty('--wm-c-top', tn.top);
     root.style.setProperty('--wm-c-bot', tn.bot);
@@ -338,6 +382,7 @@
     root.style.setProperty('--wm-orb-ink', dk ? '#d6cfc0' : '#332e27');
     root.style.setProperty('--wm-orb-sh', dk ? '0 4px 12px rgba(0,0,0,.42)' : '0 3px 10px rgba(30,22,10,.08)');
     if (window.SkinA && SkinA.placePill) SkinA.placePill();
+    if (window.PUI && PUI.placeNavPill) PUI.placeNavPill();
   }
 
   function colorSkin() {
@@ -726,5 +771,5 @@
     new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, previewCustom, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, openBibleModeDialog, WM: { PAGES: WM_PAGES, PAGE_SURFACES: WM_PAGE_SURFACES, PAGE_TONES: WM_PAGE_TONES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, PILL_TILTS: WM_PILL_TILTS, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
+  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, previewCustom, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, openBibleModeDialog, WM: { PAGES: WM_PAGES, PAGE_SURFACES: WM_PAGE_SURFACES, PAGE_TONES: WM_PAGE_TONES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, PILL_TILTS: WM_PILL_TILTS, NAV_PILL_STYLES: allNavPillStyles, NAV_PILL_SIZES: WM_NAV_PILL_SIZES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
 })();
