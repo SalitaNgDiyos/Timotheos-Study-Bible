@@ -1455,6 +1455,15 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
   opacity: 0.8;
 }
 .lbtn.tts-dd:hover { opacity: 1; }
+.libmenu .lbtn.tts-dd {
+  width: 100%;
+  min-width: 0;
+  padding: 0 10px;
+  margin-left: 0;
+  font-size: 13px;
+  line-height: normal;
+  opacity: 1;
+}
 .tts-vmenu {
   position: fixed;
   z-index: 320;
