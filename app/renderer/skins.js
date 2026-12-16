@@ -233,6 +233,7 @@
   const WM_FINISHES = [['metal', 'Brushed Metal'], ['enamel', 'Matte Enamel']];
   const WM_MENU_SIDES = [['left', 'Left'], ['right', 'Right']];
   const WM_SIZES = [['1', 'Compact (100%)'], ['1.15', 'Medium (115%)'], ['1.3', 'Large (130%)'], ['1.45', 'Extra Large (145%)'], ['1.6', 'Huge (160%)']];
+  const WM_PILL_TILTS = [['0', 'Horizontal (0°)'], ['-90', 'Tilted 90° left'], ['90', 'Tilted 90° right']];
   const WM_KEYS = {
     matched: { name: 'Matched to page' },
     gold:    { name: 'Champagne Gold', metal: 'linear-gradient(135deg,#ebd094 0%,#c89f54 55%,#b68a3e 100%)', mink: '#1a1409', enamel: '#8a5a12', eink: '#fffaf0' },
@@ -262,6 +263,8 @@
       key: WM_KEYS[a.wmKey] ? a.wmKey : 'matched',
       menuSide: a.wmMenuSide === 'right' ? 'right' : 'left',
       size: WM_SIZES.some(x => x[0] === String(a.wmSize)) ? String(a.wmSize) : '1',
+      pillMovable: a.wmPillMovable !== false,
+      pillTilt: (a.wmPillTilt === '-90' || a.wmPillTilt === '90') ? a.wmPillTilt : '0',
       hideStatus: a.wmHideStatus !== false,
       bibleMode: !!a.wmBibleMode,
       bibleModeScope: (a.wmBibleModeScope === 'notifications' || a.wmBibleModeScope === 'calls') ? a.wmBibleModeScope : 'all',
@@ -306,6 +309,9 @@
     root.classList.toggle('wm-fin-metal', cfg.finish === 'metal');
     root.classList.toggle('wm-fin-enamel', cfg.finish === 'enamel');
     root.classList.toggle('wm-menu-right', cfg.menuSide === 'right');
+    root.classList.toggle('wm-pill-movable', !!cfg.pillMovable);
+    root.classList.toggle('wm-tilt-left', cfg.pillTilt === '-90');
+    root.classList.toggle('wm-tilt-right', cfg.pillTilt === '90');
     root.style.setProperty('--wm-scale', cfg.size);
     root.style.setProperty('--wm-c-base', tn.base);
     root.style.setProperty('--wm-c-top', tn.top);
@@ -331,6 +337,7 @@
     root.style.setProperty('--wm-orb-line', dk ? 'rgba(255,255,255,.11)' : 'rgba(45,34,20,.12)');
     root.style.setProperty('--wm-orb-ink', dk ? '#d6cfc0' : '#332e27');
     root.style.setProperty('--wm-orb-sh', dk ? '0 4px 12px rgba(0,0,0,.42)' : '0 3px 10px rgba(30,22,10,.08)');
+    if (window.SkinA && SkinA.placePill) SkinA.placePill();
   }
 
   function colorSkin() {
@@ -719,5 +726,5 @@
     new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, previewCustom, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, openBibleModeDialog, WM: { PAGES: WM_PAGES, PAGE_SURFACES: WM_PAGE_SURFACES, PAGE_TONES: WM_PAGE_TONES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
+  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, previewCustom, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, openBibleModeDialog, WM: { PAGES: WM_PAGES, PAGE_SURFACES: WM_PAGE_SURFACES, PAGE_TONES: WM_PAGE_TONES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, PILL_TILTS: WM_PILL_TILTS, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
 })();
