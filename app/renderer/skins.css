@@ -335,7 +335,8 @@ html.sk #pWelcome .pw-card {
   color: var(--p-ink);
 }
 html.sk .pgbar,
-html.sk #pNavPill,
+html.sk #pNavPill:not([data-pill-style]),
+html.sk #pNavPill[data-pill-style="classic"],
 html.sk .a-caps,
 html.sk .pdiv {
   background-color: var(--wm-c-base, var(--p-sheet)) !important;
@@ -345,13 +346,148 @@ html.sk .pdiv {
 }
 html.sk .pgbar .pib,
 html.sk .pgbar .pgtitle,
-html.sk #pNavPill button,
+html.sk #pNavPill:not([data-pill-style]) button,
+html.sk #pNavPill[data-pill-style="classic"] button,
 html.sk .a-caps .pib,
 html.sk .a-caps .ref { color: var(--wm-c-ink, var(--p-ink)) !important; }
-html.sk #pNavPill button[data-nav="menu"] { background: var(--wm-c-base, var(--p-sheet)) !important; border-color: var(--p-acc) !important; }
-html.sk.wm-tex-cloth .pgbar, html.sk.wm-tex-cloth #pNavPill, html.sk.wm-tex-cloth .a-caps { background-image: repeating-linear-gradient(45deg, var(--wm-c-lo) 0 1px, transparent 1px 3px), repeating-linear-gradient(-45deg, var(--wm-c-lo) 0 1px, transparent 1px 3px), linear-gradient(180deg, var(--wm-c-top) 0%, var(--wm-c-bot) 100%) !important; }
-html.sk.wm-tex-brushed .pgbar, html.sk.wm-tex-brushed #pNavPill, html.sk.wm-tex-brushed .a-caps { background-image: repeating-linear-gradient(0deg, transparent 0 1px, var(--wm-c-lo) 1px 2px), linear-gradient(115deg, transparent 15%, var(--wm-c-hi) 46%, transparent 62%), linear-gradient(180deg, var(--wm-c-top) 0%, var(--wm-c-bot) 100%) !important; }
-html.sk.wm-tex-glass .pgbar, html.sk.wm-tex-glass #pNavPill, html.sk.wm-tex-glass .a-caps { background: var(--wm-c-glass) !important; backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); }
-html.sk.wm-tex-fluted .pgbar, html.sk.wm-tex-fluted #pNavPill, html.sk.wm-tex-fluted .a-caps { background-image: repeating-linear-gradient(90deg, var(--wm-c-lo) 0, var(--wm-c-hi) 1.5px, transparent 2.5px 5px), linear-gradient(180deg, var(--wm-c-top) 0%, var(--wm-c-bot) 100%) !important; }
-html.sk.wm-tex-sunray .pgbar, html.sk.wm-tex-sunray #pNavPill, html.sk.wm-tex-sunray .a-caps { background-image: radial-gradient(ellipse 90% 180% at 28% -35%, var(--wm-c-hi) 0%, transparent 58%), linear-gradient(135deg, var(--wm-c-top) 0%, var(--wm-c-bot) 52%, var(--wm-c-top) 100%) !important; }
-html.sk.wm-tex-leather .pgbar, html.sk.wm-tex-leather #pNavPill, html.sk.wm-tex-leather .a-caps { background-image: radial-gradient(var(--wm-c-lo) .7px, transparent .7px), linear-gradient(180deg, var(--wm-c-top) 0%, var(--wm-c-bot) 100%) !important; background-size: 3px 3px, 100% 100% !important; }
+html.sk #pNavPill:not([data-pill-style]) button[data-nav="menu"],
+html.sk #pNavPill[data-pill-style="classic"] button[data-nav="menu"] { background: var(--wm-c-base, var(--p-sheet)) !important; border-color: var(--p-acc) !important; }
+html.sk.wm-tex-cloth .pgbar, html.sk.wm-tex-cloth #pNavPill:not([data-pill-style]), html.sk.wm-tex-cloth #pNavPill[data-pill-style="classic"], html.sk.wm-tex-cloth .a-caps { background-image: repeating-linear-gradient(45deg, var(--wm-c-lo) 0 1px, transparent 1px 3px), repeating-linear-gradient(-45deg, var(--wm-c-lo) 0 1px, transparent 1px 3px), linear-gradient(180deg, var(--wm-c-top) 0%, var(--wm-c-bot) 100%) !important; }
+html.sk.wm-tex-brushed .pgbar, html.sk.wm-tex-brushed #pNavPill:not([data-pill-style]), html.sk.wm-tex-brushed #pNavPill[data-pill-style="classic"], html.sk.wm-tex-brushed .a-caps { background-image: repeating-linear-gradient(0deg, transparent 0 1px, var(--wm-c-lo) 1px 2px), linear-gradient(115deg, transparent 15%, var(--wm-c-hi) 46%, transparent 62%), linear-gradient(180deg, var(--wm-c-top) 0%, var(--wm-c-bot) 100%) !important; }
+html.sk.wm-tex-glass .pgbar, html.sk.wm-tex-glass #pNavPill:not([data-pill-style]), html.sk.wm-tex-glass #pNavPill[data-pill-style="classic"], html.sk.wm-tex-glass .a-caps { background: var(--wm-c-glass) !important; backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); }
+html.sk.wm-tex-fluted .pgbar, html.sk.wm-tex-fluted #pNavPill:not([data-pill-style]), html.sk.wm-tex-fluted #pNavPill[data-pill-style="classic"], html.sk.wm-tex-fluted .a-caps { background-image: repeating-linear-gradient(90deg, var(--wm-c-lo) 0, var(--wm-c-hi) 1.5px, transparent 2.5px 5px), linear-gradient(180deg, var(--wm-c-top) 0%, var(--wm-c-bot) 100%) !important; }
+html.sk.wm-tex-sunray .pgbar, html.sk.wm-tex-sunray #pNavPill:not([data-pill-style]), html.sk.wm-tex-sunray #pNavPill[data-pill-style="classic"], html.sk.wm-tex-sunray .a-caps { background-image: radial-gradient(ellipse 90% 180% at 28% -35%, var(--wm-c-hi) 0%, transparent 58%), linear-gradient(135deg, var(--wm-c-top) 0%, var(--wm-c-bot) 52%, var(--wm-c-top) 100%) !important; }
+html.sk.wm-tex-leather .pgbar, html.sk.wm-tex-leather #pNavPill:not([data-pill-style]), html.sk.wm-tex-leather #pNavPill[data-pill-style="classic"], html.sk.wm-tex-leather .a-caps { background-image: radial-gradient(var(--wm-c-lo) .7px, transparent .7px), linear-gradient(180deg, var(--wm-c-top) 0%, var(--wm-c-bot) 100%) !important; background-size: 3px 3px, 100% 100% !important; }
+
+/* Floating Nav Pill — Sizing (--np-scale) & 8 Custom Pluggable Shapes */
+html.sk #pNavPill { transform: scale(var(--np-scale, 1)); transform-origin: bottom left; }
+html.sk #pNavPill.placed { transform-origin: top left; }
+html.sk #pNavPill.dragging { transform: scale(calc(var(--np-scale, 1) * 1.07)); }
+html.sk #pNavPill[data-pill-style="split-pebbles"].dragging,
+html.sk #pNavPill[data-pill-style="clover-dpad"].dragging,
+html.sk #pNavPill[data-pill-style="vertical-beads"].dragging,
+html.sk #pNavPill[data-pill-style="peanut-hourglass"].dragging { box-shadow: none; }
+
+/* 03 · Split Twin Pebbles */
+html.sk #pNavPill[data-pill-style="split-pebbles"] {
+  background: transparent; border: 0; box-shadow: none; padding: 2px; gap: 8px;
+  color: var(--wm-c-ink, var(--p-ink));
+}
+html.sk #pNavPill[data-pill-style="split-pebbles"] button {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--wm-c-base, var(--p-sheet)); border: 1px solid var(--wm-c-ring, var(--p-line));
+  color: var(--wm-c-ink, var(--p-ink)); box-shadow: 0 8px 20px rgba(0,0,0,.38);
+}
+html.sk #pNavPill[data-pill-style="split-pebbles"] button[data-nav="menu"] {
+  width: 48px; height: 48px; margin: 0; border-radius: 50%;
+  background: var(--p-acc); color: var(--p-onacc); border: 2px solid var(--p-bg);
+  box-shadow: 0 0 0 1.5px var(--p-acc), 0 10px 24px rgba(0,0,0,.42);
+}
+
+/* 05 · Stacked Vertical Totem */
+html.sk #pNavPill[data-pill-style="vertical-totem"] {
+  flex-direction: column; padding: 5px 4px; border-radius: 26px; gap: 4px;
+  background: linear-gradient(180deg, var(--wm-c-top, var(--p-card)), var(--wm-c-bot, var(--p-sheet)));
+  border: 1px solid var(--wm-c-ring, var(--p-line)); color: var(--wm-c-ink, var(--p-ink));
+  box-shadow: 0 12px 28px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.12);
+}
+html.sk #pNavPill[data-pill-style="vertical-totem"] button { width: 40px; height: 36px; border-radius: 18px; color: var(--wm-c-ink, var(--p-ink)); }
+html.sk #pNavPill[data-pill-style="vertical-totem"] button[data-nav="menu"] {
+  width: 36px; height: 36px; margin: 2px 0; border-radius: 50%;
+  background: var(--p-acc); color: var(--p-onacc); border: 0;
+  box-shadow: 0 3px 10px rgba(0,0,0,.35);
+}
+
+/* 10 · Liquid Mercury Drop */
+html.sk #pNavPill[data-pill-style="liquid-mercury"] {
+  padding: 5px 8px; gap: 6px; border-radius: 22px / 28px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.18), transparent 60%), linear-gradient(180deg, var(--wm-c-top, var(--p-card)), var(--wm-c-bot, var(--p-sheet)));
+  border: 1px solid var(--wm-c-ring, rgba(255,255,255,.18)); color: var(--wm-c-ink, var(--p-ink));
+  box-shadow: 0 14px 32px rgba(0,0,0,.45), inset 0 2px 3px rgba(255,255,255,.18), inset 0 -3px 6px rgba(0,0,0,.35);
+}
+html.sk #pNavPill[data-pill-style="liquid-mercury"] button { width: 42px; height: 40px; border-radius: 14px; color: var(--wm-c-ink, var(--p-ink)); }
+html.sk #pNavPill[data-pill-style="liquid-mercury"] button[data-nav="menu"] {
+  width: 38px; height: 38px; margin: 0; border-radius: 13px; border: 0;
+  background: linear-gradient(145deg, var(--p-acc), var(--p-acc2, var(--p-acc))); color: var(--p-onacc);
+  box-shadow: inset 0 2px 3px rgba(255,255,255,.45), 0 4px 12px rgba(0,0,0,.35);
+}
+
+/* 13 · Clover D-Pad */
+html.sk #pNavPill[data-pill-style="clover-dpad"] {
+  width: 136px; height: 60px; justify-content: space-between; padding: 0 6px;
+  background: transparent; border: 0; box-shadow: none; color: var(--wm-c-ink, var(--p-ink));
+}
+html.sk #pNavPill[data-pill-style="clover-dpad"]::before {
+  content: ""; position: absolute; left: 4px; right: 4px; top: 11px; bottom: 11px;
+  border-radius: 22px; background: var(--wm-c-base, var(--p-sheet));
+  border: 1px solid var(--wm-c-ring, var(--p-line)); box-shadow: 0 10px 24px rgba(0,0,0,.4);
+}
+html.sk #pNavPill[data-pill-style="clover-dpad"] button { width: 38px; height: 38px; z-index: 2; color: var(--wm-c-ink, var(--p-ink)); }
+html.sk #pNavPill[data-pill-style="clover-dpad"] button[data-nav="menu"] {
+  width: 54px; height: 54px; margin: 0; border-radius: 19px; z-index: 3;
+  background: linear-gradient(145deg, var(--wm-c-top, var(--p-card)), var(--wm-c-bot, var(--p-sheet)));
+  border: 2px solid var(--p-acc); color: var(--p-acc);
+  box-shadow: 0 8px 22px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+/* 14 · Teardrop Leaf */
+html.sk #pNavPill[data-pill-style="teardrop-leaf"] {
+  padding: 5px 10px 5px 8px; gap: 4px; border-radius: 30px 6px 30px 30px;
+  background: linear-gradient(135deg, var(--wm-c-top, var(--p-card)), var(--wm-c-bot, var(--p-sheet)));
+  border: 1.5px solid var(--p-acc); color: var(--wm-c-ink, var(--p-ink));
+  box-shadow: 0 12px 28px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.16);
+}
+html.sk #pNavPill[data-pill-style="teardrop-leaf"] button { width: 40px; height: 40px; border-radius: 50%; color: var(--wm-c-ink, var(--p-ink)); }
+html.sk #pNavPill[data-pill-style="teardrop-leaf"] button[data-nav="menu"] {
+  width: 38px; height: 38px; margin: 0; border-radius: 50% 6px 50% 50%; border: 0;
+  background: var(--p-acc); color: var(--p-onacc); box-shadow: 0 4px 12px rgba(0,0,0,.3);
+}
+
+/* 15 · Vertical Split Beads */
+html.sk #pNavPill[data-pill-style="vertical-beads"] {
+  flex-direction: column; gap: 7px; padding: 2px;
+  background: transparent; border: 0; box-shadow: none; color: var(--wm-c-ink, var(--p-ink));
+}
+html.sk #pNavPill[data-pill-style="vertical-beads"] button {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--wm-c-base, var(--p-sheet)); border: 1px solid var(--wm-c-ring, var(--p-line));
+  color: var(--wm-c-ink, var(--p-ink)); box-shadow: 0 7px 18px rgba(0,0,0,.38);
+}
+html.sk #pNavPill[data-pill-style="vertical-beads"] button[data-nav="menu"] {
+  width: 46px; height: 46px; margin: 0; border-radius: 50%;
+  background: var(--p-acc); color: var(--p-onacc); border: 2px solid var(--p-bg);
+  box-shadow: 0 0 0 1.5px var(--p-acc), 0 10px 24px rgba(0,0,0,.42);
+}
+
+/* 16 · Peanut Hourglass */
+html.sk #pNavPill[data-pill-style="peanut-hourglass"] {
+  gap: 0; padding: 0; background: transparent; border: 0; box-shadow: none;
+  color: var(--wm-c-ink, var(--p-ink));
+}
+html.sk #pNavPill[data-pill-style="peanut-hourglass"] button[data-nav="-1"],
+html.sk #pNavPill[data-pill-style="peanut-hourglass"] button[data-nav="1"] {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: linear-gradient(180deg, var(--wm-c-top, var(--p-card)), var(--wm-c-bot, var(--p-sheet)));
+  border: 1.5px solid var(--wm-c-ring, var(--p-line));
+  color: var(--wm-c-ink, var(--p-ink)); box-shadow: 0 10px 24px rgba(0,0,0,.4);
+}
+html.sk #pNavPill[data-pill-style="peanut-hourglass"] button[data-nav="-1"] { margin-right: -10px; }
+html.sk #pNavPill[data-pill-style="peanut-hourglass"] button[data-nav="1"] { margin-left: -10px; }
+html.sk #pNavPill[data-pill-style="peanut-hourglass"] button[data-nav="menu"] {
+  width: 40px; height: 40px; margin: 0; border-radius: 50%; z-index: 4;
+  background: var(--p-acc); color: var(--p-onacc); border: 2.5px solid var(--p-bg);
+  box-shadow: 0 4px 14px rgba(0,0,0,.45);
+}
+
+/* 17 · Half-Moon Edge Dock */
+html.sk #pNavPill[data-pill-style="half-moon-dock"] {
+  flex-direction: column; padding: 8px 6px 8px 4px; gap: 4px; border-radius: 0 32px 32px 0;
+  background: linear-gradient(90deg, var(--wm-c-bot, var(--p-sheet)), var(--wm-c-top, var(--p-card)));
+  border: 1.5px solid var(--wm-c-ring, var(--p-line)); border-left: 3px solid var(--p-acc);
+  color: var(--wm-c-ink, var(--p-ink)); box-shadow: 8px 10px 26px rgba(0,0,0,.42);
+}
+html.sk #pNavPill[data-pill-style="half-moon-dock"] button { width: 40px; height: 36px; border-radius: 14px; color: var(--wm-c-ink, var(--p-ink)); }
+html.sk #pNavPill[data-pill-style="half-moon-dock"] button[data-nav="menu"] {
+  width: 38px; height: 38px; margin: 2px 0; border-radius: 50%; border: 0;
+  background: var(--p-acc); color: var(--p-onacc);
+}
