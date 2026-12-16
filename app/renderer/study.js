@@ -1079,7 +1079,11 @@ function wireContextMenu() {
     ];
     const m = $('#ctxMenu'); m.innerHTML = items.join(''); m.classList.remove('hidden'); if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, null, hideCtx);
     const W = window.innerWidth, H = window.innerHeight; const mw = m.offsetWidth, mh = m.offsetHeight;
-    m.style.left = Math.min(e.clientX, W - mw - 8) + 'px'; m.style.top = Math.min(e.clientY, H - mh - 8) + 'px';
+    const cs = getComputedStyle(document.documentElement);
+    const safeT = parseFloat(cs.getPropertyValue('--safe-t')) || 0;
+    const safeB = Math.max(parseFloat(cs.getPropertyValue('--safe-b')) || 0, document.documentElement.classList.contains('tw-edge') ? (parseFloat(cs.getPropertyValue('--nav-h')) || 0) : 0);
+    m.style.left = Math.max(8, Math.min(e.clientX, W - mw - 8)) + 'px';
+    m.style.top = Math.max(safeT + 8, Math.min(e.clientY, H - safeB - mh - 8)) + 'px';
     // a topic opens its own list to the right (or the left when there is no room); the list scrolls when it is long
     const openFly = sw => {
       const f = sw.querySelector(':scope > .mflyout'); if (!f) return; sw.classList.add('on');
@@ -1109,6 +1113,7 @@ function wireContextMenu() {
         if (!quiet && (ref.b !== state.ref.b || ref.c !== state.ref.c)) await go({ ...ref });
         else if (!quiet) selectVerse(v, false);
       } else if (a !== 'hl') selectVerse(v, false);
+      const onPhone = document.documentElement.classList.contains('sk') && window.PUI;
       if (a === 'copy') quickCopy(rangeRef, par ? id : null);
       else if (a === 'copydlg') copyDialog(par ? rangeRef : sv);
       else if (a === 'list') addToList([rangeRef]);
@@ -1119,12 +1124,22 @@ function wireContextMenu() {
       else if (a === 'mlpick' || a === 'mlsub' || a === 'mlnew') {
         learnAdd(a, bt.dataset.t, bt.dataset.p, nk);
       }
-      else if (a === 'xr') TimotheosModules.showAllXrefs(v);
+      else if (a === 'xr') { if (onPhone && PUI.xrefSheet) PUI.xrefSheet(ref); else TimotheosModules.showAllXrefs(v); }
       else if (a === 'addxr') TimotheosModules.addXref(v);
-      else if (a === 'cmt') openTab('cmt');
-      else if (a === 'find') window.TimotheosSearch.find(bt.dataset.q, bt.dataset.b || undefined);
-      else if (a === 'look') TimotheosModules.lookupWord(bt.dataset.q);
-      else if (a === 'pin') window.TimotheosPin(noteEl || tagEl);
+      else if (a === 'cmt') { if (onPhone && PUI.commentarySheet) PUI.commentarySheet(ref); else openTab('cmt'); }
+      else if (a === 'find') { if (onPhone && PUI.search) PUI.search({ q: bt.dataset.q, bible: bt.dataset.b || undefined }); else window.TimotheosSearch.find(bt.dataset.q, bt.dataset.b || undefined); }
+      else if (a === 'look') { if (onPhone && PUI.wordSheet) PUI.wordSheet({ word: bt.dataset.q }); else TimotheosModules.lookupWord(bt.dataset.q); }
+      else if (a === 'pin') {
+        if (onPhone) {
+          if (noteEl && PUI.sheet) {
+            const html = typeof noteHtml === 'function' ? await noteHtml(noteEl) : esc(noteEl.dataset.note || noteEl.textContent || '');
+            PUI.sheet(`<div class="pnote-body">${html || '<p class="phint">Nothing to show.</p>'}</div>`, { title: noteEl.classList.contains('fn') ? 'Footnote' : 'Cross-reference' });
+          } else if (tagEl && PUI.wordSheet) {
+            const sp = k => (tagEl.dataset[k] || '').split(/\s+/).filter(Boolean);
+            PUI.wordSheet({ word: (tagEl.classList.contains('word') ? tagEl.textContent.trim() : '') || word, lemma: tagEl.dataset.lemma, strongs: sp('strong'), morphs: sp('morph') });
+          }
+        } else window.TimotheosPin(noteEl || tagEl);
+      }
     };
   }
   $('#workbench').addEventListener('click', e => { const n = e.target.closest('.unote, .noteicon'); if (n) { e.stopPropagation(); e.preventDefault(); notePopup(n.dataset.note, n); } }, true);
