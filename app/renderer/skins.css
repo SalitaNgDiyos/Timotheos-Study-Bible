@@ -202,7 +202,24 @@ html.sk-a.psplitting .dgroup.pbase .bv .bvtext .sk-ttl small::after { font: 600 
 /* Watchmaker's Instrument — scalable slim always-visible verse & abbreviated Bible picker */
 html.sk-a.a-show .a-chrome, html.sk-a.a-compact .a-chrome { background: transparent; box-shadow: none; }
 .a-chrome .lab, .wm-inst { flex: 0 1 auto; min-width: calc(158px * var(--wm-scale, 1)); max-width: 100%; height: calc(28px * var(--wm-scale, 1)); display: inline-flex; align-items: center; justify-content: space-between; gap: calc(10px * var(--wm-scale, 1)); padding: calc(2px * var(--wm-scale, 1)) calc(3px * var(--wm-scale, 1)) calc(2px * var(--wm-scale, 1)) calc(11px * var(--wm-scale, 1)); border-radius: calc(9px * var(--wm-scale, 1)); color: var(--wm-c-ink, #faf6ee); background-color: var(--wm-c-base, #181715); background-image: linear-gradient(180deg, var(--wm-c-top, #272522) 0%, var(--wm-c-bot, #141311) 100%); border: 1px solid var(--wm-c-ring, rgba(216,180,111,.34)); box-shadow: var(--wm-c-sh, 0 8px 20px rgba(12,10,8,.28)); position: relative; overflow: hidden; opacity: 1 !important; pointer-events: auto !important; box-sizing: border-box; transition: transform .14s ease; }
-.a-chrome .lab:active, .wm-inst:active { transform: scale(.98); }
+.wm-inst:active { transform: scale(.98); }
+html.sk { --wm-rot: 0deg; }
+html.wm-tilt-left { --wm-rot: -90deg; }
+html.wm-tilt-right { --wm-rot: 90deg; }
+.a-chrome .lab { transform: rotate(var(--wm-rot, 0deg)); transform-origin: center center; }
+.a-chrome .lab:active { transform: rotate(var(--wm-rot, 0deg)) scale(.98); }
+html.wm-pill-movable .a-chrome .lab { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.a-chrome .lab.placed { position: fixed; z-index: 61; margin: 0; max-width: calc(100vw - 16px); }
+.a-chrome .lab.placed.wm-tilted { max-width: calc(100vh - 140px); }
+.a-chrome .lab.dragging { transform: rotate(var(--wm-rot, 0deg)) scale(1.06); box-shadow: 0 14px 34px rgba(0,0,0,.5); z-index: 95; transition: transform .14s ease; }
+#wmPillHint { position: fixed; z-index: 120; width: min(296px, calc(100vw - 24px)); padding: 13px 15px 12px; border-radius: 16px; background: var(--p-sheet, #17191e); color: var(--p-ink, #ece6d8); border: 1px solid var(--p-accline, rgba(216,180,111,.45)); box-shadow: 0 14px 38px rgba(0,0,0,.46); font: 400 13px/1.45 var(--p-ui, system-ui, sans-serif); box-sizing: border-box; animation: wmhIn .22s ease; }
+#wmPillHint .wmh-title { font-weight: 700; font-size: 13.5px; color: var(--p-acc, #d8b46f); margin-bottom: 4px; }
+#wmPillHint p { margin: 0 0 10px; color: var(--p-ink, #ece6d8); }
+#wmPillHint .wmh-ok { float: right; border: 0; border-radius: 10px; padding: 6px 14px; background: var(--p-acc, #d8b46f); color: var(--p-onacc, #1a1408); font: 600 12.5px var(--p-ui, system-ui, sans-serif); cursor: pointer; }
+#wmPillHint .wmh-arr { position: absolute; top: -6px; width: 10px; height: 10px; margin-left: -5px; background: var(--p-sheet, #17191e); border-left: 1px solid var(--p-accline, rgba(216,180,111,.45)); border-top: 1px solid var(--p-accline, rgba(216,180,111,.45)); transform: rotate(45deg); }
+#wmPillHint.wmh-above .wmh-arr { top: auto; bottom: -6px; transform: rotate(225deg); }
+html.sk.pg-open #wmPillHint, html.sk.sk-dlg #wmPillHint { display: none !important; }
+@keyframes wmhIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 .a-chrome .lab span, .wm-inst span { font-family: Literata, Georgia, serif; font-weight: 500; font-size: calc(13px * var(--wm-scale, 1)); line-height: 1; letter-spacing: -.01em; color: var(--wm-c-ink, #faf6ee); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; text-align: left; position: relative; z-index: 2; display: inline-block; }
 .a-chrome .lab em, .wm-inst em { height: calc(21px * var(--wm-scale, 1)); padding: 0 calc(8px * var(--wm-scale, 1)); border-radius: calc(6px * var(--wm-scale, 1)); display: inline-flex; align-items: center; justify-content: center; font-family: var(--p-ui, system-ui, sans-serif); font-weight: 800; font-size: calc(9.5px * var(--wm-scale, 1)); line-height: 1; font-style: normal; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; flex: none; position: relative; z-index: 2; box-sizing: border-box; }
 /* Keycap finishes: Brushed Metal & Matte Enamel */
