@@ -148,15 +148,27 @@
   /* hold the pill for a moment, then drag it anywhere on the screen; the place is remembered (as a share of the screen, so it
      stays put when the phone turns) */
   /** the height of the phone's own navigation bar when the page reaches under it (the Bible view draws under a see-through bar) */
-  const navBarH = () => root.classList.contains('tw-edge') ? (parseFloat(getComputedStyle(root).getPropertyValue('--nav-h')) || 0) : 0;
+  const navBarH = () => {
+    const cs = getComputedStyle(root);
+    const nh = root.classList.contains('tw-edge') ? (parseFloat(cs.getPropertyValue('--nav-h')) || 0) : 0;
+    const sb = parseFloat(cs.getPropertyValue('--safe-b')) || 0;
+    return Math.max(nh, sb);
+  };
+  const navTopInset = () => parseFloat(getComputedStyle(root).getPropertyValue('--safe-t')) || 0;
+  const npScale = () => parseFloat(getComputedStyle(root).getPropertyValue('--np-scale')) || 1;
   const pillMaxTop = h => innerHeight - navBarH() - h - 8;   // the pill always stays above that bar
   function placePill() {
-    if (!navPill) return; const p = state.settings.navPillPos;
+    if (!navPill) return;
+    if (window.TimotheosSkins && TimotheosSkins.WM && TimotheosSkins.WM.cfg) {
+      navPill.dataset.pillStyle = TimotheosSkins.WM.cfg().navPillStyle || 'classic';
+    }
+    const p = state.settings.navPillPos;
     if (!p || !isFinite(p.x) || !isFinite(p.y)) { navPill.style.left = navPill.style.top = ''; navPill.classList.remove('placed'); return; }
-    const w = navPill.offsetWidth || 154, h = navPill.offsetHeight || 50;
+    const sc = npScale(), w = (navPill.offsetWidth || 154) * sc, h = (navPill.offsetHeight || 50) * sc;
+    const minY = navTopInset() + 6;
     navPill.classList.add('placed');
     navPill.style.left = Math.max(6, Math.min(innerWidth - w - 6, p.x * innerWidth)) + 'px';
-    navPill.style.top = Math.max(6, Math.min(pillMaxTop(h), p.y * innerHeight)) + 'px';
+    navPill.style.top = Math.max(minY, Math.min(pillMaxTop(h), p.y * innerHeight)) + 'px';
   }
   function pillDrag(el) {
     // touch first (the phone's own events: pointer events can be cancelled by the web view during a long press), the mouse as well
@@ -165,8 +177,9 @@
     const start = (x, y) => { x0 = x; y0 = y; clearTimeout(hold); hold = setTimeout(lift, 350); };
     const move = (x, y) => {
       if (!on) { if (Math.hypot(x - x0, y - y0) > 12) clearTimeout(hold); return false; }
-      el.style.left = Math.max(6, Math.min(innerWidth - el.offsetWidth - 6, x - dx)) + 'px';
-      el.style.top = Math.max(6, Math.min(pillMaxTop(el.offsetHeight), y - dy)) + 'px';
+      const sc = npScale(), w = (el.offsetWidth || 154) * sc, h = (el.offsetHeight || 50) * sc;
+      el.style.left = Math.max(6, Math.min(innerWidth - w - 6, x - dx)) + 'px';
+      el.style.top = Math.max(navTopInset() + 6, Math.min(pillMaxTop(h), y - dy)) + 'px';
       return true;
     };
     const end = () => {
@@ -1612,7 +1625,7 @@
     document.querySelectorAll('.a-chrome .lab em').forEach(em => { em.style.display = ''; });
   }
   window.addEventListener('resize', () => requestAnimationFrame(fitLabels));
-  window.PUI = { fitLabels, par, pushBack, dropBack, $, $$, ic, esc, flash, rn, bookOf, chapterTitle, bibleAbbr, activeBible, sheet, closeSheet, pushPage, popPage, clearPages, pageCount, borrow, decorate, decorateAll, verseOf, markVerse,
+  window.PUI = { fitLabels, placeNavPill: placePill, par, pushBack, dropBack, $, $$, ic, esc, flash, rn, bookOf, chapterTitle, bibleAbbr, activeBible, sheet, closeSheet, pushPage, popPage, clearPages, pageCount, borrow, decorate, decorateAll, verseOf, markVerse,
     act, HL, lastColor, setLastColor, verseSheet, formatFor, commentaryCards, commentarySheet, dictCards, wordSheet, wordPop, wordPopClose, xrefList, xrefSheet, compareSheet, bookmarkSheet,
     goSheetGrid, goSheetList, chooseBible, viewAction, readingSheet, libraryInto, library, openModule, feedPage, searchInto, search, fullPanel, studyInto, studySection,
     highlightsPage, devotionals, studyPage, readAloudInto, readAloudPage, helpSheet, modulesSheet, exitButton, ttsInfo, ttsProgress, H, wordOf, recents, counts, debounce, text, swipeAway };
