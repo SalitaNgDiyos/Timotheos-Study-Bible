@@ -60,8 +60,10 @@ async function showLookup(o) {
   const title = [word, ...strongs, ...morphs].filter(Boolean).join(' · ') || 'Lookup';
   const libLoc = window.TimotheosDock && TimotheosDock.located ? TimotheosDock.located('lib') : null;
   const libOpen = !!(libLoc && !libLoc.hidden);
-  if (!libOpen && word && window.TimotheosBookViews && TimotheosBookViews.hasOpen && TimotheosBookViews.hasOpen()) {
-    if (await TimotheosBookViews.lookupWord(word)) return;
+  const bmKeys = [...new Set([...strongs, (o.lemma || '').trim(), word].filter(Boolean))];
+  if (bmKeys.length && window.TimotheosBookViews && TimotheosBookViews.hasOpen && TimotheosBookViews.hasOpen()) {
+    const bmHit = TimotheosBookViews.lookupWord(bmKeys);
+    if (!libOpen) { if (await bmHit) return; }
   }
   if (!(await openTab('lib'))) return;   // the Library gets its own space first (asked when it is closed)
   setLookupHtml('<p class="hint">Looking up…</p>', true, title);
