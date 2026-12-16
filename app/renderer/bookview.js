@@ -779,8 +779,9 @@ const TimotheosBookViews = (() => {
   }
 
   async function lookupWord(word, preferredIdx = -1) {
-    const q = String(word || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').trim().toLowerCase();
-    if (!q) return false;
+    const rawList = Array.isArray(word) ? word : [word];
+    const queries = rawList.map(w => String(w || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').trim().toLowerCase()).filter(Boolean);
+    if (!queries.length) return false;
     const vis = visibleIndices();
     if (!vis.length) return false;
     const lead = (preferredIdx >= 0 && vis.includes(preferredIdx)) ? preferredIdx : (vis.includes(activeIdx) ? activeIdx : -1);
@@ -794,18 +795,21 @@ const TimotheosBookViews = (() => {
       }
       const topics = rs.topics || [];
       let best = null, bestRank = 9;
-      for (const t of topics) {
-        const sub = String(t.subject || '').trim().toLowerCase();
-        if (!sub) continue;
-        let rank = 9;
-        if (sub === q) rank = 0;
-        else if (sub.startsWith(q + ' ') || sub.startsWith(q + ',') || sub.startsWith(q + ':') || sub.startsWith(q)) rank = 1;
-        else if (sub.includes(q)) rank = 2;
-        if (rank < bestRank) {
-          best = t;
-          bestRank = rank;
-          if (rank === 0) break;
+      for (const q of queries) {
+        for (const t of topics) {
+          const sub = String(t.subject || '').trim().toLowerCase();
+          if (!sub) continue;
+          let rank = 9;
+          if (sub === q) rank = 0;
+          else if (sub.startsWith(q + ' ') || sub.startsWith(q + ',') || sub.startsWith(q + ':') || sub.startsWith(q)) rank = 1;
+          else if (q.length >= 3 && sub.includes(q)) rank = 2;
+          if (rank < bestRank) {
+            best = t;
+            bestRank = rank;
+            if (rank === 0) break;
+          }
         }
+        if (bestRank === 0) break;
       }
       if (best) {
         await showTopic(i, best.id, true);
