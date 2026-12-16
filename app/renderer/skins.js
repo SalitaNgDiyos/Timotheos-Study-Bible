@@ -548,11 +548,13 @@
     ['In the Beginning', 'The creation of heaven and earth', 1, 1, 1, 'Genesis 1:1'],
     ['Daniel in the Lions’ Den', 'Deliverance through steadfast prayer', 27, 6, 16, 'Daniel 6:16']
   ];
+  let welcomeShown = false;
   function showWelcomePrompt() {
-    if (!root.classList.contains('sk') || !wmCfg().welcomePrompt) return;
+    if (welcomeShown || !root.classList.contains('sk') || !wmCfg().welcomePrompt) return;
     if (document.getElementById('pWelcome')) return;
     const allBibles = (typeof state !== 'undefined' && state.modules && state.modules.bibles) || [];
-    if (!allBibles.length) return;   // let the empty-state screen show Import / Restore from backup directly
+    if (!allBibles.length) return;   // wait for modules (or let empty-state show Import / Restore directly)
+    welcomeShown = true;
     const p = window.PUI;
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const ti = (p && p.par) ? p.par.top() : 0;
@@ -743,6 +745,7 @@
   }
   function onAppReady() {
     if (pendingBoot) pendingBoot();
+    if (!welcomeShown && root.classList.contains('sk')) setTimeout(showWelcomePrompt, 60);
     // the old two-Bible split (top and bottom) is no longer offered (0.6.126): a split left on is closed
     setTimeout(() => { try { if (root.classList.contains('mobile') && window.TimotheosPhone && TimotheosPhone.splitId()) parallel(false); } catch (e) { /* */ } }, 1200);
   }
