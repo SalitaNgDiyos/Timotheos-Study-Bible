@@ -952,7 +952,6 @@
     fill('#wmNavPillColorSel', WM.NAV_PILL_COLORS || [['natural', 'Natural colors'], ['matched', 'Matched to skin']], cfg.navPillColor || 'natural');
     if ($('#wmNavPillColorRow')) $('#wmNavPillColorRow').style.display = /^nature-/.test(cfg.navPillStyle || '') ? '' : 'none';
     if ($('#wmPillMovable')) $('#wmPillMovable').checked = cfg.pillMovable !== false;
-    if ($('#wmPillResetPos')) $('#wmPillResetPos').disabled = !(typeof state !== 'undefined' && state && state.settings && state.settings.wmPillPos);
     if ($('#wmBibleMode')) $('#wmBibleMode').checked = !!cfg.bibleMode;
     if ($('#wmBibleModeBooks')) $('#wmBibleModeBooks').checked = cfg.bibleModeBooks !== false;
     if ($('#wmWelcomePrompt')) $('#wmWelcomePrompt').checked = cfg.welcomePrompt !== false;
@@ -1027,12 +1026,6 @@
     if ($('#wmNavPillSizeSel')) $('#wmNavPillSizeSel').onchange = () => set({ wmNavPillSize: $('#wmNavPillSizeSel').value });
     if ($('#wmNavPillColorSel')) $('#wmNavPillColorSel').onchange = () => set({ wmNavPillColorMode: $('#wmNavPillColorSel').value });
     if ($('#wmPillMovable')) $('#wmPillMovable').onchange = () => set({ wmPillMovable: $('#wmPillMovable').checked });
-    if ($('#wmPillResetPos')) $('#wmPillResetPos').onclick = () => {
-      if (typeof save === 'function') save({ wmPillPos: null });
-      else if (typeof state !== 'undefined' && state && state.settings) state.settings.wmPillPos = null;
-      if (window.SkinA && SkinA.placePill) SkinA.placePill();
-      syncWatchmakerForm();
-    };
     if ($('#wmBibleMode')) $('#wmBibleMode').onchange = () => {
       const want = $('#wmBibleMode').checked;
       if (want && window.TimotheosSkins && TimotheosSkins.openBibleModeDialog) {
