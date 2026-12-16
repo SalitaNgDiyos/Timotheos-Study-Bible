@@ -93,6 +93,7 @@ object PiperEngine {
       obj.put("name", v.name)
       obj.put("lang", v.lang)
       obj.put("group", v.group)
+      obj.put("sizeMB", v.approxMb)
       obj.put("sizeMb", v.approxMb)
       obj.put("installed", isInstalled(ctx, v.id))
       arr.put(obj)
