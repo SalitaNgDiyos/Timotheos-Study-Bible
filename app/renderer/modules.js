@@ -431,10 +431,10 @@ async function openBookModule(id, topicId, addHistory = true, anchor = null, opt
   let info;
   try { info = await api.bookOpen(id); } catch (e) { $('#libBody').innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const m = (state.modules.books || []).find(b => b.id === id); if (m) Object.assign(m, info);
-  if (info.locked) { $('#libTopics').innerHTML = ''; if (window.TimotheosDock) TimotheosDock.retitle('lib', info.title || info.abbr || 'Library'); $('#libBody').innerHTML = `<div class="entry"><p class="note">This module cannot be opened in Timotheos: ${esc(info.reason)}.</p></div>`; return; }
+  if (info.locked) { $('#libTopics').innerHTML = ''; if (window.TimotheosDock) TimotheosDock.retitle('lib', (info.title || info.abbr) ? `Library · ${info.title || info.abbr}` : 'Library'); $('#libBody').innerHTML = `<div class="entry"><p class="note">This module cannot be opened in Timotheos: ${esc(info.reason)}.</p></div>`; return; }
   if (lib.cur !== id || (opts && opts.force)) {
     lib.cur = id; lib.topics = await api.bookTopics(id);
-    if (window.TimotheosDock) TimotheosDock.retitle('lib', info.title || info.abbr || 'Library');
+    if (window.TimotheosDock) TimotheosDock.retitle('lib', (info.title || info.abbr) ? `Library · ${info.title || info.abbr}` : 'Library');
     await fillLibSelect(); $('#libMod').value = id; if (!(opts && opts.force)) $('#libFilter').value = ''; renderLibGroups();
     const fltVal = ($('#libFilter') && $('#libFilter').value || '').trim();
     if (fltVal) $('#libFilter').dispatchEvent(new Event('input'));
@@ -720,7 +720,7 @@ async function showTopic(id, tid, addHistory = true, anchor = null) {
   const effectiveAnchor = anchor || t.anchor || null;
   if (addHistory) { lib.history.push({ id, tid: effectiveTid, anchor: effectiveAnchor }); if (lib.history.length > 100) lib.history.shift(); }
   const info = (state.modules.books || []).find(b => b.id === id) || {};
-  if (window.TimotheosDock) TimotheosDock.retitle('lib', info.title || info.abbr || 'Library');
+  if (window.TimotheosDock) TimotheosDock.retitle('lib', (info.title || info.abbr) ? `Library · ${info.title || info.abbr}` : 'Library');
   $('#libBody').innerHTML = `<div class="entry" data-subject="${esc(t.subject)}">${TimotheosTools.bodyHtml(id, effectiveTid, sanitize(t.html) || '<p class="hint">(empty)</p>')}</div>`;
   TimotheosTools.applyMarks($('#libBody'));
   if (window.TimotheosColorAdjust) TimotheosColorAdjust.applyToContainer($('#libBody'));
