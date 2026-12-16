@@ -1349,9 +1349,20 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
 }
 [data-pz="1"] .lookup,
 [data-pz="1"] .results li,
+[data-pz="1"].results li,
 [data-pz="1"] .hit p,
-[data-pz="1"] .entry {
+[data-pz="1"] .entry,
+[data-pz="1"].bsresults .bssub,
+[data-pz="1"].bsresults .bssnip {
   font-size: 1em;
+}
+[data-pz="1"].results .r,
+[data-pz="1"] .results .r {
+  font-size: 0.86em;
+}
+[data-pz="1"].results .m,
+[data-pz="1"] .results .m {
+  font-size: 0.8em;
 }
 [data-pz="1"] .lookup h4,
 [data-pz="1"].lookup h4 {
