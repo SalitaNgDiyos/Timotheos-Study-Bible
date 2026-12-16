@@ -243,8 +243,28 @@
     ['teardrop-leaf', 'Teardrop Leaf'],
     ['vertical-beads', 'Vertical Split Beads'],
     ['peanut-hourglass', 'Peanut Hourglass'],
-    ['half-moon-dock', 'Half-Moon Edge Dock']
+    ['half-moon-dock', 'Half-Moon Edge Dock'],
+    ['nature-sunflower', 'Nature · Sunflower Bloom'],
+    ['nature-dove', 'Nature · Dove Wings'],
+    ['nature-monarch', 'Nature · Monarch Butterfly'],
+    ['nature-olive', 'Nature · Olive Branch'],
+    ['nature-lotus', 'Nature · Lotus Blossom'],
+    ['nature-cedar', 'Nature · Cedar Crest'],
+    ['nature-honeycomb', 'Nature · Honeybee Comb'],
+    ['nature-wave', 'Nature · Ocean Wave Crest']
   ];
+  const WM_NAV_PILL_COLORS = [['natural', 'Natural colors'], ['matched', 'Matched to skin']];
+  const _sfPetals = Array.from({ length: 12 }, (_, i) => `<ellipse class="nat-petal" cx="0" cy="-22" rx="5.5" ry="10.5" fill="${i % 2 ? '#f4b938' : '#ffd45c'}" transform="rotate(${i * 30})"/>`).join('');
+  const WM_NAV_PILL_SVGS = {
+    'nature-sunflower': `<svg class="np-svg" width="174" height="68" viewBox="0 0 174 68" fill="none"><path class="nat-wing" d="M87 34 C64 16, 26 16, 8 34 C26 52, 64 52, 87 34 Z" fill="#3a6b42" stroke="#6aa66e" stroke-width="1.3"/><path class="nat-wing" d="M87 34 C110 16, 148 16, 166 34 C148 52, 110 52, 87 34 Z" fill="#3a6b42" stroke="#6aa66e" stroke-width="1.3"/><g transform="translate(87 34)">${_sfPetals}</g><circle class="nat-core" cx="87" cy="34" r="16.5" fill="#4e2e16" stroke="#f7c954" stroke-width="2"/><circle cx="87" cy="34" r="13" fill="none" stroke="rgba(255,212,92,0.35)" stroke-dasharray="2 2"/></svg>`,
+    'nature-dove': `<svg class="np-svg" width="184" height="66" viewBox="0 0 184 66" fill="none"><path class="nat-wing" d="M86 38 C70 20, 42 8, 8 14 C18 26, 20 34, 14 40 C28 42, 34 46, 28 52 C48 54, 70 50, 86 44 Z" fill="#f3efe6" stroke="#d8c8a8" stroke-width="1.4"/><path d="M74 36 C56 26, 36 22, 18 24" stroke="rgba(160,136,96,0.38)" stroke-width="1.2" stroke-linecap="round"/><path d="M72 42 C54 36, 38 35, 24 38" stroke="rgba(160,136,96,0.32)" stroke-width="1.1" stroke-linecap="round"/><path class="nat-wing" d="M98 38 C114 20, 142 8, 176 14 C166 26, 164 34, 170 40 C156 42, 150 46, 156 52 C136 54, 114 50, 98 44 Z" fill="#f3efe6" stroke="#d8c8a8" stroke-width="1.4"/><path d="M110 36 C128 26, 148 22, 166 24" stroke="rgba(160,136,96,0.38)" stroke-width="1.2" stroke-linecap="round"/><path d="M112 42 C130 36, 146 35, 160 38" stroke="rgba(160,136,96,0.32)" stroke-width="1.1" stroke-linecap="round"/><circle class="nat-core" cx="92" cy="38" r="19" fill="#d8b46f" stroke="#faf6ee" stroke-width="2.2"/></svg>`,
+    'nature-monarch': `<svg class="np-svg" width="168" height="74" viewBox="0 0 168 74" fill="none"><path class="nat-wing" d="M80 36 C68 10, 26 2, 12 18 C4 28, 16 42, 34 43 C18 48, 18 64, 38 66 C58 68, 72 52, 80 42 Z" fill="#d9722c" stroke="#2a1910" stroke-width="2.2"/><path class="nat-wing" d="M88 36 C100 10, 142 2, 156 18 C164 28, 152 42, 134 43 C150 48, 150 64, 130 66 C110 68, 96 52, 88 42 Z" fill="#d9722c" stroke="#2a1910" stroke-width="2.2"/><circle cx="24" cy="20" r="2.2" fill="#fff2d6" opacity=".8"/><circle cx="144" cy="20" r="2.2" fill="#fff2d6" opacity=".8"/><rect class="nat-core" x="70" y="14" width="28" height="48" rx="14" fill="#231812" stroke="#f2c46d" stroke-width="1.8"/></svg>`,
+    'nature-olive': `<svg class="np-svg" width="176" height="62" viewBox="0 0 176 62" fill="none"><path d="M16 42 Q88 26 160 42" stroke="#8a6d43" stroke-width="2.6" stroke-linecap="round"/><path class="nat-wing" d="M84 32 C62 10, 26 12, 10 30 C28 48, 60 48, 84 34 Z" fill="#5c7858" stroke="#9ab594" stroke-width="1.3"/><path class="nat-wing" d="M92 32 C114 10, 150 12, 166 30 C148 48, 116 48, 92 34 Z" fill="#5c7858" stroke="#9ab594" stroke-width="1.3"/><ellipse class="nat-core" cx="88" cy="31" rx="17" ry="20" fill="#c79e4a" stroke="#f5e6c4" stroke-width="1.8"/></svg>`,
+    'nature-lotus': `<svg class="np-svg" width="172" height="68" viewBox="0 0 172 68" fill="none"><path class="nat-wing2" d="M86 52 C56 54, 24 48, 8 30 C28 18, 60 22, 86 40 Z" fill="#b55b72" stroke="#f0b6c4" stroke-width="1.3"/><path class="nat-wing2" d="M86 52 C116 54, 148 48, 164 30 C144 18, 112 22, 86 40 Z" fill="#b55b72" stroke="#f0b6c4" stroke-width="1.3"/><path class="nat-wing" d="M86 54 C64 48, 52 30, 58 14 C74 16, 84 28, 86 42 Z" fill="#d97b93" stroke="#f8ced8" stroke-width="1.2"/><path class="nat-wing" d="M86 54 C108 48, 120 30, 114 14 C98 16, 88 28, 86 42 Z" fill="#d97b93" stroke="#f8ced8" stroke-width="1.2"/><path class="nat-core" d="M86 8 C98 18, 104 34, 102 48 C96 56, 76 56, 70 48 C68 34, 74 18, 86 8 Z" fill="#efc267" stroke="#fff4d6" stroke-width="1.6"/></svg>`,
+    'nature-cedar': `<svg class="np-svg" width="176" height="64" viewBox="0 0 176 64" fill="none"><path class="nat-wing" d="M84 32 L58 14 L54 22 L30 16 L28 26 L8 28 L24 44 L48 42 L54 50 L84 42 Z" fill="#234a38" stroke="#5c9c7d" stroke-width="1.3" stroke-linejoin="round"/><path class="nat-wing" d="M92 32 L118 14 L122 22 L146 16 L148 26 L168 28 L152 44 L128 42 L122 50 L92 42 Z" fill="#234a38" stroke="#5c9c7d" stroke-width="1.3" stroke-linejoin="round"/><circle class="nat-core" cx="88" cy="34" r="18.5" fill="#d99432" stroke="#f7dca4" stroke-width="1.8"/></svg>`,
+    'nature-honeycomb': `<svg class="np-svg" width="154" height="62" viewBox="0 0 154 62" fill="none"><polygon class="nat-wing" points="30,10 52,10 63,31 52,52 30,52 19,31" fill="#4f3918" stroke="#d8a846" stroke-width="1.6"/><polygon class="nat-wing" points="102,10 124,10 135,31 124,52 102,52 91,31" fill="#4f3918" stroke="#d8a846" stroke-width="1.6"/><polygon class="nat-core" points="64,6 90,6 103,31 90,56 64,56 51,31" fill="#e5a928" stroke="#fff0b8" stroke-width="2"/></svg>`,
+    'nature-wave': `<svg class="np-svg" width="172" height="64" viewBox="0 0 172 64" fill="none"><path class="nat-wing" d="M12 40 C22 14, 52 12, 86 24 C120 36, 146 14, 160 22 C168 38, 148 56, 114 54 C84 52, 54 58, 22 50 C14 48, 10 44, 12 40 Z" fill="#1b5d6e" stroke="#6cc9d8" stroke-width="1.5"/><path d="M18 36 C34 22, 60 22, 86 30 C114 38, 138 28, 154 26" stroke="rgba(224,250,255,0.55)" stroke-width="2" stroke-linecap="round"/><circle class="nat-core" cx="86" cy="34" r="18" fill="#9ae2e8" stroke="#f0fdff" stroke-width="2"/></svg>`
+  };
   const WM_NAV_PILL_SIZES = [
     ['0.75', 'Extra Small (75%)'],
     ['0.85', 'Small (85%)'],
@@ -255,8 +275,17 @@
   ];
   const _navPillAddons = [];
   function allNavPillStyles() { return WM_NAV_PILL_STYLES.concat(_navPillAddons.map(x => [x.id, x.name])); }
+  function applyNavPillArt(np, styleId) {
+    if (!np) return;
+    const svg = WM_NAV_PILL_SVGS[styleId] || '';
+    let art = np.querySelector(':scope > .np-art');
+    if (!svg) { if (art) art.remove(); return; }
+    if (!art) { art = document.createElement('div'); art.className = 'np-art'; art.setAttribute('aria-hidden', 'true'); np.insertBefore(art, np.firstChild); }
+    if (art.dataset.svgId !== styleId) { art.dataset.svgId = styleId; art.innerHTML = svg; }
+  }
   window.TimotheosNavPills = {
     list: allNavPillStyles,
+    applyArt: applyNavPillArt,
     register(spec) {
       if (!spec || !spec.id || !spec.name) return false;
       const id = String(spec.id).replace(/[^a-zA-Z0-9_-]/g, '');
@@ -264,6 +293,7 @@
       const idx = _navPillAddons.findIndex(x => x.id === id);
       if (idx >= 0) _navPillAddons[idx] = { id, name: String(spec.name) };
       else _navPillAddons.push({ id, name: String(spec.name) });
+      if (spec.svg) WM_NAV_PILL_SVGS[id] = String(spec.svg);
       if (spec.css) {
         let st = document.querySelector(`style[data-np-addon="${id}"]`);
         if (!st) { st = document.createElement('style'); st.dataset.npAddon = id; document.head.appendChild(st); }
@@ -306,6 +336,7 @@
       pillTilt: (a.wmPillTilt === '-90' || a.wmPillTilt === '90') ? a.wmPillTilt : '0',
       navPillStyle: allNavPillStyles().some(x => x[0] === a.wmNavPillStyle) ? a.wmNavPillStyle : 'classic',
       navPillSize: WM_NAV_PILL_SIZES.some(x => x[0] === String(a.wmNavPillSize)) ? String(a.wmNavPillSize) : '1',
+      navPillColor: a.wmNavPillColorMode === 'matched' ? 'matched' : 'natural',
       hideStatus: a.wmHideStatus !== false,
       bibleMode: !!a.wmBibleMode,
       bibleModeScope: (a.wmBibleModeScope === 'notifications' || a.wmBibleModeScope === 'calls') ? a.wmBibleModeScope : 'all',
@@ -355,8 +386,9 @@
     root.classList.toggle('wm-tilt-right', cfg.pillTilt === '90');
     root.style.setProperty('--wm-scale', cfg.size);
     root.style.setProperty('--np-scale', cfg.navPillSize || '1');
+    root.classList.toggle('np-skin-matched', cfg.navPillColor === 'matched');
     const np = document.getElementById('pNavPill');
-    if (np) np.dataset.pillStyle = cfg.navPillStyle || 'classic';
+    if (np) { np.dataset.pillStyle = cfg.navPillStyle || 'classic'; applyNavPillArt(np, np.dataset.pillStyle); }
     root.style.setProperty('--wm-c-base', tn.base);
     root.style.setProperty('--wm-c-top', tn.top);
     root.style.setProperty('--wm-c-bot', tn.bot);
@@ -774,5 +806,5 @@
     new MutationObserver(() => { bars(); edge(); }).observe(root, { attributes: true, attributeFilter: ['class', 'data-skin', 'data-theme'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, previewCustom, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, openBibleModeDialog, WM: { PAGES: WM_PAGES, PAGE_SURFACES: WM_PAGE_SURFACES, PAGE_TONES: WM_PAGE_TONES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, PILL_TILTS: WM_PILL_TILTS, NAV_PILL_STYLES: allNavPillStyles, NAV_PILL_SIZES: WM_NAV_PILL_SIZES, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
+  window.TimotheosSkins = { start, retiredNote, onAppReady, plain, colors, previewCustom, screenColors: () => ({ a: ['#0f1013', '#ece6d8', '#d8b46f'] })[cur], place, bible, picker, apply, current: () => cur, parallel, secondBible, refresh, setBibleMode, toggleBibleMode, openBibleModeDialog, WM: { PAGES: WM_PAGES, PAGE_SURFACES: WM_PAGE_SURFACES, PAGE_TONES: WM_PAGE_TONES, SURFACES: WM_SURFACES, TONES: WM_TONES, FINISHES: WM_FINISHES, KEYS: WM_KEYS, MENU_SIDES: WM_MENU_SIDES, SIZES: WM_SIZES, PILL_TILTS: WM_PILL_TILTS, NAV_PILL_STYLES: allNavPillStyles, NAV_PILL_SIZES: WM_NAV_PILL_SIZES, NAV_PILL_COLORS: WM_NAV_PILL_COLORS, SKIN_REC: SKIN_WM_REC, cfg: wmCfg } };
 })();
