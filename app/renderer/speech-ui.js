@@ -864,7 +864,10 @@
         groups.get(g).push(v);
       }
       return [...groups.entries()].map(([g, items]) =>
-        `<optgroup label="${esc(g)}">${items.map(v => `<option value="${esc(v.id)}">${esc(v.name)}${v.installed ? ' (installed ✓)' : ` (~${v.sizeMB} MB)`}</option>`).join('')}</optgroup>`
+        `<optgroup label="${esc(g)}">${items.map(v => {
+          const mb = v.sizeMB ?? v.sizeMb;
+          return `<option value="${esc(v.id)}">${esc(v.name)}${v.installed ? ' (installed ✓)' : (mb != null ? ` (~${mb} MB)` : '')}</option>`;
+        }).join('')}</optgroup>`
       ).join('');
     };
     const piperBox = (hasPiperHost() && piperCat && piperCat.voices && piperCat.voices.length) ? `

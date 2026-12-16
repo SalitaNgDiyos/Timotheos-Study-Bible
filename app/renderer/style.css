@@ -458,7 +458,8 @@ a.findlink { font: 11px var(--font-ui); color: var(--strong); cursor: pointer; m
 .bshit:hover, .bshit.cur { background: var(--card); }
 .bssub { font-weight: 600; color: var(--link, var(--accent)); }
 .bssnip { font-size: .92em; color: var(--muted); line-height: 1.45; }
-.bssnip mark, mark.bsmark { background: color-mix(in srgb, #ffd54a 70%, transparent); color: inherit; border-radius: 2px; }
+.bssnip mark, mark.bsmark { background: color-mix(in srgb, #ffd54a 70%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+:root[data-theme="dark"] .bssnip mark, :root[data-theme="dark"] mark.bsmark { background: #7a5c12; color: #fff6d1; }
 .mslist { max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 8px 0; }
 #tab-bsearch { display: flex; flex-direction: column; min-height: 0; }
 /* RichView entries (0.4.6) */
