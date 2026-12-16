@@ -139,7 +139,13 @@
   }
   new MutationObserver(() => { navDraw(); placePill(); }).observe(root, { attributes: true, attributeFilter: ['class'] });   // the skin, and the Bible view's see-through bar (tw-edge)
   // while a window (a note, a dialog) is open or the keyboard is up, the pill steps aside so that it covers nothing
-  const pillAside = () => { if (!navPill) return; const m = document.getElementById('modal'); const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || (document.activeElement && document.activeElement.isContentEditable); navPill.classList.toggle('aside', !!(m && !m.classList.contains('hidden')) || !!typing); };
+  const pillAside = () => {
+    if (!navPill) return;
+    const m = document.getElementById('modal');
+    const ae = document.activeElement;
+    const typing = !!(ae && (ae.tagName === 'TEXTAREA' || ae.isContentEditable || (ae.tagName === 'INPUT' && !/^(checkbox|radio|range|color|button|submit|reset|file)$/i.test(ae.type || ''))));
+    navPill.classList.toggle('aside', !!(m && !m.classList.contains('hidden')) || typing);
+  };
   document.addEventListener('focusin', pillAside); document.addEventListener('focusout', () => setTimeout(pillAside, 50));
   { const m = document.getElementById('modal'); if (m) new MutationObserver(pillAside).observe(m, { attributes: true, attributeFilter: ['class'] }); }   // the pill shows with the phone skin
   window.addEventListener('timotheos-jump', ev => { const f = ev.detail && ev.detail.from; if (f) navPush({ t: 'state', i: state.active, bible: activeBible(), ref: { b: f.b, c: f.c, v: f.v || 1 } }); });
