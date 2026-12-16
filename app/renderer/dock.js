@@ -358,6 +358,19 @@
       const sp = { x0: +t.space.x0, y0: +t.space.y0, x1: +t.space.x1, y1: +t.space.y1 };
       if (sp.x1 - sp.x0 <= EPS || sp.y1 - sp.y0 <= EPS) return null;
       const hole = detachPanelFromLayout(next, id, true);
+      next.areas = (next.areas || []).filter(a => a.panels && a.panels.some(pid => PANELS.has(pid)));
+      for (const a of next.areas) {
+        if (!hit(a, sp)) continue;
+        const ox = ovl(a.x0, a.x1, sp.x0, sp.x1), oy = ovl(a.y0, a.y1, sp.y0, sp.y1);
+        if (ox <= oy) {
+          if (sp.x0 < a.x0 && a.x0 - sp.x0 > EPS) sp.x1 = Math.min(sp.x1, a.x0);
+          else if (sp.x1 > a.x1 && sp.x1 - a.x1 > EPS) sp.x0 = Math.max(sp.x0, a.x1);
+        } else {
+          if (sp.y0 < a.y0 && a.y0 - sp.y0 > EPS) sp.y1 = Math.min(sp.y1, a.y0);
+          else if (sp.y1 > a.y1 && sp.y1 - a.y1 > EPS) sp.y0 = Math.max(sp.y0, a.y1);
+        }
+      }
+      if (sp.x1 - sp.x0 <= EPS || sp.y1 - sp.y0 <= EPS) return null;
       if (next.areas.some(a => hit(a, sp))) return null;
       next.areas.push({ x0: sp.x0, y0: sp.y0, x1: sp.x1, y1: sp.y1, panels: [id], active: id });
       if (Array.isArray(next.slots)) next.slots = next.slots.filter(s => !hit(s, sp));
@@ -1397,6 +1410,7 @@
     const at = locate(p.id);
     if (!at || at.hidden) {
       if (at && at.hidden) L.hidden = L.hidden.filter(x => x !== p.id);
+      L.areas = (L.areas || []).filter(a => a.panels && a.panels.some(pid => PANELS.has(pid)));
       if (nextAddRect && !L.areas.some(a => hit(a, nextAddRect))) {
         L.areas.push({ ...nextAddRect, panels: [p.id], active: p.id });
         if (Array.isArray(L.slots)) L.slots = L.slots.filter(s => !hit(s, nextAddRect));
