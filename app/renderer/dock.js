@@ -358,7 +358,7 @@
       const sp = { x0: +t.space.x0, y0: +t.space.y0, x1: +t.space.x1, y1: +t.space.y1 };
       if (sp.x1 - sp.x0 <= EPS || sp.y1 - sp.y0 <= EPS) return null;
       const hole = detachPanelFromLayout(next, id, true);
-      next.areas = (next.areas || []).filter(a => a.panels && a.panels.some(pid => PANELS.has(pid)));
+      if (PANELS.size) next.areas = (next.areas || []).filter(a => a.panels && a.panels.some(pid => PANELS.has(pid)));
       for (const a of next.areas) {
         if (!hit(a, sp)) continue;
         const ox = ovl(a.x0, a.x1, sp.x0, sp.x1), oy = ovl(a.y0, a.y1, sp.y0, sp.y1);
@@ -1410,7 +1410,7 @@
     const at = locate(p.id);
     if (!at || at.hidden) {
       if (at && at.hidden) L.hidden = L.hidden.filter(x => x !== p.id);
-      L.areas = (L.areas || []).filter(a => a.panels && a.panels.some(pid => PANELS.has(pid)));
+      if (PANELS.size) L.areas = (L.areas || []).filter(a => a.panels && a.panels.some(pid => PANELS.has(pid)));
       if (nextAddRect && !L.areas.some(a => hit(a, nextAddRect))) {
         L.areas.push({ ...nextAddRect, panels: [p.id], active: p.id });
         if (Array.isArray(L.slots)) L.slots = L.slots.filter(s => !hit(s, nextAddRect));
