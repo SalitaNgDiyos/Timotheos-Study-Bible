@@ -568,30 +568,34 @@ app.whenReady().then(async () => {
     else if (cmd === 'minimize') BrowserWindow.getFocusedWindow() && BrowserWindow.getFocusedWindow().minimize();
     return true;
   });
-  handle('settings:set', patch => {
-    if (patch && typeof patch === 'object') {
-      if (patch.appearance && settings.appearance) {
-        const mergedColors = Object.assign({}, settings.appearance.colors || {}, patch.appearance.colors || {});
-        const mergedZoom = Object.assign({}, settings.appearance.zoom || {}, patch.appearance.zoom || {});
-        patch = Object.assign({}, patch, { appearance: Object.assign({}, settings.appearance, patch.appearance, { colors: mergedColors, zoom: mergedZoom }) });
+  ipcMain.handle('settings:set', async (ev, patch) => {
+    try {
+      if (patch && typeof patch === 'object') {
+        if (patch.appearance && settings.appearance) {
+          const mergedColors = Object.assign({}, settings.appearance.colors || {}, patch.appearance.colors || {});
+          const mergedZoom = Object.assign({}, settings.appearance.zoom || {}, patch.appearance.zoom || {});
+          patch = Object.assign({}, patch, { appearance: Object.assign({}, settings.appearance, patch.appearance, { colors: mergedColors, zoom: mergedZoom }) });
+        }
+        if (patch.show && settings.show) {
+          patch = Object.assign({}, patch, { show: Object.assign({}, settings.show, patch.show) });
+        }
+        Object.assign(settings, patch);
       }
-      if (patch.show && settings.show) {
-        patch = Object.assign({}, patch, { show: Object.assign({}, settings.show, patch.show) });
+      // [F1] Keep canon.js order in sync whenever apocryphaPlacement changes
+      if (patch && patch.apocryphaPlacement) canon.setOrder(patch.apocryphaPlacement);
+      if (patch && Object.keys(patch).some(k => !syncLib.LOCAL_ONLY_KEYS.has(k))) {
+        settings.sync = Object.assign({ enabled: false, provider: 'gdrive', mode: 'folder', autoSync: true }, settings.sync || {}, { localUpdatedAt: new Date().toISOString() });
       }
-      Object.assign(settings, patch);
-    }
-    // [F1] Keep canon.js order in sync whenever apocryphaPlacement changes
-    if (patch && patch.apocryphaPlacement) canon.setOrder(patch.apocryphaPlacement);
-    if (patch && Object.keys(patch).some(k => !syncLib.LOCAL_ONLY_KEYS.has(k))) {
-      settings.sync = Object.assign({ enabled: false, provider: 'gdrive', mode: 'folder', autoSync: true }, settings.sync || {}, { localUpdatedAt: new Date().toISOString() });
-    }
-    saveSettings();
-    for (const bw of BrowserWindow.getAllWindows()) {
-      if (bw && !bw.isDestroyed() && bw.webContents) {
-        try { bw.webContents.send('settings:changed', settings); } catch (_) {}
+      saveSettings();
+      for (const bw of BrowserWindow.getAllWindows()) {
+        if (bw && !bw.isDestroyed() && bw.webContents && bw.webContents !== ev.sender) {
+          try { bw.webContents.send('settings:changed', settings); } catch (_) {}
+        }
       }
+      return { ok: true, data: settings };
+    } catch (err) {
+      return { ok: false, error: err.message || String(err) };
     }
-    return settings;
   });
   handle('settings:flush', patch => {
     if (patch && typeof patch === 'object') {

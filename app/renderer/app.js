@@ -289,7 +289,7 @@ function applyZoom() {
 window.applyZoom = applyZoom;
 function wireZoom() {
   applyZoom();
-  let acc = 0;
+  let acc = 0, lastT = 0;
   document.addEventListener('wheel', e => {
     if (!e.ctrlKey) return;
     e.preventDefault();
@@ -299,6 +299,9 @@ function wireZoom() {
     const p = pane ? +pane.dataset.i : uiChrome ? 'ui' : e.target.closest && ((e.target.closest('.dpanel') || {}).dataset?.panel);
     if (p == null || (p !== 'bible' && p !== 'ui' && typeof p !== 'number' && !ZOOM_TARGETS[p])) return;
     const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    const now = Date.now();
+    if (now - lastT > 250 || (acc > 0 && dy < 0) || (acc < 0 && dy > 0)) acc = 0;
+    lastT = now;
     if (Math.abs(dy) >= 50) { acc = 0; zoomPanel(p, dy < 0 ? 1 : -1); return; }
     acc += dy;
     if (Math.abs(acc) >= 100) { zoomPanel(p, acc < 0 ? 1 : -1); acc = 0; }
@@ -1077,8 +1080,9 @@ function toggleViewShow(i, key, on) {
 function zoomView(i, d) {
   const v = views()[i]; if (!v) return;
   const z = Math.round(Math.min(2.5, Math.max(0.6, (v.zoom || 1) + d * 0.1)) * 10) / 10;
-  v.zoom = z; state.settings.bibleZoom = z; save({ bibleZoom: z }); storeViews();
+  v.zoom = z; state.settings.bibleZoom = z;
   const sec = panes()[i]; if (sec) applyPaneLook(sec, i);
+  save({ bibleZoom: z, views: views() });
   flashMsg(`${viewName(i)}: text ${d > 0 ? 'larger' : 'smaller'}`);
 }
 const baseSize = () => state.settings.fontSize || 17;
