@@ -1,6 +1,6 @@
 # Timotheos
 
-Offline Bible study (BETA) with **theWord**, **e-Sword** (unencrypted), **MySword**, **SWORD (CrossWire)**, **USFM**, and **USFX** modules. This branch (`Neon`) builds **Electron** desktop releases (Windows, Linux) and **Tauri 2** Android APKs.
+Offline Bible study with **theWord**, **e-Sword** (unencrypted), **MySword**, **SWORD (CrossWire)**, **USFM**, and **USFX** modules. This branch (`Neon`) builds **Electron** desktop releases (Windows, Linux) and **Tauri 2** Android APKs.
 
 - **Downloads:** [GitHub Releases](https://github.com/SalitaNgDiyos/Timotheos-Study-Bible/releases)
 - **User Guide:** [Timotheos Wiki](https://github.com/SalitaNgDiyos/Timotheos-Study-Bible/wiki)
