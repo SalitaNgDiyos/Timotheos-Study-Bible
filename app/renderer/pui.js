@@ -1195,19 +1195,28 @@
     sheetClose = rerun;
   }
   /** one of the old full panels (search with all its options, book search), as a page */
-  function fullPanel(id) {
+  function fullPanel(id, o = {}) {
     const el = { search: '#tab-search', bsearch: '#tab-search', cmt: '#tab-cmt', study: '#tab-study', tree: '#pane-tree', par: '#tab-par' }[id];
-    const p = pushPage({ reopen: () => fullPanel(id), title: { search: 'Search', bsearch: 'Search', cmt: 'Commentary', study: 'My Study', tree: 'Bible Tree', par: 'Parallel Bibles' }[id] || '' , cls: 'fullpanel' });
+    const p = pushPage({ reopen: () => fullPanel(id, o), title: { search: 'Search', bsearch: 'Search', cmt: 'Commentary', study: 'My Study', tree: 'Bible Tree', par: 'Parallel Bibles' }[id] || '' , cls: 'fullpanel' });
     const back = borrow($(el), p.body); stack[stack.length - 1].o.onClose = back;
-    try { if (id === 'search') window.TimotheosSearch.onOpen(true); if (id === 'bsearch') window.TimotheosBookSearch.onOpen(true); if (id === 'study') TimotheosStudy.onOpen(); if (id === 'cmt') TimotheosModules.updateCommentary(); if (id === 'par' && window.TimotheosParallel) setTimeout(() => TimotheosParallel.wake(), 60); } catch (e) { /* */ }
+    const focus = o.focus !== false;
+    try { if (id === 'search') window.TimotheosSearch.onOpen(focus, { mode: 'word', target: 'bibles' }); if (id === 'bsearch') window.TimotheosBookSearch.onOpen(focus); if (id === 'study') TimotheosStudy.onOpen(); if (id === 'cmt') TimotheosModules.updateCommentary(); if (id === 'par' && window.TimotheosParallel) setTimeout(() => TimotheosParallel.wake(), 60); } catch (e) { /* */ }
     return p;
   }
   function search(o = {}) {
-    const p = pushPage({ reopen: () => search(o), title: 'Search', big: true, isSearch: true });
-    const box = document.createElement('div'); p.body.appendChild(box);
-    const s = searchInto(box, Object.assign({ onGo: () => clearPages() }, o));
-    if (o.restore) p.o.searchBackEntry = { t: 'search', reopen: () => search({ restore: o.restore }) };
-    if (!o.q && !o.restore) setTimeout(s.focus, 250);
+    const isBooks = o.mode === 'books';
+    const top = stack.length ? stack[stack.length - 1] : null;
+    const already = top && top.el && top.el.querySelector('#tab-search');
+    const p = already ? top : fullPanel(isBooks ? 'bsearch' : 'search', { focus: !o.q });
+    try {
+      if (isBooks) {
+        if (already && window.TimotheosBookSearch) TimotheosBookSearch.onOpen(!o.q);
+        if (o.q && window.TimotheosBookSearch && TimotheosBookSearch.run) TimotheosBookSearch.run(o.q);
+      } else {
+        if (already && window.TimotheosSearch) TimotheosSearch.onOpen(!o.q, { mode: 'word', target: 'bibles' });
+        if (o.q && window.TimotheosSearch && TimotheosSearch.run) TimotheosSearch.run(o.q, o.bible || o.only || undefined);
+      }
+    } catch (e) { /* */ }
     return p;
   }
   window.addEventListener('timotheos-search-jump', ev => {
