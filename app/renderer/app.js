@@ -11,7 +11,10 @@ const EMPTY_MOD = { rules: [] };
 // Lookup: clicking a word puts the dictionaries that know it into the Library panel, one card per dictionary,
 // cascaded like the Commentary panel. Back / Forward step through your lookups.
 const lkpState = { back: [], fwd: [], cur: null };
-function showFeed(on) { const t = $('#tab-lib'); if (t) t.classList.toggle('lookfeed', !!on); }
+function showFeed(on) {
+  const t = $('#tab-lib'); if (t) t.classList.toggle('lookfeed', !!on);
+  if (on && window.TimotheosDock) TimotheosDock.retitle('lib', 'Library');
+}
 window.hideLookupFeed = () => showFeed(false);
 // what the phone's global Back / Forward (phone.js) needs to know about, and put back, on the lookup page
 window.TimotheosLookup = { snapshot: () => { const t = $('#tab-lib'); return t && t.classList.contains('lookfeed') && lkpState.cur ? { html: lkpState.cur.html, title: lkpState.cur.title } : null; },
