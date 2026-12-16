@@ -129,7 +129,7 @@
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none', otqLayout: 'default', otqBold: false, otqItalic: false,
     tbMode: 'both', density: 'comfy', showStatus: true, customSkins: {},
-    wmPage: 'skin', wmPageSurface: 'default', wmPageTone: 'default', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched', wmMenuSide: 'left', wmSize: '1', wmPillMovable: true, wmPillTilt: '0', wmHideStatus: true, wmBibleMode: false, wmBibleModeScope: 'all', wmBibleModeBooks: true, wmWelcomePrompt: true, wmTbmDevMode: false
+    wmPage: 'skin', wmPageSurface: 'default', wmPageTone: 'default', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched', wmMenuSide: 'left', wmSize: '1', wmPillMovable: true, wmPillTilt: '0', wmNavPillStyle: 'classic', wmNavPillSize: '1', wmHideStatus: true, wmBibleMode: false, wmBibleModeScope: 'all', wmBibleModeBooks: true, wmWelcomePrompt: true, wmTbmDevMode: false
   };
   const BUNDLED = ['Gentium Plus', 'Literata', 'Source Serif 4', 'Inter', 'Noto Serif Hebrew'];
   const COMMON = ['Cambria', 'Constantia', 'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', 'Segoe UI', 'Calibri', 'Verdana', 'Tahoma', 'Arial', 'SBL Greek', 'SBL Hebrew', 'Ezra SIL', 'Cardo'];
@@ -806,6 +806,15 @@
     fill('#wmMenuSideSel', WM.MENU_SIDES || [['left', 'Left'], ['right', 'Right']], cfg.menuSide);
     fill('#wmSizeSel', WM.SIZES || [['1', 'Compact (100%)'], ['1.15', 'Medium (115%)'], ['1.3', 'Large (130%)'], ['1.45', 'Extra Large (145%)'], ['1.6', 'Huge (160%)']], cfg.size);
     fill('#wmPillTiltSel', WM.PILL_TILTS || [['0', 'Horizontal (0°)'], ['-90', 'Tilted 90° left'], ['90', 'Tilted 90° right']], cfg.pillTilt || '0');
+    {
+      const npEl = $('#wmNavPillStyleSel');
+      const npPairs = typeof WM.NAV_PILL_STYLES === 'function' ? WM.NAV_PILL_STYLES() : (WM.NAV_PILL_STYLES || [['classic', 'Classic Capsule']]);
+      if (npEl) {
+        if (npEl.options.length !== npPairs.length) npEl.innerHTML = npPairs.map(([k, label]) => `<option value="${esc(k)}">${esc(label)}</option>`).join('');
+        npEl.value = cfg.navPillStyle || 'classic';
+      }
+    }
+    fill('#wmNavPillSizeSel', WM.NAV_PILL_SIZES || [['0.75', 'Extra Small (75%)'], ['0.85', 'Small (85%)'], ['1', 'Normal (100%)'], ['1.15', 'Large (115%)'], ['1.3', 'Extra Large (130%)'], ['1.45', 'Huge (145%)']], cfg.navPillSize || '1');
     if ($('#wmPillMovable')) $('#wmPillMovable').checked = cfg.pillMovable !== false;
     if ($('#wmPillResetPos')) $('#wmPillResetPos').disabled = !(typeof state !== 'undefined' && state && state.settings && state.settings.wmPillPos);
     if ($('#wmBibleMode')) $('#wmBibleMode').checked = !!cfg.bibleMode;
@@ -870,6 +879,8 @@
     if ($('#wmMenuSideSel')) $('#wmMenuSideSel').onchange = () => set({ wmMenuSide: $('#wmMenuSideSel').value });
     if ($('#wmSizeSel')) $('#wmSizeSel').onchange = () => set({ wmSize: $('#wmSizeSel').value });
     if ($('#wmPillTiltSel')) $('#wmPillTiltSel').onchange = () => set({ wmPillTilt: $('#wmPillTiltSel').value });
+    if ($('#wmNavPillStyleSel')) $('#wmNavPillStyleSel').onchange = () => set({ wmNavPillStyle: $('#wmNavPillStyleSel').value });
+    if ($('#wmNavPillSizeSel')) $('#wmNavPillSizeSel').onchange = () => set({ wmNavPillSize: $('#wmNavPillSizeSel').value });
     if ($('#wmPillMovable')) $('#wmPillMovable').onchange = () => set({ wmPillMovable: $('#wmPillMovable').checked });
     if ($('#wmPillResetPos')) $('#wmPillResetPos').onclick = () => {
       if (typeof save === 'function') save({ wmPillPos: null });
