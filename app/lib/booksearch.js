@@ -6,6 +6,7 @@
 // wildcards (word*, ?use), and regular expressions (o.regex).
 // Case and accents are ignored unless asked. Modules are read in paged batches with optional SQLite prefiltering.
 
+const bookmod = require('./bookmod');
 const NONASCII = /[^\x00-\x7f]/;
 const ACCENTABLE = /[\u00c0-\u02af\u0300-\u036f\u0370-\u05ff\u1e00-\u1fff]/;
 const fold = (s, accents) => { let t = String(s).toLowerCase(); if (!accents && ACCENTABLE.test(t)) t = t.normalize('NFD').replace(/\p{M}/gu, ''); return t; };
@@ -292,7 +293,13 @@ async function run(lib, query, o = {}, progress = () => {}, stopped = () => fals
       const f = fold(t.text + ' ' + t.subject, o.accents);
       if (!matcher(f)) continue;
       total++;
-      if (results.length + hits.length < limit) hits.push({ tid: t.id, subject: t.subject, snippet: snippet(t.text, terms, o.accents) || '' });
+      if (results.length + hits.length < limit) {
+        let snipSrc = t.text;
+        if (/\[(?:v?ref|verse)\]/i.test(snipSrc) && m.topic) {
+          try { const x = await m.topic(t.id); if (x && x.html) snipSrc = bookmod.plain(x.html); } catch (_) { /* keep raw */ }
+        }
+        hits.push({ tid: t.id, subject: t.subject, snippet: snippet(snipSrc, terms, o.accents) || '' });
+      }
     }
     if (hits.length) results.push({ id, title: m.title, abbr: m.abbr, kind: m.kind, hits });
   }
