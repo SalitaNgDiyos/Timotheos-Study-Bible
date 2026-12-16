@@ -38,7 +38,7 @@ check(/tree:\s*'Bible Tree'/.test(skinUiSrc) && /tree:\s*'Bible Tree'/.test(popw
 // 2. Book view top header: remove duplicate in-body topic & module header, set panel caption title
 check(/#libBody'\)\.innerHTML\s*=\s*`<div class="entry" data-subject="\$\{esc\(t\.subject\)\}">\$\{TimotheosTools\.bodyHtml/.test(modSrc),
   'modules.js renders #libBody without duplicate in-body h4/src header');
-check(/TimotheosDock\.retitle\('lib',\s*info\.title\s*\|\|\s*info\.abbr\s*\|\|\s*'Library'\)/.test(modSrc),
+check(/TimotheosDock\.retitle\('lib',\s*\(info\.title\s*\|\|\s*info\.abbr\)\s*\?\s*`Library · \$\{info\.title \|\| info\.abbr\}`\s*:\s*'Library'\)/.test(modSrc),
   'modules.js puts open module title into Library panel top header');
 
 // 3. Multi-instance Book Module panel (bm0, bm1, ...): no category bar, top module header, unlimited instances
