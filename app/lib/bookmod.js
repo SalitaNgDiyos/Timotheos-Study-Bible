@@ -69,9 +69,45 @@ function refLabel(b, c1, v1, c2, v2) {
   return s;
 }
 
+/** Resolve theWord "[vref]" / "[ref]" / "[verse]" link placeholders in HTML to real Bible references */
+function expandVrefLinks(html) {
+  if (!html || !/\[(?:v?ref|verse)\]/i.test(html)) return html;
+  return String(html).replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (m, attrs, inner) => {
+    const clean = inner.replace(/<[^>]*>/g, '').trim();
+    if (!/^\[(?:v?ref|verse)\]$/i.test(clean)) return m;
+    const hm = /\b(?:data-)?href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+    const href = hm ? (hm[1] || hm[2] || hm[3] || '').replace(/&amp;/gi, '&') : '';
+    if (!/^tw:\/\/bible/i.test(href)) return m;
+    const rawM = /[?&|]id=([^&#|\s]+)/i.exec(href) || /^tw:\/\/bible[^?]*\?(\d+\.\d+[^&#|\s]*)/i.exec(href);
+    if (!rawM) return m;
+    const nm = b => { const bk = canon.book(b); return bk ? (bk.abbr || bk.name) : String(b); };
+    const fmtOne = seg => {
+      const [lhs, rhs] = seg.split('-');
+      const L = (lhs || '').split('.').map(Number);
+      if (L.length < 2 || !L[0] || !L[1]) return '';
+      const b = L[0], c = L[1], v = (L.length >= 3 && L[2] > 0) ? L[2] : 0;
+      let out = v ? `${nm(b)} ${c}:${v}` : `${nm(b)} ${c}`;
+      if (rhs) {
+        const R = rhs.split('.').map(Number);
+        if (R.length === 1 && R[0] > 0) {
+          if (v && R[0] !== v) out += `\u2013${R[0]}`;
+          else if (!v && R[0] !== c) out += `\u2013${R[0]}`;
+        } else if (R.length === 2 && R[0] > 0) {
+          out += R[1] > 0 ? `\u2013${R[0]}:${R[1]}` : `\u2013${R[0]}`;
+        } else if (R.length >= 3 && R[0] > 0 && R[1] > 0) {
+          out += R[0] === b ? (R[2] > 0 ? `\u2013${R[1]}:${R[2]}` : `\u2013${R[1]}`) : (R[2] > 0 ? `\u2013${nm(R[0])} ${R[1]}:${R[2]}` : `\u2013${nm(R[0])} ${R[1]}`);
+        }
+      }
+      return out;
+    };
+    const parts = rawM[1].split(/[;,]/).map(fmtOne).filter(Boolean);
+    return parts.length ? parts.join('; ') : m;
+  });
+}
+
 /** HTML -> plain text (for Book search) */
 function plain(html) {
-  return String(html || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d)>/gi, '\n').replace(/<[^>]*>/g, ' ')
+  return String(expandVrefLinks(html) || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d)>/gi, '\n').replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/[ \t]+/g, ' ');
 }
 /** RTF / HTML / e-Sword HTML -> safe-ish HTML (the renderer sanitizes again) */
