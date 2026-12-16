@@ -217,8 +217,6 @@
   }
   function navPillMenu() {
     const barsHidden = root.classList.contains('sk-baroff');
-    const hasPos = !!(state.settings && state.settings.navPillPos);
-    const hasWmPos = !!(state.settings && state.settings.wmPillPos);
     const bmOn = !!(window.TimotheosSkins && TimotheosSkins.WM && TimotheosSkins.WM.cfg().bibleMode);
     const s = sheet(`<div class="rows">
       ${lastBook && lastBook.id ? `<button type="button" class="prr" data-pm="lastbook">${ic('book', 20)}<span>${esc(lastBook.title || 'Last book')}</span><small>Return to book</small></button>` : ''}
@@ -230,8 +228,6 @@
       <button type="button" class="prr" data-pm="go">${ic('search', 20)}<span>Go to verse…</span></button>
       <button type="button" class="prr" data-pm="search">${ic('search', 20)}<span>Search</span></button>
       <button type="button" class="prr" data-pm="opts">${ic('gear', 20)}<span>Options</span></button>
-      ${hasPos ? `<button type="button" class="prr" data-pm="resetpos">${ic('refresh', 20)}<span>Reset pill position</span></button>` : ''}
-      ${hasWmPos ? `<button type="button" class="prr" data-pm="resetwmpos">${ic('refresh', 20)}<span>Reset verse pill position</span></button>` : ''}
     </div>`, { title: 'Navigation options' });
     s.onclick = e => {
       const b = e.target.closest('[data-pm]'); if (!b) return;
@@ -245,8 +241,6 @@
       else if (a === 'go') setTimeout(() => goSheetGrid(), 60);
       else if (a === 'search') setTimeout(() => search(), 60);
       else if (a === 'opts') runCommand('options');
-      else if (a === 'resetpos') { save({ navPillPos: null }); placePill(); }
-      else if (a === 'resetwmpos') { save({ wmPillPos: null }); if (window.SkinA && SkinA.placePill) SkinA.placePill(); }
     };
   }
   function navDraw() {
