@@ -491,3 +491,64 @@ html.sk #pNavPill[data-pill-style="half-moon-dock"] button[data-nav="menu"] {
   width: 38px; height: 38px; margin: 2px 0; border-radius: 50%; border: 0;
   background: var(--p-acc); color: var(--p-onacc);
 }
+
+/* Nature Edition SVG Floating Nav Pills (N1, N2, N3, N4, N6, N8, N9, N10) */
+html.sk #pNavPill[data-pill-style^="nature-"] {
+  background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0;
+  filter: drop-shadow(0 10px 20px rgba(0,0,0,.48));
+}
+html.sk #pNavPill[data-pill-style^="nature-"].dragging { box-shadow: none; }
+html.sk #pNavPill[data-pill-style^="nature-"] > .np-art { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+html.sk #pNavPill[data-pill-style^="nature-"] > .np-art svg { display: block; width: 100%; height: 100%; }
+html.sk #pNavPill[data-pill-style^="nature-"] button {
+  position: absolute; z-index: 2; margin: 0; padding: 0; border: 0; background: transparent;
+  box-shadow: none; border-radius: 50%;
+}
+html.sk #pNavPill[data-pill-style="nature-sunflower"] { width: 174px; height: 68px; }
+html.sk #pNavPill[data-pill-style="nature-sunflower"] button[data-nav="-1"] { left: 12px; top: 16px; width: 44px; height: 36px; color: #edf7ee; }
+html.sk #pNavPill[data-pill-style="nature-sunflower"] button[data-nav="menu"] { left: 69px; top: 16px; width: 36px; height: 36px; color: #ffd96b; }
+html.sk #pNavPill[data-pill-style="nature-sunflower"] button[data-nav="1"] { right: 12px; top: 16px; width: 44px; height: 36px; color: #edf7ee; }
+
+html.sk #pNavPill[data-pill-style="nature-dove"] { width: 184px; height: 66px; }
+html.sk #pNavPill[data-pill-style="nature-dove"] button[data-nav="-1"] { left: 24px; top: 18px; width: 44px; height: 36px; color: #4a3c28; }
+html.sk #pNavPill[data-pill-style="nature-dove"] button[data-nav="menu"] { left: 74px; top: 20px; width: 36px; height: 36px; color: #1e1608; }
+html.sk #pNavPill[data-pill-style="nature-dove"] button[data-nav="1"] { right: 24px; top: 18px; width: 44px; height: 36px; color: #4a3c28; }
+
+html.sk #pNavPill[data-pill-style="nature-monarch"] { width: 168px; height: 74px; }
+html.sk #pNavPill[data-pill-style="nature-monarch"] button[data-nav="-1"] { left: 22px; top: 20px; width: 42px; height: 36px; color: #fff8ec; }
+html.sk #pNavPill[data-pill-style="nature-monarch"] button[data-nav="menu"] { left: 66px; top: 20px; width: 36px; height: 36px; color: #f5cc7a; }
+html.sk #pNavPill[data-pill-style="nature-monarch"] button[data-nav="1"] { right: 22px; top: 20px; width: 42px; height: 36px; color: #fff8ec; }
+
+html.sk #pNavPill[data-pill-style="nature-olive"] { width: 176px; height: 62px; }
+html.sk #pNavPill[data-pill-style="nature-olive"] button[data-nav="-1"] { left: 18px; top: 13px; width: 44px; height: 36px; color: #f3f8f1; }
+html.sk #pNavPill[data-pill-style="nature-olive"] button[data-nav="menu"] { left: 70px; top: 13px; width: 36px; height: 36px; color: #1d1507; }
+html.sk #pNavPill[data-pill-style="nature-olive"] button[data-nav="1"] { right: 18px; top: 13px; width: 44px; height: 36px; color: #f3f8f1; }
+
+html.sk #pNavPill[data-pill-style="nature-lotus"] { width: 172px; height: 68px; }
+html.sk #pNavPill[data-pill-style="nature-lotus"] button[data-nav="-1"] { left: 20px; top: 18px; width: 42px; height: 36px; color: #fff4f6; }
+html.sk #pNavPill[data-pill-style="nature-lotus"] button[data-nav="menu"] { left: 68px; top: 18px; width: 36px; height: 36px; color: #2b1a06; }
+html.sk #pNavPill[data-pill-style="nature-lotus"] button[data-nav="1"] { right: 20px; top: 18px; width: 42px; height: 36px; color: #fff4f6; }
+
+html.sk #pNavPill[data-pill-style="nature-cedar"] { width: 176px; height: 64px; }
+html.sk #pNavPill[data-pill-style="nature-cedar"] button[data-nav="-1"] { left: 22px; top: 16px; width: 42px; height: 34px; color: #e6f6ed; }
+html.sk #pNavPill[data-pill-style="nature-cedar"] button[data-nav="menu"] { left: 70px; top: 16px; width: 36px; height: 36px; color: #211404; }
+html.sk #pNavPill[data-pill-style="nature-cedar"] button[data-nav="1"] { right: 22px; top: 16px; width: 42px; height: 34px; color: #e6f6ed; }
+
+html.sk #pNavPill[data-pill-style="nature-honeycomb"] { width: 154px; height: 62px; }
+html.sk #pNavPill[data-pill-style="nature-honeycomb"] button[data-nav="-1"] { left: 21px; top: 13px; width: 40px; height: 36px; color: #ffefc2; }
+html.sk #pNavPill[data-pill-style="nature-honeycomb"] button[data-nav="menu"] { left: 59px; top: 13px; width: 36px; height: 36px; color: #261804; }
+html.sk #pNavPill[data-pill-style="nature-honeycomb"] button[data-nav="1"] { right: 21px; top: 13px; width: 40px; height: 36px; color: #ffefc2; }
+
+html.sk #pNavPill[data-pill-style="nature-wave"] { width: 172px; height: 64px; }
+html.sk #pNavPill[data-pill-style="nature-wave"] button[data-nav="-1"] { left: 18px; top: 18px; width: 42px; height: 34px; color: #eafcff; }
+html.sk #pNavPill[data-pill-style="nature-wave"] button[data-nav="menu"] { left: 68px; top: 16px; width: 36px; height: 36px; color: #0d2c36; }
+html.sk #pNavPill[data-pill-style="nature-wave"] button[data-nav="1"] { right: 18px; top: 18px; width: 42px; height: 34px; color: #eafcff; }
+
+/* Skin-Matched tint mode for Nature pills */
+html.sk.np-skin-matched #pNavPill[data-pill-style^="nature-"] .nat-wing { fill: var(--wm-c-top, var(--p-card)) !important; stroke: var(--wm-c-ring, var(--p-line)) !important; }
+html.sk.np-skin-matched #pNavPill[data-pill-style^="nature-"] .nat-wing2 { fill: var(--wm-c-bot, var(--p-sheet)) !important; stroke: var(--wm-c-ring, var(--p-line)) !important; }
+html.sk.np-skin-matched #pNavPill[data-pill-style^="nature-"] .nat-core { fill: var(--p-acc) !important; stroke: var(--p-bg) !important; }
+html.sk.np-skin-matched #pNavPill[data-pill-style^="nature-"] .nat-petal { fill: var(--p-acc) !important; opacity: .88; }
+html.sk.np-skin-matched #pNavPill[data-pill-style^="nature-"] button[data-nav="-1"],
+html.sk.np-skin-matched #pNavPill[data-pill-style^="nature-"] button[data-nav="1"] { color: var(--wm-c-ink, var(--p-ink)) !important; }
+html.sk.np-skin-matched #pNavPill[data-pill-style^="nature-"] button[data-nav="menu"] { color: var(--p-onacc) !important; }

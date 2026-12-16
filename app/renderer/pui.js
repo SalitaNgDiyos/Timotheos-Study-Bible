@@ -166,7 +166,9 @@
   function placePill() {
     if (!navPill) return;
     if (window.TimotheosSkins && TimotheosSkins.WM && TimotheosSkins.WM.cfg) {
-      navPill.dataset.pillStyle = TimotheosSkins.WM.cfg().navPillStyle || 'classic';
+      const st = TimotheosSkins.WM.cfg().navPillStyle || 'classic';
+      navPill.dataset.pillStyle = st;
+      if (window.TimotheosNavPills && TimotheosNavPills.applyArt) TimotheosNavPills.applyArt(navPill, st);
     }
     const p = state.settings.navPillPos;
     if (!p || !isFinite(p.x) || !isFinite(p.y)) { navPill.style.left = navPill.style.top = ''; navPill.classList.remove('placed'); return; }
