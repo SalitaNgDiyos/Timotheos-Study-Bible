@@ -592,24 +592,33 @@
     welcomeShown = true;
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const getCurBid = () => {
-      const p = window.PUI;
-      const ti = (p && p.par) ? p.par.top() : 0;
-      return (typeof views === 'function' && views()[ti] && views()[ti].bible) || (typeof state !== 'undefined' && state.settings && state.settings.openBibles && state.settings.openBibles[0]) || '';
+      try {
+        if (typeof state === 'undefined' || !state.settings) return '';
+        const p = window.PUI;
+        const ti = (p && p.par) ? p.par.top() : 0;
+        return (typeof views === 'function' && views()[ti] && views()[ti].bible) || (state.settings.openBibles && state.settings.openBibles[0]) || '';
+      } catch (_) { return ''; }
     };
     const buildSub = () => {
-      const p = window.PUI;
-      const ti = (p && p.par) ? p.par.top() : 0;
-      const refTxt = (p && p.rn && typeof state !== 'undefined' && state.ref) ? p.rn(state.ref) : ((p && p.par && p.par.label(ti)) || 'Resume your last passage');
-      const bibAbbr = (p && p.par && p.par.shortAbbr) ? p.par.shortAbbr(ti) : ((p && p.bibleAbbr && p.bibleAbbr()) || '');
-      return refTxt + (bibAbbr ? ' · ' + bibAbbr : '');
+      try {
+        if (typeof state === 'undefined' || !state.settings) return 'Resume your last passage';
+        const p = window.PUI;
+        const ti = (p && p.par) ? p.par.top() : 0;
+        const refTxt = (p && p.rn && state.ref) ? p.rn(state.ref) : ((p && p.par && p.par.label(ti)) || 'Resume your last passage');
+        const bibAbbr = (p && p.par && p.par.shortAbbr) ? p.par.shortAbbr(ti) : ((p && p.bibleAbbr && p.bibleAbbr()) || '');
+        return refTxt + (bibAbbr ? ' · ' + bibAbbr : '');
+      } catch (_) { return 'Resume your last passage'; }
     };
     const buildBibleOpts = () => {
-      const bs = getBibles(), cid = getCurBid();
-      return bs.map(b => {
-        const inf = (typeof state !== 'undefined' && state.infos && state.infos.get(b.id)) || {};
-        const lbl = (inf.abbr || b.abbr || b.name) + (inf.title && inf.title !== (inf.abbr || b.abbr) ? ` — ${inf.title}` : '');
-        return `<option value="${esc(b.id)}"${b.id === cid ? ' selected' : ''}>${esc(lbl)}</option>`;
-      }).join('');
+      try {
+        const bs = getBibles(); if (!bs.length) return '';
+        const cid = getCurBid();
+        return bs.map(b => {
+          const inf = (typeof state !== 'undefined' && state.infos && state.infos.get(b.id)) || {};
+          const lbl = (inf.abbr || b.abbr || b.name) + (inf.title && inf.title !== (inf.abbr || b.abbr) ? ` — ${inf.title}` : '');
+          return `<option value="${esc(b.id)}"${b.id === cid ? ' selected' : ''}>${esc(lbl)}</option>`;
+        }).join('');
+      } catch (_) { return ''; }
     };
     const chips = ['Peace', 'Strength', 'Wisdom', 'Comfort', 'Forgive', 'Hope', 'Faith', 'Grace'];
     const pickTopics = () => {
@@ -768,14 +777,14 @@
     const d = $('#skPick');
     if (d) d.classList.toggle('skp-light', !isDark);
     if (window.TwBars) { try { window.TwBars.set(isDark ? '#0d0f13' : '#faf7f0', !isDark); } catch (e) { /* none */ } }
-    if (lsGet('tw.welcomePrompt') !== '0') showWelcomePrompt(true);
     const t0 = Date.now();
     let timer = null, done = false;
     const finish = () => {
       if (done) return;
       done = true; pendingBoot = null; clearTimeout(timer);
       try { sessionStorage.removeItem('tw.bootReload'); } catch (e) { /* none */ }
-      try { apply(last); retiredNote(); if (wmCfg().welcomePrompt) showWelcomePrompt(false); } catch (e) { picker(false); }
+      try { apply(last); retiredNote(); } catch (e) { picker(false); }
+      try { if (wmCfg().welcomePrompt) showWelcomePrompt(false); } catch (_) {}
       root.classList.add('sk-boot-done');
       if (d) d.remove();
     };
@@ -798,6 +807,7 @@
     };
     pendingBoot = () => { tryFinish(); };
     go();
+    if (!done && lsGet('tw.welcomePrompt') !== '0') { try { showWelcomePrompt(true); } catch (_) {} }
   }
   // once, after a phone's Clear Tabs or Study Desk was replaced by Quiet Reader (the marker is set in tauri-shim/host.js)
   function retiredNote() {
