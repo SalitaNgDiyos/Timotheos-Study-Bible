@@ -4,7 +4,7 @@
 // node test/unit/mysword.test.js — MySword .mybible modules (Bible, commentary, dictionary, book, journal), built here as small SQLite files
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
 const { DatabaseSync } = require('node:sqlite');
-const mysword = require('../../app/lib/mysword'), bookmod = require('../../app/lib/bookmod'), importer = require('../../app/lib/importer');
+const mysword = require('../../app/lib/mysword'), bookmod = require('../../app/lib/bookmod'), importer = require('../../app/lib/importer'), modprops = require('../../app/lib/modprops');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const mk = (f, sql) => { const d = new DatabaseSync(f); d.exec(sql); d.close(); };
 (async () => {
@@ -23,6 +23,14 @@ const mk = (f, sql) => { const d = new DatabaseSync(f); d.exec(sql); d.close(); 
   ok(m.props._rules.length === 1 && m.props._rules[0] === '"teh" "the"', 'verse rule: ' + m.props._rules);
   ok(m.props.lang === 'tl', 'language');
   m.close();
+  // Module Properties / About reads Details + Details.Comments read-only for .bbl.mybible
+  const mp = await modprops.read(bbl);
+  ok(mp.format === 'MySword' && mp.kind === 'Bible' && mp.editable === false && mp.canCompact === false, 'modprops format/kind/readonly');
+  ok(mp.fields.some(f => f.key === 'description' && f.value === 'Test Bible'), 'modprops description');
+  ok(mp.fields.some(f => f.key === 'abbreviation' && f.value === 'TST'), 'modprops abbreviation');
+  ok(mp.fields.some(f => f.key === 'language' && f.value === 'tl'), 'modprops language');
+  ok(mp.aboutKey === 'comments' && mp.about.includes('About <i>this</i>'), 'modprops about from Details.Comments: ' + mp.about);
+  ok(mp.extra.some(e => e.key === 'strong' && e.value === '1'), 'modprops extra columns');
   // plain .mybible (notes) is not a module
   const notes = path.join(dir, 'notes.mybible'); mk(notes, 'create table Notes(x text)');
   ok(!importer.isModuleName('notes.mybible') && importer.isModuleName('a.bbl.mybible') && importer.isModuleName('a.cmt.mybible'), 'import name filter');
