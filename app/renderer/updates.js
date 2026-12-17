@@ -14,6 +14,8 @@ const TimotheosUpdates = (() => {
   const ELECTRON_TAG = 'https://api.github.com/repos/SalitaNgDiyos/Timotheos-Study-Bible/releases/tags/electron';
   const isElectronApp = () => !!(navigator.userAgent && /Electron\//i.test(navigator.userAgent));
   const isAndroidApp = () => !!(window.TimotheosHost && TimotheosHost.isAndroid) || ((window.TimotheosHost && TimotheosHost.info() || {}).platform === 'android');
+  const storeChannel = () => String((window.TIMOTHEOS_BUILD && window.TIMOTHEOS_BUILD.store) || '').trim().toLowerCase();
+  const isStoreBuild = () => !!storeChannel();
   const isTabletS = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'tablet-s');
   const isTabletSRelease = item => !!(item && (/^tablet-s$/i.test(String(item.tag_name || '')) || /^timotheos\s+tablet\s+s\b/i.test(String(item.name || ''))));
   const isTimotheosXpc = () => !!(window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase() === 'timotheos-xpc');
@@ -68,7 +70,7 @@ const TimotheosUpdates = (() => {
     if (os === 'android') {
       const fl = (window.TIMOTHEOS_BUILD && window.TIMOTHEOS_BUILD.flavor) || 'pinoy';
       if (fl === 'pinoy') return newest(/_Android_PinoyPackage\.apk$/i) || newest(/_Android\.apk$/i) || null;
-      if (fl === 'lxx-byz') return newest(/_Android_LXX\+Byz\.apk$/i) || newest(/_Android\.apk$/i) || null;
+      if (fl === 'english' || fl === 'lxx-byz') return newest(/_Android_EnglishPackage\.apk$/i) || newest(/_Android_LXX\+Byz\.apk$/i) || newest(/_Android\.apk$/i) || null;
       return newest(/_Android\.apk$/i) || newest(/\.apk$/i) || null;
     }
     if (useCh === 'electron') {
@@ -178,6 +180,11 @@ const TimotheosUpdates = (() => {
   }
   const notes = t => t ? `<h4>What is new</h4><pre class="upnotes">${E(t.length > 1800 ? t.slice(0, 1800) + '…' : t)}</pre>` : '';
   async function check() {
+    if (isStoreBuild()) {
+      const ch = storeChannel();
+      const storeLabel = ch === 'play' ? 'Google Play' : ch === 'fdroid' ? 'F-Droid' : 'your app store';
+      return TimotheosModules.messageBox('Updates', `<p>Installed: <b>${E(appTitle())} ${E(shown(here()))}</b></p><p>Updates for this edition of Timotheos are delivered automatically through <b>${E(storeLabel)}</b>.</p>`);
+    }
     if (window.TimotheosNet && !TimotheosNet.isAllowed(state.settings)) {
       if (!(await TimotheosNet.requireOnline('Check for updates'))) return;
     }
@@ -240,6 +247,7 @@ const TimotheosUpdates = (() => {
     setTimeout(() => go.focus(), 30);
   }
   async function startup() {
+    if (isStoreBuild()) return;
     const s = state.settings || {};
     if (window.TimotheosNet && !TimotheosNet.isAllowed(s)) return;
     if (s.updAuto === false || !net() || quiet()) return;
@@ -249,6 +257,6 @@ const TimotheosUpdates = (() => {
     if (s.updIgnore && compare(s.updIgnore, keyOf(r)) >= 0) return;   // "Ignore": this version is not offered again (a newer one is)
     notice(r);
   }
-  return { check, compare, read, fileFor, keyOf, here, startup, noteLines, channel, isTabletS, isTabletSRelease, isTimotheosXpc, isTimotheosXpcRelease, appTitle, TABLET_S_TAG, TIMOTHEOS_XPC_TAG };
+  return { check, compare, read, fileFor, keyOf, here, startup, noteLines, channel, isStoreBuild, storeChannel, isTabletS, isTabletSRelease, isTimotheosXpc, isTimotheosXpcRelease, appTitle, TABLET_S_TAG, TIMOTHEOS_XPC_TAG };
 })();
 window.TimotheosUpdates = TimotheosUpdates;

@@ -32,7 +32,7 @@ jobs:
           case "$T" in "Timotheos_$V build "*) ;; *) echo "No build of $V yet (today's build is: ${T:-none}): nothing to release."; exit 0 ;; esac
           SHA=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/test" -q .target_commitish)
           mkdir -p rel && gh release download test -R "$GITHUB_REPOSITORY" -D rel
-          for pat in '*_Android.apk' '*_Android_PinoyPackage.apk' '*_Android_LXX+Byz.apk'; do
+          for pat in '*_Android.apk' '*_Android_PinoyPackage.apk' '*_Android_EnglishPackage.apk' '*_Android_Store.apk' '*_Android_Play.aab'; do
             LATEST=$(ls -1 rel/$pat 2>/dev/null | sort -V | tail -1)
             [ -n "$LATEST" ] || continue
             for f in rel/$pat; do

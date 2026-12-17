@@ -12,9 +12,13 @@ on:
         type: boolean
         default: true
       build_android:
-        description: "Build Android APK"
+        description: "Build Android APKs and Google Play AAB"
         type: boolean
         default: true
+      build_fdroid:
+        description: "Also build F-Droid source-only APK (no prebuilt Piper binary)"
+        type: boolean
+        default: false
   push:
     branches: ["**"]
     paths-ignore: ["release-notes/**", "WHATSNEW.txt"]   # correcting notes alone does not rebuild (fix-notes.yml does that)
@@ -255,7 +259,7 @@ jobs:
           printf '\n-keep class com.k2fsa.sherpa.onnx.** { *; }\n-keepclassmembers class com.k2fsa.sherpa.onnx.** { *; }\n-keep class org.timotheos.bible.PiperEngine { *; }\n-keep class org.timotheos.bible.PiperEngine$* { *; }\n' >> src-tauri/gen/android/app/proguard-rules.pro
           printf '\nandroid {\n    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n            excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")\n        }\n    }\n}\n' >> "$G"
           grep -n -A4 "^dependencies {" "$G"
-          # Fetch latest eBible.org Brenton LXX (most recent UpdateDate: eng-Brenton) and English Majority Text Version (engemtv) for the LXX+Byz APK
+          # Fetch latest eBible.org Brenton LXX (most recent UpdateDate: eng-Brenton) and English Majority Text Version (engemtv) for the EnglishPackage APK
           mkdir -p bundled-lxxbyz unsigned
           curl -4 -fL "https://ebible.org/Scriptures/eng-Brenton_usfm.zip" -o bundled-lxxbyz/eng-Brenton_usfm.zip
           curl -4 -fL "https://ebible.org/Scriptures/engemtv_usfm.zip" -o bundled-lxxbyz/engemtv_usfm.zip
@@ -274,10 +278,40 @@ jobs:
           }
           build_flavor clean "Timotheos-android.apk"
           build_flavor pinoy "Timotheos-android-PinoyPackage.apk"
-          build_flavor lxx-byz "Timotheos-android-LXX+Byz.apk"
+          build_flavor english "Timotheos-android-EnglishPackage.apk"
+
+          # Store APK (IzzyOnDroid / Samsung Galaxy Store / Huawei AppGallery): strip self-updater permission & provider
+          sed -i '/REQUEST_INSTALL_PACKAGES/d' "$MF"
+          sed -i '/UpdateFileProvider/d' "$MF"
+          echo "=== Building Android Store APK (no self-updater) ==="
+          find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -delete 2>/dev/null || true
+          TIMOTHEOS_APK_FLAVOR="clean" TIMOTHEOS_STORE_BUILD="store" npx tauri android build --apk --target aarch64 --config "{\"bundle\":{\"android\":{\"versionCode\":$VC}}}"
+          STORE_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
+          "$BT/zipalign" -p -f 4 "$STORE_APK" "unsigned/Timotheos-android-Store.apk"
+
+          # Google Play AAB: also strip REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+          sed -i '/REQUEST_IGNORE_BATTERY_OPTIMIZATIONS/d' "$MF"
+          echo "=== Building Google Play AAB ==="
+          find src-tauri/gen/android/app/build/outputs/bundle -name '*.aab' -delete 2>/dev/null || true
+          TIMOTHEOS_APK_FLAVOR="clean" TIMOTHEOS_STORE_BUILD="play" npx tauri android build --aab --target aarch64 --config "{\"bundle\":{\"android\":{\"versionCode\":$VC}}}"
+          PLAY_AAB=$(find src-tauri/gen/android/app/build/outputs/bundle -name '*.aab' | head -1)
+          echo "built (play aab): $PLAY_AAB"
+          cp "$PLAY_AAB" "unsigned/Timotheos-android-Play.aab"
+
+          # Optional Official F-Droid APK (100% source-only, no prebuilt sherpa-onnx.aar)
+          if [ "${{ inputs.build_fdroid }}" = "true" ]; then
+            echo "=== Building F-Droid source-only APK (no prebuilt Piper binary) ==="
+            sed 's/__PKG__/org.timotheos.bible/' android/PiperEngine.stub.kt.tpl > "$(dirname "$MA")/PiperEngine.kt"
+            rm -f src-tauri/gen/android/app/libs/sherpa-onnx.aar
+            sed -i '/sherpa-onnx\.aar/d; /commons-compress/d' "$G"
+            find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -delete 2>/dev/null || true
+            TIMOTHEOS_APK_FLAVOR="clean" TIMOTHEOS_STORE_BUILD="fdroid" npx tauri android build --apk --target aarch64 --config "{\"bundle\":{\"android\":{\"versionCode\":$VC}}}"
+            FDROID_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
+            "$BT/zipalign" -p -f 4 "$FDROID_APK" "unsigned/Timotheos-android-FDroid.apk"
+          fi
           ls -lh unsigned
       # The private key is only in the repository's secrets. It gets a step of its own, so that the build tools above never see it.
-      - name: Sign the APKs with the private release key
+      - name: Sign the APKs and AAB with the private release key
         env:
           TIMOTHEOS_KEYSTORE_B64: ${{ secrets.TIMOTHEOS_KEYSTORE_B64 }}
           TIMOTHEOS_KEYSTORE_PASSWORD: ${{ secrets.TIMOTHEOS_KEYSTORE_PASSWORD }}
@@ -285,7 +319,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: timotheos-android
-          path: signed/Timotheos-android*.apk
+          path: |
+            signed/Timotheos-android*.apk
+            signed/Timotheos-android*.aab
 
   draft:
     # puts the built files in the pre-release "test" (today's build) whenever at least one platform succeeded and none failed.
@@ -323,12 +359,15 @@ jobs:
               *) cp "$f" "out/$(echo "$bn" | sed -E 's/_(x64-setup|x64|x86)\./_Windows_\1./; t; s/\.exe$/_Windows.exe/')" ;;
             esac
           done
-          for a in $(find dl -name '*.apk'); do
+          for a in $(find dl -name '*.apk' -o -name '*.aab'); do
             bn=$(basename "$a")
             case "$bn" in
+              *Play*.aab)     cp "$a" "out/Timotheos_${V}_Android_Play.aab" ;;
+              *Store*.apk)    cp "$a" "out/Timotheos_${V}_Android_Store.apk" ;;
+              *FDroid*.apk)   cp "$a" "out/Timotheos_${V}_Android_FDroid.apk" ;;
               *PinoyPackage*) cp "$a" "out/Timotheos_${V}_Android_PinoyPackage.apk" ;;
-              *LXX+Byz*)      cp "$a" "out/Timotheos_${V}_Android_LXX+Byz.apk" ;;
-              *)              cp "$a" "out/Timotheos_${V}_Android.apk" ;;
+              *EnglishPackage*) cp "$a" "out/Timotheos_${V}_Android_EnglishPackage.apk" ;;
+              *.apk)          cp "$a" "out/Timotheos_${V}_Android.apk" ;;
             esac
           done
           # AGPL: the complete source of exactly this build travels with its files
@@ -338,8 +377,8 @@ jobs:
           for f in out/Timotheos_${V}_*; do [ -e "$f" ] || continue; b=$(basename "$f"); mv "$f" "out/Timotheos_${V}_b${N}_${b#Timotheos_${V}_}"; done
           # a platform not built this time keeps only its single latest file from the build before
           mkdir -p prev
-          gh release download test -R "$GITHUB_REPOSITORY" -D prev -p '*.apk' -p '*_Linux_amd64.deb' -p '*_Linux_x64.tar.gz' -p '*_Windows_x64-setup.exe' -p '*_Windows_x64_Portable.zip' -p '*_app.asar' 2>/dev/null || true
-          for pat in '*_Android.apk' '*_Android_PinoyPackage.apk' '*_Android_LXX+Byz.apk' '*_Linux_amd64.deb' '*_Linux_x64.tar.gz' '*_Windows_x64-setup.exe' '*_Windows_x64_Portable.zip' '*_app.asar'; do
+          gh release download test -R "$GITHUB_REPOSITORY" -D prev -p '*.apk' -p '*.aab' -p '*_Linux_amd64.deb' -p '*_Linux_x64.tar.gz' -p '*_Windows_x64-setup.exe' -p '*_Windows_x64_Portable.zip' -p '*_app.asar' 2>/dev/null || true
+          for pat in '*_Android.apk' '*_Android_PinoyPackage.apk' '*_Android_EnglishPackage.apk' '*_Android_Store.apk' '*_Android_Play.aab' '*_Linux_amd64.deb' '*_Linux_x64.tar.gz' '*_Windows_x64-setup.exe' '*_Windows_x64_Portable.zip' '*_app.asar'; do
             ls out/$pat >/dev/null 2>&1 && continue
             latest=$(ls -1 prev/$pat 2>/dev/null | sort -V | tail -1)
             [ -n "$latest" ] && [ -e "$latest" ] && cp "$latest" out/ && echo "kept latest from the build before: $(basename "$latest")"
@@ -396,7 +435,10 @@ jobs:
           def bucket(name):
               low = name.lower()
               if low.endswith("_android_pinoypackage.apk"): return "apk-pinoy"
-              if low.endswith("_android_lxx+byz.apk"): return "apk-lxxbyz"
+              if low.endswith("_android_englishpackage.apk"): return "apk-english"
+              if low.endswith("_android_store.apk"): return "apk-store"
+              if low.endswith("_android_fdroid.apk"): return "apk-fdroid"
+              if low.endswith("_android_play.aab"): return "aab-play"
               if low.endswith(".apk"): return "apk-clean"
               if low.endswith("_linux_amd64.deb") or low.endswith(".deb"): return "deb"
               if low.endswith("_linux_x64.tar.gz") or low.endswith(".tar.gz"): return "targz"
@@ -404,7 +446,7 @@ jobs:
               if low.endswith("_windows_x64_portable.zip"): return "winzip"
               if low.endswith("_app.asar"): return "asar"
               if low.startswith("timotheos-source-") and low.endswith(".zip"): return "src"
-              if low.endswith("_windows_x64.zip") or low.endswith(".appimage"): return "obsolete"
+              if low.endswith("_windows_x64.zip") or low.endswith(".appimage") or low.endswith("_android_lxx+byz.apk"): return "obsolete"
               return None
           for r in rels:
               if r["id"] not in keep: continue
