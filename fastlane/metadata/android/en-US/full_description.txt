@@ -1,0 +1,12 @@
+Timotheos is a free, open-source, offline-first Bible study application with no ads, no tracking, and no account required.
+
+Read, compare, search, and annotate Scripture using your own library of Bible translations, commentaries, dictionaries, lexicons, devotionals, and study books.
+
+Key Features:
+- Broad Module Support: Open theWord (.ont/.ot/.nt/.cmt.twm/.dct.twm/.gbk.twm), e-Sword (.bblx/.bbli/.cmtx/.cmti/.dctx/.dcti), MySword (.mybible), SWORD (CrossWire Raw ZIP), and USFM 3.0 Bibles—plus import Word (.docx), LibreOffice (.odt), RTF, and plain text files.
+- Parallel Bibles & Word Study: Compare multiple translations side by side, inspect Strong's numbers, Greek/Hebrew morphology, lemmas, interlinear glosses, footnotes, and cross-references.
+- Fast Full-Text Search: Search across entire Bibles or your full reference Library with instant verse navigation.
+- Read Aloud: Listen to Scripture offline with lock-screen media controls and background playback.
+- Personal Study Tools: Take verse and topical notes, highlight and underline text, manage bookmarks and verse lists, and back up/restore your study data (.tmbak).
+- Customizable Reading Experience: Multiple themes, light/dark modes, Watchmaker skins, Quiet Time Mode, adjustable fonts, paragraph or verse-by-verse layout, and margins.
+- 100% Free & Open Source: Licensed under GNU AGPL-3.0-or-later. Source code available at https://github.com/SalitaNgDiyos/Timotheos-Study-Bible.
