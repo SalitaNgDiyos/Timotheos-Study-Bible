@@ -126,6 +126,7 @@ contextBridge.exposeInMainWorld('api', {
   parseRef: s => call('ref:parse', s),
   books: () => call('canon:books'),
   openExternal: u => call('shell:open', u),
+  sendThankYou: data => call('feedback:send', data),
   modProps: id => call('mod:props', id),
   modSave: (id, changes, about) => call('mod:save', id, changes, about),
   modCompress: (id, opts) => call('mod:compress', id, opts),
