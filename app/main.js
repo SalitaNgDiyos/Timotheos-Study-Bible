@@ -1144,7 +1144,35 @@ app.whenReady().then(async () => {
   handle('lookup', (kind, key, bibleId) => lib.lookup(kind, key, bibleId));
   handle('ref:parse', s => canon.parseRef(s));
   handle('canon:books', () => canon.BOOKS.map(b => canon.book(b[0])));
-  handle('shell:open', url => { if (/^https?:/.test(url)) shell.openExternal(url); return true; });
+  handle('shell:open', url => { if (/^(https?|mailto):/i.test(url)) shell.openExternal(url); return true; });
+
+  // "Say Thank You" note submission via Web3Forms (user-triggered only, never automatic).
+  // Set WEB3FORMS_ACCESS_KEY to your free key from https://web3forms.com/#start
+  const WEB3FORMS_ACCESS_KEY = '';
+  handle('feedback:send', async data => {
+    const d = data && typeof data === 'object' ? data : {};
+    const message = String(d.message || '').trim().slice(0, 4000);
+    if (!message) return { ok: false, error: 'Please write a short message first.' };
+    if (!WEB3FORMS_ACCESS_KEY) return { ok: false, unconfigured: true, error: 'Direct sending is not configured yet.' };
+    const name = String(d.name || '').trim().slice(0, 120) || 'Anonymous Timotheos User';
+    const location = String(d.location || '').trim().slice(0, 120);
+    const mood = String(d.mood || '').trim().slice(0, 40);
+    const body = {
+      access_key: WEB3FORMS_ACCESS_KEY,
+      subject: `Timotheos Thank You${mood ? ' (' + mood + ')' : ''} — ${name}`,
+      from_name: name,
+      message: `${mood ? 'Feeling: ' + mood + '\n' : ''}${location ? 'From: ' + location + '\n' : ''}${d.version ? 'App: Timotheos ' + String(d.version).slice(0, 40) + '\n' : ''}\n${message}`
+    };
+    try {
+      const res = await syncHttpReq('POST', 'https://api.web3forms.com/submit', { 'Content-Type': 'application/json', Accept: 'application/json' }, JSON.stringify(body));
+      let parsed = null;
+      try { parsed = JSON.parse(res.body || '{}'); } catch (_) {}
+      if (parsed && parsed.success === false) return { ok: false, error: parsed.message || 'Could not send right now.' };
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+  });
 
   // Native network, download, SHA-256, and installer bridge for Check for Updates & Download Modules
   const activeDownloads = new Map();
