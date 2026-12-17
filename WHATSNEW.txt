@@ -3,3 +3,4 @@ Timotheos 0.6.197
 - Updated the in-app User Guide with real screenshots and documentation for the latest Desktop, Smart TV, and Android features.
 - Options -> Read Aloud: fixed Piper natural voice dropdown showing (~undefined MB) instead of the voice size.
 - Book Search: improved contrast of matched-word highlights in dark themes.
+- Fixed empty panel spaces sometimes hiding Add Panel and Split Space buttons when nearby panel edges differed by less than a pixel.
