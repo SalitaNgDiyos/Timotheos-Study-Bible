@@ -241,10 +241,11 @@
   /** find all maximal non-overlapping empty rectangles (>= minW x minH) on the 4x3 workbench */
   function findEmptySpaces(areas, minW = MINW, minH = MINH) {
     const list = areas || [];
+    const TOL = 1e-6;
     const uniq = vals => {
       const s = vals.slice().sort((a, b) => a - b);
       const out = [];
-      for (const v of s) if (!out.length || v - out[out.length - 1] > EPS) out.push(v);
+      for (const v of s) if (!out.length || v - out[out.length - 1] > TOL) out.push(v);
       return out;
     };
     const xs = uniq([0, NC, ...list.flatMap(a => [a.x0, a.x1])]);
@@ -255,7 +256,7 @@
       const ym = (ys[iy] + ys[iy + 1]) / 2;
       return Array.from({ length: nx }, (_, ix) => {
         const xm = (xs[ix] + xs[ix + 1]) / 2;
-        return list.some(a => xm > a.x0 + EPS && xm < a.x1 - EPS && ym > a.y0 + EPS && ym < a.y1 - EPS);
+        return list.some(a => xm > a.x0 && xm < a.x1 && ym > a.y0 && ym < a.y1);
       });
     });
     const spaces = [];
@@ -890,8 +891,7 @@
       clearSelection();
       for (const t of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) el.removeEventListener(t, t === 'pointermove' ? move : up);
       for (const t of ['pointerup', 'pointercancel', 'mouseup', 'blur']) window.removeEventListener(t, up);
-      if (rerenderOnUp || detachMode) render();
-      else notifyLayoutChange(true);
+      render();
       saveSoon();
     };
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
