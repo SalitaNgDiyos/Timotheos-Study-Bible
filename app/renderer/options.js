@@ -813,7 +813,7 @@
         TimotheosSkins.setBibleMode(true, undefined, undefined, true, inc);
       }
     };
-    if ($('#wmWelcomePrompt')) $('#wmWelcomePrompt').onchange = () => set({ wmWelcomePrompt: $('#wmWelcomePrompt').checked });
+    if ($('#wmWelcomePrompt')) $('#wmWelcomePrompt').onchange = () => { const on = $('#wmWelcomePrompt').checked; try { localStorage.setItem('tw.welcomePrompt', on ? '1' : '0'); } catch (_) {} set({ wmWelcomePrompt: on }); };
     if ($('#wmTbmDevMode')) $('#wmTbmDevMode').onchange = () => set({ wmTbmDevMode: $('#wmTbmDevMode').checked });
     const col = (id, k) => { $(id).oninput = () => { A().colors[k] = $(id).value; set({}); }; };
     col('#colWoj', 'woj'); col('#colVnum', 'vnum'); col('#colStrong', 'strong'); col('#colSel', 'sel');

@@ -88,7 +88,7 @@
     const need = Math.min(Math.max(w(tl), w(rs)) + 2, Math.round(innerWidth * .5));
     if (root.style.getPropertyValue('--par-w') !== need + 'px') root.style.setProperty('--par-w', need + 'px');
   }
-  function refresh() { if (!cur) return; try { PUI.decorateAll(); } catch (e) { /* */ } try { strip(); } catch (e) { /* */ } const m = SK[cur].mod(); if (m && m.refresh) m.refresh(); }
+  function refresh() { if (!cur || document.hidden) return; try { PUI.decorateAll(); } catch (e) { /* */ } try { strip(); } catch (e) { /* */ } const m = SK[cur].mod(); if (m && m.refresh) m.refresh(); }
 
   /* ---- choosing ---- */
   function apply(k) {
@@ -102,7 +102,7 @@
     if (window.TimotheosSkinIcons) TimotheosSkinIcons.install(); fillStrip();
     SK[k].mod().mount(); PUI.decorateAll();
     lsSet('tw.ui', k); try { sessionStorage.setItem('tw.ui', k); } catch (e) { /* */ } if (typeof save === 'function' && state && state.settings) save({ androidUi: k });
-    clearInterval(timer); timer = setInterval(refresh, 400);
+    clearInterval(timer); timer = setInterval(refresh, 1500);
     window.dispatchEvent(new Event('resize'));
   }
   // the Options' own skins set data-theme back: the screen's own stays
@@ -580,33 +580,48 @@
     ['Daniel in the Lions’ Den', 'Deliverance through steadfast prayer', 27, 6, 16, 'Daniel 6:16']
   ];
   let welcomeShown = false;
-  function showWelcomePrompt() {
-    if (welcomeShown || !root.classList.contains('sk') || !wmCfg().welcomePrompt) return;
-    if (document.getElementById('pWelcome')) return;
-    const allBibles = (typeof state !== 'undefined' && state.modules && state.modules.bibles) || [];
-    if (!allBibles.length) return;   // wait for modules (or let empty-state show Import / Restore directly)
+  let welcomeHydrate = null;
+  function showWelcomePrompt(early) {
+    if (welcomeShown) { if (welcomeHydrate) welcomeHydrate(); return; }
+    if (!early && !root.classList.contains('sk')) return;
+    if (early ? (lsGet('tw.welcomePrompt') === '0') : !wmCfg().welcomePrompt) return;
+    if (document.getElementById('pWelcome')) { if (welcomeHydrate) welcomeHydrate(); return; }
+    const getBibles = () => (typeof state !== 'undefined' && state.modules && state.modules.bibles) || [];
+    const allBibles = getBibles();
+    if (!early && !allBibles.length) return;   // wait for modules (or let empty-state show Import / Restore directly)
     welcomeShown = true;
-    const p = window.PUI;
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const ti = (p && p.par) ? p.par.top() : 0;
-    const refTxt = (p && p.rn && typeof state !== 'undefined' && state.ref) ? p.rn(state.ref) : ((p && p.par && p.par.label(ti)) || 'Last passage');
-    const bibAbbr = (p && p.par && p.par.shortAbbr) ? p.par.shortAbbr(ti) : ((p && p.bibleAbbr && p.bibleAbbr()) || 'Bible');
-    const curBid = (typeof views === 'function' && views()[ti] && views()[ti].bible) || (typeof state !== 'undefined' && state.settings && state.settings.openBibles && state.settings.openBibles[0]) || '';
-    const bibleOpts = allBibles.map(b => {
-      const inf = (typeof state !== 'undefined' && state.infos && state.infos.get(b.id)) || {};
-      const lbl = (inf.abbr || b.abbr || b.name) + (inf.title && inf.title !== (inf.abbr || b.abbr) ? ` — ${inf.title}` : '');
-      return `<option value="${esc(b.id)}"${b.id === curBid ? ' selected' : ''}>${esc(lbl)}</option>`;
-    }).join('');
+    const getCurBid = () => {
+      const p = window.PUI;
+      const ti = (p && p.par) ? p.par.top() : 0;
+      return (typeof views === 'function' && views()[ti] && views()[ti].bible) || (typeof state !== 'undefined' && state.settings && state.settings.openBibles && state.settings.openBibles[0]) || '';
+    };
+    const buildSub = () => {
+      const p = window.PUI;
+      const ti = (p && p.par) ? p.par.top() : 0;
+      const refTxt = (p && p.rn && typeof state !== 'undefined' && state.ref) ? p.rn(state.ref) : ((p && p.par && p.par.label(ti)) || 'Resume your last passage');
+      const bibAbbr = (p && p.par && p.par.shortAbbr) ? p.par.shortAbbr(ti) : ((p && p.bibleAbbr && p.bibleAbbr()) || '');
+      return refTxt + (bibAbbr ? ' · ' + bibAbbr : '');
+    };
+    const buildBibleOpts = () => {
+      const bs = getBibles(), cid = getCurBid();
+      return bs.map(b => {
+        const inf = (typeof state !== 'undefined' && state.infos && state.infos.get(b.id)) || {};
+        const lbl = (inf.abbr || b.abbr || b.name) + (inf.title && inf.title !== (inf.abbr || b.abbr) ? ` — ${inf.title}` : '');
+        return `<option value="${esc(b.id)}"${b.id === cid ? ' selected' : ''}>${esc(lbl)}</option>`;
+      }).join('');
+    };
     const chips = ['Peace', 'Strength', 'Wisdom', 'Comfort', 'Forgive', 'Hope', 'Faith', 'Grace'];
-    const availBooks = new Set((typeof state !== 'undefined' && state.nav || []).map(x => x.id));
-    const topicPool = INTERESTING_TOPICS.filter(t => !availBooks.size || availBooks.has(t[2]));
     const pickTopics = () => {
+      const availBooks = new Set((typeof state !== 'undefined' && state.nav || []).map(x => x.id));
+      const topicPool = INTERESTING_TOPICS.filter(t => !availBooks.size || availBooks.has(t[2]));
       const arr = (topicPool.length ? topicPool : INTERESTING_TOPICS).slice();
       for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
       return arr.slice(0, 6);
     };
     const renderTopics = () => pickTopics().map(([title, sub, b, c, v, refLbl]) =>
       `<button type="button" class="pw-topic" data-pw-go="${b}.${c}.${v}"><strong>${esc(title)}</strong><small>${esc(sub)} · <em>${esc(refLbl)}</em></small></button>`).join('');
+    const bibleOpts = buildBibleOpts();
     const el = document.createElement('div');
     el.id = 'pWelcome';
     el.innerHTML = `<div class="pw-card">
@@ -616,7 +631,7 @@
         <div class="pw-choices">
           <button type="button" class="pw-choice" data-pw="last">
             <strong>Go back to last session</strong>
-            <small>${esc(refTxt)}${bibAbbr ? ' · ' + esc(bibAbbr) : ''}</small>
+            <small class="pw-last-sub">${esc(buildSub())}</small>
           </button>
           <button type="button" class="pw-choice pw-accent" data-pw="mind">
             <strong>What’s on your mind?</strong>
@@ -642,7 +657,7 @@
             <button type="button" class="pw-sc" data-pw-sc="all">All Bibles</button>
             <button type="button" class="pw-sc" data-pw-sc="books">Books &amp; Library</button>
           </div>
-          ${bibleOpts ? `<select id="pwBibleSel" class="pw-bsel" aria-label="Choose Bible to search">${bibleOpts}</select>` : ''}
+          <select id="pwBibleSel" class="pw-bsel${bibleOpts ? '' : ' hidden'}" aria-label="Choose Bible to search">${bibleOpts}</select>
         </div>
         <div class="pw-acts">
           <button type="button" class="pw-btn" data-pw="back">Back</button>
@@ -664,14 +679,30 @@
     </div>`;
     document.body.appendChild(el);
     let scope = 'cur';
-    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 180); };
+    welcomeHydrate = () => {
+      if (!el.isConnected) return;
+      const sub = el.querySelector('.pw-last-sub');
+      if (sub) sub.textContent = buildSub();
+      const bsel = el.querySelector('#pwBibleSel');
+      if (bsel) {
+        const opts = buildBibleOpts();
+        if (opts) {
+          const prev = bsel.value;
+          bsel.innerHTML = opts;
+          if (prev && bsel.querySelector(`option[value="${CSS.escape(prev)}"]`)) bsel.value = prev;
+          bsel.classList.remove('hidden');
+          bsel.style.display = scope === 'cur' ? '' : 'none';
+        }
+      }
+    };
+    const close = () => { welcomeHydrate = null; el.classList.add('out'); setTimeout(() => el.remove(), 180); };
     const showStep = n => { el.querySelectorAll('.pw-step').forEach(s => s.classList.toggle('hidden', s.dataset.step !== String(n))); };
     const runSearch = () => {
       const inp = el.querySelector('#pwWords');
       const q = (inp ? inp.value : '').trim();
       if (!q) { if (inp) inp.focus(); return; }
       const bsel = el.querySelector('#pwBibleSel');
-      const targetBid = (bsel && bsel.value) || curBid;
+      const targetBid = (bsel && bsel.value) || getCurBid();
       close();
       if (window.PUI && PUI.search) {
         if (scope === 'books') PUI.search({ q, mode: 'books' });
@@ -686,9 +717,11 @@
         return;
       }
       if (e.target && e.target.id === 'pwEnableCb') {
+        const on = !!e.target.checked;
+        lsSet('tw.welcomePrompt', on ? '1' : '0');
         const O = window.TimotheosOptions;
         if (O && O.appearance) {
-          const a = O.appearance(); a.wmWelcomePrompt = !!e.target.checked;
+          const a = O.appearance(); a.wmWelcomePrompt = on;
           if (typeof save === 'function' && state && state.settings) save({ appearance: a });
         }
       }
@@ -735,15 +768,16 @@
     const d = $('#skPick');
     if (d) d.classList.toggle('skp-light', !isDark);
     if (window.TwBars) { try { window.TwBars.set(isDark ? '#0d0f13' : '#faf7f0', !isDark); } catch (e) { /* none */ } }
+    if (lsGet('tw.welcomePrompt') !== '0') showWelcomePrompt(true);
     const t0 = Date.now();
     let timer = null, done = false;
     const finish = () => {
       if (done) return;
       done = true; pendingBoot = null; clearTimeout(timer);
       try { sessionStorage.removeItem('tw.bootReload'); } catch (e) { /* none */ }
+      try { apply(last); retiredNote(); if (wmCfg().welcomePrompt) showWelcomePrompt(false); } catch (e) { picker(false); }
       root.classList.add('sk-boot-done');
       if (d) d.remove();
-      try { apply(last); retiredNote(); setTimeout(showWelcomePrompt, 120); } catch (e) { picker(false); }
     };
     const isReady = () => !!(window.PUI && window.TimotheosPhone && typeof state !== 'undefined' && state.settings && (document.querySelector('.bv') || ($('#empty') && !$('#empty').classList.contains('hidden'))));
     const tryFinish = () => { if (!done && isReady()) finish(); };
@@ -776,7 +810,16 @@
   }
   function onAppReady() {
     if (pendingBoot) pendingBoot();
-    if (!welcomeShown && root.classList.contains('sk')) setTimeout(showWelcomePrompt, 60);
+    const wpOn = wmCfg().welcomePrompt;
+    lsSet('tw.welcomePrompt', wpOn ? '1' : '0');
+    const pw = document.getElementById('pWelcome');
+    const hasBibles = !!(typeof state !== 'undefined' && state.modules && state.modules.bibles && state.modules.bibles.length);
+    if (pw) {
+      if (!wpOn || !hasBibles) { welcomeHydrate = null; pw.remove(); }
+      else if (welcomeHydrate) welcomeHydrate();
+    } else if (!welcomeShown && root.classList.contains('sk') && wpOn && hasBibles) {
+      showWelcomePrompt(false);
+    }
     // the old two-Bible split (top and bottom) is no longer offered (0.6.126): a split left on is closed
     setTimeout(() => { try { if (root.classList.contains('mobile') && window.TimotheosPhone && TimotheosPhone.splitId()) parallel(false); } catch (e) { /* */ } }, 1200);
   }

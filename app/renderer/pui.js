@@ -280,7 +280,7 @@
       navPill.addEventListener('click', e => { if (navPill._dragged) { navPill._dragged = false; e.stopPropagation(); return; } const b = e.target.closest('[data-nav]'); if (b && !b.disabled) { if (b.dataset.nav === 'menu') navPillMenu(); else navGo(+b.dataset.nav); } });
       document.body.appendChild(navPill);
       pillDrag(navPill); placePill(); window.addEventListener('resize', placePill);
-      document.addEventListener('scroll', () => { navPill.classList.add('fade'); clearTimeout(navFade); navFade = setTimeout(() => navPill.classList.remove('fade'), 700); }, true);
+      document.addEventListener('scroll', () => { if (!navPill.classList.contains('fade')) navPill.classList.add('fade'); clearTimeout(navFade); navFade = setTimeout(() => navPill.classList.remove('fade'), 700); }, { capture: true, passive: true });
     }
     navPill.classList.remove('hidden');
     navPill.querySelector('[data-nav="-1"]').disabled = !navBack.length;
@@ -1497,7 +1497,9 @@
     // Touch and hold anywhere brings the bars (dock, top buttons) back; a swipe up or down anywhere sends them away again.
     // A hold on a verse still opens that verse's tools, which cover the bars anyway.
     (() => {
-      let hx = 0, hy = 0, ht = null, fired = false;
+      let hx = 0, hy = 0, ht = null, fired = false, safeB = 0;
+      const syncSafeB = () => { safeB = parseFloat(getComputedStyle(root).getPropertyValue('--safe-b')) || 0; };
+      syncSafeB(); window.addEventListener('resize', syncSafeB, { passive: true });
       const busy = () => root.classList.contains('pg-open') || root.classList.contains('sk-dlg') || root.classList.contains('sk-selecting') || !!document.getElementById('pSheet');
       const bars = on => { off(!on); if (window.SkinA && root.classList.contains('sk-a')) { try { window.SkinA.showChrome(on, on); } catch (x) {} } };
       document.addEventListener('touchstart', e => { clearTimeout(ht); fired = false; if (!root.classList.contains('sk') || e.touches.length !== 1 || busy() || (e.target && e.target.closest && e.target.closest('#pNavPill'))) return;
@@ -1505,7 +1507,7 @@
         ht = setTimeout(() => { if (busy()) return; fired = true; bars(true); }, 560); }, { capture: true, passive: true });
       document.addEventListener('touchmove', e => { const t = e.touches[0]; if (!t) return; const dx = t.clientX - hx, dy = t.clientY - hy;
         if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearTimeout(ht);
-        if (!fired && root.classList.contains('sk') && !busy() && hy < innerHeight - (parseFloat(getComputedStyle(root).getPropertyValue('--safe-b')) || 0) - 64 && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.2) { bars(false); } }, { capture: true, passive: true });
+        if (!fired && root.classList.contains('sk') && !busy() && hy < innerHeight - safeB - 64 && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.2) { bars(false); } }, { capture: true, passive: true });
       document.addEventListener('touchend', () => clearTimeout(ht), { capture: true, passive: true });
       document.addEventListener('touchcancel', () => clearTimeout(ht), { capture: true, passive: true });
     })();
@@ -1523,7 +1525,7 @@
     window.PUI_over = over;
     const later = () => { if (!pend) { pend = true; requestAnimationFrame(over); } };
     new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    window.addEventListener('load', () => { if (!root.classList.contains('mobile') && !root.classList.contains('sk')) return; new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); });
+    window.addEventListener('load', () => { if (!root.classList.contains('mobile') && !root.classList.contains('sk')) return; new MutationObserver(later).observe(document.body, { childList: true }); const dObs = new MutationObserver(later); ['modal', 'optionsDlg', 'propsDlg'].forEach(i => { const d = document.getElementById(i); if (d) dObs.observe(d, { attributes: true, attributeFilter: ['class'] }); }); });
   })();
   /* ---- popups that the old screens open (view menus, the Bible list, dialogs, Study Desk's panels) can be dragged back too ---- */
   let lastTap = null;
@@ -1572,8 +1574,10 @@
   window.PUI_wpOff = el => { const r = el.getBoundingClientRect(); const vis = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)); return vis < r.width * r.height * 0.5; };
   // swiping up from the bottom edge brings the hidden bottom bar (tab bar, capsule, dock) back
   (() => {
-    let y0 = null, x0 = 0;
-    document.addEventListener('touchstart', e => { y0 = null; if (!root.classList.contains('sk') || e.touches.length !== 1) return; const t = e.touches[0]; const safe = parseFloat(getComputedStyle(root).getPropertyValue('--safe-b')) || 0; if (t.clientY >= innerHeight - safe - 64) { y0 = t.clientY; x0 = t.clientX; } }, { capture: true, passive: true });
+    let y0 = null, x0 = 0, safeB2 = 0;
+    const syncSafeB2 = () => { safeB2 = parseFloat(getComputedStyle(root).getPropertyValue('--safe-b')) || 0; };
+    syncSafeB2(); window.addEventListener('resize', syncSafeB2, { passive: true });
+    document.addEventListener('touchstart', e => { y0 = null; if (!root.classList.contains('sk') || e.touches.length !== 1) return; const t = e.touches[0]; if (t.clientY >= innerHeight - safeB2 - 64) { y0 = t.clientY; x0 = t.clientX; } }, { capture: true, passive: true });
     document.addEventListener('touchmove', e => { if (y0 == null) return; const t = e.touches[0]; if (y0 - t.clientY > 26 && Math.abs(t.clientX - x0) < y0 - t.clientY) { y0 = null; if (window.PUI_bars) window.PUI_bars(false); } }, { capture: true, passive: true });
     document.addEventListener('touchend', () => { y0 = null; }, { capture: true, passive: true });
   })();
