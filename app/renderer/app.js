@@ -199,7 +199,7 @@ function runCommand(cmd) {
     search: () => { openTab('search', true); if (window.TimotheosSearch) TimotheosSearch.onOpen(true, { mode: 'word', target: 'bibles' }); }, verseSearch: () => { openTab('search', true); if (window.TimotheosSearch) TimotheosSearch.onOpen(true, { mode: 'verse' }); }, bookSearch: () => { openTab('search', true); if (window.TimotheosSearch) TimotheosSearch.onOpen(true, { mode: 'word', target: 'books' }); },
     exportTopics: () => TimotheosTools.exportTopics(),
     printTopic: () => TimotheosTools.printTopic(), clipmon: () => TimotheosTools.setClipmon(!TimotheosTools.clipOn()),
-    voices: () => TimotheosSpeech.voicesDialog(), presentTv: () => window.TimotheosTv && TimotheosTv.openModal(), goto: () => { const p = document.querySelector('.dgroup.isbv .navpill') || document.querySelector('.navpill'); if (p && window.TimotheosNav) TimotheosNav.openNavPopover('book', p); }, about,
+    voices: () => TimotheosSpeech.voicesDialog(), presentTv: () => window.TimotheosTv && TimotheosTv.openModal(), goto: () => { const p = document.querySelector('.dgroup.isbv .navpill') || document.querySelector('.navpill'); if (p && window.TimotheosNav) TimotheosNav.openNavPopover('book', p); }, about, thankYou,
     options: () => TimotheosOptions.open(), skins: () => TimotheosOptions.open('look'), panels: () => TimotheosOptions.togglePanelsDialog(), detachEdges: () => TimotheosOptions.toggleDetachEdges(), resetLayout: () => { TimotheosDock.applyPreset('classic'); flashMsg('Panel layout reset'); },
     changeScreen: () => { if (window.TimotheosSkins && TimotheosSkins.picker) TimotheosSkins.picker(true); },
     // undo / redo of the layout: only while the Layout & Panels window is open (its arrows, or Ctrl+Alt+Z / Ctrl+Alt+Y)
@@ -2354,6 +2354,7 @@ function about() {
     <tr><th>Source code</th><td>The complete source code of this version is free for anyone who has this program: <a class="link" data-href="https://github.com/SalitaNgDiyos/Timotheos">https://github.com/SalitaNgDiyos/Timotheos</a> (each release there is named with its build number and commit).</td></tr>
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
     <tr><th>Updates</th><td><button type="button" class="pill" id="aboutUpdates">Check for updates</button> <span class="small">Looks up the newest release on GitHub: when you press this, and quietly when Timotheos starts (you can turn that off there).</span></td></tr>
+    <tr><th>Say Thank You</th><td><button type="button" class="pill" id="aboutThankYou">Say Thank You…</button> <span class="small">Share how Timotheos has helped your study of God’s Word. Nothing is sent automatically.</span></td></tr>
     <tr><th>Problem report</th><td><button type="button" class="pill" id="aboutReport">Copy problem report</button> <span class="small">The version, this device, how the Bible views are set, the last buttons used and any errors, as text to paste when you report a problem. Nothing is sent.</span></td></tr>
     <tr><th>Program folder</th><td><code class="sel">${esc(s.appDir || '')}</code></td></tr>
     <tr><th>Your data folder</th><td><code class="sel">${esc(s.userDataDir || '')}</code>${s.portable ? ' (portable mode)' : ''}</td></tr>
@@ -2371,9 +2372,117 @@ function about() {
     });
     const rp = $('#aboutReport'); if (rp) rp.onclick = () => TimotheosReport.copy();
     const ub = $('#aboutUpdates'); if (ub) ub.onclick = () => { const c = document.querySelector('#modalBtns button'); if (c) c.click(); setTimeout(() => runCommand('checkUpdates'), 120); };
+    const ty = $('#aboutThankYou'); if (ty) ty.onclick = () => { const c = document.querySelector('#modalBtns button'); if (c) c.click(); setTimeout(() => thankYou(), 120); };
     const q = $('#aboutVerse'); if (!q) return;
     const flip = () => { const l = q.dataset.l === 'fil' ? 'en' : 'fil'; q.dataset.l = l; q.innerHTML = verse(l); save({ aboutVerse: l }); };
     q.onclick = flip; q.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
+  }, 0);
+  return p;
+}
+
+function thankYou() {
+  const s = state.settings || {};
+  const ver = (s.version || '0.6.197') + (window.TIMOTHEOS_BUILD && TIMOTHEOS_BUILD.n ? ' b' + TIMOTHEOS_BUILD.n : '');
+  const moods = [
+    ['Blessed', '🙏 Blessed'],
+    ['Helpful', '😊 Helpful'],
+    ['Love it', '❤️ Love it'],
+    ['Suggestion', '💡 Suggestion']
+  ];
+  const html = `<div class="ty-wrap">
+    <p class="ty-intro">Timotheos is—and will always be—<b>100% free</b>. If this app has blessed your Bible study, feel free to leave a short note below! Nothing is sent automatically; only what you write here is sent when you press <b>Send Thank You</b>.</p>
+    <div class="ty-moods" role="group" aria-label="How does Timotheos feel to you?">
+      ${moods.map(([v, l]) => `<button type="button" class="pill ty-mood" data-mood="${esc(v)}">${l}</button>`).join('')}
+    </div>
+    <div class="ty-fields">
+      <div class="ty-row">
+        <label><span>Your name <small>(optional)</small></span><input type="text" id="tyName" maxlength="120" placeholder="e.g. Juan or leave blank"></label>
+        <label><span>City / Country <small>(optional)</small></span><input type="text" id="tyLoc" maxlength="120" placeholder="e.g. Cebu, Philippines"></label>
+      </div>
+      <label class="ty-msg"><span>Your note</span><textarea id="tyMsg" rows="4" maxlength="4000" placeholder="Share how Timotheos has helped your study of God’s Word…"></textarea></label>
+    </div>
+    <div class="ty-actions">
+      <button type="button" class="primary" id="tySend">Send Thank You</button>
+      <button type="button" class="pill" id="tyCopy">Copy message</button>
+      <button type="button" class="pill" id="tyMail">Open email app</button>
+    </div>
+    <p class="small ty-status" id="tyStatus" aria-live="polite"></p>
+    <blockquote class="ty-remark">“Maraming salamat! Reading your notes and knowing that Timotheos helps you spend time in God’s Word is the greatest encouragement of all. May the Lord richly bless your study of His Scripture!”<cite>— Edmund P. Valdez</cite></blockquote>
+  </div>`;
+  const p = TimotheosModules.modal('Say Thank You', html, [{ label: 'Close', value: true }], true);
+  setTimeout(() => {
+    const box = document.querySelector('#modal .box');
+    if (!box) return;
+    let selectedMood = '';
+    const st = box.querySelector('#tyStatus');
+    const nameEl = box.querySelector('#tyName');
+    const locEl = box.querySelector('#tyLoc');
+    const msgEl = box.querySelector('#tyMsg');
+    const sendBtn = box.querySelector('#tySend');
+    const copyBtn = box.querySelector('#tyCopy');
+    const mailBtn = box.querySelector('#tyMail');
+    const buildPlain = () => {
+      const msg = (msgEl && msgEl.value || '').trim();
+      const nm = (nameEl && nameEl.value || '').trim();
+      const lc = (locEl && locEl.value || '').trim();
+      return [selectedMood ? `Feeling: ${selectedMood}` : '', nm ? `Name: ${nm}` : '', lc ? `From: ${lc}` : '', `App: Timotheos ${ver}`, '', msg].filter((x, i, a) => x || (i === a.length - 2 && msg)).join('\n');
+    };
+    box.querySelectorAll('.ty-mood').forEach(b => b.onclick = () => {
+      selectedMood = selectedMood === b.dataset.mood ? '' : b.dataset.mood;
+      box.querySelectorAll('.ty-mood').forEach(x => x.classList.toggle('on', x.dataset.mood === selectedMood));
+    });
+    if (copyBtn) copyBtn.onclick = async () => {
+      const msg = (msgEl && msgEl.value || '').trim();
+      if (!msg) { if (st) st.textContent = 'Write a short note first so there is something to copy.'; if (msgEl) msgEl.focus(); return; }
+      try { await navigator.clipboard.writeText(buildPlain()); if (st) st.textContent = 'Message copied to clipboard! You can paste it into an email to malayangbiblia@gmail.com.'; }
+      catch (_) { if (st) st.textContent = 'Could not access clipboard; you can select and copy your note above.'; }
+    };
+    if (mailBtn) mailBtn.onclick = () => {
+      const msg = (msgEl && msgEl.value || '').trim();
+      const subj = encodeURIComponent(`Timotheos Thank You${selectedMood ? ' (' + selectedMood + ')' : ''}`);
+      const body = encodeURIComponent(msg ? buildPlain() : `App: Timotheos ${ver}\n\n`);
+      const href = `mailto:malayangbiblia@gmail.com?subject=${subj}&body=${body}`;
+      if (window.api && api.openExternal) api.openExternal(href);
+      else window.location.href = href;
+      if (st) st.textContent = 'Opening your email app addressed to malayangbiblia@gmail.com…';
+    };
+    if (sendBtn) sendBtn.onclick = async () => {
+      const msg = (msgEl && msgEl.value || '').trim();
+      if (!msg) { if (st) st.textContent = 'Please write a short note before sending.'; if (msgEl) msgEl.focus(); return; }
+      if (window.TimotheosNetGate && TimotheosNetGate.requireOnline) {
+        const okNet = await TimotheosNetGate.requireOnline('Say Thank You');
+        if (!okNet) {
+          if (st) st.textContent = 'Offline Mode is on — you can still use "Copy message" or "Open email app" anytime.';
+          return;
+        }
+      }
+      sendBtn.disabled = true;
+      if (st) st.textContent = 'Sending your note…';
+      try {
+        const res = (window.api && api.sendThankYou) ? await api.sendThankYou({
+          mood: selectedMood,
+          name: nameEl ? nameEl.value.trim() : '',
+          location: locEl ? locEl.value.trim() : '',
+          message: msg,
+          version: ver
+        }) : { ok: false, unconfigured: true };
+        if (res && res.ok) {
+          if (st) st.innerHTML = '<b>Thank you! Your note has been sent.</b> Maraming salamat for your encouragement!';
+          if (msgEl) msgEl.value = '';
+          selectedMood = '';
+          box.querySelectorAll('.ty-mood').forEach(x => x.classList.remove('on'));
+        } else if (res && res.unconfigured) {
+          if (st) st.textContent = 'Direct sending is not enabled in this build yet — please use "Open email app" or "Copy message" to send to malayangbiblia@gmail.com.';
+        } else {
+          if (st) st.textContent = `Could not send online (${(res && res.error) || 'no connection'}). You can use "Copy message" or "Open email app" instead.`;
+        }
+      } catch (err) {
+        if (st) st.textContent = `Could not send online (${err && err.message ? err.message : 'no connection'}). You can use "Copy message" or "Open email app" instead.`;
+      } finally {
+        sendBtn.disabled = false;
+      }
+    };
+    if (msgEl) msgEl.focus();
   }, 0);
   return p;
 }

@@ -69,6 +69,7 @@
         ['Keyboard Shortcuts', '', 'keys', 'keyboard'],
         '-',
         ['Check for Updates…', '', 'checkUpdates'],
+        ['Say Thank You…', '', 'thankYou'],
         ['About Timotheos', '', 'about'],
       ]],
     ];
