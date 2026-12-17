@@ -259,10 +259,11 @@ jobs:
           printf '\n-keep class com.k2fsa.sherpa.onnx.** { *; }\n-keepclassmembers class com.k2fsa.sherpa.onnx.** { *; }\n-keep class org.timotheos.bible.PiperEngine { *; }\n-keep class org.timotheos.bible.PiperEngine$* { *; }\n' >> src-tauri/gen/android/app/proguard-rules.pro
           printf '\nandroid {\n    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n            excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")\n        }\n    }\n}\n' >> "$G"
           grep -n -A4 "^dependencies {" "$G"
-          # Fetch latest eBible.org Brenton LXX (most recent UpdateDate: eng-Brenton) and English Majority Text Version (engemtv) for the EnglishPackage APK
+          # Fetch latest eBible.org Brenton LXX (eng-Brenton), English Majority Text Version (engemtv), and KJVA (eng-kjv) for EnglishPackage & Google Play AAB
           mkdir -p bundled-lxxbyz unsigned
           curl -4 -fL "https://ebible.org/Scriptures/eng-Brenton_usfm.zip" -o bundled-lxxbyz/eng-Brenton_usfm.zip
           curl -4 -fL "https://ebible.org/Scriptures/engemtv_usfm.zip" -o bundled-lxxbyz/engemtv_usfm.zip
+          curl -4 -fL "https://ebible.org/Scriptures/eng-kjv_usfm.zip" -o bundled-lxxbyz/eng-kjv_usfm.zip
           ls -lh bundled-lxxbyz
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           VC=$((100000 + GITHUB_RUN_NUMBER))
@@ -293,7 +294,7 @@ jobs:
           sed -i '/REQUEST_IGNORE_BATTERY_OPTIMIZATIONS/d' "$MF"
           echo "=== Building Google Play AAB ==="
           find src-tauri/gen/android/app/build/outputs/bundle -name '*.aab' -delete 2>/dev/null || true
-          TIMOTHEOS_APK_FLAVOR="clean" TIMOTHEOS_STORE_BUILD="play" npx tauri android build --aab --target aarch64 --config "{\"bundle\":{\"android\":{\"versionCode\":$VC}}}"
+          TIMOTHEOS_APK_FLAVOR="play" TIMOTHEOS_STORE_BUILD="play" npx tauri android build --aab --target aarch64 --config "{\"bundle\":{\"android\":{\"versionCode\":$VC}}}"
           PLAY_AAB=$(find src-tauri/gen/android/app/build/outputs/bundle -name '*.aab' | head -1)
           echo "built (play aab): $PLAY_AAB"
           cp "$PLAY_AAB" "unsigned/Timotheos-android-Play.aab"

@@ -23,31 +23,30 @@ await build({
 });
 fs.cpSync(path.join(root, 'app', 'renderer'), dist, { recursive: true });
 fs.copyFileSync(shim('host.css'), path.join(dist, 'host.css'));
-// APK starter-module flavor: 'clean' (no prepacked modules), 'pinoy' (app/renderer/bundled/*), 'english' (bundled-lxxbyz/*)
+// APK starter-module flavor: 'clean' (none), 'pinoy' (app/renderer/bundled/*), 'english' (bundled-lxxbyz/*), 'play' (both)
 const apkFlavor = String(process.env.TIMOTHEOS_APK_FLAVOR || 'pinoy').trim().toLowerCase();
 const distBundled = path.join(dist, 'bundled');
 fs.rmSync(distBundled, { recursive: true, force: true });
 let bundledFiles = [];
+const copyBundledDir = srcDir => {
+  if (!fs.existsSync(srcDir)) return;
+  fs.mkdirSync(distBundled, { recursive: true });
+  for (const f of fs.readdirSync(srcDir).sort()) {
+    if (f === 'manifest.json' || f.startsWith('.')) continue;
+    const full = path.join(srcDir, f);
+    if (fs.statSync(full).isFile() && !bundledFiles.includes(f)) {
+      fs.copyFileSync(full, path.join(distBundled, f));
+      bundledFiles.push(f);
+    }
+  }
+};
 if (apkFlavor === 'pinoy') {
-  const srcDir = path.join(root, 'app', 'renderer', 'bundled');
-  if (fs.existsSync(srcDir)) {
-    fs.mkdirSync(distBundled, { recursive: true });
-    for (const f of fs.readdirSync(srcDir).sort()) {
-      if (f === 'manifest.json' || f.startsWith('.')) continue;
-      const full = path.join(srcDir, f);
-      if (fs.statSync(full).isFile()) { fs.copyFileSync(full, path.join(distBundled, f)); bundledFiles.push(f); }
-    }
-  }
+  copyBundledDir(path.join(root, 'app', 'renderer', 'bundled'));
 } else if (apkFlavor === 'english' || apkFlavor === 'lxx-byz') {
-  const srcDir = path.join(root, 'bundled-lxxbyz');
-  if (fs.existsSync(srcDir)) {
-    fs.mkdirSync(distBundled, { recursive: true });
-    for (const f of fs.readdirSync(srcDir).sort()) {
-      if (f === 'manifest.json' || f.startsWith('.')) continue;
-      const full = path.join(srcDir, f);
-      if (fs.statSync(full).isFile()) { fs.copyFileSync(full, path.join(distBundled, f)); bundledFiles.push(f); }
-    }
-  }
+  copyBundledDir(path.join(root, 'bundled-lxxbyz'));
+} else if (apkFlavor === 'play') {
+  copyBundledDir(path.join(root, 'app', 'renderer', 'bundled'));
+  copyBundledDir(path.join(root, 'bundled-lxxbyz'));
 }
 if (bundledFiles.length) {
   fs.writeFileSync(path.join(distBundled, 'manifest.json'), JSON.stringify(bundledFiles));
