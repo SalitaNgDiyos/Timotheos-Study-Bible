@@ -535,6 +535,23 @@ sup.lemma { font: italic 400 .62em var(--font-text); color: var(--muted); margin
 .aboutverse { margin: 12px 0 4px; padding: 10px 14px; border-left: 3px solid var(--accent, #7a5c2e); background: rgba(127,127,127,.1); cursor: pointer; font-family: var(--font-text, Georgia, serif); line-height: 1.55; font-size: 1.35em; border-radius: 3px; }
 .aboutverse:hover, .aboutverse:focus { background: rgba(127,127,127,.18); outline: none; }
 
+/* Say Thank You dialog */
+.ty-wrap { display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
+.ty-intro { margin: 0; line-height: 1.5; }
+.ty-moods { display: flex; flex-wrap: wrap; gap: 6px; }
+.ty-mood.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.ty-fields { display: flex; flex-direction: column; gap: 8px; }
+.ty-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 480px) { .ty-row { grid-template-columns: 1fr; } }
+.ty-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.ty-fields label span small { color: var(--muted); font-weight: 400; }
+.ty-fields input, .ty-fields textarea { width: 100%; box-sizing: border-box; font: 13.5px/1.45 var(--font-ui); padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--textbg, var(--card)); color: var(--text); }
+.ty-fields textarea { resize: vertical; min-height: 88px; }
+.ty-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ty-status { margin: 0; min-height: 1.2em; }
+.ty-remark { margin: 2px 0 0; padding: 10px 12px; border-left: 3px solid var(--accent, #7a5c2e); background: rgba(127,127,127,.09); border-radius: 4px; font: italic 13px/1.5 var(--font-text, Georgia, serif); }
+.ty-remark cite { display: block; margin-top: 4px; font-style: normal; font-weight: 600; font-family: var(--font-ui); font-size: 12px; color: var(--muted); }
+
 /* Read aloud: settings page and the small player */
 .ttsrow { grid-template-columns: 9em 1fr auto; } .ttsrow input[type=range] { width: 100%; } .ttsrow b { min-width: 3.2em; text-align: right; }
 .ttsmode { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
