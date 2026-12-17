@@ -24,6 +24,8 @@ const TW_FIELDS = [['title', 'Title'], ['short.title', 'Short title'], ['abbrev'
   ['lang', 'Language'], ['categories', 'Categories'], ['keywords', 'Keywords'], ['creator', 'Made by'], ['source', 'Source'], ['isbn', 'ISBN'],
   ['contributors', 'Contributors'], ['editorial.comments', 'Editorial comments']];
 const ES_FIELDS = [['title', 'Title'], ['abbreviation', 'Abbreviation'], ['description', 'Description'], ['version', 'Version'], ['font', 'Font']];
+const MY_FIELDS = [['title', 'Title'], ['description', 'Description'], ['abbreviation', 'Abbreviation'], ['language', 'Language'],
+  ['version', 'Version'], ['versiondate', 'Version date'], ['publishdate', 'Published'], ['publisher', 'Publisher'], ['author', 'Author'], ['font', 'Font']];
 // settings that only make sense to the program that made the module, shown read-only
 const READONLY_KEYS = /^(secure|do\.encrypt|encrypted|schema\.version|search\..*|compressed.*|id|type|content\.type|user)$/i;
 const MULTILINE = /^(description|editorial\.comments|contributors|about)$/i;
@@ -119,6 +121,7 @@ function kindOf(file) {
   const ext = path.extname(file).slice(1).toLowerCase();
   if (/^(ont|ot|nt)$/.test(ext)) return { type: 'ont', ext };
   if (ext === 'twm') return { type: 'twm', ext };
+  if (ext === 'mybible') return { type: 'mybible', ext };
   if (/^(ontx|otx|ntx)$/.test(ext)) return { type: 'locked', ext };
   if (/^(usfm|sfm|ptx)$/.test(ext) || /\.usfm\.zip$/i.test(file)) return { type: 'usfm', ext };
   if (/^(usfx|xml)$/.test(ext) || /\.usfx\.zip$/i.test(file)) return { type: 'usfx', ext };
@@ -160,7 +163,6 @@ async function read(file) {
   const base = { file, name: path.basename(file), size: st.size, ext: k.ext, backup: fs.existsSync(file + BACKUP) ? file + BACKUP : null };
   let writable = true; try { fs.accessSync(file, fs.constants.W_OK); } catch (e) { writable = false; }
   if (k.type === 'locked') return Object.assign(base, { format: 'theWord', editable: false, reason: 'an encrypted theWord Bible – it opens only in theWord', fields: [], extra: [], about: '' });
-  if (k.ext === 'mybible') return Object.assign(base, { format: 'MySword', editable: false, reason: 'MySword modules are shown read-only – Timotheos does not change .mybible files', fields: [], extra: [], about: '' });
   if (k.ext === 'conf') {   // a SWORD module: its .conf is the description, shown read-only
     const sw = require('./sword'); const pr = sw.probe(file); const kv = (pr.conf && pr.conf.kv) || {};
     return Object.assign(base, {
@@ -177,7 +179,7 @@ async function read(file) {
     });
   }
   const tooLargeToEdit = st.size > MAX_BYTES;
-  if (tooLargeToEdit && k.type !== 'twm' && k.type !== 'esword') return Object.assign(base, { format: '?', editable: false, reason: 'the file is too large for Timotheos to edit', fields: [], extra: [], about: '' });
+  if (tooLargeToEdit && k.type !== 'twm' && k.type !== 'esword' && k.type !== 'mybible') return Object.assign(base, { format: '?', editable: false, reason: 'the file is too large for Timotheos to edit', fields: [], extra: [], about: '' });
   let out;
   if (k.type === 'usfm' || k.type === 'usfx') {
     const usfm = require('./usfm');
@@ -198,7 +200,7 @@ async function read(file) {
     out = { format: 'theWord', kind: 'Bible', values: props, labels: TW_FIELDS, encoding: o.enc, rules: o.entries.filter(e => e.key && (e.key.toLowerCase() === 'verse.rule' || e.key.toLowerCase() === 'tag.rule')).length };
   } else {
     const head = Buffer.alloc(16); const fd = fs.openSync(file, 'r'); fs.readSync(fd, head, 0, 16, 0); fs.closeSync(fd);
-    if (head.toString('latin1', 0, 15) !== 'SQLite format 3') return Object.assign(base, { format: k.type === 'twm' ? 'theWord' : 'e-Sword', editable: false, reason: 'the module is encrypted or in an unknown format', fields: [], extra: [], about: '' });
+    if (head.toString('latin1', 0, 15) !== 'SQLite format 3') return Object.assign(base, { format: k.type === 'twm' ? 'theWord' : k.type === 'mybible' ? 'MySword' : 'e-Sword', editable: false, reason: 'the module is encrypted or in an unknown format', fields: [], extra: [], about: '' });
     const db = require('./sqlite').openDb(file); // reading only: straight from disk
     try {
       const T = tables(db);
@@ -209,18 +211,31 @@ async function read(file) {
         out = { format: 'theWord', kind: { 1: 'Dictionary', 2: 'Commentary', 3: 'Book', 4: 'Map', 10: 'Cross-references' }[props.type] || 'Book', values: props, labels: TW_FIELDS, compressed };
         if (props.secure === '1' || props.encrypted === '1') { out.editable = false; out.reason = 'a locked (encrypted) theWord module – its properties cannot be changed'; }
       } else if (T.details) {
-        const r = db.exec(`select * from ${T.details} limit 1`)[0];
+        const r = db.exec(`select * from "${T.details}" limit 1`)[0];
         const props = {}; if (r) r.columns.forEach((c, i) => { props[c.toLowerCase()] = r.values[0][i] == null ? '' : typeof r.values[0][i] === 'number' ? String(r.values[0][i]) : str(r.values[0][i]); });
         props.__about = props.comments != null ? 'comments' : props.information != null ? 'information' : null;
-        out = { format: 'e-Sword', kind: ({ bbl: 'Bible', cmt: 'Commentary', dct: 'Dictionary', lex: 'Lexicon', top: 'Topic notes', ref: 'Reference book', dev: 'Devotional', har: 'Harmony', map: 'Graphics' })[k.ext.slice(0, 3)] || 'module', values: props, labels: ES_FIELDS, columns: r ? r.columns : [] };
-        if (!r) { out.editable = false; out.reason = 'its Details table is empty'; }
+        if (k.type === 'mybible') {
+          const lowName = path.basename(file).toLowerCase();
+          const myKind = /\.bbl\.mybible$/.test(lowName) ? 'Bible'
+            : /\.cmt\.mybible$/.test(lowName) ? 'Commentary'
+            : /\.dct\.mybible$/.test(lowName) ? 'Dictionary'
+            : /\.(bok|book)\.mybible$/.test(lowName) ? 'Book'
+            : /\.jor\.mybible$/.test(lowName) ? 'Journal' : 'module';
+          out = {
+            format: 'MySword', kind: myKind, values: props, labels: MY_FIELDS, columns: r ? r.columns : [],
+            editable: false, reason: r ? 'MySword modules are shown read-only – Timotheos does not change .mybible files' : 'its Details table is empty',
+          };
+        } else {
+          out = { format: 'e-Sword', kind: ({ bbl: 'Bible', cmt: 'Commentary', dct: 'Dictionary', lex: 'Lexicon', top: 'Topic notes', ref: 'Reference book', dev: 'Devotional', har: 'Harmony', map: 'Graphics' })[k.ext.slice(0, 3)] || 'module', values: props, labels: ES_FIELDS, columns: r ? r.columns : [] };
+          if (!r) { out.editable = false; out.reason = 'its Details table is empty'; }
+        }
       } else {
-        out = { format: k.type === 'twm' ? 'theWord' : 'e-Sword', kind: 'module', values: {}, labels: [], editable: false, reason: 'this module has no properties table' };
+        out = { format: k.type === 'twm' ? 'theWord' : k.type === 'mybible' ? 'MySword' : 'e-Sword', kind: 'module', values: {}, labels: [], editable: false, reason: 'this module has no properties table' };
       }
     } finally { db.close(); }
   }
   const v = out.values;
-  const aboutKey = out.format === 'e-Sword' ? v.__about : 'about';
+  const aboutKey = (out.format === 'e-Sword' || out.format === 'MySword') ? v.__about : 'about';
   const aboutRaw = aboutKey ? v[aboutKey] || '' : '';
   const shown = new Set(['about', '__about', 'comments', 'information', 'verse.rule', 'tag.rule']);
   // theWord: the usual fields are always offered (a missing one is added on save); e-Sword: only existing columns
@@ -234,7 +249,7 @@ async function read(file) {
     reason: out.reason || (tooLargeToEdit ? 'large database module (> 450 MB) – opened read-only directly from disk' : !writable ? 'the file is read-only' : ''),
     about: aboutToHtml(aboutRaw), aboutStyle: aboutStyle(aboutRaw), aboutKey,
     compressed: !!out.compressed, encoding: out.encoding || 'utf8', rules: out.rules || 0,
-    canCompact: k.type !== 'ont' && !tooLargeToEdit, canZlib: k.type === 'twm' && !out.compressed && out.editable !== false && !tooLargeToEdit,
+    canCompact: k.type !== 'ont' && k.type !== 'mybible' && !tooLargeToEdit, canZlib: k.type === 'twm' && !out.compressed && out.editable !== false && !tooLargeToEdit,
   });
 }
 
