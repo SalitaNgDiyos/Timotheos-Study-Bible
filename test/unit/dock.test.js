@@ -187,3 +187,21 @@ console.log(`dock: ${passed} ok`);
 }
 console.log('no-tab tests done');
 
+// Empty-space detection must not bleed into sub-pixel (EPS..2*EPS) seam slivers over an adjacent panel
+{
+  const areas = [
+    { x0: 0, y0: 0, x1: 0.8, y1: 1.75, panels: ['search'], active: 'search' },
+    { x0: 0, y0: 1.75, x1: 0.8, y1: 3, panels: ['bv0'], active: 'bv0' },
+    { x0: 0.8, y0: 0, x1: 1.3, y1: 3, panels: ['tree'], active: 'tree' },
+    { x0: 1.3, y0: 0, x1: 2.3, y1: 1.75, panels: ['lib'], active: 'lib' },
+    { x0: 1.3, y0: 1.75, x1: 2.2, y1: 3, panels: ['cmt'], active: 'cmt' },
+    { x0: 2.2, y0: 1.7485, x1: 4, y1: 3, panels: ['par'], active: 'par' }
+  ];
+  const spaces = dock.findEmptySpaces(areas);
+  assert.strictEqual(spaces.length, 1, 'finds the top-right empty space despite 0.0015 seam offset');
+  const sp = spaces[0];
+  assert.ok(Math.abs(sp.x0 - 2.3) < 1e-5 && Math.abs(sp.y0 - 0) < 1e-5 && Math.abs(sp.x1 - 4) < 1e-5 && Math.abs(sp.y1 - 1.7485) < 1e-5, 'empty space stops cleanly at 1.7485 without overlapping Parallel Bibles');
+  assert.ok(noOverlaps([...areas, sp]), 'empty space has zero overlap with any panel');
+  console.log('ok - findEmptySpaces handles sub-pixel seam slivers cleanly');
+}
+
