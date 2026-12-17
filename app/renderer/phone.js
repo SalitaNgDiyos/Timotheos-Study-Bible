@@ -9,7 +9,7 @@
   const mq = window.matchMedia('(max-width: 700px)');
   let current = null, bar = null, queued = false, over = null, split = null, tickTimer = null;   // over: a panel shown as a drawer ({id, side}); split: a panel shown in the lower half
   function syncTickTimer(active) {
-    if (active && !tickTimer) tickTimer = setInterval(tick, 250);
+    if (active && !tickTimer) tickTimer = setInterval(tick, 650);
     else if (!active && tickTimer) { clearInterval(tickTimer); tickTimer = null; }
   }
 
@@ -62,7 +62,7 @@
     let wbObs = null;
     const syncObs = () => {
       const want = mq.matches || document.documentElement.classList.contains('mobile');
-      if (want && !wbObs) { wbObs = new MutationObserver(queue); wbObs.observe(w, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
+      if (want && !wbObs) { wbObs = new MutationObserver(ms => { for (const m of ms) { if (m.target === w || (m.target.classList && (m.target.classList.contains('dgroup') || m.target.classList.contains('dtab') || m.target.classList.contains('dtabs')))) { queue(); return; } } }); wbObs.observe(w, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
       else if (!want && wbObs) { wbObs.disconnect(); wbObs = null; }
       if (want || document.documentElement.classList.contains('phone')) apply();
     };
@@ -107,7 +107,7 @@
     b.disabled = H.at <= 0 || H.busy; f.disabled = H.at >= H.list.length - 1 || H.busy;
   }
   function tick() {
-    if (H.busy) return;
+    if (H.busy || document.hidden) return;
     const s = snap(); if (!s) return;
     if (H.after > 0) { H.after--; if (H.list[H.at]) H.list[H.at] = s; return; }   // just put back: what shows now is that entry
     const k = keyOf(s), e = H.list[H.at];
