@@ -1377,7 +1377,7 @@ app.whenReady().then(async () => {
 
   // "Say Thank You" note submission via Web3Forms (user-triggered only, never automatic).
   // Set WEB3FORMS_ACCESS_KEY to your free key from https://web3forms.com/#start
-  const WEB3FORMS_ACCESS_KEY = '';
+  const WEB3FORMS_ACCESS_KEY = '219cac42-deb3-467a-a6d0-609778d145a4';
   handle('feedback:send', async data => {
     const d = data && typeof data === 'object' ? data : {};
     const message = String(d.message || '').trim().slice(0, 4000);
