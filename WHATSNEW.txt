@@ -1,3 +1,2 @@
-Timotheos 0.6.198
+Timotheos 0.6.199
 
-- Updated author and copyright attribution to Bro. Ed.
