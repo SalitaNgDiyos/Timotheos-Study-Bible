@@ -47,11 +47,45 @@ const TimotheosDownload = (() => {
     s = s.replace(/\.(zip|twzip|7z|tar\.gz|tgz)$/i, '');
     s = s.replace(/\.(dct|cmt|gbk|dev|map|top|ref|lex|har|bbl)\.(twm|mybible)$/i, '');
     s = s.replace(/\.(ont|ot|nt|twm|bblx|bbli|cmtx|cmti|dctx|dcti|mybible|usfm|sfm|usfx|xml|dct|cmt|gbk|dev|map|top|ref|lex|har|bbl)$/i, '');
+    s = s.replace(/_(?:usfm|usfx)$/i, '');
     // Strip trailing date/version stamps like _2026-11-23_0805 or _dct_2026-11-21_2015
     s = s.replace(/[_\-\s]+(?:dct[_\-\s]+)?20\d{2}[-._]\d{2}(?:[-._]\d{2})?(?:[_\-\s]\d{4})?$/i, '');
     s = s.replace(/[_\-\s]+v?\d+(?:\.\d+)+$/i, '');
     s = s.replace(/[^a-z0-9+]+/g, '_').replace(/^_+|_+$/g, '');
     return s;
+  }
+
+  function normalizeAssetFormat(name) {
+    let s = String(name || '').trim().toLowerCase();
+    s = s.replace(/\.(zip|twzip|7z|tar\.gz|tgz)$/i, '');
+    if (/\.(?:dct|lex)(?:\.twm)?$/i.test(s)) return 'tw_dct';
+    if (/\.(?:dctx|dcti|lexx|lexi)$/i.test(s)) return 'es_dct';
+    if (/\.cmt(?:\.twm)?$/i.test(s)) return 'tw_cmt';
+    if (/\.(?:cmtx|cmti)$/i.test(s)) return 'es_cmt';
+    if (/\.gbk(?:\.twm)?$/i.test(s)) return 'tw_gbk';
+    if (/\.(?:topx|topi|refx|refi)$/i.test(s)) return 'es_top';
+    if (/\.dev(?:\.twm)?$/i.test(s)) return 'tw_dev';
+    if (/\.(?:devx|devi)$/i.test(s)) return 'es_dev';
+    if (/\.map(?:\.twm)?$/i.test(s)) return 'tw_map';
+    if (/\.(?:mapx|mapi)$/i.test(s)) return 'es_map';
+    if (/\.har(?:\.twm)?$/i.test(s)) return 'tw_har';
+    if (/\.(?:harx|hari)$/i.test(s)) return 'es_har';
+    if (/\.bbl\.mybible$|\.mybible$/i.test(s)) return 'mybible';
+    if (/\.(?:bbli|bblx)$/i.test(s)) return 'es_bbl';
+    if (/\.ont$/i.test(s)) return 'tw_ont';
+    if (/\.ot$/i.test(s)) return 'tw_ot';
+    if (/\.nt$/i.test(s)) return 'tw_nt';
+    if (/(?:_usfm|\.(?:usfm|sfm))$/i.test(s)) return 'usfm';
+    if (/(?:_usfx|\.usfx)$/i.test(s)) return 'usfx';
+    if (/\.twm$/i.test(s)) return 'twm';
+    return '';
+  }
+
+  function moduleAssetKey(name) {
+    const k = normalizeModuleKey(name);
+    if (!k) return '';
+    const fmt = normalizeAssetFormat(name);
+    return fmt ? `${k}|${fmt}` : k;
   }
 
   function extractStamp(str) {
@@ -125,6 +159,7 @@ const TimotheosDownload = (() => {
       out.push({
         id: `official:${repoName}:${a.name.toLowerCase()}`,
         modKey,
+        assetKey: moduleAssetKey(a.name),
         official: true,
         repo: repoName,
         tag,
@@ -144,18 +179,75 @@ const TimotheosDownload = (() => {
     return out;
   }
 
-  function getInstalledModuleNames() {
+  function getInstalledEntries() {
     if (typeof state === 'undefined') return [];
     const all = state.allModules || state.modules || {};
     return []
       .concat(all.bibles || [])
       .concat(all.books || [])
-      .map(m => String(m.name || m.title || ''))
+      .filter(Boolean)
+      .map(m => ({
+        id: String(m.id || ''),
+        name: String(m.name || ''),
+        title: String(m.title || ''),
+        format: String(m.format || '')
+      }));
+  }
+
+  function getInstalledModuleNames() {
+    return getInstalledEntries()
+      .map(m => m.name || m.title)
       .filter(Boolean);
   }
 
   function isAmbModuleName(name) {
-    return /^amb\+?\.(?:nt|ont|ot)$/i.test(String(name || '').trim());
+    return /^amb(?:nt)?\+?\.(?:nt|ont|ot)$/i.test(String(name || '').trim());
+  }
+
+  function isModuleInstalled(m, installedEntries) {
+    if (!m || !Array.isArray(installedEntries) || !installedEntries.length) return false;
+    const remoteFile = String(m.file || '').trim();
+    const remoteAsset = m.assetKey || moduleAssetKey(remoteFile);
+    const remoteKey = m.modKey || normalizeModuleKey(remoteFile);
+    const remoteFmt = normalizeAssetFormat(remoteFile);
+    const remoteBare = remoteFile.toLowerCase().replace(/\.(zip|twzip|7z|tar\.gz|tgz)$/i, '');
+    const remoteTitle = String(m.title || '').trim().toLowerCase();
+    const remoteIdLow = String(m.id || '').trim().toLowerCase();
+    const remoteIsAmb = isAmbModuleName(remoteFile);
+
+    for (const inst of installedEntries) {
+      const iName = String(inst.name || '').trim();
+      const iNameLow = iName.toLowerCase();
+      const iTitleLow = String(inst.title || '').trim().toLowerCase();
+      const iAsset = moduleAssetKey(iName);
+      const iKey = normalizeModuleKey(iName);
+      const iFmt = normalizeAssetFormat(iName);
+
+      // Bundled amb.nt <-> official AMBNT+.nt / amb+.nt (same theWord format only, never .bbli/.usfm)
+      if (remoteIsAmb && isAmbModuleName(iName) && remoteFmt && iFmt && remoteFmt === iFmt) return true;
+
+      if (m.official) {
+        if (remoteBare && iNameLow && remoteBare === iNameLow) return true;
+        if (remoteAsset && iAsset && remoteAsset === iAsset) return true;
+        // Fallback only when either side has no recognizable format extension
+        if (!remoteFmt && remoteKey && iKey && remoteKey === iKey) return true;
+        continue;
+      }
+
+      // eBible.org items: id is translationId (e.g. eng-kjv, eng-Brenton)
+      if (m.ebible && remoteIdLow) {
+        const iBare = iNameLow.replace(/\.(zip|usfm|sfm|usfx|ont|ot|nt|bbli|bblx|mybible)$/i, '').replace(/_usfm$/i, '');
+        if (iBare === remoteIdLow || iNameLow.includes(`[${remoteIdLow}]`) || iKey === normalizeModuleKey(remoteIdLow)) return true;
+        if (remoteTitle && iTitleLow && remoteTitle === iTitleLow) return true;
+        continue;
+      }
+
+      // WordModules.com & custom repos
+      if (remoteBare && iNameLow && remoteBare === iNameLow) return true;
+      if (remoteAsset && iAsset && remoteAsset === iAsset) return true;
+      if (remoteTitle && iTitleLow && remoteTitle === iTitleLow) return true;
+    }
+    return false;
   }
 
   /** Find whether the SalitaNgDiyos AMB release has a newer version than this device's saved live AMB signature */
@@ -197,24 +289,41 @@ const TimotheosDownload = (() => {
     return { mod: m, targetFiles: installedAmb, remoteSig };
   }
 
-  /** Compare remote SalitaNgDiyos modules against installed files & saved versions */
+  /** Compare remote SalitaNgDiyos modules against actually installed files (using savedVersions as baseline) */
   function findModuleUpdates(remoteMods, installedNames, savedVersions = {}, ignoredUpdates = {}) {
+    const instByAsset = new Map();
     const instByKey = new Map();
+    const instAmbByFmt = new Map();
     for (const nm of (installedNames || [])) {
+      const ak = moduleAssetKey(nm);
       const k = normalizeModuleKey(nm);
-      if (!k) continue;
+      const fmt = normalizeAssetFormat(nm);
       const st = extractStamp(nm);
-      const prev = instByKey.get(k);
-      if (!prev || compareStamps(st, prev.stamp) > 0) instByKey.set(k, { name: nm, stamp: st });
+      if (ak) {
+        const prevA = instByAsset.get(ak);
+        if (!prevA || compareStamps(st, prevA.stamp) > 0) instByAsset.set(ak, { name: nm, stamp: st });
+      }
+      if (k) {
+        const prev = instByKey.get(k);
+        if (!prev || compareStamps(st, prev.stamp) > 0) instByKey.set(k, { name: nm, stamp: st, fmt });
+      }
+      if (isAmbModuleName(nm) && fmt) {
+        const prevAmb = instAmbByFmt.get(fmt);
+        if (!prevAmb || compareStamps(st, prevAmb.stamp) > 0) instAmbByFmt.set(fmt, { name: nm, stamp: st });
+      }
     }
     const updates = [];
     for (const m of (remoteMods || [])) {
       const key = m.modKey || normalizeModuleKey(m.file || m.title);
-      const saved = savedVersions[key];
-      const inst = instByKey.get(key);
-      if (!saved && !inst) continue; // not installed
+      const assetKey = m.assetKey || moduleAssetKey(m.file || m.title);
+      const rFmt = normalizeAssetFormat(m.file);
+      let inst = (assetKey && instByAsset.get(assetKey)) || null;
+      if (!inst && isAmbModuleName(m.file) && rFmt) inst = instAmbByFmt.get(rFmt) || null;
+      if (!inst && !rFmt && key) inst = instByKey.get(key) || null;
+      if (!inst) continue; // only check updates for modules currently installed on disk
+      const saved = (assetKey && savedVersions[assetKey]) || (savedVersions[key] && (!savedVersions[key].file || !rFmt || normalizeAssetFormat(savedVersions[key].file) === rFmt) ? savedVersions[key] : null);
       const remoteVer = m.tag || m.stamp || m.updatedAt;
-      if (ignoredUpdates[key] && ignoredUpdates[key] === remoteVer) continue;
+      if ((ignoredUpdates[assetKey] && ignoredUpdates[assetKey] === remoteVer) || (ignoredUpdates[key] && ignoredUpdates[key] === remoteVer)) continue;
       let hasUpdate = false;
       let currentLabel = '';
       if (saved) {
@@ -234,7 +343,7 @@ const TimotheosDownload = (() => {
         }
       }
       if (hasUpdate) {
-        updates.push({ mod: m, key, currentLabel, remoteLabel: m.tag || (m.updatedAt ? m.updatedAt.slice(0, 10) : 'new'), remoteVer });
+        updates.push({ mod: m, key, assetKey: assetKey || key, currentLabel, remoteLabel: m.tag || (m.updatedAt ? m.updatedAt.slice(0, 10) : 'new'), remoteVer });
       }
     }
     return updates;
@@ -264,7 +373,7 @@ const TimotheosDownload = (() => {
       const what = (+r.OTbooks && +r.NTbooks) ? 'Bible' : +r.NTbooks ? 'New Testament' : +r.OTbooks ? 'Old Testament' : 'Portion';
       const lang = r.languageNameInEnglish || r.languageName || r.languageCode;
       const title = r.title || r.shortTitle || r.translationId;
-      return { id: r.translationId, title, language: lang, own: r.languageName && r.languageName !== lang ? r.languageName : '',
+      return { id: r.translationId, ebible: true, title, language: lang, own: r.languageName && r.languageName !== lang ? r.languageName : '',
         description: [what + (books ? ', ' + books + ' books' : ''), r.UpdateDate ? 'updated ' + r.UpdateDate : ''].filter(Boolean).join(' · '),
         licence: r.Copyright || '', file: (title + ' [' + r.translationId + ']').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 110) + '_usfm.zip',
         url: places().ebible + encodeURIComponent(r.translationId) + '_usfm.zip',
@@ -529,19 +638,20 @@ const TimotheosDownload = (() => {
     const f = filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const hit = f.length ? mods.filter(m => f.every(w => m.find.includes(w))) : mods;
     if (!hit.length) return '<p class="hint">Nothing in this repository matches.</p>';
-    const instNames = getInstalledModuleNames();
-    const instKeys = new Set(instNames.map(normalizeModuleKey));
+    const instEntries = getInstalledEntries();
+    const instNames = instEntries.map(e => e.name || e.title).filter(Boolean);
     const savedVers = (typeof state !== 'undefined' && state.settings && state.settings.officialModVersions) || {};
-    const updatesByKey = new Map(findModuleUpdates(mods.filter(m => m.official), instNames, savedVers, {}).map(u => [u.key, u]));
+    const updatesByAsset = new Map(findModuleUpdates(mods.filter(m => m.official), instNames, savedVers, {}).map(u => [u.assetKey || u.key, u]));
     const more = hit.length > SHOW ? `<p class="hint">${SHOW} of ${hit.length} shown. Type a language or a title above to find the rest.</p>` : '';
     return hit.slice(0, SHOW).map(m => {
-      const u = m.official ? updatesByKey.get(m.modKey) : null;
-      const isInstalled = m.official && (instKeys.has(m.modKey) || !!savedVers[m.modKey] || added.has(m.id));
+      const isInstalled = isModuleInstalled(m, instEntries);
+      const u = (m.official && isInstalled) ? updatesByAsset.get(m.assetKey || m.modKey) : null;
+      const isAdded = added.has(m.id) && isInstalled;
       const badge = u ? `<span class="dlbadge">Update available</span>` : '';
       const btnCls = u ? 'dlget updbtn' : 'dlget';
-      const btnLabel = u ? 'Update' : (added.has(m.id) ? 'Added' : (isInstalled ? 'Installed' : 'Download'));
+      const btnLabel = u ? 'Update' : (isAdded ? 'Added' : (isInstalled ? 'Installed' : 'Download'));
       const run = active.get(m.id);
-      const btnDis = !!run || (!u && (added.has(m.id) || isInstalled));
+      const btnDis = !!run || (!u && isInstalled);
       return `<div class="dlrow" data-id="${E(m.id)}"><div class="dlt"><b>${E(m.title)}</b>${badge}
       <span>${E([m.language + (m.own ? ' (' + m.own + ')' : ''), m.description, m.size ? mb(m.size) : ''].filter(Boolean).join(' · '))}</span>
       ${m.licence ? `<small>${E(m.licence.length > 220 ? m.licence.slice(0, 220) + '…' : m.licence)}</small>` : ''}</div>
@@ -571,11 +681,62 @@ const TimotheosDownload = (() => {
 
   async function recordOfficialVersion(m) {
     if (!m || !m.official || typeof state === 'undefined' || typeof save !== 'function') return;
+    const ak = m.assetKey || moduleAssetKey(m.file || m.title) || m.modKey;
     const vers = Object.assign({}, state.settings.officialModVersions || {});
-    vers[m.modKey] = { repo: m.repo, tag: m.tag, stamp: m.stamp, updatedAt: m.updatedAt, file: m.file, title: m.title };
+    vers[ak] = { repo: m.repo, tag: m.tag, stamp: m.stamp, updatedAt: m.updatedAt, file: m.file, title: m.title };
     const ign = Object.assign({}, state.settings.ignoredModUpdates || {});
+    delete ign[ak];
     delete ign[m.modKey];
     await save({ officialModVersions: vers, ignoredModUpdates: ign });
+  }
+
+  async function pruneOrphanedVersions() {
+    if (typeof state === 'undefined' || !state.settings || typeof save !== 'function') return;
+    const names = getInstalledModuleNames();
+    const liveAssets = new Set(names.map(moduleAssetKey).filter(Boolean));
+    const liveKeys = new Set(names.map(normalizeModuleKey).filter(Boolean));
+    const hasAmb = names.some(isAmbModuleName);
+    const oldVers = state.settings.officialModVersions || {};
+    const oldIgn = state.settings.ignoredModUpdates || {};
+    const nextVers = {};
+    const nextIgn = {};
+    let changed = false;
+    for (const [k, v] of Object.entries(oldVers)) {
+      const keep = k.includes('|') ? liveAssets.has(k) : (liveKeys.has(k) || (v && v.file && liveAssets.has(moduleAssetKey(v.file))));
+      if (keep) nextVers[k] = v;
+      else changed = true;
+    }
+    for (const [k, v] of Object.entries(oldIgn)) {
+      const keep = k.includes('|') ? liveAssets.has(k) : liveKeys.has(k);
+      if (keep) nextIgn[k] = v;
+      else changed = true;
+    }
+    const patchObj = {};
+    if (changed) {
+      patchObj.officialModVersions = nextVers;
+      patchObj.ignoredModUpdates = nextIgn;
+    }
+    if (!hasAmb && state.settings.ambLiveVersion) {
+      patchObj.ambLiveVersion = null;
+      changed = true;
+    }
+    if (changed) {
+      try { await save(patchObj); } catch (e) { /* ignore */ }
+    }
+  }
+
+  async function onModuleDeleted() {
+    added.clear();
+    await pruneOrphanedVersions();
+    if (q('#dlList')) {
+      const repo = repos().find(r => r.id === current);
+      if (repo) {
+        try {
+          const cat = await load(repo, false);
+          if (q('#dlList')) q('#dlList').innerHTML = cat.modules.length ? rowsHtml(cat.modules) : '<p class="hint">This repository has no modules yet.</p>';
+        } catch (e) { /* ignore */ }
+      }
+    }
   }
 
   async function show(forceRefresh = false) {
@@ -644,7 +805,7 @@ const TimotheosDownload = (() => {
     ign.onclick = async () => {
       if (running) return;
       const nextIgn = Object.assign({}, (state.settings && state.settings.ignoredModUpdates) || {});
-      for (const u of updates) nextIgn[u.key] = u.remoteVer;
+      for (const u of updates) nextIgn[u.assetKey || u.key] = u.remoteVer;
       try { await save({ ignoredModUpdates: nextIgn }); } catch (e) {}
       close();
     };
@@ -696,10 +857,10 @@ const TimotheosDownload = (() => {
 
     if (typeof save === 'function') {
       const vers = Object.assign({}, (state.settings && state.settings.officialModVersions) || {});
-      const ambKey = upd.mod.modKey || normalizeModuleKey(upd.mod.file);
+      const ambKey = upd.mod.assetKey || moduleAssetKey(upd.mod.file) || upd.mod.modKey;
       vers[ambKey] = { repo: upd.mod.repo || 'Ang-Malayang-Biblia-Translation', tag: upd.mod.tag, stamp: upd.mod.stamp, updatedAt: upd.mod.updatedAt, file: upd.mod.file, title: upd.mod.title };
       for (const tf of upd.targetFiles) {
-        const tk = normalizeModuleKey(tf);
+        const tk = moduleAssetKey(tf);
         if (tk) vers[tk] = vers[ambKey];
       }
       await save({
@@ -799,12 +960,13 @@ const TimotheosDownload = (() => {
       if (!(await TimotheosNet.requireOnline('Download modules'))) return;
     }
     active.clear();
+    await pruneOrphanedVersions();
     const p = TimotheosModules.modal('Download modules', frame(), [{ label: 'Close', value: null }], true);
     wire(); show();
     await p;
     if (active.size) net().stop();
   }
-  return { open, repos, isEncryptedModule, parseCsv, ebibleList, readCatalog, readTheWordXml, normalizeModuleKey, extractStamp, compareStamps, parseOfficialRelease, findModuleUpdates, isAmbModuleName, findLiveAmbUpdate, autoUpdateBundledAmb, checkModuleUpdates, checkModuleUpdatesStartup, dedupeModules, parseGitHubRepoUrl, rewriteGitHubBlobUrl, parseHumanSize, parseGitHubExpandedAssets, parseGitHubReposHtml };
+  return { open, repos, isEncryptedModule, parseCsv, ebibleList, readCatalog, readTheWordXml, normalizeModuleKey, normalizeAssetFormat, moduleAssetKey, isModuleInstalled, onModuleDeleted, pruneOrphanedVersions, extractStamp, compareStamps, parseOfficialRelease, findModuleUpdates, isAmbModuleName, findLiveAmbUpdate, autoUpdateBundledAmb, checkModuleUpdates, checkModuleUpdatesStartup, dedupeModules, parseGitHubRepoUrl, rewriteGitHubBlobUrl, parseHumanSize, parseGitHubExpandedAssets, parseGitHubReposHtml };
 })();
 if (typeof window !== 'undefined') window.TimotheosDownload = TimotheosDownload;
 if (typeof module !== 'undefined' && module.exports) module.exports = TimotheosDownload;

@@ -375,10 +375,35 @@
   const pageCount = () => stack.length;
 
   /* borrow an element of the old panels (with all its handlers) into a page, and put it back afterwards */
+  const borrowed = new WeakMap();
   function borrow(el, into) {
-    if (!el) return () => {};
-    const mark = document.createComment('borrowed'); el.parentNode.insertBefore(mark, el); into.appendChild(el);
-    return () => { if (mark.parentNode) { mark.parentNode.insertBefore(el, mark); mark.remove(); } };
+    if (!el || !into) return () => {};
+    let rec = borrowed.get(el);
+    if (!rec) {
+      const mark = document.createComment('borrowed');
+      if (el.parentNode) el.parentNode.insertBefore(mark, el);
+      rec = { mark, wasHidden: el.classList.contains('hidden'), owner: into };
+      borrowed.set(el, rec);
+    } else {
+      rec.owner = into;
+    }
+    el.dataset.puiBorrowed = '1';
+    el.classList.remove('hidden');
+    into.appendChild(el);
+    return () => {
+      const cur = borrowed.get(el);
+      if (!cur || cur.owner !== into) return;
+      borrowed.delete(el);
+      delete el.dataset.puiBorrowed;
+      if (cur.mark && cur.mark.parentNode && cur.mark.isConnected) {
+        cur.mark.parentNode.insertBefore(el, cur.mark);
+        cur.mark.remove();
+      } else {
+        const dh = $('#dholder');
+        if (dh) dh.appendChild(el);
+      }
+      if (cur.wasHidden) el.classList.add('hidden');
+    };
   }
 
   /* ================================================================ reading surface */

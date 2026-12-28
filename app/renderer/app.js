@@ -585,6 +585,7 @@ async function confirmAndDeleteModule(id) {
     if (window.TimotheosParallel && TimotheosParallel.pruneBible) TimotheosParallel.pruneBible(id);
     if (window.TimotheosModules && TimotheosModules.onModuleDeleted) TimotheosModules.onModuleDeleted(id);
     await refreshModules(nextList);
+    if (window.TimotheosDownload && TimotheosDownload.onModuleDeleted) TimotheosDownload.onModuleDeleted(r);
     flashMsg((mob ? 'Uninstalled: ' : 'Moved to Trash: ') + label);
     return true;
   } catch (err) {

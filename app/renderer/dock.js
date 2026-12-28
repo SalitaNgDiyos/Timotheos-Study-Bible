@@ -656,7 +656,7 @@
   function render() {
     const wb = $('#workbench'); const grid = $('#grid');
     const scroll = new Map();
-    for (const p of PANELS.values()) { scroll.set(p.id, p.el.scrollTop); holder.appendChild(p.el); }
+    for (const p of PANELS.values()) { scroll.set(p.id, p.el.scrollTop); if (p.el.dataset.puiBorrowed !== '1') holder.appendChild(p.el); }
     grid.innerHTML = ''; groupEls = []; gutEls = []; cornerEls = [];
     const shown = L.areas.filter(a => a.panels.some(id => PANELS.has(id))).filter(a => !focusMode || a.panels.some(isBible));
     if (focusMode && shown.length) { // reading focus: the Bible views grow over the whole workbench
@@ -753,7 +753,7 @@
       wb.appendChild(w);
       new ResizeObserver(() => { if (w.isConnected && (Math.abs(w.offsetWidth - f.w) > 2 || Math.abs(w.offsetHeight - f.h) > 2)) { f.w = w.offsetWidth; f.h = w.offsetHeight; saveSoon(); } }).observe(w);
     });
-    for (const p of PANELS.values()) if (p.el.parentNode === holder) p.el.classList.add('hidden');
+    for (const p of PANELS.values()) if (p.el.parentNode === holder && p.el.dataset.puiBorrowed !== '1') p.el.classList.add('hidden');
     for (const [id, top] of scroll) if (PANELS.has(id)) PANELS.get(id).el.scrollTop = top;
     wb.classList.toggle('focus', focusMode);
     document.body.classList.toggle('detach-mode', detachMode);
@@ -801,7 +801,7 @@
           <button type="button" class="tb-wc tb-wc-close" data-wc="close" title="Close" aria-label="Close"><svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M2 2l7 7M9 2l-7 7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg></button>
         </span>` : ''}</header><div class="dbody"></div>`;
     const body = div.querySelector('.dbody');
-    for (const id of ids) { const p = PANELS.get(id); body.appendChild(p.el); p.el.classList.toggle('hidden', id !== act0); }
+    for (const id of ids) { const p = PANELS.get(id); if (p.el.dataset.puiBorrowed !== '1') { body.appendChild(p.el); p.el.classList.toggle('hidden', id !== act0); } }
     div.querySelector('.dcap').addEventListener('pointerdown', e => { if (detachMode || div.classList.contains('dfloat')) startDrag(e, div, g); });   // docked panels move only while Edit Layout is on; a floating window always moves by its title bar
     div.querySelector('.dcap').addEventListener('dblclick', e => {
       if (e.target.closest('.dbtn, .tb-wc, .bvbible, .bvrename')) return;

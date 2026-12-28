@@ -820,6 +820,12 @@ function onOpen(focus, optsIn = {}) {
   }
 }
 /** "Find …" from elsewhere (context menu, popups) */
-function find(q, bibleId) { openTab('search'); setMode('word'); setTarget('bibles'); run(q, bibleId); }
+function find(q, bibleId) {
+  if (typeof document !== 'undefined' && document.documentElement.classList.contains('sk') && window.PUI && PUI.search) {
+    PUI.search({ q, bible: bibleId || undefined });
+    return;
+  }
+  openTab('search'); setMode('word'); setTarget('bibles'); run(q, bibleId);
+}
 
 window.TimotheosSearch = { init, run, find, onOpen, fillBibleList: () => { fillBibleList(); fillVsBibleList(); }, setMode, setTarget, runVerseSearch };
