@@ -1,4 +1,2 @@
-Timotheos 0.6.199
+Timotheos 0.6.200
 
-- Fixed Download Modules going out of sync with installed modules: match official assets by format as well as name (so AMBNT+.nt no longer marks AMBNT+.bbli or AMBNT+.usfm as Installed), use the live installed library as the single source of truth, prune saved version records when a module is uninstalled, unify bundled amb.nt with AMBNT+.nt, and show Installed status for eBible.org, WordModules.com, and custom repositories.
-- Fixed the phone Search screen opening blank after dock refreshes or repeated opens, prevented CSS clipping on mobile Search, routed popup Find links to the phone Search page, and hid the floating navigation pill while full-screen panels are open.
