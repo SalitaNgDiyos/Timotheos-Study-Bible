@@ -40,7 +40,7 @@
       return;
     }
     lab.classList.add('placed');
-    const w = lab.offsetWidth || 160, h = lab.offsetHeight || 28;
+    const w = lab.offsetWidth || 195, h = lab.offsetHeight || 38;
     const tx = (p && isFinite(p.x)) ? p.x * innerWidth : (tilt === '-90' ? 0 : innerWidth);
     const ty = (p && isFinite(p.y)) ? p.y * innerHeight : Math.max(topInset() + 80, innerHeight * 0.35);
     const c = clampCenter(tx, ty, w, h, tilted);
@@ -112,7 +112,7 @@
     const move = (x, y) => {
       if (!on) { if (Math.hypot(x - x0, y - y0) > 12) clearTimeout(hold); return false; }
       const tilted = (wmCfgSafe().pillTilt || '0') !== '0';
-      const w = lab.offsetWidth || 160, h = lab.offsetHeight || 28;
+      const w = lab.offsetWidth || 195, h = lab.offsetHeight || 38;
       const c = clampCenter(x - dx, y - dy, w, h, tilted);
       lab.style.left = (c.cx - w / 2) + 'px';
       lab.style.top = (c.cy - h / 2) + 'px';

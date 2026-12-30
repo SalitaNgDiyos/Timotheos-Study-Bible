@@ -1,2 +1,4 @@
 Timotheos 0.6.200
 
+- Phone: Reduced the Exit Timotheos button at the bottom of the More tools menu to a compact centered pill.
+- Phone: Enlarged the top verse and Bible pill on the Bible view for easier reading and tapping while keeping the menu button unchanged.

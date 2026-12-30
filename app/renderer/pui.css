@@ -307,7 +307,7 @@ html.sk .updn .updn-v { color: var(--p-acc, var(--accent)); }
 #pNavPill button[data-nav="menu"]:active { transform: scale(.94); }
 #pNavPill button:disabled { opacity: .3; }
 /* Exit, at the foot of the reading menu */
-.pexit { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 16px; border-radius: 14px; border: 1px solid rgba(214, 96, 80, .45); background: rgba(214, 96, 80, .12); color: #e07a6a; font: 600 16px var(--p-ui, inherit); }
+.pexit { display: flex; align-items: center; justify-content: center; gap: 7px; width: fit-content; min-height: 38px; margin: 14px auto 0; padding: 0 20px; border-radius: 22px; border: 1px solid rgba(214, 96, 80, .45); background: rgba(214, 96, 80, .12); color: #e07a6a; font: 600 13.5px var(--p-ui, inherit); }
 #pNavPill { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #pNavPill.placed { bottom: auto; }
 #pNavPill.dragging { opacity: 1 !important; transform: scale(1.08); box-shadow: 0 14px 34px rgba(0,0,0,.5); transition: transform .15s ease; }

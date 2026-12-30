@@ -1425,7 +1425,7 @@
   function readAloudPage() { const p = pushPage({ reopen: () => readAloudPage(), title: 'Read aloud' }); const box = document.createElement('div'); p.body.appendChild(box); readAloudInto(box); return p; }
 
   /** Exit Timotheos, at the foot of the main menu of every phone screen */
-  const exitButton = () => `<button type="button" class="pexit" data-exit><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20.5H5.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9M15.5 16.5 20 12l-4.5-4.5M20 12H9"/></svg> Exit Timotheos</button>`;
+  const exitButton = () => `<button type="button" class="pexit" data-exit><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20.5H5.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9M15.5 16.5 20 12l-4.5-4.5M20 12H9"/></svg> Exit Timotheos</button>`;
   document.addEventListener('click', e => { if (!e.target.closest('[data-exit]')) return; closeSheet(); if (typeof runCommand === 'function') runCommand('quit'); });
   /* ================================================================ help, modules, options */
   function helpSheet() {
