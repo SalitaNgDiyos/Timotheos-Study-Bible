@@ -825,6 +825,20 @@ const TimotheosBookViews = (() => {
     return false;
   }
 
+  function moduleAt(i) {
+    return (runState[i] && runState[i].mod) || null;
+  }
+
+  async function followSelfLink(i, modId, tid = null, anchor = null) {
+    const rs = runState[i];
+    if (!rs || !rs.mod || rs.mod !== modId) return false;
+    activeIdx = i;
+    if (tid != null) await showTopic(i, tid, true, anchor || null);
+    else await openModule(i, modId, null, true);
+    if (window.TimotheosDock && TimotheosDock.activate) TimotheosDock.activate('bm' + i);
+    return true;
+  }
+
   return {
     isBookMod,
     lookupWord,
@@ -834,6 +848,8 @@ const TimotheosBookViews = (() => {
     openModule,
     openModulePicker,
     openSearchHit,
+    moduleAt,
+    followSelfLink,
     hasOpen,
     setActive,
     refreshAll,

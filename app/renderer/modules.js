@@ -1449,7 +1449,9 @@ async function resolveBookLinkTarget(href, contextEl) {
   let want = '';
   if (m[3]) {
     const ebody = contextEl && contextEl.closest && contextEl.closest('.ebody[data-amod]');
-    id = (ebody && ebody.dataset.amod) || lib.cur;
+    const bmSec = contextEl && contextEl.closest && contextEl.closest('.bmview[data-bmi]');
+    const bmMod = (bmSec && window.TimotheosBookViews && TimotheosBookViews.moduleAt) ? TimotheosBookViews.moduleAt(+bmSec.dataset.bmi) : null;
+    id = (ebody && ebody.dataset.amod) || bmMod || lib.cur;
   } else {
     want = decodeURIComponent(m[2] || m[4] || '').trim().toLowerCase();
     const wantKind = m[1] ? KIND_FOR_PREFIX[m[1].toLowerCase()] : null;
@@ -1495,6 +1497,10 @@ async function followBookLink(href, contextEl) {
   const tgt = await resolveBookLinkTarget(href, contextEl || null);
   if (!tgt) return false;
   if (tgt.tid == null && !tgt.openModuleOnly) return false;
+  const bmSec = contextEl && contextEl.closest && contextEl.closest('.bmview[data-bmi]');
+  if (bmSec && window.TimotheosBookViews && TimotheosBookViews.followSelfLink) {
+    if (await TimotheosBookViews.followSelfLink(+bmSec.dataset.bmi, tgt.id, tgt.tid, tgt.hash)) return true;
+  }
   await openBookModule(tgt.id, tgt.tid, true, tgt.hash);
   return true;
 }
@@ -1522,7 +1528,14 @@ function wireModules() {
     const rmx = e.target.closest('button.rmx');
     if (rmx) { e.stopPropagation(); const [b, c, v] = rmx.dataset.from.split('.').map(Number); const [tb, tc, tv] = rmx.dataset.to.split('.').map(Number); await api.xrefsRemove({ b, c, v }, { b: tb, c: tc, v: tv }); invalidateChapterCache(); await window.renderChapter(false); return showAllXrefs(v); }
     const addx = e.target.closest('button.addx'); if (addx) { e.stopPropagation(); return addXref(+addx.dataset.v); }
-    const bl = e.target.closest('a[data-book]'); if (bl) { e.stopPropagation(); return openBookModule(bl.dataset.book, isNaN(+bl.dataset.tid) ? bl.dataset.tid : +bl.dataset.tid); }
+    const bl = e.target.closest('a[data-book]');
+    if (bl) {
+      e.stopPropagation();
+      const tid = isNaN(+bl.dataset.tid) ? bl.dataset.tid : +bl.dataset.tid;
+      const bmSec = bl.closest && bl.closest('.bmview[data-bmi]');
+      if (bmSec && window.TimotheosBookViews && TimotheosBookViews.followSelfLink && await TimotheosBookViews.followSelfLink(+bmSec.dataset.bmi, bl.dataset.book, tid)) return;
+      return openBookModule(bl.dataset.book, tid);
+    }
   }, true);
   $('#libSpeak').onclick = () => TimotheosSpeech.speakTopic($('#libSpeak'));
   if ($('#libVoice')) $('#libVoice').onclick = e => { const m = state.lib.mod ? state.infos.get(state.lib.mod) : null; if (window.TimotheosSpeech && TimotheosSpeech.openVoiceMenu) TimotheosSpeech.openVoiceMenu(e.currentTarget, { lang: m && m.lang }); };

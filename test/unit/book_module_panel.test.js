@@ -210,4 +210,10 @@ check(!/:root\[data-skin="navy_paper"\]\s*\.modal\s*\.box\s+table\b\s*\{/.test(w
   && /:root\[data-skin="navy_paper"\]\.popwin\s*\.dcap\s*\.dbtn/.test(wbCss),
   'Navy & Paper Folder skin keeps transparent modal tables, icons, and panel caption buttons high-contrast');
 
+check(/async function followSelfLink\(/.test(bvSrc)
+  && /function moduleAt\(/.test(bvSrc)
+  && /TimotheosBookViews\.moduleAt/.test(modSrc)
+  && /TimotheosBookViews\.followSelfLink\(\+bmSec\.dataset\.bmi,\s*tgt\.id,\s*tgt\.tid,\s*tgt\.hash\)/.test(modSrc),
+  'Book Module panel self-links ([self] and direct module ID) navigate inside the same Book panel instead of Library');
+
 console.log(`book_module_panel: ${ok} ok, 0 failed`);
