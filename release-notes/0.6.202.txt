@@ -1,0 +1,3 @@
+Timotheos 0.6.202
+
+- Desktop and Tablet: A minimized panel now stays minimized after a restart and when you switch layouts.

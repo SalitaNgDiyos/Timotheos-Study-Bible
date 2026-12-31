@@ -101,6 +101,8 @@
     out.hidden = keep(out.hidden);
     for (const id of PANELS.keys()) if (!seen.has(id)) { if (PANELS.get(id).startHidden) out.hidden.push(id); else placeHome(out, id, true); } // e.g. a panel new in this version, or a new Bible view (a panel that starts hidden waits in Layout & Panels)
     untab(out);
+    const docked = new Set(out.areas.flatMap(a => a.panels));
+    out.minimized = [...new Set(Array.isArray(out.minimized) ? out.minimized : [])].filter(id => docked.has(id)); // local panel minimize survives restarts and layout switches
     out.slots = Array.isArray(out.slots) ? out.slots.filter(s => s && s.x1 - s.x0 > EPS && s.y1 - s.y0 > EPS && !out.areas.some(a => hit(a, s))) : [];
     return out;
   }
@@ -683,18 +685,23 @@
     return rects;
   }
 
+  /** rebuild the in-memory minimized map from the layout's saved list */
+  function loadMin() { minimized.clear(); for (const id of (L && L.minimized) || []) minimized.set(id, null); }
+  /** write the in-memory minimized panels into the layout so they get saved */
+  function syncMin() { if (L) L.minimized = [...minimized.keys()]; }
+
   function toggleMin(id) {
     if (!id) return;
     if (minimized.has(id)) {
       minimized.delete(id);
-      render();
+      render(); saveSoon();
       return;
     }
     const at = locate(id);
     if (!at || !at.area) return;
     if (maxed && at.g.panels.includes(maxed)) maxed = null;
     minimized.set(id, null);
-    render();
+    render(); saveSoon();
   }
 
   /** put every area and divider where the layout says (also while a divider is dragged) */
@@ -1633,7 +1640,7 @@
 
   function commit() { render(); saveSoon(); }
   let saveT = null;
-  function saveSoon() { record(); clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; if (opts.onSave && L) opts.onSave(clone(L)); }, 100); }
+  function saveSoon() { syncMin(); record(); clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; if (opts.onSave && L) opts.onSave(clone(L)); }, 100); }
 
   /* ---- undo / redo of layout changes (0.6.122). Changes coming within 0.4 s of each other are one step. The app adds its
    * own part (the Bible views) through opts.snapshot / opts.restore, so a closed Bible view comes back with its Bible. ---- */
@@ -1655,7 +1662,7 @@
     restoring = true;
     try {
       if (opts.restore && sn.x) await opts.restore(sn.x);
-      L = normalize(sn.L); maxed = null; focusMode = false; render();
+      L = normalize(sn.L); maxed = null; focusMode = false; loadMin(); render();
       clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; if (opts.onSave && L) opts.onSave(clone(L)); }, 100);
     } finally { restoring = false; }
     baseline();
@@ -1821,9 +1828,9 @@
 
   function applyPreset(name) {
     const p = PRESETS[name]; if (!p) return;
-    L = normalize(p.layout); maxed = null; focusMode = false; minimized.clear(); commit();
+    L = normalize(p.layout); maxed = null; focusMode = false; loadMin(); commit();
   }
-  function setLayout(lay) { L = normalize(lay); maxed = null; focusMode = false; minimized.clear(); commit(); }
+  function setLayout(lay) { L = normalize(lay); maxed = null; focusMode = false; loadMin(); commit(); }
 
   function setDetachMode(on) {
     detachMode = !!on;
@@ -1845,7 +1852,7 @@
     snapGridMode = !!opts.snapGrid;
     detachMode = !!opts.detachMode;
     holder = document.createElement('div'); holder.id = 'dholder'; holder.hidden = true; document.body.appendChild(holder);
-    L = normalize(layout);
+    L = normalize(layout); loadMin();
     render(); baseline();
     window.addEventListener('resize', () => {
       document.querySelectorAll('.dfloat').forEach(clampFloat);

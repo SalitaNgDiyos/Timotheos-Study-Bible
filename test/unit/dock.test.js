@@ -241,3 +241,13 @@ console.log('no-tab tests done');
 }
 
 
+
+{
+  const lay = { v: 3, areas: [{ x0: 0, y0: 0, x1: 4, y1: 3, panels: ['bv0'], active: 'bv0' }], floats: [], hidden: [], minimized: ['bv0', 'nope', 'bv0'] };
+  const n = dock.normalize(lay);
+  assert.ok(Array.isArray(n.minimized), 'normalize keeps a minimized list');
+  assert.ok(n.minimized.every(id => n.areas.some(a => a.panels.includes(id))), 'minimized ids are docked panels only');
+  assert.strictEqual(new Set(n.minimized).size, n.minimized.length, 'no duplicate minimized ids');
+  assert.ok(!n.minimized.includes('nope'), 'unknown ids dropped');
+  console.log('ok - minimized panel list is normalized and persisted in the layout');
+}
