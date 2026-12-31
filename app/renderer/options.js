@@ -88,7 +88,7 @@
     toggleFootnotes: 'F',
     toggleHeadings: 'H',
     toggleWoj: 'J',
-    toggleAdded: 'I',
+    toggleAdded: 'Shift+I',
     toggleXrefs: 'X',
     toggleHighlights: 'U',
     toggleNotes: 'N',
