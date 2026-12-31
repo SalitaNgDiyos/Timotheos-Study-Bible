@@ -156,8 +156,8 @@ check(/async function openSearchHit\(/.test(bvSrc) && /TimotheosBookViews\.openS
 // 12. Maximize title-bar button, Library module persistence, pop-out re-dock, Greek/Hebrew font size offsets, Book Module title sync
 const popSrc = fs.readFileSync(path.join(ROOT, 'app/renderer/popwin.js'), 'utf8');
 const mainSrc = fs.readFileSync(path.join(ROOT, 'app/main.js'), 'utf8');
-check(/:not\(\[data-act="close"\]\):not\(\[data-act="max"\]\)/.test(wbCss),
-  'Maximize/Restore button is directly visible on desktop panel title bars');
+check(/:not\(\[data-act="min"\]\):not\(\[data-act="max"\]\):not\(\[data-act="close"\]\)/.test(wbCss),
+  'Minimize and Maximize/Restore buttons are directly visible on desktop panel title bars');
 check(/async function restoreLibraryState\(/.test(modSrc) && /libState/.test(modSrc) && /restoreLibraryState/.test(appSrc),
   'Library panel persists and restores its last displayed module and topic on restart');
 check(/function dockBack\(/.test(popSrc) && /win:dockBackPop/.test(mainSrc) && /data-act="redock"/.test(dockSrc) && /html\.popwin \.dcap \.dbtns > \.dbtn\[data-act="redock"\]/.test(wbCss),

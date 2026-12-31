@@ -125,7 +125,7 @@
   ];
 
   const DEFAULTS = {
-    skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true, addedSameColor: false,
+    skin: 'parchment', uiStyle: 'classic', winCtrlStyle: 'classic', winCtrlBlend: false, bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true, addedSameColor: false,
     fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', greekSizeDelta: 0, hebrewSizeDelta: 0, fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none', otqLayout: 'default', otqBold: false, otqItalic: false,
     tbMode: 'both', density: 'comfy', showStatus: true, roundedWindow: false, nativeFrame: false, customSkins: {},
@@ -237,6 +237,8 @@
       const base = raw.dark ? SKINS.slate.v : SKINS.parchment.v;
       const entry = { name: String(raw.name || 'Custom Skin').slice(0, 48), dark: !!raw.dark, custom: true, v: Object.assign({}, base, raw.v) };
       if (raw.wm && typeof raw.wm === 'object') entry.wm = Object.assign({}, raw.wm);
+      if (typeof raw.winCtrlStyle === 'string' && raw.winCtrlStyle) entry.winCtrlStyle = raw.winCtrlStyle;
+      if (typeof raw.winCtrlBlend === 'boolean') entry.winCtrlBlend = raw.winCtrlBlend;
       SKINS[id] = entry;
     }
   }
@@ -271,6 +273,9 @@
     root.dataset.theme = sk.dark ? 'dark' : 'light';
     root.dataset.skin = a.skin;
     root.dataset.uistyle = a.uiStyle || 'classic';
+    root.dataset.winctrl = a.winCtrlStyle || 'classic';
+    if (a.winCtrlBlend) root.dataset.winctrlBlend = '1';
+    else delete root.dataset.winctrlBlend;
     for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
     if (sk.fx) { root.dataset.fx = '1'; for (const [k, v] of Object.entries(sk.fx)) root.style.setProperty('--fx-' + k, v); }
     else delete root.dataset.fx;
@@ -374,7 +379,14 @@
     const fi = m.querySelector('[data-act="fximport"]'); if (fi) fi.onclick = () => { closeMenus(); importMyFx(); };
   }
   function syncFormSafe() { try { syncForm(); } catch (e) { /* the Options form is not built yet */ } }
-  function setSkin(id) { pendingFx = null; A().skin = id; if (SKINS[id] && SKINS[id].uiStyle) A().uiStyle = SKINS[id].uiStyle; save({ theme: SKINS[id].dark ? 'dark' : 'light' }); store(); apply(); syncForm(); }
+  function setSkin(id) {
+    pendingFx = null;
+    A().skin = id;
+    if (SKINS[id] && SKINS[id].uiStyle) A().uiStyle = SKINS[id].uiStyle;
+    if (SKINS[id] && SKINS[id].winCtrlStyle) A().winCtrlStyle = SKINS[id].winCtrlStyle;
+    if (SKINS[id] && typeof SKINS[id].winCtrlBlend === 'boolean') A().winCtrlBlend = SKINS[id].winCtrlBlend;
+    save({ theme: SKINS[id].dark ? 'dark' : 'light' }); store(); apply(); syncForm();
+  }
 
   /* ------------------------------------------------------------ panels menu */
   function syncDockToggles() {
@@ -996,6 +1008,8 @@
     if ($('#nativeFrame')) $('#nativeFrame').checked = !!a.nativeFrame;
     if ($('#uiLang')) $('#uiLang').value = state.settings.lang || 'en';
     if ($('#uiStyleSel')) $('#uiStyleSel').value = a.uiStyle || 'classic';
+    if ($('#winCtrlBlend')) $('#winCtrlBlend').checked = !!a.winCtrlBlend;
+    fillWinCtrlGrid();
     if ($('#optLayoutStripPos')) $('#optLayoutStripPos').value = layoutStripPos();
     if ($('#optAutoSaveLayouts')) $('#optAutoSaveLayouts').checked = autoSaveCustomLayouts();
     if ($('#optTreeAutoCollapse')) $('#optTreeAutoCollapse').checked = !!(state.settings && state.settings.treeAutoCollapse);
@@ -1003,6 +1017,44 @@
     if ($('#skinGrid').children.length) fillSkinGrid();
     syncWatchmakerForm();
     renderShortcutsEditor();
+  }
+
+  const WINCTRL_STYLES = [
+    ['classic', 'Classic'],
+    ['jewel', 'Jewel Dot Pills'],
+    ['underbar', 'Neon Underbar Glow'],
+    ['capsule', 'Gradient Accent Capsule'],
+    ['orbs', 'Jewel Traffic Orbs'],
+    ['bezel', 'Stained-Glass Bezel'],
+  ];
+  function fillWinCtrlGrid() {
+    const g = $('#winCtrlGrid');
+    if (!g) return;
+    const a = ensure();
+    const cur = a.winCtrlStyle || 'classic';
+    const blend = !!a.winCtrlBlend;
+    g.dataset.winctrlBlend = blend ? '1' : '';
+    const dotsV = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="12" cy="19" r="2.3"/></svg>';
+    const minIc = '<svg width="10" height="10" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+    const maxIc = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+    const clsIc = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+    g.innerHTML = WINCTRL_STYLES.map(([id, label]) =>
+      `<button type="button" class="wccard${cur === id ? ' on' : ''}" data-wcstyle="${id}" role="radio" aria-checked="${cur === id}">` +
+        `<span class="wcprev" data-winctrl="${id}"${blend ? ' data-winctrl-blend="1"' : ''}>` +
+          `<span class="wcprev-tab">AMB</span>` +
+          `<span class="dbtns">` +
+            `<span class="dbtn dmore" data-act="more">${dotsV}</span>` +
+            `<span class="dbtn" data-act="min">${minIc}</span>` +
+            `<span class="dbtn" data-act="max">${maxIc}</span>` +
+            `<span class="dbtn" data-act="close">${clsIc}</span>` +
+          `</span>` +
+        `</span>` +
+        `<span class="wclbl">${esc(label)}</span>` +
+      `</button>`
+    ).join('');
+    g.querySelectorAll('.wccard').forEach(btn => {
+      btn.onclick = () => set({ winCtrlStyle: btn.dataset.wcstyle });
+    });
   }
 
   function set(patch, rerender) { Object.assign(A(), patch); store(); apply(); syncForm(); if (rerender) renderChapter(); }
@@ -1054,6 +1106,7 @@
     document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => { delete A().colors[b.dataset.reset]; set({}); });
     $('#optCapColor').onchange = () => set({ capColor: $('#optCapColor').checked });
     if ($('#uiStyleSel')) $('#uiStyleSel').onchange = () => set({ uiStyle: $('#uiStyleSel').value });
+    if ($('#winCtrlBlend')) $('#winCtrlBlend').onchange = () => set({ winCtrlBlend: $('#winCtrlBlend').checked });
     if ($('#uiLang')) {
       $('#uiLang').onchange = () => {
         save({ lang: $('#uiLang').value });
@@ -1283,6 +1336,9 @@
     if (!seDraft) return;
     const root = document.documentElement;
     root.dataset.theme = seDraft.dark ? 'dark' : 'light';
+    if (seDraft.winCtrlStyle) root.dataset.winctrl = seDraft.winCtrlStyle;
+    if (seDraft.winCtrlBlend) root.dataset.winctrlBlend = '1';
+    else delete root.dataset.winctrlBlend;
     for (const [k, v] of Object.entries(seDraft.v)) root.style.setProperty('--' + k, v);
     if (root.classList.contains('sk') && window.TimotheosSkins && TimotheosSkins.previewCustom) {
       TimotheosSkins.previewCustom(seDraft);
@@ -1323,6 +1379,8 @@
         name: seEditId ? src.name : (src.name + ' Custom'),
         dark: !!src.dark,
         v: Object.assign({}, src.v),
+        winCtrlStyle: (seEditId && src.winCtrlStyle) || a.winCtrlStyle || 'classic',
+        winCtrlBlend: (seEditId && typeof src.winCtrlBlend === 'boolean') ? src.winCtrlBlend : !!a.winCtrlBlend,
         wm: isPhone ? captureWmSnapshot(a) : (src.wm ? Object.assign({}, src.wm) : null)
       };
     }
@@ -1334,6 +1392,8 @@
     }
     if ($('#seName')) $('#seName').value = seDraft.name;
     if ($('#seDark')) $('#seDark').checked = seDraft.dark;
+    if ($('#seWinCtrl')) $('#seWinCtrl').value = seDraft.winCtrlStyle || 'classic';
+    if ($('#seWinCtrlBlend')) $('#seWinCtrlBlend').checked = !!seDraft.winCtrlBlend;
     if ($('#seDelete')) $('#seDelete').classList.toggle('hidden', !seEditId);
     renderSeFields();
     ed.classList.remove('hidden');
@@ -1360,6 +1420,14 @@
       if (!id || !SKINS[id] || !seDraft) return;
       seDraft.v = Object.assign({}, SKINS[id].v);
       seDraft.dark = !!SKINS[id].dark;
+      if (SKINS[id].winCtrlStyle) {
+        seDraft.winCtrlStyle = SKINS[id].winCtrlStyle;
+        if ($('#seWinCtrl')) $('#seWinCtrl').value = seDraft.winCtrlStyle;
+      }
+      if (typeof SKINS[id].winCtrlBlend === 'boolean') {
+        seDraft.winCtrlBlend = SKINS[id].winCtrlBlend;
+        if ($('#seWinCtrlBlend')) $('#seWinCtrlBlend').checked = seDraft.winCtrlBlend;
+      }
       if ($('#seDark')) $('#seDark').checked = seDraft.dark;
       renderSeFields();
       previewDraft();
@@ -1368,6 +1436,16 @@
     if ($('#seDark')) $('#seDark').onchange = () => {
       if (!seDraft) return;
       seDraft.dark = $('#seDark').checked;
+      previewDraft();
+    };
+    if ($('#seWinCtrl')) $('#seWinCtrl').onchange = () => {
+      if (!seDraft) return;
+      seDraft.winCtrlStyle = $('#seWinCtrl').value;
+      previewDraft();
+    };
+    if ($('#seWinCtrlBlend')) $('#seWinCtrlBlend').onchange = () => {
+      if (!seDraft) return;
+      seDraft.winCtrlBlend = $('#seWinCtrlBlend').checked;
       previewDraft();
     };
     if ($('#seCancel')) $('#seCancel').onclick = () => closeSkinEditor(true);
@@ -1379,6 +1457,10 @@
       const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom';
       const id = seEditId || ('usr-' + slug + (a.customSkins['usr-' + slug] ? '-' + Date.now().toString(36).slice(-4) : ''));
       const saved = { name: name.slice(0, 48), dark: !!seDraft.dark, v: Object.assign({}, seDraft.v) };
+      if (!isPhone) {
+        saved.winCtrlStyle = ($('#seWinCtrl') && $('#seWinCtrl').value) || seDraft.winCtrlStyle || 'classic';
+        saved.winCtrlBlend = !!($('#seWinCtrlBlend') ? $('#seWinCtrlBlend').checked : seDraft.winCtrlBlend);
+      }
       if (isPhone) saved.wm = captureWmSnapshot(a);
       else if (seDraft.wm) saved.wm = Object.assign({}, seDraft.wm);
       a.customSkins[id] = saved;
@@ -1421,6 +1503,10 @@
       const a = ensure();
       const name = ($('#seName') && $('#seName').value.trim()) || 'Custom Skin';
       const obj = { format: 'timotheos-skin-v1', name, dark: !!seDraft.dark, v: seDraft.v };
+      if (!document.documentElement.classList.contains('sk')) {
+        obj.winCtrlStyle = ($('#seWinCtrl') && $('#seWinCtrl').value) || seDraft.winCtrlStyle || 'classic';
+        obj.winCtrlBlend = !!($('#seWinCtrlBlend') ? $('#seWinCtrlBlend').checked : seDraft.winCtrlBlend);
+      }
       if (document.documentElement.classList.contains('sk')) obj.wm = captureWmSnapshot(a);
       else if (seDraft.wm) obj.wm = seDraft.wm;
       const payload = JSON.stringify(obj, null, 2);
@@ -1452,6 +1538,8 @@
           const cleanV = Object.assign({}, base);
           for (const k of Object.keys(base)) if (typeof obj.v[k] === 'string' && obj.v[k].trim()) cleanV[k] = obj.v[k].trim();
           const saved = { name, dark: !!obj.dark, v: cleanV };
+          if (typeof obj.winCtrlStyle === 'string' && obj.winCtrlStyle) saved.winCtrlStyle = obj.winCtrlStyle;
+          if (typeof obj.winCtrlBlend === 'boolean') saved.winCtrlBlend = obj.winCtrlBlend;
           if (obj.wm && typeof obj.wm === 'object') saved.wm = Object.assign({}, obj.wm);
           a.customSkins[id] = saved;
           syncCustomSkins(a);

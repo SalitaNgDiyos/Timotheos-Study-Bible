@@ -165,8 +165,10 @@
       <span class="grow"></span>
       <button id="libMoreBtn" class="lbtn" data-icon="dots" data-icon-size="16" title="More: read aloud, print, export, properties, groups…" aria-label="More" aria-haspopup="menu"></button>
       <div id="libMoreMenu" class="libmenu hidden" role="menu">
-      <button id="libSpeak" data-label="Read aloud" class="lbtn" data-icon="speaker" data-icon-size="16" title="Read this topic aloud (again: stop)" aria-label="Read aloud"></button>
-      <button id="libVoice" data-label="Switch voice" class="lbtn tts-dd" title="Switch Read Aloud voice" aria-label="Switch Read Aloud voice">▾</button>
+      <div class="lib-speak-row">
+        <button id="libSpeak" data-label="Read aloud" class="lbtn" data-icon="speaker" data-icon-size="16" title="Read this topic aloud (again: stop)" aria-label="Read aloud"></button>
+        <button id="libVoice" class="lbtn tts-dd" title="Switch Read Aloud voice" aria-label="Switch Read Aloud voice">▾</button>
+      </div>
       <button id="libPrint" data-label="Print" class="lbtn" data-icon="print" data-icon-size="16" title="Print this topic" aria-label="Print"></button>
       <button id="libExport" data-label="Export topics…" class="lbtn" data-icon="import" data-icon-size="16" title="Export topics (.docx, .rtf, .html, .txt)" aria-label="Export"></button>
       <button id="libInfo" data-label="Properties" class="lbtn" data-icon="info" data-icon-size="16" title="Properties of this module (view and edit)" aria-label="Properties"></button>
@@ -445,6 +447,19 @@
               <select id="seClone" aria-label="Start from existing skin" title="Copy colours from an existing skin"></select>
             </div>
             <div id="seFields" class="se-fields"></div>
+            <div class="se-winctrl nophone">
+              <label class="se-wc-lbl"><span>Panel window controls</span>
+                <select id="seWinCtrl" aria-label="Panel window controls style">
+                  <option value="classic">Classic</option>
+                  <option value="jewel">Jewel Dot Pills</option>
+                  <option value="underbar">Neon Underbar Glow</option>
+                  <option value="capsule">Gradient Accent Capsule</option>
+                  <option value="orbs">Jewel Traffic Orbs</option>
+                  <option value="bezel">Stained-Glass Bezel</option>
+                </select>
+              </label>
+              <label class="se-wc-blend"><input type="checkbox" id="seWinCtrlBlend"> Blend with skin colours</label>
+            </div>
             <div class="se-actions">
               <button type="button" id="seSave" class="primary">Save Skin</button>
               <button type="button" id="seExport">Export JSON</button>
@@ -452,6 +467,9 @@
               <button type="button" id="seCancel">Cancel</button>
             </div>
           </div>
+          <h4 class="nophone">Panel Window Controls</h4>
+          <div id="winCtrlGrid" class="winctrl-grid nophone" role="radiogroup" aria-label="Panel window controls style"></div>
+          <div class="orow nophone"><label><input type="checkbox" id="winCtrlBlend"> Blend with current skin colours</label><span class="small">Adapts the panel title-bar buttons to match your active skin</span></div>
           <h4 class="nophone">Bible text background</h4>
           <div class="orow nophone"><label><input type="radio" name="bgMode" value="skin"> Skin colour</label><label><input type="radio" name="bgMode" value="color"> My colour <input type="color" id="bgColor"></label></div>
           <div class="orow nophone"><span class="olbl">Texture</span><select id="bgTexture"><option value="none">None</option><option value="paper">Paper</option><option value="linen">Linen</option><option value="vignette">Soft edges</option></select></div>
