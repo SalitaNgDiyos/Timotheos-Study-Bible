@@ -1528,10 +1528,16 @@ app.whenReady().then(async () => {
       }
       if (process.platform === 'win32') {
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-asar-'));
-        const psPath = path.join(tmpDir, 'apply.ps1');
+        const cmdPath = path.join(tmpDir, 'apply.cmd');
         const logPath = path.join(os.tmpdir(), 'timotheos-update.log');
-        const psExe = winUpdater.resolvePowerShellExe(process.env, p => rawFs.existsSync(p));
-        const script = winUpdater.buildAsarUpdateScript({
+        const appendLog = msg => {
+          const line = `[${new Date().toISOString()}] ${msg}\r\n`;
+          try { rawFs.appendFileSync(logPath, line, 'utf8'); } catch (_) {}
+          if (process.env.TIMOTHEOS_IS_PORTABLE === '1') {
+            try { rawFs.appendFileSync(path.join(app.getPath('userData'), 'timotheos-update.log'), line, 'utf8'); } catch (_) {}
+          }
+        };
+        const script = winUpdater.buildAsarUpdateCmd({
           pid: process.pid,
           execPath: process.execPath,
           srcPkg: fp,
@@ -1539,9 +1545,16 @@ app.whenReady().then(async () => {
           tmpDir,
           logPath,
         });
-        fs.writeFileSync(psPath, script, 'utf8');
-        const psArgs = winUpdater.buildPowerShellArgs(psPath, { elevated: !writable, psExe });
-        const child = spawn(psExe, psArgs, { detached: true, stdio: 'ignore', windowsHide: true });
+        rawFs.writeFileSync(cmdPath, script, 'utf8');
+        const spec = winUpdater.buildCmdSpawnSpec(cmdPath, {
+          elevated: !writable,
+          env: process.env,
+          existsSync: p => rawFs.existsSync(p),
+        });
+        appendLog(`Starting .asar update: fp=${fp} target=${targetAsar} writable=${writable} exe=${spec.exe} args=${JSON.stringify(spec.args)}`);
+        const child = spawn(spec.exe, spec.args, { detached: true, stdio: 'ignore', windowsHide: true });
+        child.on('error', err => appendLog(`Spawn error: ${err && err.message || err}`));
+        appendLog(`Spawned updater PID=${child.pid || 'none'}`);
         child.unref();
         setTimeout(() => {
           try { app.quit(); } catch (_) {}
@@ -1622,9 +1635,13 @@ app.whenReady().then(async () => {
     if (process.platform === 'win32' && process.env.TIMOTHEOS_IS_PORTABLE === '1' && /\.zip$/i.test(fp)) {
       const exeDir = path.dirname(process.execPath);
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-upd-'));
-      const psPath = path.join(tmpDir, 'apply.ps1');
+      const cmdPath = path.join(tmpDir, 'apply.cmd');
       const logPath = path.join(os.tmpdir(), 'timotheos-update.log');
-      const psExe = winUpdater.resolvePowerShellExe(process.env, p => rawFs.existsSync(p));
+      const appendLog = msg => {
+        const line = `[${new Date().toISOString()}] ${msg}\r\n`;
+        try { rawFs.appendFileSync(logPath, line, 'utf8'); } catch (_) {}
+        try { rawFs.appendFileSync(path.join(app.getPath('userData'), 'timotheos-update.log'), line, 'utf8'); } catch (_) {}
+      };
       let dirWritable = false;
       try {
         const probe = path.join(exeDir, `.tw-wcheck-${process.pid}-${Date.now()}`);
@@ -1632,20 +1649,27 @@ app.whenReady().then(async () => {
         rawFs.unlinkSync(probe);
         dirWritable = true;
       } catch (_) {}
-      const script = winUpdater.buildPortableZipUpdateScript({
+      const script = winUpdater.buildPortableZipUpdateCmd({
         pid: process.pid,
         execPath: process.execPath,
         zipPath: fp,
         tmpDir,
         logPath,
       });
-      fs.writeFileSync(psPath, script, 'utf8');
-      const psArgs = winUpdater.buildPowerShellArgs(psPath, { elevated: !dirWritable, psExe });
-      const child = spawn(psExe, psArgs, {
+      rawFs.writeFileSync(cmdPath, script, 'utf8');
+      const spec = winUpdater.buildCmdSpawnSpec(cmdPath, {
+        elevated: !dirWritable,
+        env: process.env,
+        existsSync: p => rawFs.existsSync(p),
+      });
+      appendLog(`Starting portable .zip update: fp=${fp} exeDir=${exeDir} writable=${dirWritable} exe=${spec.exe} args=${JSON.stringify(spec.args)}`);
+      const child = spawn(spec.exe, spec.args, {
         detached: true,
         stdio: 'ignore',
         windowsHide: true,
       });
+      child.on('error', err => appendLog(`Spawn error: ${err && err.message || err}`));
+      appendLog(`Spawned updater PID=${child.pid || 'none'}`);
       child.unref();
       setTimeout(() => {
         try { app.quit(); } catch (_) {}
