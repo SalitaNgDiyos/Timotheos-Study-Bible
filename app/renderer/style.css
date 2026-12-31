@@ -170,7 +170,7 @@ a.link:hover { text-decoration: underline; }
 .results .m { font: 11px var(--font-ui); color: var(--muted); }
 .results mark { background: var(--accent-soft); color: inherit; border-radius: 2px; }
 
-.popup { position: fixed; z-index: 50; max-width: 440px; max-height: 360px; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.18); padding: 10px 12px; font: 14px/1.5 var(--font-text); }
+.popup { position: fixed; z-index: 95; max-width: 440px; max-height: 360px; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.18); padding: 10px 12px; font: 14px/1.5 var(--font-text); }
 .popup h4 { margin: 0 0 2px; font: 600 14px var(--font-ui); }
 .popup .src { color: var(--muted); font: 11px var(--font-ui); margin-bottom: 6px; }
 .popup .entry + .entry { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }

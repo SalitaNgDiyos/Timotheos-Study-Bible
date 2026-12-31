@@ -907,11 +907,11 @@
           <button class="dbtn dzoom" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">${ic('textDown', 15)}</button>
           <button class="dbtn dzoom" data-act="zoom+" title="Larger (Ctrl + mouse wheel up)">${ic('textUp', 15)}</button>
           <button class="dbtn" data-act="float" title="${where.float ? 'Dock again' : 'Float as a window'}">${ic(where.float ? 'dockIn' : 'float', 14)}</button>
-          ${where.float ? '' : `<button class="dbtn" data-act="min" title="Minimize panel"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>`}
-          ${where.float ? '' : `<button class="dbtn" data-act="max" title="${div.classList.contains('max') ? 'Restore' : 'Maximize'}">${ic(div.classList.contains('max') ? 'restore' : 'max', 14)}</button>`}
           ${opts.canPop && opts.canPop(act0) ? `<button class="dbtn" data-act="pop" title="Pop out into its own window (move it anywhere on the screen)">${ic('detach', 14)}</button>` : ''}
-          <button class="dbtn dmore" data-act="more" title="More: fonts and colours, size, float, minimize, maximize">${ic('dots', 14)}</button>
-          <button class="dbtn" data-act="close" title="Close (reopen from the Panels menu)">${ic('close', 14)}</button>
+          <button class="dbtn dmore" data-act="more" title="Panel options: text size, fonts and colours, float, minimize, maximize" aria-label="Panel options"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>
+          ${where.float ? '' : `<button class="dbtn" data-act="min" title="Minimize panel" aria-label="Minimize panel"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`}
+          ${where.float ? '' : `<button class="dbtn" data-act="max" title="${div.classList.contains('max') ? 'Restore' : 'Maximize'}" aria-label="${div.classList.contains('max') ? 'Restore' : 'Maximize'}">${ic(div.classList.contains('max') ? 'restore' : 'max', 13)}</button>`}
+          <button class="dbtn" data-act="close" title="Close (reopen from the Panels menu)" aria-label="Close">${ic('close', 13)}</button>
         </span>
         ${typeof document !== 'undefined' && document.documentElement.classList.contains('popwin') ? `<span class="tb-winctrls nophone" aria-label="Window controls">
           <button type="button" class="tb-wc" data-wc="min" title="Minimize" aria-label="Minimize"><svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M1.5 5.5h8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></button>
@@ -1475,12 +1475,62 @@
   }
   function moreMenu(div, b) {
     document.querySelectorAll('.dmoremenu').forEach(m => m.remove());
-    const m = document.createElement('div'); m.className = 'menu dmoremenu';
-    const items = [...div.querySelectorAll(':scope > .dcap .dbtns .dbtn')].filter(x => !['more', 'close'].includes(x.dataset.act));
-    m.innerHTML = items.map(x => `<button data-act="${x.dataset.act}">${x.innerHTML}<span>${esc(x.title.replace(/\s*\(.*\)$/, ''))}</span></button>`).join('');
+    const m = document.createElement('div'); m.className = 'menu dmoremenu dmore-opt-a';
+    const byAct = {};
+    div.querySelectorAll(':scope > .dcap .dbtns .dbtn').forEach(x => { byAct[x.dataset.act] = x; });
+    const activeTab = div.querySelector(':scope > .dcap .dtab.on');
+    const actId = activeTab ? activeTab.dataset.id : '';
+    const zoomPct = () => {
+      try {
+        if (actId && actId.startsWith('bv') && typeof state !== 'undefined' && state.views) {
+          const v = state.views[+actId.slice(2)];
+          if (v && v.zoom) return Math.round(v.zoom * 100) + '%';
+        }
+        if (window.TimotheosOptions && TimotheosOptions.appearance) {
+          const z = (TimotheosOptions.appearance().zoom || {})[actId];
+          if (z) return Math.round(z * 100) + '%';
+        }
+      } catch (_) {}
+      return '100%';
+    };
+    const tile = (act, label) => {
+      const x = byAct[act];
+      if (!x) return '';
+      const shortLbl = label || x.title.replace(/\s*\(.*\)$/, '');
+      return `<button type="button" class="dm-tile" data-act="${act}" title="${esc(x.title)}">${x.innerHTML}<span>${esc(shortLbl)}</span></button>`;
+    };
+    const winTiles = [
+      tile('min', 'Minimize'),
+      tile('max', byAct.max && /Restore/i.test(byAct.max.title) ? 'Restore' : 'Maximize'),
+      tile('float', byAct.float && /Dock/i.test(byAct.float.title) ? 'Dock' : 'Float'),
+      tile('pop', 'Pop out'),
+    ].filter(Boolean).join('');
+    m.innerHTML =
+      `<div class="dm-zoom-row">` +
+        `<span class="dm-zoom-lbl">Text size</span>` +
+        `<div class="dm-zoom-ctrl">` +
+          `<button type="button" class="dm-step" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">A−</button>` +
+          `<span class="dm-zval">${zoomPct()}</span>` +
+          `<button type="button" class="dm-step" data-act="zoom+" title="Larger (Ctrl + mouse wheel up)">A+</button>` +
+        `</div>` +
+      `</div>` +
+      (byAct.skin ? `<button type="button" class="dm-row" data-act="skin" title="${esc(byAct.skin.title)}">${byAct.skin.innerHTML}<span class="dm-row-lbl">Fonts &amp; colours…</span><span class="dm-chev" aria-hidden="true">›</span></button>` : '') +
+      (winTiles ? `<div class="dm-sep"></div><div class="dm-grid">${winTiles}</div>` : '');
     document.body.appendChild(m);
     const r = b.getBoundingClientRect(); m.style.position = 'fixed'; m.style.top = Math.round(r.bottom + 2) + 'px'; m.style.left = Math.round(Math.max(4, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 4))) + 'px'; m.style.zIndex = 300;
-    m.addEventListener('click', e => { const it = e.target.closest('[data-act]'); if (!it) return; m.remove(); const src = div.querySelector(`:scope > .dcap .dbtn[data-act="${it.dataset.act}"]`); if (src) src.click(); });
+    m.addEventListener('click', e => {
+      const it = e.target.closest('[data-act]'); if (!it) return;
+      const act = it.dataset.act;
+      const src = div.querySelector(`:scope > .dcap .dbtn[data-act="${act}"]`);
+      if (act === 'zoom-' || act === 'zoom+') {
+        if (src) src.click();
+        const zv = m.querySelector('.dm-zval');
+        if (zv) zv.textContent = zoomPct();
+        return;
+      }
+      m.remove();
+      if (src) src.click();
+    });
     if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, b, () => m.remove());
     setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', off, true); } }, true), 0);
   }
