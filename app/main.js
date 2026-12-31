@@ -44,6 +44,7 @@ const usermod = require('./lib/usermod');
 const twstudy = require('./lib/twstudy');
 const syncLib = require('./lib/sync');
 const fastdl = require('./lib/fastdl');
+const winUpdater = require('./lib/win_updater');
 let rawFs;
 try { rawFs = (process.versions && process.versions.electron) ? require('original-fs') : fs; } catch (_) { rawFs = fs; }
 
@@ -1553,34 +1554,25 @@ app.whenReady().then(async () => {
       }
       if (process.platform === 'win32') {
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-asar-'));
-        const psQ = s => `'${String(s).replace(/'/g, "''")}'`;
         const psPath = path.join(tmpDir, 'apply.ps1');
-        fs.writeFileSync(psPath, [
-          '$ErrorActionPreference = "Stop"',
-          `Wait-Process -Id ${process.pid} -Timeout 20 -ErrorAction SilentlyContinue`,
-          'Start-Sleep -Milliseconds 400',
-          '$copied = $false',
-          'for ($i = 0; $i -lt 25; $i++) {',
-          '  try {',
-          `    Copy-Item -LiteralPath ${psQ(fp)} -Destination ${psQ(targetAsar)} -Force`,
-          '    $copied = $true',
-          '    break',
-          '  } catch {',
-          '    Start-Sleep -Milliseconds 400',
-          '  }',
-          '}',
-          "if (-not $copied) { throw 'Could not replace resources\\app.asar while files were in use.' }",
-          `Remove-Item -LiteralPath ${psQ(fp)} -Force -ErrorAction SilentlyContinue`,
-          `Start-Process -FilePath ${psQ(process.execPath)}`,
-          `Remove-Item -LiteralPath ${psQ(tmpDir)} -Recurse -Force -ErrorAction SilentlyContinue`,
-        ].join('\r\n') + '\r\n', 'utf8');
-        const psArgs = writable
-          ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', psPath]
-          : ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command',
-             `Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',${psQ(psPath)})`];
-        const child = spawn('powershell.exe', psArgs, { detached: true, stdio: 'ignore', windowsHide: true });
+        const logPath = path.join(os.tmpdir(), 'timotheos-update.log');
+        const psExe = winUpdater.resolvePowerShellExe(process.env, p => rawFs.existsSync(p));
+        const script = winUpdater.buildAsarUpdateScript({
+          pid: process.pid,
+          execPath: process.execPath,
+          srcPkg: fp,
+          targetAsar,
+          tmpDir,
+          logPath,
+        });
+        fs.writeFileSync(psPath, script, 'utf8');
+        const psArgs = winUpdater.buildPowerShellArgs(psPath, { elevated: !writable, psExe });
+        const child = spawn(psExe, psArgs, { detached: true, stdio: 'ignore', windowsHide: true });
         child.unref();
-        setTimeout(() => app.exit(0), 400);
+        setTimeout(() => {
+          try { app.quit(); } catch (_) {}
+          setTimeout(() => app.exit(0), 2000);
+        }, 400);
         return 'restarting';
       }
       throw new Error('Cannot apply app.asar update in this installation folder.');
@@ -1656,41 +1648,35 @@ app.whenReady().then(async () => {
     if (process.platform === 'win32' && process.env.TIMOTHEOS_IS_PORTABLE === '1' && /\.zip$/i.test(fp)) {
       const exeDir = path.dirname(process.execPath);
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'timotheos-upd-'));
-      const psQ = s => `'${String(s).replace(/'/g, "''")}'`;
       const psPath = path.join(tmpDir, 'apply.ps1');
-      fs.writeFileSync(psPath, [
-        '$ErrorActionPreference = "Stop"',
-        `Wait-Process -Id ${process.pid} -Timeout 15 -ErrorAction SilentlyContinue`,
-        `$tmp = ${psQ(tmpDir)}`,
-        `$ex = Join-Path $tmp 'ex'`,
-        `Expand-Archive -LiteralPath ${psQ(fp)} -DestinationPath $ex -Force`,
-        `$src = $ex`,
-        `if (-not (Test-Path (Join-Path $src 'Timotheos.exe'))) {`,
-        `  $sub = Get-ChildItem -LiteralPath $ex -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Timotheos.exe') } | Select-Object -First 1`,
-        `  if ($sub) { $src = $sub.FullName }`,
-        `}`,
-        `if (-not (Test-Path (Join-Path $src 'Timotheos.exe'))) { throw 'Portable update archive does not contain Timotheos.exe.' }`,
-        `$dst = ${psQ(exeDir)}`,
-        'Start-Sleep -Milliseconds 400',
-        `Get-ChildItem -LiteralPath $src -Force | Where-Object { $_.Name -ne 'Timotheos Data' -and $_.Name -ne 'portable.json' } | ForEach-Object {`,
-        `  $item = $_`,
-        `  $ok = $false`,
-        `  for ($i = 0; $i -lt 25; $i++) {`,
-        `    try { Copy-Item -LiteralPath $item.FullName -Destination $dst -Recurse -Force; $ok = $true; break } catch { Start-Sleep -Milliseconds 400 }`,
-        `  }`,
-        `  if (-not $ok) { throw ("Could not update " + $item.Name) }`,
-        `}`,
-        `Remove-Item -LiteralPath ${psQ(fp)} -Force -ErrorAction SilentlyContinue`,
-        `Start-Process -FilePath (Join-Path $dst 'Timotheos.exe')`,
-        `Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue`,
-      ].join('\r\n') + '\r\n', 'utf8');
-      const child = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', psPath], {
+      const logPath = path.join(os.tmpdir(), 'timotheos-update.log');
+      const psExe = winUpdater.resolvePowerShellExe(process.env, p => rawFs.existsSync(p));
+      let dirWritable = false;
+      try {
+        const probe = path.join(exeDir, `.tw-wcheck-${process.pid}-${Date.now()}`);
+        rawFs.writeFileSync(probe, '');
+        rawFs.unlinkSync(probe);
+        dirWritable = true;
+      } catch (_) {}
+      const script = winUpdater.buildPortableZipUpdateScript({
+        pid: process.pid,
+        execPath: process.execPath,
+        zipPath: fp,
+        tmpDir,
+        logPath,
+      });
+      fs.writeFileSync(psPath, script, 'utf8');
+      const psArgs = winUpdater.buildPowerShellArgs(psPath, { elevated: !dirWritable, psExe });
+      const child = spawn(psExe, psArgs, {
         detached: true,
         stdio: 'ignore',
         windowsHide: true,
       });
       child.unref();
-      setTimeout(() => app.exit(0), 500);
+      setTimeout(() => {
+        try { app.quit(); } catch (_) {}
+        setTimeout(() => app.exit(0), 2000);
+      }, 500);
       return 'restarting';
     }
     if (process.platform === 'win32' && /\.exe$/i.test(fp)) {
