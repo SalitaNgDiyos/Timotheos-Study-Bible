@@ -733,7 +733,11 @@ const TimotheosDownload = (() => {
       if (repo) {
         try {
           const cat = await load(repo, false);
-          if (q('#dlList')) q('#dlList').innerHTML = cat.modules.length ? rowsHtml(cat.modules) : '<p class="hint">This repository has no modules yet.</p>';
+          if (q('#dlList')) {
+            q('#dlList').innerHTML = cat.modules.length ? rowsHtml(cat.modules) : '<p class="hint">This repository has no modules yet.</p>';
+            const f = q('#dlFind');
+            if (f && f.value) f.dispatchEvent(new Event('input', { bubbles: true }));
+          }
         } catch (e) { /* ignore */ }
       }
     }

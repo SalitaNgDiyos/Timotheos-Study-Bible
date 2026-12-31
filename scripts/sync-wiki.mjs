@@ -13,7 +13,8 @@ const outDir = path.resolve(process.argv[2] || path.join(root, 'dist-wiki'));
 const ENTITIES = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
   ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
-  hellip: '…', rarr: '→', larr: '←', times: '×', minus: '−', bull: '•', middot: '·'
+  hellip: '…', rarr: '→', larr: '←', times: '×', minus: '−', bull: '•', middot: '·',
+  prime: '′', Prime: '″'
 };
 function decodeEntities(s) {
   return String(s || '').replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, k) => {
@@ -21,7 +22,7 @@ function decodeEntities(s) {
       const n = k[1] === 'x' || k[1] === 'X' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10);
       return Number.isFinite(n) ? String.fromCodePoint(n) : m;
     }
-    return ENTITIES[k.toLowerCase()] ?? m;
+    return ENTITIES[k] ?? ENTITIES[k.toLowerCase()] ?? m;
   });
 }
 
@@ -107,9 +108,13 @@ Timotheos (BETA) is a free, offline Bible study program (\`AGPL-3.0-or-later\`) 
 
 ## Phone & Tablet Guide (Android)
 - [[Phone & Tablet Guide (Android)|Phone-and-Tablet-Guide]] — Getting started, touch gestures, Quiet Reader, reading tools, Library/Search/Study, updates, modules, and My Topical Verses
+
+## Video Walkthroughs
+- [[Video Walkthroughs|Video-Walkthroughs]] — Short screencast demos of Strong's Greek popups, Deuterocanon Parallel Bibles, Firefox theme import, and custom layouts
 `,
   '_Sidebar.md': `### Timotheos User Guide
 - [[Home]]
+- [[Video Walkthroughs|Video-Walkthroughs]]
 
 **Desktop (Windows & Linux)**
 - [[Getting Started & Interface|Desktop-Getting-Started]]
