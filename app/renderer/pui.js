@@ -63,7 +63,44 @@
     if (e && e.t === 'state' && !bibleHasRef(e.bible, e.ref)) return;   // do not push a "not in this Bible" dead screen onto Back
     const last = navBack[navBack.length - 1];
     if (sameSnap(last, e)) return;
+    if (e && (e.t === 'state' || e.t === 'ref' || e.t === 'bible')) hideBookReturn();
     navBack.push(e); while (navBack.length > NAV_MAX) navBack.shift(); navFwd.length = 0; navDraw(); arm();
+  }
+  let bookReturnEl = null;
+  function hideBookReturn() { if (bookReturnEl) bookReturnEl.classList.add('hidden'); }
+  function showBookReturn(snap) {
+    if (!isSk() || !snap || !snap.id) return;
+    if (!bookReturnEl) {
+      bookReturnEl = document.createElement('div');
+      bookReturnEl.id = 'pBookReturn';
+      bookReturnEl.className = 'hidden';
+      bookReturnEl.innerHTML = `<button type="button" class="pbr-go" aria-label="Return to book">${ic('back', 16)}<span></span></button><button type="button" class="pbr-x" aria-label="Dismiss">${ic('close', 14)}</button>`;
+      bookReturnEl.querySelector('.pbr-x').onclick = e => { e.stopPropagation(); hideBookReturn(); };
+      document.body.appendChild(bookReturnEl);
+    }
+    const label = snap.title || 'Book';
+    bookReturnEl.querySelector('.pbr-go span').textContent = label;
+    bookReturnEl.querySelector('.pbr-go').onclick = () => {
+      hideBookReturn();
+      openModule(snap.id, snap.tid, snap.scrollTop || 0);
+    };
+    bookReturnEl.classList.remove('hidden');
+  }
+  function captureBookReturn() {
+    if (!isSk() || !stack.length) return null;
+    const top = stack[stack.length - 1];
+    if (!top || !top.el || !top.el.classList.contains('modpage')) return null;
+    if (top.o && typeof top.o.captureBook === 'function') {
+      const s = top.o.captureBook();
+      if (s && s.id) return s;
+    }
+    return lastBook && lastBook.id ? { ...lastBook } : null;
+  }
+  function pushBookReturn(snap) {
+    if (!isSk() || !snap || !snap.id) return;
+    const entry = { t: 'book', id: snap.id, tid: snap.tid, title: snap.title, scrollTop: snap.scrollTop || 0, reopen: () => openModule(snap.id, snap.tid, snap.scrollTop || 0) };
+    navBack.push(entry); while (navBack.length > NAV_MAX) navBack.shift(); navFwd.length = 0; navDraw(); arm();
+    showBookReturn(snap);
   }
   function navGo(d) {
     const from = d < 0 ? navBack : navFwd, to = d < 0 ? navFwd : navBack;
@@ -72,16 +109,11 @@
     try {
       while (from.length) {
         const e = from.pop();
-        if (e.t === 'search') {
-          if (d < 0) {
-            to.push(curSnap());
-            if (e.reopen) e.reopen();
-            break;
-          } else {
-            to.push(curSnap());
-            if (e.reopen) e.reopen();
-            break;
-          }
+        if (e.t === 'search' || e.t === 'book') {
+          hideBookReturn();
+          to.push(curSnap());
+          if (e.reopen) e.reopen();
+          break;
         } else if (e.t === 'page') {
           if (d < 0) {
             const k = stack.findIndex(p => p.el === e.el);
@@ -983,18 +1015,34 @@
       saveLastBook({ id, tid: ct != null ? ct : tid, title, scrollTop: p.body ? p.body.scrollTop : 0 });
     };
     const p = pushPage({ reopen: () => openModule(id, lastBook && lastBook.id === id ? lastBook.tid : tid, lastBook && lastBook.id === id ? (lastBook.scrollTop || 0) : 0), title, actions: `<button type="button" class="pib" data-x="speak" aria-label="Read aloud">${ic('speaker', 22)}</button><button type="button" class="pib" data-x="menu" aria-label="More">${ic('more', 22)}</button>`, cls: 'modpage' });
-    p.body.innerHTML = '<div class="mtop"></div><div class="mentry hidden"><div class="mehead"><button type="button" class="pchip" data-x="list">' + ic('chevL', 14) + ' All topics</button><span class="grow"></span><button type="button" class="pib" data-x="prev">' + ic('chevL', 20) + '</button><button type="button" class="pib" data-x="next">' + ic('chevR', 20) + '</button></div><div class="mebody nodrag"></div><div class="pills mefoot"><button type="button" class="pill" data-x="find">' + ic('search', 15) + ' Find in Bible</button><button type="button" class="pill" data-x="copy">' + ic('copy', 15) + ' Copy</button><button type="button" class="pill nophone" data-x="print">' + ic('print', 15) + ' Print</button></div></div>';
+    p.body.innerHTML = '<div class="mtop"></div><div class="mentry hidden"><div class="mehead"><button type="button" class="pchip" data-x="list">' + ic('chevL', 14) + ' All topics</button><span class="grow"></span><button type="button" class="pib" data-x="prev" aria-label="Previous topic">' + ic('chevL', 20) + '</button><button type="button" class="pib" data-x="next" aria-label="Next topic">' + ic('chevR', 20) + '</button></div><div class="mebody nodrag"></div><div class="menav"><button type="button" data-x="prev"><small>Previous</small><span></span></button><button type="button" data-x="next"><small>Next</small><span></span></button></div><div class="pills mefoot"><button type="button" class="pill" data-x="find">' + ic('search', 15) + ' Find in Bible</button><button type="button" class="pill" data-x="copy">' + ic('copy', 15) + ' Copy</button><button type="button" class="pill nophone" data-x="print">' + ic('print', 15) + ' Print</button></div></div>';
     const top = p.body.querySelector('.mtop'), entry = p.body.querySelector('.mentry'), ebody = p.body.querySelector('.mebody');
     const backs = [borrow($('#libFilter'), top), borrow($('#libCount'), top), borrow($('#libTopics'), top), borrow($('#libBody'), ebody)];
     $('#libFilter').placeholder = 'Find a topic…';
-    const pageRef = stack[stack.length - 1]; pageRef.o.onClose = () => { rememberBook(); if (window.TimotheosTv && TimotheosTv.clearBookMode) TimotheosTv.clearBookMode(); backs.reverse().forEach(f => f()); };
+    const pageRef = stack[stack.length - 1];
+    pageRef.o.captureBook = () => { const ct = curTidOf(); const snap = { id, tid: ct != null ? ct : tid, title, scrollTop: p.body ? p.body.scrollTop : 0 }; saveLastBook(snap); return snap; };
+    pageRef.o.onClose = () => { rememberBook(); if (window.TimotheosTv && TimotheosTv.clearBookMode) TimotheosTv.clearBookMode(); backs.reverse().forEach(f => f()); };
     const tvBookTopic = () => { const e = $('#libBody .entry'); return (e && e.dataset.subject) || title; };
     const syncBookTv = () => {
       if (!window.TimotheosTv || !TimotheosTv.isLive || !TimotheosTv.isLive()) return;
       if (entry.classList.contains('hidden')) return;
       TimotheosTv.onBookScrolled({ topic: tvBookTopic(), modTitle: title, bodyEl: $('#libBody'), scrollEl: p.body });
     };
-    const showEntry = (on, keepScroll) => { entry.classList.toggle('hidden', !on); top.classList.toggle('hidden', on); if (!keepScroll) p.body.scrollTop = 0; rememberBook(); if (on) setTimeout(syncBookTv, 80); };
+    const syncTopicNav = () => {
+      const items = [...document.querySelectorAll('#libTopics li[data-tid]')].filter(li => !li.hidden);
+      const curIdx = items.findIndex(li => li.classList.contains('cur'));
+      const prevLi = curIdx > 0 ? items[curIdx - 1] : null;
+      const nextLi = curIdx >= 0 && curIdx < items.length - 1 ? items[curIdx + 1] : null;
+      const cleanTxt = li => li ? (li.textContent || '').replace(/^[▸▾•\s]+/, '').trim() : '';
+      const hasPrev = !!prevLi, hasNext = !!nextLi;
+      entry.querySelectorAll('[data-x="prev"]').forEach(b => { b.disabled = !hasPrev; });
+      entry.querySelectorAll('[data-x="next"]').forEach(b => { b.disabled = !hasNext; });
+      const pSpan = entry.querySelector('.menav [data-x="prev"] span');
+      const nSpan = entry.querySelector('.menav [data-x="next"] span');
+      if (pSpan) pSpan.textContent = hasPrev ? cleanTxt(prevLi) : 'First topic';
+      if (nSpan) nSpan.textContent = hasNext ? cleanTxt(nextLi) : 'Last topic';
+    };
+    const showEntry = (on, keepScroll) => { entry.classList.toggle('hidden', !on); top.classList.toggle('hidden', on); if (!keepScroll) p.body.scrollTop = 0; rememberBook(); if (on) { syncTopicNav(); setTimeout(() => { syncTopicNav(); syncBookTv(); }, 80); } };
     p.body.addEventListener('scroll', debounce(() => { rememberBook(); syncBookTv(); }, 120), { passive: true });
     // Long-hold (or right-click) on any word in Book view: Dictionary lookup, Find in Bible, or Copy to clipboard
     const openBookWordMenu = (cx, cy) => {
@@ -1023,7 +1071,8 @@
         if (curTidOf() !== before) {
           p.body.scrollTop = 0;
           rememberBook();
-          setTimeout(syncBookTv, 80);
+          syncTopicNav();
+          setTimeout(() => { syncTopicNav(); syncBookTv(); }, 80);
         }
       }, 0);
     };
@@ -1709,5 +1758,5 @@
   window.PUI = { fitLabels, placeNavPill: placePill, par, pushBack, dropBack, $, $$, ic, esc, flash, rn, bookOf, chapterTitle, bibleAbbr, activeBible, sheet, closeSheet, pushPage, popPage, clearPages, pageCount, borrow, decorate, decorateAll, verseOf, markVerse,
     act, HL, lastColor, setLastColor, verseSheet, formatFor, commentaryCards, commentarySheet, dictCards, wordSheet, wordPop, wordPopClose, xrefList, xrefSheet, compareSheet, bookmarkSheet,
     goSheetGrid, goSheetList, chooseBible, viewAction, readingSheet, libraryInto, library, openModule, feedPage, searchInto, search, fullPanel, studyInto, studySection,
-    highlightsPage, devotionals, studyPage, readAloudInto, readAloudPage, readHere, helpSheet, modulesSheet, exitButton, ttsInfo, ttsProgress, H, wordOf, recents, counts, debounce, text, swipeAway };
+    highlightsPage, devotionals, studyPage, readAloudInto, readAloudPage, readHere, helpSheet, modulesSheet, exitButton, captureBookReturn, pushBookReturn, ttsInfo, ttsProgress, H, wordOf, recents, counts, debounce, text, swipeAway };
 })();

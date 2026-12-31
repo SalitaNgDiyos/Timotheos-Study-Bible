@@ -158,6 +158,20 @@ label.pfield, .pfield { display: flex; align-items: center; gap: 10px; backgroun
 .modpage #libTopics li.cur { color: var(--p-acc); }
 .modpage #libTopics { scrollbar-width: thin; scrollbar-color: var(--p-line) transparent; }
 .modpage .mehead { display: flex; align-items: center; gap: 4px; margin: 0 0 8px; }
+.modpage .menav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid var(--p-line); }
+.modpage .menav button { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--p-line); background: var(--p-surf); color: var(--p-ink); text-align: left; font-family: var(--p-ui); }
+.modpage .menav button[data-x="next"] { text-align: right; align-items: flex-end; }
+.modpage .menav small { font: 600 10.5px var(--p-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--p-acc); }
+.modpage .menav span { font: 500 13.5px/1.25 var(--p-ui); color: var(--p-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.modpage .menav button:disabled { opacity: .35; }
+.modpage .menav button:not(:disabled):active { background: var(--p-accsoft); }
+#pBookReturn { position: fixed; right: 14px; bottom: calc(var(--pg-bot, 0px) + 84px + env(safe-area-inset-bottom, 0px)); z-index: 89; display: inline-flex; align-items: center; max-width: min(220px, calc(100vw - 186px)); border-radius: 24px; background: var(--p-sheet, #2e2f35); color: var(--p-ink, #ecebe6); border: 1px solid var(--p-accline, rgba(216,180,111,.4)); box-shadow: 0 8px 22px rgba(0,0,0,.35); overflow: hidden; }
+#pBookReturn.hidden, html.sk.pg-open #pBookReturn, html.sk.sk-dlg #pBookReturn { display: none !important; }
+html.sk.tw-edge #pBookReturn { bottom: calc(var(--pg-bot, 0px) + 84px + var(--nav-h, 0px)); }
+#pBookReturn .pbr-go { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 42px; padding: 0 8px 0 12px; border: 0; background: transparent; color: var(--p-ink); font: 600 13px var(--p-ui); }
+#pBookReturn .pbr-go .ic { color: var(--p-acc); flex: none; }
+#pBookReturn .pbr-go span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pBookReturn .pbr-x { width: 34px; height: 42px; border: 0; border-left: 1px solid var(--p-line); background: transparent; color: var(--p-muted); display: inline-grid; place-items: center; flex: none; padding: 0; }
 .modpage #libBody { overflow: visible; height: auto; padding: 0; background: transparent; color: var(--p-ink); font: 400 16px/1.65 var(--p-serif); }
 .modpage #libBody .entry h4 { font: 500 28px/1.15 Literata, serif; margin: 6px 0 4px; color: var(--p-ink); }
 .modpage #libBody .entry .src { font: 600 11.5px var(--p-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--p-acc); margin-bottom: 12px; }

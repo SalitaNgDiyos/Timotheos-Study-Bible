@@ -818,7 +818,7 @@ async function rescan() {
 const VIEW_KEYS = ['strongs', 'morph', 'lemma', 'columns', 'footnotes', 'headings', 'woj', 'added', 'xrefs', 'tags', 'paragraph'];
 const defaultShowVal = key => key === 'paragraph' ? state.settings.show.paragraph !== false : !!state.settings.show[key];
 const SIDE = [['strongs', 'S', "Strong's numbers (S)"], ['morph', 'M', 'Morphology codes (M)'], ['lemma', 'L', 'Lemmas (L)'], ['columns', '⫼', 'Intralinear View: each word over its original word (Alt+I)'], ['footnotes', 'F', 'Footnotes (F)'], ['headings', 'H', 'Headings (H)'],
-  ['woj', 'J', 'Words of Jesus in red (J)'], ['added', 'I', 'Added words in italics (I)'], ['xrefs', 'X', 'Cross-references (X)']];
+  ['woj', 'J', 'Words of Jesus in red (J)'], ['added', 'I', 'Added words in italics (Shift+I)'], ['xrefs', 'X', 'Cross-references (X)']];
 const views = () => state.settings.views || [];
 function initViews() {
   const defZoom = state.settings.bibleZoom || 1;
@@ -1045,9 +1045,9 @@ async function switchPaneBible(i, bible, fromNav = false, targetRef = null) {
   }
 }
 window.switchPaneBible = switchPaneBible;
-async function useBible(bible) {
+async function useBible(bible, targetRef = null) {
   if (!views().length) return addView(bible);
-  return switchPaneBible(state.active, bible);
+  return switchPaneBible(state.active, bible, false, targetRef);
 }
 window.TimotheosCloseView = i => closeView(i);
 function closeView(i) {
@@ -2248,10 +2248,14 @@ async function bibleForBook(b, modSpec) {
 async function phoneVerse(b, c, v, modSpec) {
   const P = window.PUI;
   const bid = await bibleForBook(b, modSpec);
+  const bookSnap = P && P.captureBookReturn ? P.captureBookReturn() : null;
   if (P) { try { P.wordPopClose(); } catch (e) { /* none */ } try { P.closeSheet(); } catch (e) { /* none */ } try { P.clearPages(); } catch (e) { /* none */ } }
   if (!bid) return getModules();
-  if (views()[state.active].bible !== bid) await useBible(bid);
-  return go({ b, c, v });
+  let res;
+  if (views()[state.active].bible !== bid) res = await useBible(bid, { b, c, v });
+  else res = await go({ b, c, v });
+  if (bookSnap && P && P.pushBookReturn) P.pushBookReturn(bookSnap);
+  return res;
 }
 async function followLink(href, linkText, linkEl) {
   if (!href) return;
@@ -2275,7 +2279,7 @@ async function followLink(href, linkText, linkEl) {
         if (openIdx >= 0) setActive(openIdx, true);
         else {
           const bid = await bibleForBook(legacyRef.b);
-          if (bid) await useBible(bid);
+          if (bid) return useBible(bid, { b: legacyRef.b, c: legacyRef.c, v: legacyRef.v1 });
         }
       }
       return go({ b: legacyRef.b, c: legacyRef.c, v: legacyRef.v1 });
@@ -2299,7 +2303,7 @@ async function followLink(href, linkText, linkEl) {
         if (inf && inf.books && inf.books[b]) {
           const existingIdx = views().findIndex(vw => vw.bible === targetBible);
           if (existingIdx >= 0) setActive(existingIdx, true);
-          else await useBible(targetBible);
+          else return useBible(targetBible, { b, c, v });
           switched = true;
         }
       }
@@ -2312,7 +2316,7 @@ async function followLink(href, linkText, linkEl) {
         if (openIdx >= 0) setActive(openIdx, true);
         else {
           const bid = await bibleForBook(b, modSpec);
-          if (bid) await useBible(bid);
+          if (bid) return useBible(bid, { b, c, v });
         }
       }
     }
