@@ -1,9 +1,8 @@
-Timotheos 0.6.201
+Timotheos 0.6.130
 
-- Desktop and Tablet: Added a Local Minimize button (-) to each docked panel title bar to collapse a panel into a thin clickable edge strip while adjacent panels expand into its space. Click the strip to restore the panel to its original spot.
-- Phone: Tapping a Bible link inside a book now keeps the book on the Back stack and shows a Back-to-Book return chip so you can return to your exact topic and scroll spot in one tap.
-- Phone: Added Previous and Next topic buttons with topic titles at the bottom of each book topic, and disabled navigation arrows at the first and last topics.
-- Fixed OT footnote links in NT-only Bibles (such as AMB) opening the verse picker instead of jumping directly to the target verse.
-- Changed the default shortcut for toggling added words in italics from I to Shift+I so bare i stays free for theWord module toggles.
-- Windows Portable: Fixed the in-app updater closing without installing or restarting by waiting for all Timotheos processes to exit, using robocopy for portable zip updates while preserving Timotheos Data and portable.json, and logging or alerting on errors instead of failing silently.
-- Desktop and Tablet: Redesigned the panel options (vertical dots) menu with an inline Text size stepper (A-/A+) and a 2x2 window action grid, added 5 colorful Panel Window Controls styles (with a Blend with skin colours option and Customize/Create Skin support) under Options > Appearance, and brought the pop-up dictionary in front of Copy verses and other modals.
+- Closing a panel (also a Bible view) never makes another panel grow, whether Edit Layout is on or off: its place stays an empty space.
+- Releases: a new version number is released once a day at 12 am Manila time, only on days with changes. Fixes made during the day are built at once as builds of the same version (for example 0.6.130 · build 812), and Check for updates and the start-up card offer them right away.
+- Check for updates: "Include today's builds" is on by default; About shows the build number.
+- Linux (.deb): a build of the same version installs over the one you have.
+
+

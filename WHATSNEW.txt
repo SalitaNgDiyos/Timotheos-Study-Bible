@@ -1,9 +1,2 @@
-Timotheos 0.6.201
+Timotheos 0.6.202
 
-- Desktop and Tablet: Added a Local Minimize button (-) to each docked panel title bar to collapse a panel into a thin clickable edge strip while adjacent panels expand into its space. Click the strip to restore the panel to its original spot.
-- Phone: Tapping a Bible link inside a book now keeps the book on the Back stack and shows a Back-to-Book return chip so you can return to your exact topic and scroll spot in one tap.
-- Phone: Added Previous and Next topic buttons with topic titles at the bottom of each book topic, and disabled navigation arrows at the first and last topics.
-- Fixed OT footnote links in NT-only Bibles (such as AMB) opening the verse picker instead of jumping directly to the target verse.
-- Changed the default shortcut for toggling added words in italics from I to Shift+I so bare i stays free for theWord module toggles.
-- Windows Portable: Fixed the in-app updater closing without installing or restarting by waiting for all Timotheos processes to exit, using robocopy for portable zip updates while preserving Timotheos Data and portable.json, and logging or alerting on errors instead of failing silently.
-- Desktop and Tablet: Redesigned the panel options (vertical dots) menu with an inline Text size stepper (A-/A+) and a 2x2 window action grid, added 5 colorful Panel Window Controls styles (with a Blend with skin colours option and Customize/Create Skin support) under Options > Appearance, and brought the pop-up dictionary in front of Copy verses and other modals.
