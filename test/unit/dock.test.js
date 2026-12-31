@@ -205,3 +205,39 @@ console.log('no-tab tests done');
   console.log('ok - findEmptySpaces handles sub-pixel seam slivers cleanly');
 }
 
+// Local panel minimize: side-by-side (left/right), stacked (top/bottom), and multi-panel collapse
+{
+  const stripU = { sw: 0.1, sh: 0.1 };
+  const sideAreas = [
+    { x0: 0, y0: 0, x1: 1, y1: 3, panels: ['tree'], active: 'tree' },
+    { x0: 1, y0: 0, x1: 3, y1: 2, panels: ['bv0'], active: 'bv0' },
+    { x0: 1, y0: 2, x1: 3, y1: 3, panels: ['search'], active: 'search' },
+    { x0: 3, y0: 0, x1: 4, y1: 3, panels: ['cmt'], active: 'cmt' }
+  ];
+  // Minimize right panel (cmt): collapses to right edge [3.9..4], bv0 + search expand right to 3.9
+  const rRight = dock.computeMinimizedRects(sideAreas, new Map([['cmt', null]]), stripU);
+  assert.strictEqual(rRight.get(sideAreas[3]).minSide, 'right');
+  assert.ok(Math.abs(rRight.get(sideAreas[3]).x0 - 3.9) < 1e-6 && Math.abs(rRight.get(sideAreas[3]).x1 - 4) < 1e-6, 'right panel collapses to thin right strip');
+  assert.ok(Math.abs(rRight.get(sideAreas[1]).x1 - 3.9) < 1e-6 && Math.abs(rRight.get(sideAreas[2]).x1 - 3.9) < 1e-6, 'left neighbours expand into right panel space');
+
+  // Minimize left panel (tree): collapses to left edge [0..0.1], bv0 + search expand left to 0.1
+  const rLeft = dock.computeMinimizedRects(sideAreas, new Map([['tree', null]]), stripU);
+  assert.strictEqual(rLeft.get(sideAreas[0]).minSide, 'left');
+  assert.ok(Math.abs(rLeft.get(sideAreas[0]).x0 - 0) < 1e-6 && Math.abs(rLeft.get(sideAreas[0]).x1 - 0.1) < 1e-6, 'left panel collapses to thin left strip');
+  assert.ok(Math.abs(rLeft.get(sideAreas[1]).x0 - 0.1) < 1e-6 && Math.abs(rLeft.get(sideAreas[2]).x0 - 0.1) < 1e-6, 'right neighbours expand into left panel space');
+
+  // Minimize bottom panel (search): collapses to bottom edge [2.9..3], bv0 expands down to 2.9
+  const rBot = dock.computeMinimizedRects(sideAreas, new Map([['search', null]]), stripU);
+  assert.strictEqual(rBot.get(sideAreas[2]).minSide, 'bottom');
+  assert.ok(Math.abs(rBot.get(sideAreas[2]).y0 - 2.9) < 1e-6 && Math.abs(rBot.get(sideAreas[2]).y1 - 3) < 1e-6, 'bottom panel collapses to thin bottom strip');
+  assert.ok(Math.abs(rBot.get(sideAreas[1]).y1 - 2.9) < 1e-6, 'top neighbour expands down into bottom panel space');
+
+  // Minimize left + right + bottom simultaneously: bv0 expands across [0.1..3.9] x [0..2.9] with zero overlaps
+  const rAll = dock.computeMinimizedRects(sideAreas, new Map([['tree', null], ['cmt', null], ['search', null]]), stripU);
+  const bv = rAll.get(sideAreas[1]);
+  assert.ok(Math.abs(bv.x0 - 0.1) < 1e-6 && Math.abs(bv.x1 - 3.9) < 1e-6 && Math.abs(bv.y0 - 0) < 1e-6 && Math.abs(bv.y1 - 2.9) < 1e-6, 'center panel expands cleanly when left, right, and bottom panels are minimized');
+  assert.ok(noOverlaps([...rAll.values()]), 'minimized layout has zero overlapping panels');
+  console.log('ok - local panel minimize collapses left, right, bottom, and multi-panel spaces cleanly');
+}
+
+
