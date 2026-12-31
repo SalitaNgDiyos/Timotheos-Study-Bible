@@ -5,3 +5,4 @@ Timotheos 0.6.201
 - Phone: Added Previous and Next topic buttons with topic titles at the bottom of each book topic, and disabled navigation arrows at the first and last topics.
 - Fixed OT footnote links in NT-only Bibles (such as AMB) opening the verse picker instead of jumping directly to the target verse.
 - Changed the default shortcut for toggling added words in italics from I to Shift+I so bare i stays free for theWord module toggles.
+- Windows Portable: Fixed the in-app updater closing without installing or restarting by waiting for all Timotheos processes to exit, using robocopy for portable zip updates while preserving Timotheos Data and portable.json, and logging or alerting on errors instead of failing silently.
