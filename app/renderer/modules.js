@@ -265,14 +265,16 @@ async function editUserTopicDialog(modId, existingTopic, parentId = 0) {
     { label: 'Save', value: 'save', primary: true },
   ].filter(Boolean), true);
   let richEd = null;
-  setTimeout(() => {
+  setTimeout(async () => {
     const inp = $('#utSubj'), ed = $('#utEd');
     if (ed && window.TimotheosAddons && TimotheosAddons.hasRichEditor && TimotheosAddons.hasRichEditor()) {
-      const box = ed.closest('.modal-box, .mbox, .modal > div');
-      if (box) box.style.width = 'min(880px, 94vw)';
-      const bar = ed.previousElementSibling;
-      if (bar && bar.classList.contains('noted')) bar.style.display = 'none';
-      richEd = TimotheosAddons.mountRichEditor(ed, curHtml);
+      richEd = await TimotheosAddons.mountRichEditor(ed, curHtml);
+      if (richEd) {
+        const box = ed.closest('.modal-box, .mbox, .modal > div');
+        if (box) box.style.width = 'min(880px, 94vw)';
+        const bar = ed.previousElementSibling;
+        if (bar && bar.classList.contains('noted')) bar.style.display = 'none';
+      }
     }
     if (!richEd) {
       document.querySelectorAll('.noted button').forEach(bt => { bt.onmousedown = e => { e.preventDefault(); document.execCommand(bt.dataset.cmd); }; });

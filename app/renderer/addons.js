@@ -594,7 +594,17 @@
   function hasRichEditor() {
     return !!activeEditorAddon();
   }
-  function mountRichEditor(hostEl, initialHtml) {
+  function loadBlobScript(code) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+      const sc = document.createElement('script');
+      sc.src = url;
+      sc.onload = () => { URL.revokeObjectURL(url); sc.remove(); resolve(); };
+      sc.onerror = e => { URL.revokeObjectURL(url); sc.remove(); reject(e); };
+      document.head.appendChild(sc);
+    });
+  }
+  async function mountRichEditor(hostEl, initialHtml) {
     const addon = activeEditorAddon();
     if (!addon || !hostEl) return null;
     try {
@@ -607,7 +617,7 @@
           document.head.appendChild(st);
         }
         window.TimotheosEditorExtension = null;
-        (new Function(addon.editor.script))();
+        await loadBlobScript(addon.editor.script);
         loadedEditorId = addon.id;
       }
       if (window.TimotheosEditorExtension && typeof window.TimotheosEditorExtension.mount === 'function') {
