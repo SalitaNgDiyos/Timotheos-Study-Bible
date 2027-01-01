@@ -9,12 +9,12 @@ const TimotheosDownload = (() => {
   const DEFAULTS = {
     officialUser: 'SalitaNgDiyos',
     officialApi: 'https://api.github.com/users/SalitaNgDiyos/repos?per_page=100',
-    churchfathers: 'https://raw.githubusercontent.com/SalitaNgDiyos/Timotheos-Historical-Commentaries/main/catalog.json',
+    churchfathers: 'https://raw.githubusercontent.com/SalitaNgDiyos/Ancient-Church-Commentaries/main/catalog.json',
     wordmodules: 'https://www.theword.net/app/downloadmodules/wordmodulescom.list.php',
     catalog: 'https://raw.githubusercontent.com/SalitaNgDiyos/Timotheos-Study-Bible/Neon/catalog/catalog.json',
     ebible: 'https://ebible.org/Scriptures/'
   };
-  const APP_REPOS = new Set(['timotheos', 'dark-skinned-ibiblia', 'the-bible-maker', 'timotheos-historical-commentaries']);
+  const APP_REPOS = new Set(['timotheos', 'dark-skinned-ibiblia', 'the-bible-maker', 'ancient-church-commentaries']);
   const AMB_REPO = 'ang-malayang-biblia-translation';
   const MOD_EXT_RE = /\.(ont|ot|nt|twm|twzip|zip|7z|bblx|bbli|cmtx|cmti|dctx|dcti|topx|topi|refx|refi|devx|devi|lexx|lexi|mapx|mapi|harx|hari|usfm|sfm|usfx|mybible)$/i;
   const SHOW = 120;
