@@ -1021,6 +1021,7 @@
 
   const WINCTRL_STYLES = [
     ['classic', 'Classic'],
+    ['menuonly', 'Menu Only (⋮)'],
     ['jewel', 'Jewel Dot Pills'],
     ['underbar', 'Neon Underbar Glow'],
     ['capsule', 'Gradient Accent Capsule'],
