@@ -754,7 +754,7 @@
     for (const q of [...new Set([word, w.lemma].filter(x => x && x.length >= 2))]) {
       const res = await api.wordLookup(q, true).catch(() => []);
       for (const r of res || []) {
-        if (r.kind !== 'dictionary' || cards.length >= lim || given.has(r.id)) continue; const h = r.hits[0]; const key = r.id + '|' + h.id; if (seen.has(key)) continue; seen.add(key);
+        if (r.kind !== 'dictionary' || cards.length >= lim || given.has(r.id)) continue; const h = r.hits[0]; const key = r.id + '|' + h.id; if (seen.has(key)) continue; seen.add(key); given.add(r.id);
         const t = await api.bookTopic(r.id, h.id).catch(() => null);
         cards.push({ k: r.title || r.abbr, sub: (t && t.subject) || h.subject, html: t ? sanitize(t.html) : '', id: r.id, tid: h.id, find: q, approx: !h.exact });
       }

@@ -52,14 +52,16 @@ async function showLookup(o) {
   const strongs = (o.strongs || []).filter(Boolean), morphs = (o.morphs || []).filter(Boolean);
   const word = (o.word || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
   const activeBible = (views()[state.active] || {}).bible || '';
-  const cards = []; const seen = new Set();
+  const cards = []; const seen = new Set(); const seenDicts = new Set();
   const title = [word, ...strongs, ...morphs].filter(Boolean).join(' · ') || 'Lookup';
   if (!(await openTab('lib'))) return;   // the Library gets its own space first (asked when it is closed)
   setLookupHtml('<p class="hint">Looking up…</p>', true, title);
   const lookupOne = async (kind, key) => {
     const r = await api.lookup(kind, key, activeBible).catch(() => null);
     if (!r) return lookupCard(kind === 'strong' ? "Strong's" : 'Morph', '', key, `<div class="src">${kind === 'strong' ? "No Strong's dictionary entry found" : 'No morphology dictionary entry found'}</div>`);
-    return lookupCard(r.dict, kind === 'strong' ? "Strong's number" : 'Morphology', r.subject || key, sanitize(r.html), null, null, `<p><a class="findlink" data-find="${esc(key)}" title="Search the open Bibles for ${esc(key)}">Find ${kind === 'morph' ? 'm/ ' : ''}${esc(key)}</a></p>`);
+    if (r.dictId) seenDicts.add(r.dictId);
+    if (r.dict) seenDicts.add(String(r.dict).trim().toLowerCase());
+    return lookupCard(r.dict, kind === 'strong' ? "Strong's number" : 'Morphology', r.subject || key, sanitize(r.html), r.dictId || null, r.id != null ? r.id : null, `<p><a class="findlink" data-find="${esc(key)}" title="Search the open Bibles for ${esc(key)}">Find ${kind === 'morph' ? 'm/ ' : ''}${esc(key)}</a></p>`);
   };
   if (o.lemma) cards.push(`<div class="src lkplemma">Lemma: <b>${esc(o.lemma)}</b></div>`);
   for (const m of morphs) cards.push(await lookupOne('morph', m));
@@ -70,7 +72,11 @@ async function showLookup(o) {
   for (const w of tryWords) {
     const res = await api.wordLookup(w, true).catch(() => []);
     for (const r of res || []) {
-      const hit = r.hits[0]; const key = r.id + '|' + hit.id; if (seen.has(key)) continue; seen.add(key);
+      const hit = r.hits[0];
+      const dTitle = String(r.title || '').trim().toLowerCase();
+      if (r.kind === 'dictionary' && (seenDicts.has(r.id) || (dTitle && seenDicts.has(dTitle)))) continue;
+      const key = r.id + '|' + hit.id; if (seen.has(key)) continue; seen.add(key);
+      if (r.kind === 'dictionary') { seenDicts.add(r.id); if (dTitle) seenDicts.add(dTitle); }
       rawHits.push({ r, hit });
     }
   }
