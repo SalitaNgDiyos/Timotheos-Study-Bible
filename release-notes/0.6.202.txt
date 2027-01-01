@@ -1,12 +1,8 @@
-Timotheos 0.6.202
+Timotheos 0.6.130
 
-- Desktop and Tablet: A minimized panel now stays minimized after a restart and when you switch layouts.
-- Panel window controls: the Jewel Traffic Orbs icons are now centred and always visible.
-- Windows Portable: updates now install in the background with no black command windows popping up, and no longer get stuck waiting for Timotheos to close.
-- Panel options menu: simplified to a compact 2-row strip (text size bar + Style, Float, Pop) without duplicate Minimize/Maximize buttons, plus a new Menu Only (⋮) style in Panel Window Controls that hides title-bar buttons and puts all actions inside the ⋮ menu.
-- Module downloads and imports: fixed missing 7z-wasm/fzstd archive libraries inside packaged desktop builds, and added 8 new single-button Menu Only panel control styles (Jewel Orb, Diamond Crest, Gold Medallion, Bento Grid, Chevron Drop, Control Sliders, Staggered Bars, Split-Tone Glass).
-- Panel menu & Download Modules: centered the 100% zoom readout in the panel menu, hid known encrypted WordModules.com entries (such as Spurgeon Expositions), and auto-hid any repository module discovered to be locked to theWord.
-- Download Modules & Commentary: added the Church Fathers (Historical Christian Faith) public-domain verse-by-verse commentary repository (Complete Set, 4 Era Packs, and Top 40 Major Authors), styled in the clean HistoricalChristian.Faith editorial layout with year badges and Read more folding.
-- Library & Book Module sync: when a commentary or verse-synced book module is open in the Library or Book Module panel, it now stays synced to the active Bible verse automatically (with a Sync with Bible toggle button in the toolbar).
-- Word lookup: each dictionary module now appears at most once per word click instead of repeating for Strongs, lemma, and word matches.
-- Module Properties, Folders, and Rich Editor extension: USFM (.usfm/.sfm/.ptx) module properties are now editable, removing all Module Folders now persists across restarts, and optional .tmx rich-text editor extensions (such as SunEditor) can now plug into the Book/Topic editor without bloating the base installer.
+- Closing a panel (also a Bible view) never makes another panel grow, whether Edit Layout is on or off: its place stays an empty space.
+- Releases: a new version number is released once a day at 12 am Manila time, only on days with changes. Fixes made during the day are built at once as builds of the same version (for example 0.6.130 · build 812), and Check for updates and the start-up card offer them right away.
+- Check for updates: "Include today's builds" is on by default; About shows the build number.
+- Linux (.deb): a build of the same version installs over the one you have.
+
+
