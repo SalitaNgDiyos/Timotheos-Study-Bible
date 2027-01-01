@@ -123,13 +123,41 @@ const TimotheosDownload = (() => {
 
   const ENCRYPTED_FILE_RE = /\.(?:ontx|otx|ntx|twx|enc|encrypted|locked)(?:\.(?:twzip|zip|7z|rar|tar|gz|bz2|xz|zst))?$/i;
   const ENCRYPTED_TEXT_RE = /\b(?:encrypted|locked|drm[- ]?protected|password[- ]?protected|requires\s+(?:a\s+)?(?:key|unlock|password))\b/i;
+  const ENCRYPTED_REASON_RE = /encrypted|locked\/paid|opens only in theword/i;
   const TRUTHY_FLAG = v => v === true || v === 1 || /^(?:1|true|yes)$/i.test(String(v || '').trim());
+  // WordModules.com XML does not tag free-but-locked (secure=1) modules; hide confirmed ones up front.
+  const KNOWN_ENCRYPTED_IDS = new Set(['jb212']);
+  const KNOWN_ENCRYPTED_FILES = new Set(['spurgeon-expositions.cmt.twm.7z']);
+  const HIDDEN_ENC_KEY = 'tw_hidden_encrypted_v1';
+  function hiddenEncrypted() {
+    try {
+      const raw = typeof localStorage !== 'undefined' && localStorage.getItem(HIDDEN_ENC_KEY);
+      return new Set(raw ? JSON.parse(raw) : []);
+    } catch (_) { return new Set(); }
+  }
+  function rememberEncrypted(m) {
+    if (!m) return;
+    try {
+      if (typeof localStorage === 'undefined') return;
+      const set = hiddenEncrypted();
+      if (m.id) set.add(String(m.id).toLowerCase());
+      if (m.url) set.add(String(m.url).toLowerCase());
+      if (m.file) set.add(String(m.file).toLowerCase());
+      localStorage.setItem(HIDDEN_ENC_KEY, JSON.stringify([...set]));
+    } catch (_) {}
+  }
   function isEncryptedModule(info) {
     if (!info) return false;
     if (TRUTHY_FLAG(info.encrypted) || TRUTHY_FLAG(info.locked) || TRUTHY_FLAG(info.protected) || TRUTHY_FLAG(info.secure) || TRUTHY_FLAG(info.drm) || TRUTHY_FLAG(info.paid)) return true;
     if (info.price || info.produrl || info.sku) return true;
+    const ident = String(info.identifier || '').trim().toLowerCase();
     const file = String(info.file || '');
+    const fileLo = file.toLowerCase();
     const url = String(info.url || '').split(/[?#]/)[0];
+    if (ident && KNOWN_ENCRYPTED_IDS.has(ident)) return true;
+    if (fileLo && KNOWN_ENCRYPTED_FILES.has(fileLo)) return true;
+    const hid = hiddenEncrypted();
+    if (hid.size && (hid.has(fileLo) || (info.id && hid.has(String(info.id).toLowerCase())) || (info.url && hid.has(String(info.url).toLowerCase())))) return true;
     if (ENCRYPTED_FILE_RE.test(file) || ENCRYPTED_FILE_RE.test(url)) return true;
     const text = `${info.title || ''} ${info.description || ''} ${file}`;
     if (ENCRYPTED_TEXT_RE.test(text)) return true;
@@ -781,7 +809,17 @@ const TimotheosDownload = (() => {
       const { res, good } = await downloadAndImportOne(m, p => { run.text = p.total ? mb(p.done) + ' of ' + mb(p.total) : p.done ? mb(p.done) : ''; const r = rowOf(id), sp = r && r.querySelector('.dlpr'); if (sp) sp.textContent = run.text; }, run.handle);
       if (good.length) status(`Added: <b>${E(good.map(x => x.title || x.name).join(', '))}</b>. It is in your library now.`);
       else if (res.some(x => x.status === 'already')) status(`<b>${E(m.title)}</b> is already in your library.`);
-      else status(`<b>${E(m.title)}</b> was downloaded but could not be imported. ${E((res[0] && (res[0].reason || res[0].note)) || '')}`, true);
+      else {
+        const why = (res[0] && (res[0].reason || res[0].note)) || '';
+        if (ENCRYPTED_REASON_RE.test(why)) {
+          rememberEncrypted(m);
+          const idx = cat.modules.indexOf(m);
+          if (idx >= 0) cat.modules.splice(idx, 1);
+          status(`<b>${E(m.title)}</b> is locked to theWord and has been hidden from this list.`, true);
+        } else {
+          status(`<b>${E(m.title)}</b> was downloaded but could not be imported. ${E(why)}`, true);
+        }
+      }
     } catch (e) { status(`<b>${E(m.title)}</b> was not downloaded. ${E(e.message)}`, true); }
     active.delete(id);
     redrawList();
