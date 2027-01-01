@@ -1174,6 +1174,7 @@ async function updateCommentary() {
 
     $("#cmtBody").innerHTML = filterBar + (`<div class="cmtfeed">${cardsHtml || '<p class="hint">No exact verse comments on this verse. Click <b>●+○ All Notes</b> above to see chapter/passage notes.</p>'}</div>`);
     TimotheosTools.applyMarks($("#cmtBody"));
+    enhanceHcfStreams($("#cmtBody"));
     $("#cmtBody").scrollTop = 0;
 
     const bAll = $("#cfAllScopes"), bVerse = $("#cfVerseOnly"), bExp = $("#cfExpandAll"), bCol = $("#cfCollapseAll");
