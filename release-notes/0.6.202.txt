@@ -3,3 +3,4 @@ Timotheos 0.6.202
 - Desktop and Tablet: A minimized panel now stays minimized after a restart and when you switch layouts.
 - Panel window controls: the Jewel Traffic Orbs icons are now centred and always visible.
 - Windows Portable: updates now install in the background with no black command windows popping up, and no longer get stuck waiting for Timotheos to close.
+- Panel options menu: simplified to a compact 2-row strip (text size bar + Style, Float, Pop) without duplicate Minimize/Maximize buttons, plus a new Menu Only (⋮) style in Panel Window Controls that hides title-bar buttons and puts all actions inside the ⋮ menu.

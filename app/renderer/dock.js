@@ -1500,29 +1500,32 @@
       } catch (_) {}
       return '100%';
     };
-    const tile = (act, label) => {
+    const tile = (act, label, extraCls) => {
       const x = byAct[act];
       if (!x) return '';
       const shortLbl = label || x.title.replace(/\s*\(.*\)$/, '');
-      return `<button type="button" class="dm-tile" data-act="${act}" title="${esc(x.title)}">${x.innerHTML}<span>${esc(shortLbl)}</span></button>`;
+      const cls = extraCls ? `dm-tile ${extraCls}` : 'dm-tile';
+      return `<button type="button" class="${cls}" data-act="${act}" title="${esc(x.title)}">${x.innerHTML}<span>${esc(shortLbl)}</span></button>`;
     };
-    const winTiles = [
-      tile('min', 'Minimize'),
-      tile('max', byAct.max && /Restore/i.test(byAct.max.title) ? 'Restore' : 'Maximize'),
+    const isMenuOnly = typeof document !== 'undefined' && document.documentElement.dataset.winctrl === 'menuonly';
+    const actTiles = [
+      tile('skin', 'Style'),
       tile('float', byAct.float && /Dock/i.test(byAct.float.title) ? 'Dock' : 'Float'),
-      tile('pop', 'Pop out'),
+      tile('pop', 'Pop'),
     ].filter(Boolean).join('');
+    const winTiles = isMenuOnly ? [
+      tile('min', 'Min'),
+      tile('max', byAct.max && /Restore/i.test(byAct.max.title) ? 'Restore' : 'Max'),
+      tile('close', 'Close', 'dm-close'),
+    ].filter(Boolean).join('') : '';
     m.innerHTML =
-      `<div class="dm-zoom-row">` +
-        `<span class="dm-zoom-lbl">Text size</span>` +
-        `<div class="dm-zoom-ctrl">` +
-          `<button type="button" class="dm-step" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">A−</button>` +
-          `<span class="dm-zval">${zoomPct()}</span>` +
-          `<button type="button" class="dm-step" data-act="zoom+" title="Larger (Ctrl + mouse wheel up)">A+</button>` +
-        `</div>` +
+      `<div class="dm-zoom-bar">` +
+        `<button type="button" class="dm-step" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">A−</button>` +
+        `<span class="dm-zval">${zoomPct()}</span>` +
+        `<button type="button" class="dm-step" data-act="zoom+" title="Larger (Ctrl + mouse wheel up)">A+</button>` +
       `</div>` +
-      (byAct.skin ? `<button type="button" class="dm-row" data-act="skin" title="${esc(byAct.skin.title)}">${byAct.skin.innerHTML}<span class="dm-row-lbl">Fonts &amp; colours…</span><span class="dm-chev" aria-hidden="true">›</span></button>` : '') +
-      (winTiles ? `<div class="dm-sep"></div><div class="dm-grid">${winTiles}</div>` : '');
+      (actTiles ? `<div class="dm-strip">${actTiles}</div>` : '') +
+      (winTiles ? `<div class="dm-sep"></div><div class="dm-strip dm-strip-win">${winTiles}</div>` : '');
     document.body.appendChild(m);
     const r = b.getBoundingClientRect(); m.style.position = 'fixed'; m.style.top = Math.round(r.bottom + 2) + 'px'; m.style.left = Math.round(Math.max(4, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 4))) + 'px'; m.style.zIndex = 300;
     m.addEventListener('click', e => {
