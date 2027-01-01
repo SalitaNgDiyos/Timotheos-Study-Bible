@@ -278,6 +278,7 @@ const TimotheosBookViews = (() => {
       const styled = window.TimotheosTools ? TimotheosTools.bodyHtml(rs.mod, effectiveTid, inner || '<p class="hint">(empty)</p>') : (inner || '<p class="hint">(empty)</p>');
       bodyEl.innerHTML = `<div class="entry" data-subject="${esc(t.subject || '')}">${styled}</div>`;
       if (window.TimotheosTools) TimotheosTools.applyMarks(bodyEl);
+      if (window.TimotheosModules && TimotheosModules.enhanceHcfStreams) TimotheosModules.enhanceHcfStreams(bodyEl);
       applyLook(i);
       bodyEl.scrollTop = 0;
       if (window.TimotheosTv && TimotheosTv.onBookTopicChanged) {
