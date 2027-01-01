@@ -587,6 +587,38 @@
     }
   }
 
+  let loadedEditorId = null;
+  function activeEditorAddon() {
+    return cachedList.find(a => a && a.enabled !== false && a.editor && a.editor.script) || null;
+  }
+  function hasRichEditor() {
+    return !!activeEditorAddon();
+  }
+  function mountRichEditor(hostEl, initialHtml) {
+    const addon = activeEditorAddon();
+    if (!addon || !hostEl) return null;
+    try {
+      if (loadedEditorId !== addon.id) {
+        document.querySelectorAll('style[data-tm-addon-editor]').forEach(el => el.remove());
+        if (addon.editor.css) {
+          const st = document.createElement('style');
+          st.dataset.tmAddonEditor = addon.id;
+          st.textContent = addon.editor.css;
+          document.head.appendChild(st);
+        }
+        window.TimotheosEditorExtension = null;
+        (new Function(addon.editor.script))();
+        loadedEditorId = addon.id;
+      }
+      if (window.TimotheosEditorExtension && typeof window.TimotheosEditorExtension.mount === 'function') {
+        return window.TimotheosEditorExtension.mount(hostEl, initialHtml);
+      }
+    } catch (e) {
+      console.error('Rich editor add-on failed to mount:', e);
+    }
+    return null;
+  }
+
   async function init() {
     wireUi();
     await refresh(true);
@@ -597,6 +629,8 @@
     refresh,
     list: () => cachedList.slice(),
     fonts: () => loadedFonts.slice(),
+    hasRichEditor,
+    mountRichEditor,
     installFromPicker,
     installPaths,
     toggleEnabled,

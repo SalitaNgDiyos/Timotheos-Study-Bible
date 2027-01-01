@@ -514,8 +514,11 @@ function parseUsfmTexts(texts) {
         meta.hasStrongs = true;
       }
       if (line.startsWith('#')) {
-        const mMeta = /^#\s*timotheos\.(title|abbr|lang)\s*=\s*(.+)$/i.exec(line);
-        if (mMeta) meta[mMeta[1].toLowerCase()] = mMeta[2].trim();
+        const mMeta = /^#\s*timotheos\.(title|abbr|abbrev|lang|author|description|about)\s*=\s*(.*)$/i.exec(line);
+        if (mMeta) {
+          const k = mMeta[1].toLowerCase() === 'abbrev' ? 'abbr' : mMeta[1].toLowerCase();
+          meta[k] = mMeta[2].trim().replace(/\\n/g, '\n');
+        }
         continue;
       }
 
@@ -1034,6 +1037,8 @@ function makeBibleMod(idPrefix, formatLabel, kindLabel, file, parsed) {
       title,
       abbrev: abbr,
       lang: parsed.meta.lang || '',
+      author: parsed.meta.author || '',
+      description: parsed.meta.description || '',
       about: parsed.meta.about || '',
     },
     rules: [],
