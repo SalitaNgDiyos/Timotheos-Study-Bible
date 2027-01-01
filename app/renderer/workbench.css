@@ -1427,14 +1427,17 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
   color: var(--accent);
 }
 .dmore-opt-a .dm-zval {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: 44px;
   padding: 0 6px;
   height: 24px;
-  line-height: 24px;
   text-align: center;
   border-left: 1px solid var(--line);
   border-right: 1px solid var(--line);
   font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1;
   color: var(--text);
 }
 .dmore-opt-a .dm-sep { height: 1px; background: var(--line); margin: 0 2px; }

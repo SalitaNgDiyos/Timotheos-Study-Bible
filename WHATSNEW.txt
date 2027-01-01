@@ -6,3 +6,4 @@ Timotheos 0.6.202
 - Windows Portable: updates now install in the background with no black command windows popping up, and no longer get stuck waiting for Timotheos to close.
 - Panel options menu: simplified to a compact 2-row strip (text size bar + Style, Float, Pop) without duplicate Minimize/Maximize buttons, plus a new Menu Only (⋮) style in Panel Window Controls that hides title-bar buttons and puts all actions inside the ⋮ menu.
 - Module downloads and imports: fixed missing 7z-wasm/fzstd archive libraries inside packaged desktop builds, and added 8 new single-button Menu Only panel control styles (Jewel Orb, Diamond Crest, Gold Medallion, Bento Grid, Chevron Drop, Control Sliders, Staggered Bars, Split-Tone Glass).
+- Panel menu & Download Modules: centered the 100% zoom readout in the panel menu, hid known encrypted WordModules.com entries (such as Spurgeon Expositions), and auto-hid any repository module discovered to be locked to theWord.
