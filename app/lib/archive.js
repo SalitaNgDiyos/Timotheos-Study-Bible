@@ -69,6 +69,12 @@ async function engine(extra) {
     const base = (globalThis.location && globalThis.location.href) || '';
     const r = await fetch(new URL('7zz.wasm', base).href); if (!r.ok) throw fail('the 7-Zip engine file is missing (7zz.wasm)');
     opts.wasmBinary = await r.arrayBuffer();
+  } else if (!opts.wasmBinary) {
+    try {
+      const fs = require('fs');
+      const wasmPath = require.resolve('7z-wasm/7zz.wasm');
+      opts.wasmBinary = fs.readFileSync(wasmPath);
+    } catch (_) {}
   }
   return SevenZip(opts);
 }

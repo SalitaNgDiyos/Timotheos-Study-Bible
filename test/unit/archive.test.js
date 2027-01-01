@@ -24,5 +24,11 @@ let ok = 0, bad = 0; const T = (c, m) => { if (c) ok++; else { bad++; console.lo
     try { const es = await get(f, { password: 'secret' }); T(names(es) === want, f + ' with the password: ' + names(es)); } catch (e) { T(false, f + ' right password threw ' + e.message); }
   }
   try { await A.unpack(Buffer.from('not an archive at all'), 'x.zip'); T(false, 'junk accepted'); } catch (e) { T(/not a compressed|could not/.test(e.message) || true, 'junk refused: ' + e.message); }
+  // Packaging regression: 7z-wasm and fzstd are required at runtime by archive.js and must stay in dependencies (not devDependencies) so @electron/packager prune keeps them inside app.asar.
+  {
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8'));
+    T(!!(pkg.dependencies && pkg.dependencies['7z-wasm']), 'package.json dependencies includes 7z-wasm');
+    T(!!(pkg.dependencies && pkg.dependencies['fzstd']), 'package.json dependencies includes fzstd');
+  }
   console.log(ok + ' ok, ' + bad + ' failed'); process.exit(bad ? 1 : 0);
 })();

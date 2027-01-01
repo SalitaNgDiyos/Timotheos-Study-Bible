@@ -1532,7 +1532,7 @@
       const cls = extraCls ? `dm-tile ${extraCls}` : 'dm-tile';
       return `<button type="button" class="${cls}" data-act="${act}" title="${esc(x.title)}">${x.innerHTML}<span>${esc(shortLbl)}</span></button>`;
     };
-    const isMenuOnly = typeof document !== 'undefined' && document.documentElement.dataset.winctrl === 'menuonly';
+    const isMenuOnly = typeof document !== 'undefined' && String(document.documentElement.dataset.winctrl || '').startsWith('menuonly');
     const actTiles = [
       tile('skin', 'Style'),
       tile('float', byAct.float && /Dock/i.test(byAct.float.title) ? 'Dock' : 'Float'),
