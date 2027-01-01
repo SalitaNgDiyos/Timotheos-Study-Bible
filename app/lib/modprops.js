@@ -184,15 +184,20 @@ async function read(file) {
   if (k.type === 'usfm' || k.type === 'usfx') {
     const usfm = require('./usfm');
     const m = k.type === 'usfm' ? usfm.loadUsfm(file) : usfm.loadUsfx(file);
+    const isPlainUsfm = k.type === 'usfm' && !/\.zip$/i.test(file) && st.isFile();
+    const canEdit = isPlainUsfm && writable && !tooLargeToEdit;
+    const p = m.props || {};
     return Object.assign(base, {
-      format: m.format, kind: 'Bible', editable: false,
-      reason: `${m.format} Bible module (${Object.keys(m.books).length} books)`,
+      format: m.format, kind: 'Bible', editable: canEdit,
+      reason: canEdit ? '' : (!isPlainUsfm ? `${m.format} archive/folder module (${Object.keys(m.books).length} books) – unpack to a .usfm file to edit properties` : !writable ? 'this file is read-only' : 'the file is too large to edit'),
       fields: [
-        { key: 'title', label: 'Title', value: m.title },
-        { key: 'abbrev', label: 'Abbreviation', value: m.abbr },
-        { key: 'lang', label: 'Language', value: (m.props && m.props.lang) || '' },
+        { key: 'title', label: 'Title', value: m.title || '' },
+        { key: 'abbrev', label: 'Abbreviation', value: m.abbr || '' },
+        { key: 'lang', label: 'Language', value: p.lang || '' },
+        { key: 'author', label: 'Author / publisher', value: p.author || '' },
+        { key: 'description', label: 'Description', value: p.description || '' },
       ],
-      extra: [], about: m.about || '', aboutStyle: 'html', compressed: false, encoding: 'utf8', rules: 0, canCompact: false, canZlib: false,
+      extra: [], about: m.about || '', aboutKey: 'about', aboutStyle: 'html', compressed: false, encoding: 'utf8', rules: 0, canCompact: false, canZlib: false,
     });
   } else if (k.type === 'ont') {
     const o = readOnt(file); const props = {};
@@ -270,7 +275,36 @@ async function write(file, changes, aboutHtml) {
     changes[info.aboutKey] = aboutFromHtml(aboutHtml, original != null ? original : rawAboutStyleHint(info), info.format, k.ext);
   }
   const backup = backupOnce(file);
-  if (k.type === 'ont') {
+  if (k.type === 'usfm') {
+    const rawBuf = fs.readFileSync(file);
+    const hasBom = rawBuf.length >= 3 && rawBuf[0] === 0xEF && rawBuf[1] === 0xBB && rawBuf[2] === 0xBF;
+    const rawText = (hasBom ? rawBuf.subarray(3) : rawBuf).toString('utf8');
+    const nl = rawText.includes('\r\n') ? '\r\n' : '\n';
+    const lines = rawText.split(/\r?\n/);
+    const metaMap = new Map();
+    let idx = 0;
+    while (idx < lines.length) {
+      const m = /^#\s*timotheos\.([a-z0-9._-]+)\s*=\s*(.*)$/i.exec(lines[idx]);
+      if (!m) break;
+      const key = m[1].toLowerCase() === 'abbrev' ? 'abbr' : m[1].toLowerCase();
+      metaMap.set(key, m[2].trim());
+      idx++;
+    }
+    for (const [rawKey, rawVal] of Object.entries(changes)) {
+      const key = rawKey.toLowerCase() === 'abbrev' ? 'abbr' : rawKey.toLowerCase();
+      const val = String(rawVal == null ? '' : rawVal).replace(/\r?\n/g, '\\n').trim();
+      if (val) metaMap.set(key, val);
+      else metaMap.delete(key);
+    }
+    const order = ['title', 'abbr', 'lang', 'author', 'description', 'about'];
+    const headLines = [];
+    for (const key of order) {
+      if (metaMap.has(key)) { headLines.push(`# timotheos.${key}=${metaMap.get(key)}`); metaMap.delete(key); }
+    }
+    for (const [key, val] of metaMap) headLines.push(`# timotheos.${key}=${val}`);
+    const outText = headLines.concat(lines.slice(idx)).join(nl);
+    atomicWrite(file, Buffer.concat([hasBom ? Buffer.from([0xEF, 0xBB, 0xBF]) : Buffer.alloc(0), Buffer.from(outText, 'utf8')]));
+  } else if (k.type === 'ont') {
     const o = readOnt(file); const left = new Map(Object.entries(changes).map(([a, b]) => [a.toLowerCase(), [a, b]]));
     const out = [];
     for (const e of o.entries) {

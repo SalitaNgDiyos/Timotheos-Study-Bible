@@ -155,14 +155,15 @@ const DEFAULTS = {
 };
 
 function loadSettings() {
-  let s = {};
-  try { s = JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')); } catch (e) { /* first run */ }
-  s = Object.assign({}, DEFAULTS, s, { show: Object.assign({}, DEFAULTS.show, s.show || {}) });
+  let raw = {};
+  try { raw = JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')); } catch (e) { /* first run */ }
+  const hasSavedFolders = Object.prototype.hasOwnProperty.call(raw, 'moduleFolders') || !!raw.moduleFoldersInitialized;
+  let s = Object.assign({}, DEFAULTS, raw, { show: Object.assign({}, DEFAULTS.show, raw.show || {}) });
   { const j = JSON.stringify(s); if (j.includes('nb:My Topical Verses')) s = JSON.parse(j.split('nb:My Topical Verses').join('nb:My Topical Verses')); }   // 0.6.143: My Topical Verses is now My Topical Verses
   // [F1] Sync canon.js book order with saved apocryphaPlacement on startup
   canon.setOrder(s.apocryphaPlacement);
-  if (!s.moduleFolders.length) {
-    // common module locations, if present
+  if (!hasSavedFolders && !s.moduleFolders.length) {
+    // common module locations, if present (first run only — never re-add folders the user removed)
     const env = process.env;
     const cands = [
       env.ProgramData && path.join(env.ProgramData, 'The Word'),
@@ -175,6 +176,7 @@ function loadSettings() {
     ].filter(Boolean);
     s.moduleFolders = cands.filter(p => { try { return fs.statSync(p).isDirectory(); } catch (e) { return false; } });
   }
+  s.moduleFoldersInitialized = true;
   return s;
 }
 let settings = null;

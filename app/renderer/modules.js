@@ -264,12 +264,26 @@ async function editUserTopicDialog(modId, existingTopic, parentId = 0) {
     { label: 'Cancel', value: null },
     { label: 'Save', value: 'save', primary: true },
   ].filter(Boolean), true);
+  let richEd = null;
   setTimeout(() => {
-    document.querySelectorAll('.noted button').forEach(bt => { bt.onmousedown = e => { e.preventDefault(); document.execCommand(bt.dataset.cmd); }; });
     const inp = $('#utSubj'), ed = $('#utEd');
-    if (isNew && inp) inp.focus(); else if (ed) ed.focus();
+    if (ed && window.TimotheosAddons && TimotheosAddons.hasRichEditor && TimotheosAddons.hasRichEditor()) {
+      const box = ed.closest('.modal-box, .mbox, .modal > div');
+      if (box) box.style.width = 'min(880px, 94vw)';
+      const bar = ed.previousElementSibling;
+      if (bar && bar.classList.contains('noted')) bar.style.display = 'none';
+      richEd = TimotheosAddons.mountRichEditor(ed, curHtml);
+    }
+    if (!richEd) {
+      document.querySelectorAll('.noted button').forEach(bt => { bt.onmousedown = e => { e.preventDefault(); document.execCommand(bt.dataset.cmd); }; });
+    }
+    if (isNew && inp) inp.focus();
+    else if (richEd && richEd.focus) richEd.focus();
+    else if (ed) ed.focus();
   }, 40);
   const res = await p;
+  const bodyHtml = richEd ? richEd.getHtml() : (($('#utEd') || {}).innerHTML || '');
+  if (richEd && richEd.destroy) { try { richEd.destroy(); } catch (_) {} }
   if (res === 'del' && existingTopic) {
     await api.userModDeleteTopic(modId, existingTopic.id);
     lib.cur = null;
@@ -278,7 +292,6 @@ async function editUserTopicDialog(modId, existingTopic, parentId = 0) {
   }
   if (res !== 'save') return;
   const subject = ($('#utSubj').value || '').trim() || 'Untitled';
-  const bodyHtml = ($('#utEd') || {}).innerHTML || '';
   const saved = await api.userModSaveTopic(modId, {
     id: existingTopic ? existingTopic.id : null,
     pid: existingTopic ? existingTopic.pid : parentId,

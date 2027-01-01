@@ -227,6 +227,24 @@ function buildPayload(rec, dir) {
         });
       }
     }
+  } else if (rec.type === 'extension') {
+    const ed = contributes.editor;
+    if (ed && typeof ed === 'object' && isSafeRel(ed.script)) {
+      const sp = path.join(root, ed.script);
+      if (fs.existsSync(sp)) {
+        let css = '';
+        if (ed.css && isSafeRel(ed.css)) {
+          const cp = path.join(root, ed.css);
+          if (fs.existsSync(cp)) css = fs.readFileSync(cp, 'utf8');
+        }
+        payload.editor = {
+          id: rec.id,
+          name: rec.name,
+          script: fs.readFileSync(sp, 'utf8'),
+          css
+        };
+      }
+    }
   }
   return payload;
 }
