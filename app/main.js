@@ -45,6 +45,38 @@ const twstudy = require('./lib/twstudy');
 const syncLib = require('./lib/sync');
 const fastdl = require('./lib/fastdl');
 const winUpdater = require('./lib/win_updater');
+
+/** Start the Windows updater script without any visible console windows.
+ *  Normal case: wscript.exe runs launch.vbs, which starts apply.cmd in one hidden console.
+ *  If wscript is missing or blocked, fall back to cmd.exe WITHOUT detached (detached gives
+ *  cmd no console, so every tool it runs opened its own window); windowsHide + ignored stdio
+ *  makes Node start it with CREATE_NO_WINDOW, a hidden console the tools share. */
+function spawnHiddenUpdater(spec, cmdPath, cmdExe, appendLog) {
+  const fallback = why => {
+    appendLog(`Hidden launcher failed (${why}); starting cmd.exe directly.`);
+    try {
+      const c = spawn(cmdExe, ['/d', '/c', cmdPath], { stdio: 'ignore', windowsHide: true });
+      c.on('error', err => appendLog(`Fallback spawn error: ${err && err.message || err}`));
+      appendLog(`Spawned fallback updater PID=${c.pid || 'none'}`);
+      c.unref();
+    } catch (e) { appendLog(`Fallback spawn threw: ${e && e.message || e}`); }
+  };
+  let child;
+  try {
+    child = spawn(spec.exe, spec.args, spec.hiddenLauncher
+      ? { detached: true, stdio: 'ignore', windowsHide: true }
+      : { stdio: 'ignore', windowsHide: true });
+  } catch (e) {
+    if (spec.hiddenLauncher) return fallback(e && e.message || e);
+    appendLog(`Spawn threw: ${e && e.message || e}`); return;
+  }
+  child.on('error', err => {
+    appendLog(`Spawn error: ${err && err.message || err}`);
+    if (spec.hiddenLauncher) fallback(err && err.message || err);
+  });
+  appendLog(`Spawned updater PID=${child.pid || 'none'} via ${spec.hiddenLauncher ? 'hidden wscript launcher' : spec.exe}`);
+  child.unref();
+}
 let rawFs;
 try { rawFs = (process.versions && process.versions.electron) ? require('original-fs') : fs; } catch (_) { rawFs = fs; }
 
@@ -1572,16 +1604,18 @@ app.whenReady().then(async () => {
           logPath,
         });
         rawFs.writeFileSync(cmdPath, script, 'utf8');
+        const vbsPath = path.join(tmpDir, 'launch.vbs');
+        const cmdExe = winUpdater.resolveCmdExe(process.env, p => rawFs.existsSync(p));
+        try { rawFs.writeFileSync(vbsPath, winUpdater.encodeVbs(winUpdater.buildHiddenLauncherVbs(cmdPath, cmdExe))); } catch (e) { appendLog(`Could not write launch.vbs: ${e && e.message || e}`); }
         const spec = winUpdater.buildCmdSpawnSpec(cmdPath, {
           elevated: !writable,
           env: process.env,
           existsSync: p => rawFs.existsSync(p),
+          cmdExe,
+          vbsPath: rawFs.existsSync(vbsPath) ? vbsPath : null,
         });
         appendLog(`Starting .asar update: fp=${fp} target=${targetAsar} writable=${writable} exe=${spec.exe} args=${JSON.stringify(spec.args)}`);
-        const child = spawn(spec.exe, spec.args, { detached: true, stdio: 'ignore', windowsHide: true });
-        child.on('error', err => appendLog(`Spawn error: ${err && err.message || err}`));
-        appendLog(`Spawned updater PID=${child.pid || 'none'}`);
-        child.unref();
+        spawnHiddenUpdater(spec, cmdPath, cmdExe, appendLog);
         setTimeout(() => {
           try { app.quit(); } catch (_) {}
           setTimeout(() => app.exit(0), 2000);
@@ -1683,20 +1717,18 @@ app.whenReady().then(async () => {
         logPath,
       });
       rawFs.writeFileSync(cmdPath, script, 'utf8');
+      const vbsPath = path.join(tmpDir, 'launch.vbs');
+      const cmdExe = winUpdater.resolveCmdExe(process.env, p => rawFs.existsSync(p));
+      try { rawFs.writeFileSync(vbsPath, winUpdater.encodeVbs(winUpdater.buildHiddenLauncherVbs(cmdPath, cmdExe))); } catch (e) { appendLog(`Could not write launch.vbs: ${e && e.message || e}`); }
       const spec = winUpdater.buildCmdSpawnSpec(cmdPath, {
         elevated: !dirWritable,
         env: process.env,
         existsSync: p => rawFs.existsSync(p),
+        cmdExe,
+        vbsPath: rawFs.existsSync(vbsPath) ? vbsPath : null,
       });
       appendLog(`Starting portable .zip update: fp=${fp} exeDir=${exeDir} writable=${dirWritable} exe=${spec.exe} args=${JSON.stringify(spec.args)}`);
-      const child = spawn(spec.exe, spec.args, {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: true,
-      });
-      child.on('error', err => appendLog(`Spawn error: ${err && err.message || err}`));
-      appendLog(`Spawned updater PID=${child.pid || 'none'}`);
-      child.unref();
+      spawnHiddenUpdater(spec, cmdPath, cmdExe, appendLog);
       setTimeout(() => {
         try { app.quit(); } catch (_) {}
         setTimeout(() => app.exit(0), 2000);
