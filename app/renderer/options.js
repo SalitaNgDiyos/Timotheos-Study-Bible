@@ -792,12 +792,20 @@
 
   const WINCTRL_STYLES = [
     ['classic', 'Classic'],
-    ['menuonly', 'Menu Only (⋮)'],
     ['jewel', 'Jewel Dot Pills'],
     ['underbar', 'Neon Underbar Glow'],
     ['capsule', 'Gradient Accent Capsule'],
     ['orbs', 'Jewel Traffic Orbs'],
     ['bezel', 'Stained-Glass Bezel'],
+    ['menuonly', 'Menu · Minimal (⋮)'],
+    ['menuonly-orb', 'Menu · Jewel Orb'],
+    ['menuonly-diamond', 'Menu · Diamond Crest'],
+    ['menuonly-medallion', 'Menu · Gold Medallion'],
+    ['menuonly-bento', 'Menu · Bento Grid'],
+    ['menuonly-chevron', 'Menu · Chevron Drop'],
+    ['menuonly-sliders', 'Menu · Control Sliders'],
+    ['menuonly-bars', 'Menu · Staggered Bars'],
+    ['menuonly-glass', 'Menu · Split-Tone Glass'],
   ];
   function fillWinCtrlGrid() {
     const g = $('#winCtrlGrid');

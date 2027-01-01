@@ -5,3 +5,4 @@ Timotheos 0.6.202
 - Panel window controls: the Jewel Traffic Orbs icons are now centred and always visible.
 - Windows Portable: updates now install in the background with no black command windows popping up, and no longer get stuck waiting for Timotheos to close.
 - Panel options menu: simplified to a compact 2-row strip (text size bar + Style, Float, Pop) without duplicate Minimize/Maximize buttons, plus a new Menu Only (⋮) style in Panel Window Controls that hides title-bar buttons and puts all actions inside the ⋮ menu.
+- Module downloads and imports: fixed missing 7z-wasm/fzstd archive libraries inside packaged desktop builds, and added 8 new single-button Menu Only panel control styles (Jewel Orb, Diamond Crest, Gold Medallion, Bento Grid, Chevron Drop, Control Sliders, Staggered Bars, Split-Tone Glass).
