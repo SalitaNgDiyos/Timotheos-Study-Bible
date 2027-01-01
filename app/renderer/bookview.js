@@ -484,6 +484,18 @@ const TimotheosBookViews = (() => {
     sec.addEventListener('pointerdown', () => { activeIdx = idx(); }, true);
     sec.querySelector('.bmsidebtn').onclick = () => toggleSide(idx());
     sec.querySelector('.bmtoday').onclick = () => { const k = idx(), rs = runState[k]; if (rs && rs.mod) openModule(k, rs.mod, null, true); };
+    const syncBtn = sec.querySelector('.bmsync');
+    if (syncBtn) syncBtn.onclick = async () => {
+      const k = idx(), rs = runState[k];
+      const on = (list()[k] || {}).sync === false;
+      patchCfg(k, { sync: on });
+      syncBtn.classList.toggle('on', on);
+      syncBtn.setAttribute('aria-pressed', String(on));
+      if (on && rs && rs.mod && state && state.ref) {
+        const cmtList = await api.commentaries(state.ref.b, state.ref.c, state.ref.v).catch(() => []);
+        syncOneToBible(k, cmtList);
+      }
+    };
     sec.querySelector('.bmspeak').onclick = e => {
       const k = idx(), rs = runState[k];
       if (rs && rs.mod && window.TimotheosSpeech) TimotheosSpeech.speakTopic(e.currentTarget, sec.querySelector('.bmbody'), rs.mod);
@@ -849,8 +861,26 @@ const TimotheosBookViews = (() => {
     return true;
   }
 
+  async function syncOneToBible(i, cmtList) {
+    const rs = runState[i];
+    if (!rs || !rs.mod) return;
+    const cfg = list()[i] || {};
+    if (cfg.sync === false) return;
+    const info = ((state.modules && state.modules.books) || []).find(b => b.id === rs.mod);
+    if (!info || (info.kind !== 'commentary' && !info.hasVerseSync)) return;
+    const hit = (cmtList || []).find(x => x.id === rs.mod);
+    if (!hit || !hit.hit) return;
+    if (String(rs.curTid) === String(hit.hit.id) && !hit.hit.anchor) return;
+    await showTopic(i, hit.hit.id, false, hit.hit.anchor);
+  }
+
+  function syncToBible(cmtList) {
+    for (let i = 0; i < paneEls.length; i++) syncOneToBible(i, cmtList);
+  }
+
   return {
     isBookMod,
+    syncToBible,
     lookupWord,
     ensurePanes,
     add,
