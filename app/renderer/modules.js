@@ -451,7 +451,15 @@ async function openBookModule(id, topicId, addHistory = true, anchor = null, opt
     if (subBtn) subBtn.classList.toggle('hidden', info.kind !== 'book');
   }
   if (topicId == null && info.kind === 'devotional') { const d = new Date(); const t = await api.devotionsToday(d.getMonth() + 1, d.getDate()); const mine = t.find(x => x.id === id); if (mine) topicId = mine.topics[0].id; }
-  if (topicId == null && (info.kind === 'commentary' || info.hasVerseSync)) { const { b, c, v } = state.ref; const hit = (await api.commentaries(b, c, v)).find(x => x.id === id); if (hit && hit.hit) { topicId = hit.hit.id; anchor = anchor || hit.hit.anchor; } }
+  const canSync = info.kind === 'commentary' || !!info.hasVerseSync;
+  const syncBtn = $('#libSync');
+  if (syncBtn) {
+    syncBtn.classList.toggle('hidden', !canSync);
+    const on = !(state.settings && state.settings.libSync === false);
+    syncBtn.classList.toggle('on', on);
+    syncBtn.setAttribute('aria-pressed', String(on));
+  }
+  if (topicId == null && canSync) { const { b, c, v } = state.ref; const hit = (await api.commentaries(b, c, v)).find(x => x.id === id); if (hit && hit.hit) { topicId = hit.hit.id; anchor = anchor || hit.hit.anchor; } }
   if (topicId == null) { const first = lib.topics.find(t => !t.pid) || lib.topics[0]; topicId = first ? first.id : null; }
   if (topicId != null) await showTopic(id, topicId, addHistory, anchor);
 }
@@ -723,6 +731,7 @@ async function showTopic(id, tid, addHistory = true, anchor = null) {
   if (window.TimotheosDock) TimotheosDock.retitle('lib', (info.title || info.abbr) ? `Library · ${info.title || info.abbr}` : 'Library');
   $('#libBody').innerHTML = `<div class="entry" data-subject="${esc(t.subject)}">${TimotheosTools.bodyHtml(id, effectiveTid, sanitize(t.html) || '<p class="hint">(empty)</p>')}</div>`;
   TimotheosTools.applyMarks($('#libBody'));
+  enhanceHcfStreams($('#libBody'));
   if (window.TimotheosColorAdjust) TimotheosColorAdjust.applyToContainer($('#libBody'));
   $('#libBody').scrollTop = 0;
   if (window.TimotheosTv && TimotheosTv.onBookTopicChanged) {
@@ -759,6 +768,14 @@ function wireLibrary() {
   };
   $('#libBack').onclick = () => { if (lib.history.length < 2) return; lib.history.pop(); const p = lib.history[lib.history.length - 1]; if (p.id !== lib.cur) openBookModule(p.id, p.tid, false, p.anchor); else showTopic(p.id, p.tid, false, p.anchor); };
   $('#libToday').onclick = () => openBookModule(lib.cur);
+  if ($('#libSync')) $('#libSync').onclick = async () => {
+    const on = state.settings.libSync === false;
+    state.settings.libSync = on;
+    save({ libSync: on });
+    $('#libSync').classList.toggle('on', on);
+    $('#libSync').setAttribute('aria-pressed', String(on));
+    if (on && lib.cur) syncLibraryToBible(lastCmtList || await api.commentaries(state.ref.b, state.ref.c, state.ref.v).catch(() => []));
+  };
   $('#libInfo').onclick = () => { if (lib.cur) TimotheosProps.open(lib.cur); };
   $('#libCompress').onclick = () => { if (lib.cur) TimotheosProps.open(lib.cur, 'file'); };
   if ($('#libDelMod')) $('#libDelMod').onclick = () => { if (lib.cur && window.confirmAndDeleteModule) window.confirmAndDeleteModule(lib.cur); };
@@ -1084,12 +1101,24 @@ function openCmtMenu(anchorBtn) {
   if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, anchorBtn, () => m.remove());
 }
 
+async function syncLibraryToBible(list) {
+  if (!lib.cur || (state.settings && state.settings.libSync === false)) return;
+  const info = (state.modules.books || []).find(x => x.id === lib.cur);
+  if (!info || (info.kind !== 'commentary' && !info.hasVerseSync)) return;
+  const hit = (list || []).find(x => x.id === lib.cur);
+  if (!hit || !hit.hit) return;
+  if (String(lib.curTid) === String(hit.hit.id) && !hit.hit.anchor) return;
+  await showTopic(lib.cur, hit.hit.id, false, hit.hit.anchor);
+}
+
 async function updateCommentary() {
   const { b, c, v } = state.ref; const seq = ++cmtSeq;
   const rawList = await api.commentaries(b, c, v).catch(() => []);
   if (seq !== cmtSeq) return;
   const list = disambiguateCommentaries(rawList);
   lastCmtList = list;
+  syncLibraryToBible(list);
+  if (window.TimotheosBookViews && TimotheosBookViews.syncToBible) TimotheosBookViews.syncToBible(list);
   const bk = (state.nav.find(x => x.id === b) || { name: "" }).name;
   $("#cmtHead").textContent = list.length ? `${bk} ${c}:${v}` : "";
 
@@ -1660,4 +1689,4 @@ async function onModuleDeleted(id) {
   if (window.TimotheosDock) TimotheosDock.retitle('lib', 'Library');
   if (state.settings && state.settings.libState && state.settings.libState.mod === id) save({ libState: null });
 }
-window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, decorateChapter, invalidateChapterCache, followBookLink, parseTwBibleRef, parseTwTextPopup, isTwBookHref, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, onModuleDeleted, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };
+window.TimotheosModules = { lib, stepTopic, renderLibraryList, fillLibSelect, updateCommentary, enhanceHcfStreams, decorateChapter, invalidateChapterCache, followBookLink, parseTwBibleRef, parseTwTextPopup, isTwBookHref, extractBookmarkSlice, importModules, newUserModuleDialog, editUserTopicDialog, editUserCommentaryDialog, wireModules, openBookModule, restoreLibraryState, onModuleDeleted, refreshNotebook, modal, messageBox, confirmBox, wordAt, selectedText, lookupWord, showAllXrefs, addXref };

@@ -346,7 +346,15 @@ const TimotheosBookViews = (() => {
       const mine = (td || []).find(x => x.id === modId);
       if (mine && mine.topics && mine.topics[0]) pickTid = mine.topics[0].id;
     }
-    if (pickTid == null && (info.kind === 'commentary' || info.hasVerseSync) && state && state.ref) {
+    const canSync = info.kind === 'commentary' || !!info.hasVerseSync;
+    const syncBtn = sec.querySelector('.bmsync');
+    if (syncBtn) {
+      const on = (list()[i] || {}).sync !== false;
+      syncBtn.classList.toggle('hidden', !canSync);
+      syncBtn.classList.toggle('on', on);
+      syncBtn.setAttribute('aria-pressed', String(on));
+    }
+    if (pickTid == null && canSync && state && state.ref) {
       const { b, c, v } = state.ref;
       const hit = (await api.commentaries(b, c, v).catch(() => [])).find(x => x.id === modId);
       if (hit && hit.hit) pickTid = hit.hit.id;
@@ -428,6 +436,7 @@ const TimotheosBookViews = (() => {
         <button type="button" class="lbtn bmprev" title="Previous topic in the list" aria-label="Previous topic" disabled>${TimotheosIcons.icon('prev', 16)}</button>
         <button type="button" class="lbtn bmnext" title="Next topic in the list" aria-label="Next topic" disabled>${TimotheosIcons.icon('next', 16)}</button>
         <button type="button" class="lbtn bmtoday hidden" title="Today's reading" aria-label="Today's reading">${TimotheosIcons.icon('study', 16)}</button>
+        <button type="button" class="lbtn bmsync hidden" title="Sync with Bible: follow the active Bible verse automatically" aria-label="Sync with Bible" aria-pressed="true">${TimotheosIcons.icon('link', 15)}</button>
         <span class="lsep"></span>
         <button type="button" class="lbtn bmspeak" title="Read this topic aloud (again: stop)" aria-label="Read aloud" disabled>${TimotheosIcons.icon('speaker', 16)}</button>
         <button type="button" class="lbtn bmvoice tts-dd" title="Switch Read Aloud voice" aria-label="Switch Read Aloud voice">▾</button>
