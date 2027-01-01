@@ -1223,9 +1223,31 @@ async function updateCommentary() {
   $("#cmtBody").innerHTML = `${editBar}<div class="entry"><h4>${esc(sel.hit.subject)}</h4><div class="src">${esc(sel.title)}${lvl ? " · " + lvl : ""}</div>${t ? TimotheosTools.bodyHtml(sel.id, sel.hit.id, sanitize(t.html)) : ""}</div>`;
   const eb = $("#cmtEditUserBtn"); if (eb) eb.onclick = () => editUserCommentaryDialog(sel.id);
   TimotheosTools.applyMarks($("#cmtBody"));
+  enhanceHcfStreams($("#cmtBody"));
   if (window.TimotheosColorAdjust) TimotheosColorAdjust.applyToContainer($("#cmtBody"));
   $("#cmtBody").scrollTop = 0;
   if (sel.hit.anchor) scrollToBookmark($("#cmtBody"), sel.hit.anchor);
+}
+
+/** Fold long HistoricalChristian.Faith commentary excerpts (> 220px) with a Read more / Show less toggle. */
+function enhanceHcfStreams(root) {
+  if (!root) return;
+  root.querySelectorAll('.hcf-entry .hcf-body').forEach(body => {
+    if (body.dataset.hcfDone) return;
+    body.dataset.hcfDone = '1';
+    if (body.scrollHeight <= 220) return;
+    body.classList.add('hcf-clamped');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'hcf-more';
+    btn.textContent = 'Read more';
+    btn.onclick = e => {
+      e.stopPropagation();
+      const collapsed = body.classList.toggle('hcf-clamped');
+      btn.textContent = collapsed ? 'Read more' : 'Show less';
+    };
+    body.insertAdjacentElement('afterend', btn);
+  });
 }
 
 /* ---------------- Bible view decorations: cross-references, commentary marks ---------------- */
