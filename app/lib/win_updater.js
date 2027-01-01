@@ -44,10 +44,50 @@ function resolvePowerShellExe(env, existsSyncFn) {
   return full;
 }
 
+function resolveWscriptExe(env, existsSyncFn) {
+  const e = env || process.env;
+  const sysRoot = e.SystemRoot || e.WINDIR || 'C:\\Windows';
+  const full = path.win32.join(sysRoot, 'System32', 'wscript.exe');
+  if (typeof existsSyncFn === 'function') {
+    try {
+      if (existsSyncFn(full)) return full;
+    } catch (_) {}
+  }
+  return full;
+}
+
+/** VBScript that starts apply.cmd in a hidden console and returns at once.
+ *  Write it as UTF-16LE with a BOM (see encodeVbs) so non-ASCII user names work. */
+function buildHiddenLauncherVbs(cmdPath, cmdExe) {
+  const line = `"${cmdExe}" /d /c ""${cmdPath}""`;
+  const lit = '"' + String(line).replace(/"/g, '""') + '"';
+  return [
+    'Option Explicit',
+    'Dim sh',
+    'Set sh = CreateObject("WScript.Shell")',
+    `sh.Run ${lit}, 0, False`,
+  ].join('\r\n') + '\r\n';
+}
+
+/** Buffer for a .vbs file: UTF-16LE with BOM, which wscript.exe reads natively. */
+function encodeVbs(text) {
+  return Buffer.from('\ufeff' + String(text), 'utf16le');
+}
+
 function buildCmdSpawnSpec(cmdPath, opts) {
   const o = opts || {};
   const cmdExe = o.cmdExe || resolveCmdExe(o.env, o.existsSync);
   if (!o.elevated) {
+    if (o.vbsPath) {
+      // wscript.exe is a GUI program: it opens no console. The launcher .vbs starts cmd.exe
+      // hidden (window style 0), so apply.cmd and every tool it runs share ONE hidden console
+      // instead of each tool popping up its own window.
+      return {
+        exe: o.wscriptExe || resolveWscriptExe(o.env, o.existsSync),
+        args: ['//B', '//Nologo', String(o.vbsPath)],
+        hiddenLauncher: true,
+      };
+    }
     return {
       exe: cmdExe,
       args: ['/d', '/c', String(cmdPath)],
@@ -75,25 +115,40 @@ function buildCmdWaitBlock({ pid, execPath, logPath }) {
     `set "EXEFILE=${cmdEscape(exeFile)}"`,
     `set "PID=${Number(pid) || 0}"`,
     'echo [apply.cmd] Started for PID %PID% >> "%LOG%"',
+    // No pipes (tasklist | find could hang): tasklist writes to a file next to this script,
+    // findstr reads the file. The filter means the file only lists matching processes (the
+    // "no tasks" message, in any language, never contains the PID or exe name).
+    // Each wait gives up after a fixed time and carries on.
+    'set "PIDFILE=%~dp0pid.txt"',
     'set "W=0"',
     ':wait_pid',
-    'tasklist /FI "PID eq %PID%" 2>nul | find "%PID%" >nul',
-    'if errorlevel 1 goto wait_siblings',
+    'tasklist /NH /FO CSV /FI "PID eq %PID%" > "%PIDFILE%" 2>nul',
+    'findstr /C:"%PID%" "%PIDFILE%" >nul 2>&1',
+    'if errorlevel 1 goto pid_gone',
     'set /a W+=1',
-    'if %W% LSS 25 (',
-    '  ping -n 2 127.0.0.1 >nul',
-    '  goto wait_pid',
-    ')',
+    'if %W% GEQ 25 goto pid_timeout',
+    'ping -n 2 127.0.0.1 >nul',
+    'goto wait_pid',
+    ':pid_timeout',
+    'echo [apply.cmd] App PID %PID% still running after %W% checks; continuing. >> "%LOG%"',
+    'goto wait_siblings',
+    ':pid_gone',
+    'echo [apply.cmd] App PID %PID% closed after %W% checks. >> "%LOG%"',
     ':wait_siblings',
     'set "W=0"',
     ':wait_sib_loop',
-    'tasklist /FI "IMAGENAME eq %EXEFILE%" 2>nul | find /I "%EXEFILE%" >nul',
-    'if errorlevel 1 goto wait_done',
+    'tasklist /NH /FO CSV /FI "IMAGENAME eq %EXEFILE%" > "%PIDFILE%" 2>nul',
+    'findstr /I /C:"%EXEFILE%" "%PIDFILE%" >nul 2>&1',
+    'if errorlevel 1 goto sib_gone',
     'set /a W+=1',
-    'if %W% LSS 15 (',
-    '  ping -n 2 127.0.0.1 >nul',
-    '  goto wait_sib_loop',
-    ')',
+    'if %W% GEQ 15 goto sib_timeout',
+    'ping -n 2 127.0.0.1 >nul',
+    'goto wait_sib_loop',
+    ':sib_timeout',
+    'echo [apply.cmd] Other %EXEFILE% processes still running after %W% checks; continuing. >> "%LOG%"',
+    'goto wait_done',
+    ':sib_gone',
+    'echo [apply.cmd] All %EXEFILE% processes closed after %W% checks. >> "%LOG%"',
     ':wait_done',
     'ping -n 2 127.0.0.1 >nul',
   ];
@@ -185,6 +240,9 @@ module.exports = {
   cmdEscape,
   resolveCmdExe,
   resolvePowerShellExe,
+  resolveWscriptExe,
+  buildHiddenLauncherVbs,
+  encodeVbs,
   buildCmdSpawnSpec,
   buildAsarUpdateCmd,
   buildPortableZipUpdateCmd,

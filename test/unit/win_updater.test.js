@@ -45,7 +45,11 @@ test('buildAsarUpdateCmd writes clean UTF-8 (no BOM) cmd.exe script with chcp 65
   assert.match(s, /^@echo off\r\n/);
   assert.match(s, /chcp 65001/);
   assert.match(s, /set "PID=4242"/);
-  assert.match(s, /tasklist \/FI "PID eq %PID%"/);
+  assert.match(s, /tasklist \/NH \/FO CSV \/FI "PID eq %PID%" > "%PIDFILE%"/);
+  assert.doesNotMatch(s, /\| *find/, 'no tasklist | find pipes (they could hang in their own window)');
+  assert.match(s, /findstr \/C:"%PID%" "%PIDFILE%"/);
+  assert.match(s, /if %W% GEQ 25 goto pid_timeout/);
+  assert.match(s, /closed after %W% checks/);
   assert.match(s, /ping -n 2 127\.0\.0\.1/);
   assert.match(s, /copy \/y "%SRCPKG%" "%STAGEASAR%"/);
   assert.match(s, /move \/y "%STAGEASAR%" "%TARGETASAR%"/);
@@ -65,4 +69,25 @@ test('buildPortableZipUpdateCmd uses built-in tar.exe and robocopy excluding Tim
   assert.match(s, /robocopy "%SRCDIR%" "%EXEDIR%" \/E \/IS \/IT \/R:15 \/W:1 \/XD "Timotheos Data" \/XF "portable\.json"/);
   assert.match(s, /if errorlevel 8/);
   assert.match(s, /start "" \/d "%EXEDIR%" "%EXEPATH%"/);
+});
+
+test('non-elevated spawn uses a hidden wscript launcher when a .vbs path is given', () => {
+  const spec = winUpdater.buildCmdSpawnSpec('C:\\T\\apply.cmd', {
+    elevated: false,
+    cmdExe: 'C:\\Windows\\System32\\cmd.exe',
+    wscriptExe: 'C:\\Windows\\System32\\wscript.exe',
+    vbsPath: 'C:\\T\\launch.vbs',
+  });
+  assert.equal(spec.exe, 'C:\\Windows\\System32\\wscript.exe');
+  assert.deepEqual(spec.args, ['//B', '//Nologo', 'C:\\T\\launch.vbs']);
+  assert.equal(spec.hiddenLauncher, true);
+});
+
+test('launcher .vbs runs apply.cmd hidden (style 0, no wait) with correctly doubled quotes, encoded UTF-16LE', () => {
+  const vbs = winUpdater.buildHiddenLauncherVbs('C:\\Users\\José\\Temp\\apply.cmd', 'C:\\Windows\\System32\\cmd.exe');
+  assert.match(vbs, /CreateObject\("WScript\.Shell"\)/);
+  assert.ok(vbs.includes('sh.Run """C:\\Windows\\System32\\cmd.exe"" /d /c """"C:\\Users\\José\\Temp\\apply.cmd""""", 0, False'));
+  const buf = winUpdater.encodeVbs(vbs);
+  assert.equal(buf[0], 0xFF); assert.equal(buf[1], 0xFE);
+  assert.equal(buf.slice(2).toString('utf16le'), vbs);
 });
