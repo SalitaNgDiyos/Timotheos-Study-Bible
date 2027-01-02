@@ -235,7 +235,9 @@
   /** the readable text of an element: without verse numbers, Strong's numbers, footnote marks, cross-references */
   function readable(el) {
     const c = el.cloneNode(true);
-    c.querySelectorAll('sup, .xrs, .unote, .noteicon, .vno, .cm, .cl, .fnlist, .rabbr, .src').forEach(x => x.remove());
+    c.querySelectorAll('sup, .xrs, .unote, .noteicon, .vno, .cm, .cl, .fnlist, .rabbr, .src').forEach(x => {
+      x.replaceWith(document.createTextNode(' '));
+    });
     return (c.textContent || '').replace(/\s+/g, ' ').trim();
   }
   const sameCh = (a, b) => a && b && a.b === b.b && a.c === b.c;

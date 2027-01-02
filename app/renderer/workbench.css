@@ -1805,6 +1805,16 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
   width: var(--tb-ic-size, 20px);
   height: var(--tb-ic-size, 20px);
 }
+:root:not(.sk) .lbtn:not(.on) svg.ic,
+:root:not(.sk) button.ib:not(.on) svg.ic,
+:root:not(.sk) .bvside button:not(.bvvoice):not(.on) svg.ic,
+:root:not(.sk) .parbar .navic svg.ic,
+:root:not(.sk) .parbar .parsave svg.ic,
+:root:not(.sk) .navhdr1 .navic svg.ic,
+:root:not(.sk) .dcap .navic svg.ic,
+:root:not(.sk) #toolbar button.tb:not(.on) svg.ic {
+  color: var(--icon-color, currentColor);
+}
 :root:not(.sk) .libmenu .lbtn {
   width: 100% !important;
   min-width: 0;

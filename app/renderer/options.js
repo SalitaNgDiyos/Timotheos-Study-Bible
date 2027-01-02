@@ -283,6 +283,7 @@
     root.dataset.iconBorders = (isDefaultPack || !!a.iconBorders) ? '1' : '0';
     const icSz = Math.max(14, Math.min(26, Number(a.iconSize) || 20));
     root.style.setProperty('--tb-ic-size', icSz + 'px');
+    root.style.removeProperty('--icon-color');
     for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
     if (sk.fx) { root.dataset.fx = '1'; for (const [k, v] of Object.entries(sk.fx)) root.style.setProperty('--fx-' + k, v); }
     else delete root.dataset.fx;
@@ -1355,7 +1356,7 @@
 
   /* ------------------------------------------------------------ Built-in Skin Editor */
   const SE_GROUPS = [
-    ['Window & Surfaces', [['bg', 'Window BG'], ['panel', 'Panel BG'], ['card', 'Card / Buttons'], ['line', 'Borders'], ['tool', 'Toolbar BG'], ['tooltext', 'Toolbar Text'], ['textbg', 'Reading BG']]],
+    ['Window & Surfaces', [['bg', 'Window BG'], ['panel', 'Panel BG'], ['card', 'Card / Buttons'], ['line', 'Borders'], ['tool', 'Toolbar BG'], ['tooltext', 'Toolbar Text'], ['icon-color', 'Toolbar Icons'], ['textbg', 'Reading BG']]],
     ['Text & Accents', [['text', 'Main Text'], ['muted', 'Muted Text'], ['heading', 'Headings'], ['accent', 'Accent'], ['accent-soft', 'Soft Accent'], ['sel', 'Selection']]],
     ['Bible & Study Marks', [['woj', 'Words of Jesus'], ['added', 'Added / Italics'], ['strong', "Strong's"], ['morph', 'Morphology'], ['fn', 'Footnotes']]],
     ['Panel Captions', [['cap-bible', 'Bible'], ['cap-lib', 'Library'], ['cap-cmt', 'Commentary'], ['cap-dict', 'Dictionary'], ['cap-search', 'Search'], ['cap-study', 'My Study'], ['captext', 'Caption Text']]],
@@ -1440,7 +1441,11 @@
     const groups = isPhone ? SE_GROUPS.slice(0, 3) : SE_GROUPS;
     host.innerHTML = groups.map(([title, items]) =>
       `<div class="se-group"><div class="se-gtitle">${esc(title)}</div><div class="se-grid">` +
-      items.map(([k, lbl]) => `<label class="se-item"><span>${esc(lbl)}</span><input type="color" data-sek="${k}" value="${toHex6(seDraft.v[k], '#808080')}"></label>`).join('') +
+      items.map(([k, lbl]) => {
+        const rawVal = k === 'icon-color' ? (seDraft.v[k] || seDraft.v.tooltext || seDraft.v.text) : seDraft.v[k];
+        const tip = k === 'icon-color' ? ' title="Applies to tintable / monochrome icon sets (Default, Phosphor Duotone, Copperplate, Bold Solid Ink, Quill & Scroll, Blueprint)"' : '';
+        return `<label class="se-item"${tip}><span>${esc(lbl)}</span><input type="color" data-sek="${k}" value="${toHex6(rawVal, '#808080')}"></label>`;
+      }).join('') +
       '</div></div>'
     ).join('');
     host.querySelectorAll('input[data-sek]').forEach(inp => {
