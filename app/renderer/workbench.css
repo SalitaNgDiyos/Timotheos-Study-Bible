@@ -1563,7 +1563,7 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
 .icon-size-row input[type="range"] { width: 150px; accent-color: var(--accent); }
 
 /* ---- Global desktop toolbar icon sizing (--tb-ic-size) & border toggle (data-icon-borders) ---- */
-:root:not(.sk) .bvside {
+:root:not(.sk) .bvside:not(.parside) {
   width: calc(var(--tb-ic-size, 20px) + 12px);
 }
 :root:not(.sk) .bvside button:not(.bvvoice) {
@@ -2314,3 +2314,266 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
 /* Panel window controls: icons always centred in their buttons */
 :root[data-winctrl] .dcap .dbtn svg, .wcprev[data-winctrl] .dbtn svg { display: block; margin: auto; }
 :root[data-winctrl] .dcap .dbtns, .wcprev[data-winctrl] .dbtns { align-items: center; }
+
+/* ---- Panel Title-Bar Monochrome Patterns (ALL panels, Options -> Skin) ---- */
+.dcap .dcap-fill { display: none; }
+:root[data-cap-pat] .dgroup:not(.isbv):not(.isbm) > .dcap .dtabs { flex: 0 1 auto; }
+:root[data-cap-pat] .dcap .dbtns { margin-left: 0; }
+:root[data-cap-pat] .dcap .dcap-fill,
+.cpat-prev .dcap-fill {
+  display: block;
+  flex: 1 1 0;
+  min-width: 10px;
+  height: calc(100% - 4px);
+  align-self: center;
+  margin: 0 6px;
+  border-radius: 3px;
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+  --cpat-c: color-mix(in srgb, currentColor 22%, transparent);
+  --cpat-c2: color-mix(in srgb, currentColor 11%, transparent);
+  --cpat-leaf: color-mix(in srgb, currentColor 32%, transparent);
+}
+html.phone .dcap .dcap-fill { display: none !important; }
+html.phone :root[data-cap-pat] .dcap .dbtns { margin-left: auto; }
+
+/* Options -> Skin picker grid */
+.cpat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+  margin: 6px 0 14px;
+}
+.cpat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card, var(--panel));
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.cpat-card:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.cpat-card.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--card, var(--panel)));
+}
+.cpat-prev {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  width: 100%;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--cap-lib, var(--cap, var(--panel)));
+  color: var(--captext, var(--text));
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+:root[data-caps="plain"] .cpat-prev {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line);
+}
+.cpat-tab {
+  font: 700 9px/1 var(--font-ui);
+  letter-spacing: .04em;
+  padding: 3px 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  flex: none;
+}
+.cpat-dots { display: inline-flex; align-items: center; justify-content: center; width: 16px; flex: none; opacity: .78; }
+.cpat-lbl { font: 600 11.5px/1.2 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 1. Fine Diagonal Pinstripes */
+:root[data-cap-pat="pinstripes"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="pinstripes"] .dcap-fill {
+  background-image: repeating-linear-gradient(-45deg, var(--cpat-c) 0, var(--cpat-c) 1px, transparent 1px, transparent 6px);
+}
+/* 2. Micro Dot Matrix */
+:root[data-cap-pat="dotmatrix"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="dotmatrix"] .dcap-fill {
+  background-image: radial-gradient(circle, var(--cpat-c) 1px, transparent 1.1px);
+  background-size: 6px 6px;
+  background-position: center;
+}
+/* 3. Classic Horizontal Grip */
+:root[data-cap-pat="grip"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="grip"] .dcap-fill {
+  background-image: repeating-linear-gradient(0deg, transparent 0, transparent 3px, var(--cpat-c) 3px, var(--cpat-c) 4px);
+  height: calc(100% - 8px);
+}
+/* 4. Diamond Crosshatch */
+:root[data-cap-pat="crosshatch"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="crosshatch"] .dcap-fill {
+  background-image:
+    repeating-linear-gradient(45deg, var(--cpat-c2) 0, var(--cpat-c2) 1px, transparent 1px, transparent 7px),
+    repeating-linear-gradient(-45deg, var(--cpat-c2) 0, var(--cpat-c2) 1px, transparent 1px, transparent 7px);
+}
+/* 5. Carbon Weave Chevron */
+:root[data-cap-pat="chevron"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="chevron"] .dcap-fill {
+  background-image:
+    linear-gradient(135deg, var(--cpat-c) 25%, transparent 25%),
+    linear-gradient(225deg, var(--cpat-c) 25%, transparent 25%),
+    linear-gradient(45deg, var(--cpat-c2) 25%, transparent 25%),
+    linear-gradient(315deg, var(--cpat-c2) 25%, transparent 25%);
+  background-position: 4px 0, 4px 0, 0 0, 0 0;
+  background-size: 8px 8px;
+}
+/* 6. Classical Greek Key Fret */
+:root[data-cap-pat="greekkey"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="greekkey"] .dcap-fill {
+  background-color: var(--cpat-c);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12' viewBox='0 0 16 12'%3E%3Cpath d='M0 10h12V2H4v5h5V5H6v1h2v0M12 10h4' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12' viewBox='0 0 16 12'%3E%3Cpath d='M0 10h12V2H4v5h5V5H6v1h2v0M12 10h4' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+  -webkit-mask-position: left center; mask-position: left center;
+}
+/* 7. Micro-Hex Honeycomb */
+:root[data-cap-pat="honeycomb"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="honeycomb"] .dcap-fill {
+  background-color: var(--cpat-c);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M3.5 0L7 2v4L3.5 8 0 6V2zM10.5 6L14 8v4l-3.5 2L7 12V8z' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M3.5 0L7 2v4L3.5 8 0 6V2zM10.5 6L14 8v4l-3.5 2L7 12V8z' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat; mask-repeat: repeat;
+}
+/* 8. Olive Branch Vine */
+:root[data-cap-pat="olivevine"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="olivevine"] .dcap-fill {
+  background-color: var(--cpat-c);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='18' viewBox='0 0 44 18'%3E%3Cpath d='M0 9 Q11 5 22 9 T44 9' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3Cpath d='M8 7.5 C10 3 15 3 14 7 C12 7.8 9.5 8 8 7.5z M18 10.2 C20 14.8 25 14.8 24 10.8 C22 10 19.5 9.8 18 10.2z M30 7.5 C32 3 37 3 36 7 C34 7.8 31.5 8 30 7.5z' fill='%23000'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='18' viewBox='0 0 44 18'%3E%3Cpath d='M0 9 Q11 5 22 9 T44 9' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3Cpath d='M8 7.5 C10 3 15 3 14 7 C12 7.8 9.5 8 8 7.5z M18 10.2 C20 14.8 25 14.8 24 10.8 C22 10 19.5 9.8 18 10.2z M30 7.5 C32 3 37 3 36 7 C34 7.8 31.5 8 30 7.5z' fill='%23000'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+  -webkit-mask-position: left center; mask-position: left center;
+}
+/* 9. Ocean Waves (Seigaiha) */
+:root[data-cap-pat="waves"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="waves"] .dcap-fill {
+  background-color: var(--cpat-c);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='14' viewBox='0 0 24 14'%3E%3Cpath d='M0 14 A12 12 0 0 1 24 14 M4 14 A8 8 0 0 1 20 14 M8 14 A4 4 0 0 1 16 14 M-12 7 A12 12 0 0 1 12 7 M12 7 A12 12 0 0 1 36 7' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='14' viewBox='0 0 24 14'%3E%3Cpath d='M0 14 A12 12 0 0 1 24 14 M4 14 A8 8 0 0 1 20 14 M8 14 A4 4 0 0 1 16 14 M-12 7 A12 12 0 0 1 12 7 M12 7 A12 12 0 0 1 36 7' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat; mask-repeat: repeat;
+}
+/* 10. Mountain Ridge Horizon */
+:root[data-cap-pat="mountains"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="mountains"] .dcap-fill {
+  background-color: var(--cpat-c);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='18' viewBox='0 0 64 18'%3E%3Cpath d='M0 16 L12 5 L22 13 L34 3 L48 14 L56 7 L64 16' fill='none' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M0 17 L18 9 L30 16 L44 8 L64 17 Z' fill='%23000' fill-opacity='.45'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='18' viewBox='0 0 64 18'%3E%3Cpath d='M0 16 L12 5 L22 13 L34 3 L48 14 L56 7 L64 16' fill='none' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M0 17 L18 9 L30 16 L44 8 L64 17 Z' fill='%23000' fill-opacity='.45'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+  -webkit-mask-position: left center; mask-position: left center;
+}
+/* 11. Botanical Fern & Leaves */
+:root[data-cap-pat="fern"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="fern"] .dcap-fill {
+  background-color: var(--cpat-c);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18' viewBox='0 0 36 18'%3E%3Cpath d='M0 9h36 M6 9 L10 4 M12 9 L16 4 M18 9 L22 4 M24 9 L28 4 M30 9 L34 4 M6 9 L10 14 M12 9 L16 14 M18 9 L22 14 M24 9 L28 14 M30 9 L34 14' fill='none' stroke='%23000' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18' viewBox='0 0 36 18'%3E%3Cpath d='M0 9h36 M6 9 L10 4 M12 9 L16 4 M18 9 L22 4 M24 9 L28 4 M30 9 L34 4 M6 9 L10 14 M12 9 L16 14 M18 9 L22 14 M24 9 L28 14 M30 9 L34 14' fill='none' stroke='%23000' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+  -webkit-mask-position: left center; mask-position: left center;
+}
+/* 12. Woven Bamboo Reed */
+:root[data-cap-pat="bamboo"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="bamboo"] .dcap-fill {
+  background-color: var(--cpat-c);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M0 3h7 M9 3h7 M0 7h7 M9 11h7 M4 0v7 M12 9v7 M4 11h7 M12 0v7' fill='none' stroke='%23000' stroke-width='1.3'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M0 3h7 M9 3h7 M0 7h7 M9 11h7 M4 0v7 M12 9v7 M4 11h7 M12 0v7' fill='none' stroke='%23000' stroke-width='1.3'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat; mask-repeat: repeat;
+}
+/* 13. Flowing River Ripples */
+:root[data-cap-pat="river"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="river"] .dcap-fill {
+  background-color: var(--cpat-c);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='18' viewBox='0 0 40 18'%3E%3Cpath d='M0 5 Q10 1 20 5 T40 5 M0 9.5 Q10 5.5 20 9.5 T40 9.5 M0 14 Q10 10 20 14 T40 14' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='18' viewBox='0 0 40 18'%3E%3Cpath d='M0 5 Q10 1 20 5 T40 5 M0 9.5 Q10 5.5 20 9.5 T40 9.5 M0 14 Q10 10 20 14 T40 14' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+  -webkit-mask-position: left center; mask-position: left center;
+}
+/* 14. Starlight Constellations */
+:root[data-cap-pat="stars"] .dcap .dcap-fill,
+.cpat-prev[data-cap-pat="stars"] .dcap-fill {
+  background-color: var(--cpat-c);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='18' viewBox='0 0 56 18'%3E%3Cpath d='M6 12 L18 5 L30 11 L44 6 L52 13' fill='none' stroke='%23000' stroke-width='.7' stroke-opacity='.55'/%3E%3Ccircle cx='6' cy='12' r='1.3' fill='%23000'/%3E%3Ccircle cx='18' cy='5' r='1.6' fill='%23000'/%3E%3Ccircle cx='30' cy='11' r='1.2' fill='%23000'/%3E%3Ccircle cx='44' cy='6' r='1.5' fill='%23000'/%3E%3Ccircle cx='52' cy='13' r='1.1' fill='%23000'/%3E%3Ccircle cx='24' cy='15' r='.8' fill='%23000'/%3E%3Ccircle cx='37' cy='3' r='.8' fill='%23000'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='18' viewBox='0 0 56 18'%3E%3Cpath d='M6 12 L18 5 L30 11 L44 6 L52 13' fill='none' stroke='%23000' stroke-width='.7' stroke-opacity='.55'/%3E%3Ccircle cx='6' cy='12' r='1.3' fill='%23000'/%3E%3Ccircle cx='18' cy='5' r='1.6' fill='%23000'/%3E%3Ccircle cx='30' cy='11' r='1.2' fill='%23000'/%3E%3Ccircle cx='44' cy='6' r='1.5' fill='%23000'/%3E%3Ccircle cx='52' cy='13' r='1.1' fill='%23000'/%3E%3Ccircle cx='24' cy='15' r='.8' fill='%23000'/%3E%3Ccircle cx='37' cy='3' r='.8' fill='%23000'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+  -webkit-mask-position: left center; mask-position: left center;
+}
+
+/* Corner-edge refined botanical leaves (~25% width): shared slot rules */
+:root[data-cap-pat="olive-right"] .dcap .dcap-fill::after,
+.cpat-prev[data-cap-pat="olive-right"] .dcap-fill::after,
+:root[data-cap-pat="olive-twin"] .dcap .dcap-fill::before,
+.cpat-prev[data-cap-pat="olive-twin"] .dcap-fill::before,
+:root[data-cap-pat="olive-twin"] .dcap .dcap-fill::after,
+.cpat-prev[data-cap-pat="olive-twin"] .dcap-fill::after,
+:root[data-cap-pat="laurel-right"] .dcap .dcap-fill::after,
+.cpat-prev[data-cap-pat="laurel-right"] .dcap-fill::after,
+:root[data-cap-pat="fern-left"] .dcap .dcap-fill::before,
+.cpat-prev[data-cap-pat="fern-left"] .dcap-fill::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: clamp(64px, 26%, 168px);
+  background-color: var(--cpat-leaf);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: auto 100%;
+  mask-size: auto 100%;
+  -webkit-mask-position: left center;
+  mask-position: left center;
+}
+.cpat-prev .dcap-fill::before,
+.cpat-prev .dcap-fill::after {
+  width: 48%;
+}
+:root[data-cap-pat="olive-twin"] .dcap .dcap-fill::before,
+.cpat-prev[data-cap-pat="olive-twin"] .dcap-fill::before,
+:root[data-cap-pat="fern-left"] .dcap .dcap-fill::before,
+.cpat-prev[data-cap-pat="fern-left"] .dcap-fill::before {
+  left: 0;
+}
+:root[data-cap-pat="olive-right"] .dcap .dcap-fill::after,
+.cpat-prev[data-cap-pat="olive-right"] .dcap-fill::after,
+:root[data-cap-pat="olive-twin"] .dcap .dcap-fill::after,
+.cpat-prev[data-cap-pat="olive-twin"] .dcap-fill::after,
+:root[data-cap-pat="laurel-right"] .dcap .dcap-fill::after,
+.cpat-prev[data-cap-pat="laurel-right"] .dcap-fill::after {
+  right: 0;
+  transform: scaleX(-1);
+}
+
+/* 15 & 16. Botanical Olive Branch (Right 25% & Twin 25%) */
+:root[data-cap-pat="olive-right"] .dcap .dcap-fill::after,
+.cpat-prev[data-cap-pat="olive-right"] .dcap-fill::after,
+:root[data-cap-pat="olive-twin"] .dcap .dcap-fill::before,
+.cpat-prev[data-cap-pat="olive-twin"] .dcap-fill::before,
+:root[data-cap-pat="olive-twin"] .dcap .dcap-fill::after,
+.cpat-prev[data-cap-pat="olive-twin"] .dcap-fill::after {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 28'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Crect width='180' height='28' fill='%23fff'/%3E%3Cpath d='M14 14 Q23 8.8 34 4.8 M24 15.8 Q34 20.5 46 23.3 M56 13 Q66 8.2 78 5.2 M70 15.1 Q80 19.6 92 22.3 M100 14.2 Q109 9.8 120 7.1' stroke='%23000' stroke-width='.9' stroke-linecap='round' fill='none'/%3E%3C/mask%3E%3C/defs%3E%3Cg mask='url(%23m)'%3E%3Cpath d='M1 15.5 C26 15.5 48 11.5 82 14.5 C114 17.2 142 12.2 174 13.8' stroke='%23000' stroke-width='1.25' stroke-linecap='round' fill='none' stroke-opacity='.9'/%3E%3Cpath d='M12 14.8 Q19 4.5 37 3.8 Q28 13.8 12 14.8 Z' fill='%23000' fill-opacity='.92'/%3E%3Cpath d='M22 15.2 Q31 24.8 49 24.2 Q39 15.2 22 15.2 Z' fill='%23000' fill-opacity='.86'/%3E%3Cellipse cx='44.5' cy='10' rx='2.6' ry='1.8' transform='rotate(-18 44.5 10)' fill='%23000' fill-opacity='.85'/%3E%3Cpath d='M40 13.5 Q41.5 11.2 42.5 10.6' stroke='%23000' stroke-width='.85' stroke-linecap='round' fill='none'/%3E%3Cpath d='M54 13.6 Q63 4.2 81 4.2 Q71 13.2 54 13.6 Z' fill='%23000' fill-opacity='.78'/%3E%3Cpath d='M68 14.5 Q77 24.2 95 23.2 Q85 14.4 68 14.5 Z' fill='%23000' fill-opacity='.7'/%3E%3Cpath d='M98 14.8 Q106 6.2 123 6.2 Q114 14.4 98 14.8 Z' fill='%23000' fill-opacity='.56'/%3E%3Cellipse cx='129.5' cy='18.2' rx='2.2' ry='1.5' transform='rotate(14 129.5 18.2)' fill='%23000' fill-opacity='.5'/%3E%3Cpath d='M125.5 15.2 Q127 16.8 127.8 17.5' stroke='%23000' stroke-width='.8' stroke-linecap='round' stroke-opacity='.55' fill='none'/%3E%3Cpath d='M114 15.2 Q122 23 138 22.2 Q129 14.8 114 15.2 Z' fill='%23000' fill-opacity='.46'/%3E%3Cpath d='M140 13.6 Q148 7.5 162 8 Q154 14 140 13.6 Z' fill='%23000' fill-opacity='.34'/%3E%3Cpath d='M156 14 Q165 10.8 177 13.5 Q167 17 156 14 Z' fill='%23000' fill-opacity='.26'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 28'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Crect width='180' height='28' fill='%23fff'/%3E%3Cpath d='M14 14 Q23 8.8 34 4.8 M24 15.8 Q34 20.5 46 23.3 M56 13 Q66 8.2 78 5.2 M70 15.1 Q80 19.6 92 22.3 M100 14.2 Q109 9.8 120 7.1' stroke='%23000' stroke-width='.9' stroke-linecap='round' fill='none'/%3E%3C/mask%3E%3C/defs%3E%3Cg mask='url(%23m)'%3E%3Cpath d='M1 15.5 C26 15.5 48 11.5 82 14.5 C114 17.2 142 12.2 174 13.8' stroke='%23000' stroke-width='1.25' stroke-linecap='round' fill='none' stroke-opacity='.9'/%3E%3Cpath d='M12 14.8 Q19 4.5 37 3.8 Q28 13.8 12 14.8 Z' fill='%23000' fill-opacity='.92'/%3E%3Cpath d='M22 15.2 Q31 24.8 49 24.2 Q39 15.2 22 15.2 Z' fill='%23000' fill-opacity='.86'/%3E%3Cellipse cx='44.5' cy='10' rx='2.6' ry='1.8' transform='rotate(-18 44.5 10)' fill='%23000' fill-opacity='.85'/%3E%3Cpath d='M40 13.5 Q41.5 11.2 42.5 10.6' stroke='%23000' stroke-width='.85' stroke-linecap='round' fill='none'/%3E%3Cpath d='M54 13.6 Q63 4.2 81 4.2 Q71 13.2 54 13.6 Z' fill='%23000' fill-opacity='.78'/%3E%3Cpath d='M68 14.5 Q77 24.2 95 23.2 Q85 14.4 68 14.5 Z' fill='%23000' fill-opacity='.7'/%3E%3Cpath d='M98 14.8 Q106 6.2 123 6.2 Q114 14.4 98 14.8 Z' fill='%23000' fill-opacity='.56'/%3E%3Cellipse cx='129.5' cy='18.2' rx='2.2' ry='1.5' transform='rotate(14 129.5 18.2)' fill='%23000' fill-opacity='.5'/%3E%3Cpath d='M125.5 15.2 Q127 16.8 127.8 17.5' stroke='%23000' stroke-width='.8' stroke-linecap='round' stroke-opacity='.55' fill='none'/%3E%3Cpath d='M114 15.2 Q122 23 138 22.2 Q129 14.8 114 15.2 Z' fill='%23000' fill-opacity='.46'/%3E%3Cpath d='M140 13.6 Q148 7.5 162 8 Q154 14 140 13.6 Z' fill='%23000' fill-opacity='.34'/%3E%3Cpath d='M156 14 Q165 10.8 177 13.5 Q167 17 156 14 Z' fill='%23000' fill-opacity='.26'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* 17. Engraved Laurel Sprig (Right 25%) */
+:root[data-cap-pat="laurel-right"] .dcap .dcap-fill::after,
+.cpat-prev[data-cap-pat="laurel-right"] .dcap-fill::after {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 28'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Crect width='180' height='28' fill='%23fff'/%3E%3Cpath d='M12 13.6 C19 9.5 26 7 33 5 M16 15.4 C23 19.3 30 21.8 37 23.6 M42 13.5 C49 9.7 56 7.4 63 5.5 M46 15.2 C53 19 60 21.4 67 23 M74 13.4 C81 9.8 87 7.8 94 6.2 M78 15 C84 18.6 91 20.8 98 22.3' stroke='%23000' stroke-width='.9' stroke-linecap='round' fill='none'/%3E%3C/mask%3E%3C/defs%3E%3Cg mask='url(%23m)'%3E%3Cpath d='M1 14.5 C38 14 88 13.5 172 14' stroke='%23000' stroke-width='1.15' stroke-linecap='round' fill='none' stroke-opacity='.85'/%3E%3Cpath d='M10 14.2 C14 6.5 25 3.2 35 4.2 C31 11.2 21 14.8 10 14.2 Z' fill='%23000' fill-opacity='.95'/%3E%3Cpath d='M14 14.8 C18 22.5 29 25.5 39 24.4 C35 17.5 25 14 14 14.8 Z' fill='%23000' fill-opacity='.9'/%3E%3Cpath d='M40 14.1 C44 6.8 55 3.8 65 4.8 C61 11.5 51 14.6 40 14.1 Z' fill='%23000' fill-opacity='.82'/%3E%3Cpath d='M44 14.6 C48 22 59 24.8 69 23.8 C65 17.2 55 13.9 44 14.6 Z' fill='%23000' fill-opacity='.76'/%3E%3Cpath d='M72 14 C76 7.2 86 4.5 96 5.5 C92 11.8 82 14.5 72 14 Z' fill='%23000' fill-opacity='.68'/%3E%3Cpath d='M76 14.5 C80 21.4 90 24 100 23 C96 16.9 86 13.8 76 14.5 Z' fill='%23000' fill-opacity='.62'/%3E%3Cpath d='M104 13.9 C108 8 117 5.8 126 6.6 C122 12.2 113 14.4 104 13.9 Z' fill='%23000' fill-opacity='.5'/%3E%3Cpath d='M108 14.4 C112 20.4 121 22.6 130 21.8 C126 16.4 117 13.8 108 14.4 Z' fill='%23000' fill-opacity='.45'/%3E%3Cpath d='M134 13.8 C138 9 146 7.4 153 8.2 C150 12.6 142 14.2 134 13.8 Z' fill='%23000' fill-opacity='.35'/%3E%3Cpath d='M137 14.3 C141 19 149 20.6 156 19.8 C153 15.6 145 13.8 137 14.3 Z' fill='%23000' fill-opacity='.3'/%3E%3Cpath d='M158 14 C164 11.2 172 11.8 178 14 C172 16.2 164 16.8 158 14 Z' fill='%23000' fill-opacity='.25'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 28'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Crect width='180' height='28' fill='%23fff'/%3E%3Cpath d='M12 13.6 C19 9.5 26 7 33 5 M16 15.4 C23 19.3 30 21.8 37 23.6 M42 13.5 C49 9.7 56 7.4 63 5.5 M46 15.2 C53 19 60 21.4 67 23 M74 13.4 C81 9.8 87 7.8 94 6.2 M78 15 C84 18.6 91 20.8 98 22.3' stroke='%23000' stroke-width='.9' stroke-linecap='round' fill='none'/%3E%3C/mask%3E%3C/defs%3E%3Cg mask='url(%23m)'%3E%3Cpath d='M1 14.5 C38 14 88 13.5 172 14' stroke='%23000' stroke-width='1.15' stroke-linecap='round' fill='none' stroke-opacity='.85'/%3E%3Cpath d='M10 14.2 C14 6.5 25 3.2 35 4.2 C31 11.2 21 14.8 10 14.2 Z' fill='%23000' fill-opacity='.95'/%3E%3Cpath d='M14 14.8 C18 22.5 29 25.5 39 24.4 C35 17.5 25 14 14 14.8 Z' fill='%23000' fill-opacity='.9'/%3E%3Cpath d='M40 14.1 C44 6.8 55 3.8 65 4.8 C61 11.5 51 14.6 40 14.1 Z' fill='%23000' fill-opacity='.82'/%3E%3Cpath d='M44 14.6 C48 22 59 24.8 69 23.8 C65 17.2 55 13.9 44 14.6 Z' fill='%23000' fill-opacity='.76'/%3E%3Cpath d='M72 14 C76 7.2 86 4.5 96 5.5 C92 11.8 82 14.5 72 14 Z' fill='%23000' fill-opacity='.68'/%3E%3Cpath d='M76 14.5 C80 21.4 90 24 100 23 C96 16.9 86 13.8 76 14.5 Z' fill='%23000' fill-opacity='.62'/%3E%3Cpath d='M104 13.9 C108 8 117 5.8 126 6.6 C122 12.2 113 14.4 104 13.9 Z' fill='%23000' fill-opacity='.5'/%3E%3Cpath d='M108 14.4 C112 20.4 121 22.6 130 21.8 C126 16.4 117 13.8 108 14.4 Z' fill='%23000' fill-opacity='.45'/%3E%3Cpath d='M134 13.8 C138 9 146 7.4 153 8.2 C150 12.6 142 14.2 134 13.8 Z' fill='%23000' fill-opacity='.35'/%3E%3Cpath d='M137 14.3 C141 19 149 20.6 156 19.8 C153 15.6 145 13.8 137 14.3 Z' fill='%23000' fill-opacity='.3'/%3E%3Cpath d='M158 14 C164 11.2 172 11.8 178 14 C172 16.2 164 16.8 158 14 Z' fill='%23000' fill-opacity='.25'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* 18. Fine Fern Frond (Left 25%) */
+:root[data-cap-pat="fern-left"] .dcap .dcap-fill::before,
+.cpat-prev[data-cap-pat="fern-left"] .dcap-fill::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 28'%3E%3Cpath d='M1 14.5 C46 13.5 108 13.2 174 14' stroke='%23000' stroke-width='1.05' stroke-linecap='round' fill='none' stroke-opacity='.85'/%3E%3Cg fill='%23000'%3E%3Cpath d='M10 14.2 Q13 5.2 22 3.2 Q19 10.8 10 14.2 Z' fill-opacity='.95'/%3E%3Cpath d='M10 14.8 Q13 23.5 22 25.2 Q19 17.8 10 14.8 Z' fill-opacity='.92'/%3E%3Cpath d='M24 14.1 Q27 5.6 36 3.8 Q33 11 24 14.1 Z' fill-opacity='.88'/%3E%3Cpath d='M24 14.7 Q27 23 36 24.6 Q33 17.6 24 14.7 Z' fill-opacity='.86'/%3E%3Cpath d='M38 14 Q41 6.2 50 4.5 Q47 11.2 38 14 Z' fill-opacity='.82'/%3E%3Cpath d='M38 14.6 Q41 22.4 50 23.9 Q47 17.3 38 14.6 Z' fill-opacity='.8'/%3E%3Cpath d='M52 13.9 Q55 6.8 64 5.2 Q61 11.4 52 13.9 Z' fill-opacity='.75'/%3E%3Cpath d='M52 14.5 Q55 21.8 64 23.2 Q61 17.1 52 14.5 Z' fill-opacity='.72'/%3E%3Cpath d='M66 13.8 Q69 7.4 77 6 Q74 11.6 66 13.8 Z' fill-opacity='.68'/%3E%3Cpath d='M66 14.4 Q69 21.2 77 22.4 Q74 16.8 66 14.4 Z' fill-opacity='.65'/%3E%3Cpath d='M80 13.8 Q83 8 91 6.8 Q88 11.8 80 13.8 Z' fill-opacity='.6'/%3E%3Cpath d='M80 14.3 Q83 20.5 91 21.6 Q88 16.6 80 14.3 Z' fill-opacity='.58'/%3E%3Cpath d='M94 13.8 Q97 8.8 104 7.7 Q101 12 94 13.8 Z' fill-opacity='.52'/%3E%3Cpath d='M94 14.3 Q97 19.8 104 20.8 Q101 16.4 94 14.3 Z' fill-opacity='.5'/%3E%3Cpath d='M108 13.8 Q111 9.4 117 8.6 Q115 12.2 108 13.8 Z' fill-opacity='.44'/%3E%3Cpath d='M108 14.2 Q111 19.1 117 19.9 Q115 16.1 108 14.2 Z' fill-opacity='.42'/%3E%3Cpath d='M122 13.8 Q125 10.2 130 9.6 Q128 12.4 122 13.8 Z' fill-opacity='.36'/%3E%3Cpath d='M122 14.2 Q125 18.4 130 19 Q128 15.8 122 14.2 Z' fill-opacity='.34'/%3E%3Cpath d='M136 13.9 Q139 11 143 10.6 Q141 12.8 136 13.9 Z' fill-opacity='.28'/%3E%3Cpath d='M136 14.1 Q139 17.6 143 18 Q141 15.5 136 14.1 Z' fill-opacity='.26'/%3E%3Cpath d='M150 14 Q153 11.8 157 11.6 Q155 13.2 150 14 Z' fill-opacity='.22'/%3E%3Cpath d='M150 14.1 Q153 16.6 157 16.8 Q155 15 150 14.1 Z' fill-opacity='.2'/%3E%3Cpath d='M162 14 Q168 12.4 176 14 Q168 15.6 162 14 Z' fill-opacity='.2'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 28'%3E%3Cpath d='M1 14.5 C46 13.5 108 13.2 174 14' stroke='%23000' stroke-width='1.05' stroke-linecap='round' fill='none' stroke-opacity='.85'/%3E%3Cg fill='%23000'%3E%3Cpath d='M10 14.2 Q13 5.2 22 3.2 Q19 10.8 10 14.2 Z' fill-opacity='.95'/%3E%3Cpath d='M10 14.8 Q13 23.5 22 25.2 Q19 17.8 10 14.8 Z' fill-opacity='.92'/%3E%3Cpath d='M24 14.1 Q27 5.6 36 3.8 Q33 11 24 14.1 Z' fill-opacity='.88'/%3E%3Cpath d='M24 14.7 Q27 23 36 24.6 Q33 17.6 24 14.7 Z' fill-opacity='.86'/%3E%3Cpath d='M38 14 Q41 6.2 50 4.5 Q47 11.2 38 14 Z' fill-opacity='.82'/%3E%3Cpath d='M38 14.6 Q41 22.4 50 23.9 Q47 17.3 38 14.6 Z' fill-opacity='.8'/%3E%3Cpath d='M52 13.9 Q55 6.8 64 5.2 Q61 11.4 52 13.9 Z' fill-opacity='.75'/%3E%3Cpath d='M52 14.5 Q55 21.8 64 23.2 Q61 17.1 52 14.5 Z' fill-opacity='.72'/%3E%3Cpath d='M66 13.8 Q69 7.4 77 6 Q74 11.6 66 13.8 Z' fill-opacity='.68'/%3E%3Cpath d='M66 14.4 Q69 21.2 77 22.4 Q74 16.8 66 14.4 Z' fill-opacity='.65'/%3E%3Cpath d='M80 13.8 Q83 8 91 6.8 Q88 11.8 80 13.8 Z' fill-opacity='.6'/%3E%3Cpath d='M80 14.3 Q83 20.5 91 21.6 Q88 16.6 80 14.3 Z' fill-opacity='.58'/%3E%3Cpath d='M94 13.8 Q97 8.8 104 7.7 Q101 12 94 13.8 Z' fill-opacity='.52'/%3E%3Cpath d='M94 14.3 Q97 19.8 104 20.8 Q101 16.4 94 14.3 Z' fill-opacity='.5'/%3E%3Cpath d='M108 13.8 Q111 9.4 117 8.6 Q115 12.2 108 13.8 Z' fill-opacity='.44'/%3E%3Cpath d='M108 14.2 Q111 19.1 117 19.9 Q115 16.1 108 14.2 Z' fill-opacity='.42'/%3E%3Cpath d='M122 13.8 Q125 10.2 130 9.6 Q128 12.4 122 13.8 Z' fill-opacity='.36'/%3E%3Cpath d='M122 14.2 Q125 18.4 130 19 Q128 15.8 122 14.2 Z' fill-opacity='.34'/%3E%3Cpath d='M136 13.9 Q139 11 143 10.6 Q141 12.8 136 13.9 Z' fill-opacity='.28'/%3E%3Cpath d='M136 14.1 Q139 17.6 143 18 Q141 15.5 136 14.1 Z' fill-opacity='.26'/%3E%3Cpath d='M150 14 Q153 11.8 157 11.6 Q155 13.2 150 14 Z' fill-opacity='.22'/%3E%3Cpath d='M150 14.1 Q153 16.6 157 16.8 Q155 15 150 14.1 Z' fill-opacity='.2'/%3E%3Cpath d='M162 14 Q168 12.4 176 14 Q168 15.6 162 14 Z' fill-opacity='.2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
