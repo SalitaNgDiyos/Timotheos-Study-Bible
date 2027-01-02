@@ -1475,6 +1475,39 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
   border-color: color-mix(in srgb, var(--woj, #dc2626) 45%, var(--line));
 }
 .dmore-opt-a .dm-tile svg { flex: none; width: 13px; height: 13px; }
+.dmore-opt-a .dm-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel, var(--card)) 84%, var(--text) 4%);
+  color: var(--text);
+  font: 500 11.5px/1.1 var(--font-ui);
+  cursor: pointer;
+}
+.dmore-opt-a .dm-row-btn:hover {
+  background: var(--sel);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+.dmore-opt-a .dm-row-btn.on {
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel, var(--card)));
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  color: var(--accent);
+}
+.dmore-opt-a .dm-row-btn svg { flex: none; width: 13px; height: 13px; }
+.dmore-opt-a .dm-badge {
+  font: 700 9.5px/1 var(--font-ui);
+  font-style: normal;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  letter-spacing: .04em;
+}
 
 /* ---- Panel Window Controls: Options preview grid & Create Skin controls ---- */
 .winctrl-grid {

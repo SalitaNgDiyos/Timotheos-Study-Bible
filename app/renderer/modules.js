@@ -531,6 +531,22 @@ function revealTopic(li) {
   for (let p = li.previousElementSibling; p && d > 0; p = p.previousElementSibling) if (p.dataset.depth != null && +p.dataset.depth < d) { chain.unshift(p); d = +p.dataset.depth; }
   for (const p of chain) setBranch(p, true);
 }
+// collapse or expand every branch in the Library topic tree and persist for the active module
+function setAllBranches(open) {
+  const ul = $('#libTopics');
+  if (!ul || !ul.classList.contains('outline')) return;
+  const s = new Set();
+  for (const li of ul.querySelectorAll('li[data-tid]')) {
+    const d = +(li.dataset.depth || 0);
+    if (li.classList.contains('parent')) {
+      li.classList.toggle('open', open);
+      li.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) s.add(String(li.dataset.tid));
+    }
+    li.hidden = !open && d > 0;
+  }
+  if (lib.cur && !ul.classList.contains('found')) keepOpen(lib.cur, open ? s : new Set());
+}
 
 function renderTopicList(list, maxRender = 500) {
   const ul = $('#libTopics'); ul.innerHTML = '';
@@ -704,6 +720,29 @@ function wireLibrary() {
     if (k == null && e.key !== 'Enter') return;
     e.preventDefault(); e.stopPropagation();
     if (k != null) stepTopic(k);
+  });
+  $('#libTopics').addEventListener('contextmenu', e => {
+    const ul = $('#libTopics');
+    if (!ul || !ul.classList.contains('outline')) return;
+    const li = e.target.closest && e.target.closest('li[data-tid]');
+    if (!li) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const mn = document.getElementById('ctxMenu');
+    if (!mn) return;
+    mn.innerHTML =
+      `<button type="button" data-a="collapse-all">Collapse all</button>` +
+      `<button type="button" data-a="expand-all">Expand all</button>`;
+    mn.classList.remove('hidden');
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(mn, null, () => mn.classList.add('hidden'));
+    mn.style.left = Math.min(e.clientX, innerWidth - mn.offsetWidth - 8) + 'px';
+    mn.style.top = Math.min(e.clientY, innerHeight - mn.offsetHeight - 8) + 'px';
+    mn.onclick = ev => {
+      const bt = ev.target.closest('button'); if (!bt) return;
+      mn.classList.add('hidden');
+      if (bt.dataset.a === 'collapse-all') setAllBranches(false);
+      else if (bt.dataset.a === 'expand-all') setAllBranches(true);
+    };
   });
   $('#tab-lib').addEventListener('keydown', e => {
     if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation(); stepTopic(e.key === 'ArrowLeft' ? -1 : 1); }

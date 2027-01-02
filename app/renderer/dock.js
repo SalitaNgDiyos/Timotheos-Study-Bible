@@ -1518,6 +1518,11 @@
       tile('max', byAct.max && /Restore/i.test(byAct.max.title) ? 'Restore' : 'Max'),
       tile('close', 'Close', 'dm-close'),
     ].filter(Boolean).join('') : '';
+    const editLayoutBtn =
+      `<button type="button" class="dm-row-btn${detachMode ? ' on' : ''}" data-act="editlayout" title="${detachMode ? 'Turn off Edit Layout mode' : 'Turn on Edit Layout mode to move or resize panels freely'}">` +
+        `${ic(detachMode ? 'check' : 'detach', 13)}<span>Edit Layout</span>` +
+        (detachMode ? `<em class="dm-badge">ON</em>` : '') +
+      `</button>`;
     m.innerHTML =
       `<div class="dm-zoom-bar">` +
         `<button type="button" class="dm-step" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">A−</button>` +
@@ -1525,12 +1530,23 @@
         `<button type="button" class="dm-step" data-act="zoom+" title="Larger (Ctrl + mouse wheel up)">A+</button>` +
       `</div>` +
       (actTiles ? `<div class="dm-strip">${actTiles}</div>` : '') +
+      editLayoutBtn +
       (winTiles ? `<div class="dm-sep"></div><div class="dm-strip dm-strip-win">${winTiles}</div>` : '');
     document.body.appendChild(m);
     const r = b.getBoundingClientRect(); m.style.position = 'fixed'; m.style.top = Math.round(r.bottom + 2) + 'px'; m.style.left = Math.round(Math.max(4, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 4))) + 'px'; m.style.zIndex = 300;
     m.addEventListener('click', e => {
       const it = e.target.closest('[data-act]'); if (!it) return;
       const act = it.dataset.act;
+      if (act === 'editlayout') {
+        const on = toggleDetachMode();
+        const chk = document.getElementById('optDetachEdges');
+        if (chk) chk.checked = on;
+        if (window.TimotheosStudy && TimotheosStudy.flash) {
+          TimotheosStudy.flash(on ? 'Edit Layout ON — drag any panel title bar or edge to arrange' : 'Edit Layout OFF');
+        }
+        m.remove();
+        return;
+      }
       const src = div.querySelector(`:scope > .dcap .dbtn[data-act="${act}"]`);
       if (act === 'zoom-' || act === 'zoom+') {
         if (src) src.click();
