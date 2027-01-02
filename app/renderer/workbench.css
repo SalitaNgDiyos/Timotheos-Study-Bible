@@ -2331,9 +2331,9 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
   position: relative;
   overflow: hidden;
   pointer-events: none;
-  --cpat-c: color-mix(in srgb, currentColor 22%, transparent);
-  --cpat-c2: color-mix(in srgb, currentColor 11%, transparent);
-  --cpat-leaf: color-mix(in srgb, currentColor 32%, transparent);
+  --cpat-c: color-mix(in srgb, var(--cap-pat-color, currentColor) 22%, transparent);
+  --cpat-c2: color-mix(in srgb, var(--cap-pat-color, currentColor) 11%, transparent);
+  --cpat-leaf: color-mix(in srgb, var(--cap-pat-color, currentColor) 32%, transparent);
 }
 html.phone .dcap .dcap-fill { display: none !important; }
 html.phone :root[data-cap-pat] .dcap .dbtns { margin-left: auto; }
