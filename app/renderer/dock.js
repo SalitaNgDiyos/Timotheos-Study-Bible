@@ -927,6 +927,7 @@
         <div class="dtabs">${tabs}</div>
         ${hasBv ? (isMob ? (window.TimotheosNav ? `<span class="dnav">${TimotheosNav.barHtml()}</span>` : '') : `<button type="button" class="bvbible" data-a="bible" data-bv-idx="${bvIdx}" title="Click to choose another Bible for this view · double-click to rename this view">${esc(PANELS.get(bvId).title)}</button>`) : ''}
         ${hasBm ? `<button type="button" class="bmbible" data-bm-idx="${bmIdx}" title="Click to choose another book module for this panel">${esc(PANELS.get(bmId).title)}</button>` : ''}
+        <span class="dcap-fill" aria-hidden="true"></span>
         <span class="dbtns">
           <button class="dbtn" data-act="skin" title="This panel's own fonts and colours">${ic('palette', 14)}</button>
           <button class="dbtn dzoom" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">${ic('textDown', 15)}</button>

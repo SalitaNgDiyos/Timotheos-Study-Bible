@@ -276,6 +276,8 @@
     root.dataset.winctrl = a.winCtrlStyle || 'classic';
     if (a.winCtrlBlend) root.dataset.winctrlBlend = '1';
     else delete root.dataset.winctrlBlend;
+    if (a.capPattern && a.capPattern !== 'none') root.dataset.capPat = a.capPattern;
+    else delete root.dataset.capPat;
     const isDefaultPack = !a.iconPack || a.iconPack === 'default';
     if (window.TimotheosIcons && typeof TimotheosIcons.setBuiltinPack === 'function') {
       TimotheosIcons.setBuiltinPack(a.iconPack || 'default');
@@ -1072,7 +1074,50 @@
     g.querySelectorAll('.wccard').forEach(btn => {
       btn.onclick = () => set({ winCtrlStyle: btn.dataset.wcstyle });
     });
+    fillCapPatternGrid();
     fillIconPackGrid();
+  }
+
+  const CAP_PATTERNS = [
+    ['none', 'None (Clean)', 'Default uncluttered panel title bar'],
+    ['pinstripes', 'Diagonal Pinstripes', 'Clean 45° architectural hairline hatching'],
+    ['dotmatrix', 'Micro Dot Matrix', 'Precision machined dot perforation'],
+    ['grip', 'Horizontal Grip', 'Refined horizontal pinstripe track'],
+    ['crosshatch', 'Diamond Crosshatch', 'Subtle woven linen diamond lattice'],
+    ['chevron', 'Carbon Chevron', 'Sleek micro-chevron twill weave'],
+    ['greekkey', 'Greek Key Fret', 'Subtle antique meander fretwork border'],
+    ['honeycomb', 'Micro-Hex Mesh', 'Crisp geometric hexagonal mesh'],
+    ['olivevine', 'Olive Branch Vine', 'Repeating Scripture-inspired olive leaves'],
+    ['waves', 'Ocean Waves', 'Serene overlapping Seigaiha wave arcs'],
+    ['mountains', 'Mountain Horizon', 'Layered monochrome mountain peaks'],
+    ['fern', 'Botanical Fern', 'Crisp repeating fine fern fronds'],
+    ['bamboo', 'Woven Bamboo', 'Organic natural basket-weave texture'],
+    ['river', 'River Ripples', 'Smooth undulating living-water currents'],
+    ['stars', 'Constellations', 'Subtle night-sky stars and lines'],
+    ['olive-right', 'Olive Branch (Right 25%)', 'Botanical olive sprig tucked at right corner'],
+    ['olive-twin', 'Olive Branch (Twin 25%)', 'Mirrored botanical olive sprigs at both corners'],
+    ['laurel-right', 'Engraved Laurel (Right 25%)', 'Classical bay-laurel sprig at right corner'],
+    ['fern-left', 'Fine Fern Frond (Left 25%)', 'Delicate tapering fern frond at left corner'],
+  ];
+  function fillCapPatternGrid() {
+    const g = $('#capPatternGrid');
+    if (!g) return;
+    const a = ensure();
+    const cur = a.capPattern || 'none';
+    const dotsV = '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="12" cy="19" r="2.3"/></svg>';
+    g.innerHTML = CAP_PATTERNS.map(([id, label, desc]) =>
+      `<button type="button" class="cpat-card${cur === id ? ' on' : ''}" data-cpat="${id}" role="radio" aria-checked="${cur === id}" title="${esc(desc)}">` +
+        `<span class="cpat-prev" data-cap-pat="${id}">` +
+          `<span class="cpat-tab">LIB</span>` +
+          `<span class="dcap-fill" aria-hidden="true"></span>` +
+          `<span class="cpat-dots">${dotsV}</span>` +
+        `</span>` +
+        `<span class="cpat-lbl">${esc(label)}</span>` +
+      `</button>`
+    ).join('');
+    g.querySelectorAll('.cpat-card').forEach(btn => {
+      btn.onclick = () => set({ capPattern: btn.dataset.cpat });
+    });
   }
 
   function fillIconPackGrid() {

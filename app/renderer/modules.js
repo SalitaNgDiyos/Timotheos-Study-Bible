@@ -1319,25 +1319,11 @@ async function updateCommentary() {
   if (sel.hit.anchor) scrollToBookmark($("#cmtBody"), sel.hit.anchor);
 }
 
-/** Fold long HistoricalChristian.Faith commentary excerpts (> 220px) with a Read more / Show less toggle. */
+/** Keep HistoricalChristian.Faith commentary excerpts always fully expanded (no Read more / Show less clamp). */
 function enhanceHcfStreams(root) {
   if (!root) return;
-  root.querySelectorAll('.hcf-entry .hcf-body').forEach(body => {
-    if (body.dataset.hcfDone) return;
-    body.dataset.hcfDone = '1';
-    if (body.scrollHeight <= 220) return;
-    body.classList.add('hcf-clamped');
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'hcf-more';
-    btn.textContent = 'Read more';
-    btn.onclick = e => {
-      e.stopPropagation();
-      const collapsed = body.classList.toggle('hcf-clamped');
-      btn.textContent = collapsed ? 'Read more' : 'Show less';
-    };
-    body.insertAdjacentElement('afterend', btn);
-  });
+  root.querySelectorAll('.hcf-entry .hcf-body.hcf-clamped').forEach(body => body.classList.remove('hcf-clamped'));
+  root.querySelectorAll('.hcf-entry .hcf-more').forEach(btn => btn.remove());
 }
 
 /* ---------------- Bible view decorations: cross-references, commentary marks ---------------- */
