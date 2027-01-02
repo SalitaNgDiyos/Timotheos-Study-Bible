@@ -2086,32 +2086,68 @@ html.tts-on .tw-sen { cursor: pointer; }
   background: var(--bg, #1c1f26) !important;
 }
 .sun-editor .se-toolbar .se-btn-tray { padding: 2px 3px !important; gap: 2px !important; }
-.sun-editor .se-btn-module { margin: 0 2px 2px 0 !important; }
-.sun-editor .se-btn-list { gap: 1px !important; }
-.sun-editor .se-btn {
+.sun-editor .se-toolbar .se-btn-module { margin: 0 2px 2px 0 !important; }
+.sun-editor .se-toolbar .se-btn-tray .se-btn:not(.se-btn-list) {
   width: 22px !important;
   height: 22px !important;
   min-width: 22px !important;
   padding: 2px 3px !important;
   line-height: 1 !important;
 }
-.sun-editor .se-btn.se-btn-select {
+.sun-editor .se-toolbar .se-btn-tray .se-btn.se-btn-select {
   width: auto !important;
   min-width: 0 !important;
   padding: 0 5px !important;
   font-size: 11px !important;
   height: 22px !important;
 }
-.sun-editor .se-btn.se-btn-select .txt { max-width: 68px !important; font-size: 11px !important; }
-.sun-editor .se-btn.se-btn-input input {
+.sun-editor .se-toolbar .se-btn-tray .se-btn.se-btn-select .txt { max-width: 68px !important; font-size: 11px !important; }
+.sun-editor .se-toolbar .se-btn-tray .se-btn.se-btn-input input {
   height: 20px !important;
   font-size: 11px !important;
   padding: 0 3px !important;
   width: 34px !important;
 }
-.sun-editor .se-btn svg {
+.sun-editor .se-toolbar .se-btn-tray .se-btn:not(.se-btn-list) svg {
   width: 11px !important;
   height: 11px !important;
+}
+/* Keep dropdown menus (Font, Font Size, Formats, Align, etc.) full-width and properly spaced */
+.sun-editor .se-list-layer {
+  min-width: 136px !important;
+  max-height: 300px !important;
+  overflow-y: auto !important;
+  padding: 4px !important;
+}
+.sun-editor .se-list-layer .se-list-inner .se-list-basic {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  width: 100% !important;
+}
+.sun-editor .se-list-layer .se-list-inner .se-list-basic li {
+  display: block !important;
+  width: 100% !important;
+  float: none !important;
+}
+.sun-editor .se-list-layer .se-list-inner .se-list-basic li > button,
+.sun-editor .se-list-layer .se-btn.se-btn-list {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  height: auto !important;
+  min-height: 26px !important;
+  padding: 5px 10px !important;
+  line-height: 1.3 !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+.sun-editor .se-list-layer .se-btn.se-btn-list svg {
+  width: 15px !important;
+  height: 15px !important;
+  flex: none !important;
 }
 .sun-editor .se-status-bar,
 .sun-editor .se-resizing-bar {
