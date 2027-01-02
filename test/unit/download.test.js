@@ -44,9 +44,11 @@ ok(u2.length === 0, 'no update reported when installed date stamp matches latest
 const u3 = dl.findModuleUpdates(parsed, ['GBL-EPV_2026-11-22_0815.dct.twm'], {}, { gbl_epv: '2026-11-23_0805' });
 ok(u3.length === 0, 'ignored release tag is not re-prompted');
 
-// 6. findModuleUpdates detects update against savedVersions record
-const u4 = dl.findModuleUpdates(parsed, [], { gbl_epv: { tag: '2026-11-20_0900', updatedAt: '2026-11-20T09:00:00Z' } }, {});
-ok(u4.length === 1 && u4[0].remoteLabel === '2026-11-23_0805', 'detects update when saved version tag is older');
+// 6. findModuleUpdates uses savedVersions only when module is actually installed (skips uninstalled modules)
+const u4Stale = dl.findModuleUpdates(parsed, [], { gbl_epv: { tag: '2026-11-20_0900', updatedAt: '2026-11-20T09:00:00Z' } }, {});
+ok(u4Stale.length === 0, 'skips stale savedVersions entry when module is no longer installed');
+const u4 = dl.findModuleUpdates(parsed, ['GBL-EPV.dct.twm'], { gbl_epv: { tag: '2026-11-20_0900', updatedAt: '2026-11-20T09:00:00Z', file: 'GBL-EPV.dct.zip' } }, {});
+ok(u4.length === 1 && u4[0].remoteLabel === '2026-11-23_0805', 'detects update when installed module has older saved version tag');
 
 // 7. Default repos exclude theWord Official and keep SalitaNgDiyos Official, WordModules.com, and eBible.org
 const repoIds = dl.repos().map(r => r.id);
@@ -188,5 +190,34 @@ ok(liveAmb3 !== null && liveAmb3.remoteSig !== liveAmb1.remoteSig,
 
 ok(dl.findLiveAmbUpdate(ambMods, ['kjv.ont'], null) === null,
   'findLiveAmbUpdate skips when user has removed AMB');
+
+// 14. Cross-format isolation & installed detection across Official, eBible, and WordModules
+const ambFormats = dl.parseOfficialRelease(
+  { name: 'Ang-Malayang-Biblia-Translation', description: 'Tagalog Bible' },
+  {
+    tag_name: '121726',
+    published_at: '2026-12-17T00:00:00Z',
+    assets: [
+      { name: 'AMBNT+.bbli', size: 9646899, updated_at: '2026-12-17T00:00:00Z', browser_download_url: 'https://example.com/AMBNT+.bbli' },
+      { name: 'AMBNT+.nt', size: 8912896, updated_at: '2026-12-17T00:00:00Z', browser_download_url: 'https://example.com/AMBNT+.nt' },
+      { name: 'AMBNT+.usfm', size: 1500000, updated_at: '2026-12-17T00:00:00Z', browser_download_url: 'https://example.com/AMBNT+.usfm' }
+    ]
+  }
+);
+const instAmbNt = [{ id: '1', name: 'AMBNT+.nt', title: 'Ang Malayang Biblia' }];
+ok(!dl.isModuleInstalled(ambFormats[0], instAmbNt) && dl.isModuleInstalled(ambFormats[1], instAmbNt) && !dl.isModuleInstalled(ambFormats[2], instAmbNt),
+  'installing AMBNT+.nt only marks AMBNT+.nt as installed, not AMBNT+.bbli or AMBNT+.usfm');
+
+const instBundledAmb = [{ id: '2', name: 'amb.nt', title: 'Ang Malayang Biblia' }];
+ok(!dl.isModuleInstalled(ambFormats[0], instBundledAmb) && dl.isModuleInstalled(ambFormats[1], instBundledAmb) && !dl.isModuleInstalled(ambFormats[2], instBundledAmb),
+  'bundled amb.nt matches official AMBNT+.nt without matching .bbli or .usfm');
+ok(dl.isAmbModuleName('AMBNT+.nt') && !dl.isAmbModuleName('AMBNT+.bbli'),
+  'isAmbModuleName matches AMBNT+.nt and excludes AMBNT+.bbli');
+
+const ebMod = { id: 'eng-kjv', ebible: true, title: 'King James Version', file: 'King James Version [eng-kjv]_usfm.zip' };
+ok(dl.isModuleInstalled(ebMod, [{ id: '3', name: 'eng-kjv', title: 'King James Version' }]),
+  'eBible.org module matches installed eng-kjv module');
+ok(!dl.isModuleInstalled(ebMod, [{ id: '4', name: 'eng-Brenton', title: 'Brenton Septuagint' }]),
+  'eBible.org module does not falsely match unrelated installed module');
 
 console.log(`download: ${passed} ok`);
