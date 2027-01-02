@@ -2103,3 +2103,47 @@ html.mobile .tv-live-pill .tvp-nav {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* ---- Optional Rich Editor (.tmx SunEditor v3) compact toolbar & theme polish ---- */
+.sun-editor {
+  --se-icon-size: 11px !important;
+  --se-btn-font-size: 11px !important;
+  --se-main-font-size: 11.5px !important;
+  --se-input-btn-size: 22px !important;
+  --se-main-background-color: var(--bg, #1c1f26) !important;
+  --se-main-divider-color: var(--line, #444) !important;
+  border-color: var(--line, #444) !important;
+  background: var(--bg, #1c1f26) !important;
+}
+.sun-editor .se-toolbar .se-btn-tray { padding: 2px 3px !important; gap: 2px !important; }
+.sun-editor .se-btn-module { margin: 0 2px 2px 0 !important; }
+.sun-editor .se-btn-list { gap: 1px !important; }
+.sun-editor .se-btn {
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  padding: 2px 3px !important;
+  line-height: 1 !important;
+}
+.sun-editor .se-btn.se-btn-select {
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 5px !important;
+  font-size: 11px !important;
+  height: 22px !important;
+}
+.sun-editor .se-btn.se-btn-select .txt { max-width: 68px !important; font-size: 11px !important; }
+.sun-editor .se-btn.se-btn-input input {
+  height: 20px !important;
+  font-size: 11px !important;
+  padding: 0 3px !important;
+  width: 34px !important;
+}
+.sun-editor .se-btn svg {
+  width: 11px !important;
+  height: 11px !important;
+}
+.sun-editor .se-status-bar,
+.sun-editor .se-resizing-bar {
+  display: none !important;
+}
