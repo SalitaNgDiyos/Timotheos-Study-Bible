@@ -5,6 +5,14 @@ Offline Bible study with **theWord**, **e-Sword** (unencrypted), **MySword**, **
 - **Downloads:** [GitHub Releases](https://github.com/SalitaNgDiyos/Timotheos-Study-Bible/releases)
 - **User Guide:** [Timotheos Wiki](https://github.com/SalitaNgDiyos/Timotheos-Study-Bible/wiki)
 
+## Screenshots (Desktop)
+
+| Skins & Firefox Themes | Customize / Create Skin | Panel Controls & 3D Icon Sets |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/desktop-options-skins-firefox.png" alt="Options Skin and Firefox Themes" width="260"> | <img src="docs/screenshots/desktop-options-create-skin.png" alt="Customize and Create Skin Editor" width="260"> | <img src="docs/screenshots/desktop-options-winctrl-iconsets.png" alt="Panel Window Controls and 13 Built-in Icon Sets" width="260"> |
+| **Offline Natural Voices (Piper)** | **Backup & Restore (.tmbak)** | **Multi-Device PC Config Sync** |
+| <img src="docs/screenshots/desktop-options-read-aloud-voices.png" alt="Read Aloud Offline Natural Voices" width="260"> | <img src="docs/screenshots/desktop-options-backup-restore.png" alt="Backup and Restore (.tmbak)" width="260"> | <img src="docs/screenshots/desktop-options-sync-pc.png" alt="Multi-Device PC Config Sync" width="260"> |
+
 ## Screenshots (Android)
 
 | Quiet Reader (Dark) | Strong's Greek Lookup (AMB Light) | Verse Menu (AMB Light) |
