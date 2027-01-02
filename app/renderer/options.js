@@ -289,6 +289,7 @@
     root.style.removeProperty('--icon-color');
     root.style.removeProperty('--cap-pat-color');
     for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
+    if (a.capPatternColor) root.style.setProperty('--cap-pat-color', a.capPatternColor);
     if (sk.fx) { root.dataset.fx = '1'; for (const [k, v] of Object.entries(sk.fx)) root.style.setProperty('--fx-' + k, v); }
     else delete root.dataset.fx;
     if (window.TimotheosAddons && TimotheosAddons.syncActiveSkinCss) TimotheosAddons.syncActiveSkinCss();
@@ -892,6 +893,20 @@
     g.querySelectorAll('.cpat-card').forEach(btn => {
       btn.onclick = () => set({ capPattern: btn.dataset.cpat });
     });
+    const colIn = $('#optCapPatColor'), colRst = $('#optCapPatColorReset');
+    const sk = SKINS[a.skin] || SKINS.parchment;
+    const curCol = a.capPatternColor || (sk && sk.v && (sk.v['cap-pat-color'] || sk.v.captext || sk.v.text)) || '#808080';
+    if (colIn) {
+      colIn.value = toHex6(curCol, '#808080');
+      if (!colIn._wired) {
+        colIn._wired = true;
+        colIn.oninput = () => set({ capPatternColor: colIn.value });
+      }
+    }
+    if (colRst && !colRst._wired) {
+      colRst._wired = true;
+      colRst.onclick = () => set({ capPatternColor: '' });
+    }
   }
 
   function fillIconPackGrid() {
@@ -1252,12 +1267,12 @@
         const rawVal = k === 'icon-color'
           ? (seDraft.v[k] || seDraft.v.tooltext || seDraft.v.text)
           : k === 'cap-pat-color'
-            ? (seDraft.v[k] || seDraft.v.captext || seDraft.v.text)
+            ? (seDraft.v[k] || A().capPatternColor || seDraft.v.captext || seDraft.v.text)
             : seDraft.v[k];
         const tip = k === 'icon-color'
           ? ' title="Applies to tintable / monochrome icon sets (Default, Phosphor Duotone, Copperplate, Bold Solid Ink, Quill & Scroll, Blueprint)"'
           : k === 'cap-pat-color'
-            ? ' title="Custom tint for the monochrome Panel Title-Bar Pattern (defaults to Caption Text when unchanged)"'
+            ? ' title="Permanent tint for the monochrome Panel Title-Bar Pattern (stays across pattern changes until changed or reset)"'
             : '';
         return `<label class="se-item"${tip}><span>${esc(lbl)}</span><input type="color" data-sek="${k}" value="${toHex6(rawVal, '#808080')}"></label>`;
       }).join('') +
@@ -1266,6 +1281,12 @@
     host.querySelectorAll('input[data-sek]').forEach(inp => {
       inp.oninput = () => {
         seDraft.v[inp.dataset.sek] = inp.value;
+        if (inp.dataset.sek === 'cap-pat-color') {
+          A().capPatternColor = inp.value;
+          store();
+          const colIn = $('#optCapPatColor');
+          if (colIn) colIn.value = inp.value;
+        }
         previewDraft();
       };
     });
