@@ -279,6 +279,8 @@
     if (window.TimotheosIcons && typeof TimotheosIcons.setBuiltinPack === 'function') {
       TimotheosIcons.setBuiltinPack(a.iconPack || 'default');
     }
+    const icSz = Math.max(14, Math.min(26, Number(a.iconSize) || 20));
+    root.style.setProperty('--tb-ic-size', icSz + 'px');
     for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
     if (sk.fx) { root.dataset.fx = '1'; for (const [k, v] of Object.entries(sk.fx)) root.style.setProperty('--fx-' + k, v); }
     else delete root.dataset.fx;
@@ -850,7 +852,7 @@
     const packs = TimotheosIcons.listBuiltinPacks();
     g.innerHTML = packs.map(p =>
       `<button type="button" class="ipcard${cur === p.id ? ' on' : ''}" data-ipack="${esc(p.id)}" role="radio" aria-checked="${cur === p.id}" title="${esc(p.desc || '')}">` +
-        `<span class="ipprev">${sample.map(n => TimotheosIcons.previewIcon(p.id, n, 15)).join('')}</span>` +
+        `<span class="ipprev">${sample.map(n => TimotheosIcons.previewIcon(p.id, n, 19)).join('')}</span>` +
         `<span class="iplbl">${esc(p.name)}</span>` +
         `<span class="ipdesc">${esc(p.desc || '')}</span>` +
       `</button>`
@@ -858,6 +860,24 @@
     g.querySelectorAll('.ipcard').forEach(btn => {
       btn.onclick = () => set({ iconPack: btn.dataset.ipack });
     });
+    const szIn = $('#optIconSize'), szVal = $('#optIconSizeV'), szRst = $('#optIconSizeReset');
+    const curSz = Math.max(14, Math.min(26, Number(a.iconSize) || 20));
+    if (szIn) {
+      szIn.value = String(curSz);
+      if (!szIn._wired) {
+        szIn._wired = true;
+        szIn.oninput = () => {
+          const v = Math.max(14, Math.min(26, Number(szIn.value) || 20));
+          if (szVal) szVal.textContent = v + 'px';
+          set({ iconSize: v });
+        };
+      }
+    }
+    if (szVal) szVal.textContent = curSz + 'px';
+    if (szRst && !szRst._wired) {
+      szRst._wired = true;
+      szRst.onclick = () => set({ iconSize: 20 });
+    }
     const instBtn = $('#installIconPackBtn');
     if (instBtn && !instBtn._wired) {
       instBtn._wired = true;

@@ -475,6 +475,37 @@
           <h4 class="nophone">Panel Window Controls</h4>
           <div id="winCtrlGrid" class="winctrl-grid nophone" role="radiogroup" aria-label="Panel window controls style"></div>
           <div class="orow nophone"><label><input type="checkbox" id="winCtrlBlend"> Blend with current skin colours</label><span class="small">Adapts the panel title-bar buttons to match your active skin</span></div>
+          <h4 class="nophone">Icon Set</h4>
+          <div id="iconPackGrid" class="iconpack-grid nophone" role="radiogroup" aria-label="Toolbar icon set"></div>
+          <div class="orow nophone icon-size-row">
+            <span class="olbl">Icon size</span>
+            <input type="range" id="optIconSize" min="14" max="26" step="1" value="20" aria-label="Toolbar icon size">
+            <b id="optIconSizeV">20px</b>
+            <button type="button" id="optIconSizeReset" class="link0">reset</button>
+          </div>
+          <div class="orow nophone iconpack-bar">
+            <button type="button" id="installIconPackBtn">Install 3rd-Party Icon Pack (.tmx or .zip)…</button>
+            <span id="iconPackAddonNote" class="small"></span>
+          </div>
+          <details class="icon-guide nophone">
+            <summary>How to install 3rd-party icons (Beginner's Guide)</summary>
+            <ol class="icon-guide-steps">
+              <li><b>Download a free SVG icon set (.zip)</b> from any open-source icon site below, or download a ready-made <code>.tmx</code> Timotheos icon pack:
+                <div class="icon-guide-links">
+                  <a href="https://phosphoricons.com/" target="_blank" rel="noopener">Phosphor Icons (MIT)</a> ·
+                  <a href="https://lucide.dev/icons/" target="_blank" rel="noopener">Lucide (ISC)</a> ·
+                  <a href="https://tabler.io/icons" target="_blank" rel="noopener">Tabler Icons (MIT)</a> ·
+                  <a href="https://heroicons.com/" target="_blank" rel="noopener">Heroicons (MIT)</a> ·
+                  <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">Bootstrap Icons (MIT)</a> ·
+                  <a href="https://icon-sets.iconify.design/" target="_blank" rel="noopener">Iconify (200k+ SVG)</a>
+                </div>
+              </li>
+              <li><b>Keep the file as a <code>.zip</code></b> — you do <em>not</em> need to extract or convert it yourself.</li>
+              <li>Click <b>Install 3rd-Party Icon Pack (.tmx or .zip)…</b> above (or go to <b>Options → Add-ons → Install Add-on…</b>) and pick the downloaded file.</li>
+              <li><b>Done!</b> Timotheos automatically matches the SVG icons, converts the <code>.zip</code> into an add-on, and swaps your toolbar icons live with <b>no restart needed</b>.</li>
+              <li>To switch back to a built-in icon set later, simply disable or remove the 3rd-party icon pack in <b>Options → Add-ons</b>.</li>
+            </ol>
+          </details>
           <h4 class="nophone">Bible text background</h4>
           <div class="orow nophone"><label><input type="radio" name="bgMode" value="skin"> Skin colour</label><label><input type="radio" name="bgMode" value="color"> My colour <input type="color" id="bgColor"></label></div>
           <div class="orow nophone"><span class="olbl">Texture</span><select id="bgTexture"><option value="none">None</option><option value="paper">Paper</option><option value="linen">Linen</option><option value="vignette">Soft edges</option></select></div>
