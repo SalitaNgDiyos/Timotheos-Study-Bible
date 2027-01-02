@@ -628,7 +628,7 @@ const TimotheosBookViews = (() => {
       if (!li || !rs || !rs.mod || !window.TimotheosTopicMenu) return;
       e.preventDefault();
       const tid = isNaN(+li.dataset.tid) ? li.dataset.tid : +li.dataset.tid;
-      TimotheosTopicMenu.open({ modId: rs.mod, tid, topics: rs.topics, x: e.clientX, y: e.clientY });
+      TimotheosTopicMenu.open({ modId: rs.mod, tid, topics: rs.topics, x: e.clientX, y: e.clientY, ul: ulEl });
     });
     ulEl.addEventListener('keydown', e => {
       const k = idx();

@@ -661,17 +661,38 @@ async function moveTopicLocationDialog(modId, tid, topics) {
   return true;
 }
 
-function openTopicContextMenu({ modId, tid, topics, x, y }) {
+function setAllBranchesIn(ul, modId, open) {
+  if (!ul || !ul.classList.contains('outline')) return;
+  const s = new Set();
+  for (const li of ul.querySelectorAll('li[data-tid]')) {
+    const d = +(li.dataset.depth || 0);
+    if (li.classList.contains('parent')) {
+      li.classList.toggle('open', open);
+      li.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) s.add(String(li.dataset.tid));
+    }
+    li.hidden = !open && d > 0;
+  }
+  if (modId && !ul.classList.contains('found')) keepOpen(modId, open ? s : new Set());
+}
+
+function openTopicContextMenu({ modId, tid, topics, x, y, ul }) {
   document.querySelectorAll('#topicCtxMenu').forEach(el => el.remove());
   if (!modId || tid == null) return;
   const list = Array.isArray(topics) ? topics : [];
   const meta = list.find(t => String(t.id) === String(tid)) || { id: tid, subject: '' };
   const info = (state.modules.books || []).find(b => b.id === modId) || {};
   const editable = canEditTopicsOf(modId);
+  const isOutline = !!(ul && ul.classList.contains('outline'));
   const menu = document.createElement('div');
   menu.id = 'topicCtxMenu';
   menu.className = 'layctx';
   const rows = [];
+  if (isOutline) {
+    rows.push(`<button type="button" data-tact="collapse-all">Collapse all</button>`);
+    rows.push(`<button type="button" data-tact="expand-all">Expand all</button>`);
+    rows.push(`<div class="msep"></div>`);
+  }
   if (editable) {
     rows.push(`<button type="button" data-tact="ren">✎ Rename topic…</button>`);
     rows.push(`<button type="button" data-tact="loc">↕ Change location…</button>`);
@@ -702,7 +723,9 @@ function openTopicContextMenu({ modId, tid, topics, x, y }) {
     const act = b.dataset.tact;
     close();
     try {
-      if (act === 'copytitle') {
+      if (act === 'collapse-all' || act === 'expand-all') {
+        setAllBranchesIn(ul, modId, act === 'expand-all');
+      } else if (act === 'copytitle') {
         if (window.api && api.copyText) await api.copyText(meta.subject || '');
         if (window.TimotheosStudy) TimotheosStudy.flash('Topic name copied');
       } else if (act === 'ren') {
@@ -728,7 +751,7 @@ function openTopicContextMenu({ modId, tid, topics, x, y }) {
     }
   };
 }
-window.TimotheosTopicMenu = { open: openTopicContextMenu, rename: renameTopicDialog, moveLocation: moveTopicLocationDialog, notifyModuleMutated, openSet, keepOpen };
+window.TimotheosTopicMenu = { open: openTopicContextMenu, rename: renameTopicDialog, moveLocation: moveTopicLocationDialog, notifyModuleMutated, openSet, keepOpen, setAllBranchesIn };
 
 function scrollToBookmark(container, anchor) {
   if (!anchor || !container) return;
@@ -857,7 +880,7 @@ function wireLibrary() {
     if (!li || !lib.cur) return;
     e.preventDefault();
     const tid = isNaN(+li.dataset.tid) ? li.dataset.tid : +li.dataset.tid;
-    openTopicContextMenu({ modId: lib.cur, tid, topics: lib.topics, x: e.clientX, y: e.clientY });
+    openTopicContextMenu({ modId: lib.cur, tid, topics: lib.topics, x: e.clientX, y: e.clientY, ul: $('#libTopics') });
   });
   $('#libTopics').addEventListener('keydown', e => {
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey) {   // open or close the branch of the line you are on
