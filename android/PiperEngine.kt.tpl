@@ -436,13 +436,23 @@ object PiperEngine {
   }
 
   fun endStream() {
+    val t: AudioTrack?
+    val rate: Int
     synchronized(trackLock) {
-      val t = activeTrack
+      t = activeTrack
+      rate = activeTrackRate
       activeTrack = null
       activeTrackRate = 0
-      if (t != null) {
-        try { t.stop(); t.release() } catch (_: Exception) {}
-      }
+    }
+    if (t != null) {
+      try {
+        if (!stopFlag.get() && t.state == AudioTrack.STATE_INITIALIZED && t.playState == AudioTrack.PLAYSTATE_PLAYING) {
+          val pad = ShortArray(((if (rate > 0) rate else 22050) * 0.14).toInt().coerceAtLeast(1024))
+          t.write(pad, 0, pad.size)
+          try { Thread.sleep(160) } catch (_: InterruptedException) {}
+        }
+      } catch (_: Exception) {}
+      try { t.stop(); t.release() } catch (_: Exception) {}
     }
   }
 

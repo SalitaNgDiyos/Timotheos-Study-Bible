@@ -126,22 +126,33 @@
   /** a text cut into pieces that are read one after the other: at sentence ends first, then (when a sentence is long) at , ; : and last at spaces.
    *  The phone prepares the next pieces while one is played, so small pieces mean a quick start and no wait in between; the PC starts its voice program for every piece, so its pieces stay bigger. */
   function chunks(t) {
-    const lim = nat() ? 160 : 280;
-    if (t.length <= lim) return [t];
+    const lim = nat() ? 180 : 280;
+    const clean = String(t || '').replace(/\s+/g, ' ').trim();
+    if (clean.length <= lim) return clean ? [clean] : [];
     const out = []; let cur = '';
-    const flush = () => { if (cur.trim()) out.push(cur); cur = ''; };
+    const flush = () => { const s = cur.trim(); if (s) out.push(s); cur = ''; };
+    const splitWords = str => {
+      const words = str.trim().split(/\s+/).filter(Boolean);
+      const res = []; let buf = '';
+      for (const word of words) {
+        if (buf && (buf.length + 1 + word.length) > lim) { res.push(buf); buf = word; }
+        else buf = buf ? (buf + ' ' + word) : word;
+      }
+      if (buf) res.push(buf);
+      return res;
+    };
     const small = [];
-    for (const sen of t.match(/[^.!?;:]+[.!?;:]*\s*/g) || [t]) {
-      if (sen.length <= lim) { small.push(sen); continue; }
+    for (const sen of clean.match(/[^.!?;:]+[.!?;:]*\s*/g) || [clean]) {
+      if (sen.trim().length <= lim) { small.push(sen); continue; }
       let part = '';
       for (const w of sen.match(/[^,]+,?\s*/g) || [sen]) {
-        if ((part + w).length > lim && part) { small.push(part); part = ''; }
-        if (w.length > lim) { for (let i = 0; i < w.length; i += lim) small.push(w.slice(i, i + lim)); }
+        if ((part + w).trim().length > lim && part.trim()) { small.push(part); part = ''; }
+        if (w.trim().length > lim) { for (const seg of splitWords(w)) small.push(seg + ' '); }
         else part += w;
       }
-      if (part) small.push(part);
+      if (part.trim()) small.push(part);
     }
-    for (const x of small) { if ((cur + x).length > lim && cur) flush(); cur += x; }
+    for (const x of small) { if ((cur + x).trim().length > lim && cur.trim()) flush(); cur += x; }
     flush(); return out;
   }
   const ic = n => (window.TimotheosIcons ? TimotheosIcons.icon(n, 22) : '');
@@ -221,7 +232,9 @@
   /** the readable text of an element: without verse numbers, Strong's numbers, footnote marks, cross-references */
   function readable(el) {
     const c = el.cloneNode(true);
-    c.querySelectorAll('sup, .xrs, .unote, .noteicon, .vno, .cm, .cl, .fnlist, .rabbr, .src').forEach(x => x.remove());
+    c.querySelectorAll('sup, .xrs, .unote, .noteicon, .vno, .cm, .cl, .fnlist, .rabbr, .src').forEach(x => {
+      x.replaceWith(document.createTextNode(' '));
+    });
     return (c.textContent || '').replace(/\s+/g, ' ').trim();
   }
   const sameCh = (a, b) => a && b && a.b === b.b && a.c === b.c;

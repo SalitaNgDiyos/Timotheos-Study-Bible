@@ -216,7 +216,7 @@ class SpeechService : Service() {
       ctx = o.optString("ctx", ""); label = o.optString("label", "")
       val start = o.optInt("start", 0).coerceIn(0, (pieces.size - 1).coerceAtLeast(0))
       if (pieces.isEmpty()) { finish("stopped"); return }
-      playing = true; paused = false; fillRetries = 0
+      playing = true; paused = false; fillRetries = 0; retriedPieces.clear()
       acquire()
       refreshUi()
       publish()
@@ -282,12 +282,14 @@ class SpeechService : Service() {
     }
   }
 
+  private val retriedPieces = HashSet<Int>()
+
   private val listener = object : UtteranceProgressListener() {
     override fun onStart(id: String?) { val p = parse(id) ?: return; main.post { started(p.first, p.second) } }
     override fun onDone(id: String?) { val p = parse(id) ?: return; main.post { done(p.first, p.second) } }
     @Deprecated("Superseded by onError(String, Int)")
-    override fun onError(id: String?) { val p = parse(id) ?: return; main.post { done(p.first, p.second) } }
-    override fun onError(id: String?, code: Int) { val p = parse(id) ?: return; main.post { done(p.first, p.second) } }
+    override fun onError(id: String?) { val p = parse(id) ?: return; main.post { onUtteranceError(p.first, p.second) } }
+    override fun onError(id: String?, code: Int) { val p = parse(id) ?: return; main.post { onUtteranceError(p.first, p.second) } }
   }
 
   private fun parse(id: String?): Pair<Int, Int>? {
@@ -327,6 +329,19 @@ class SpeechService : Service() {
     if (tts == null) return
     applyVoice()
     fill()
+  }
+
+  private fun onUtteranceError(g: Int, n: Int) {
+    if (g != gen || !playing || paused) return
+    // Retry a transiently failed utterance once instead of silently skipping the verse/piece
+    if (retriedPieces.add(n)) {
+      val retryGen = gen
+      main.postDelayed({
+        if (retryGen == gen && playing && !paused) speakFrom(n)
+      }, 180)
+      return
+    }
+    done(g, n)
   }
 
   private fun startPiperLoop(g: Int, startIdx: Int) {
@@ -400,6 +415,10 @@ class SpeechService : Service() {
                 catch (_: java.util.concurrent.TimeoutException) { /* still synthesizing */ }
                 catch (_: java.util.concurrent.ExecutionException) { break }
               }
+              if (pcm == null && g == gen && playing && !paused && PiperEngine.isInstalled(applicationContext, vId.removePrefix("piper:"))) {
+                // Retry once on transient synthesis miss so words are not silently skipped
+                pcm = PiperEngine.synthPcm(applicationContext, vId, txt, rt, vol)
+              }
               if (g == gen && playing && !paused) {
                 res = if (pcm != null) {
                   PiperEngine.playPcmContinuous(pcm)
@@ -439,7 +458,7 @@ class SpeechService : Service() {
     if (isPiper()) return
     val t = tts ?: return
     val g = gen
-    while (queued + 1 < total() && queued + 1 < cur + 3) {
+    while (queued + 1 < total() && queued + 1 < cur + 2) {
       val n = queued + 1
       val p = at(n)
       val params = Bundle(); params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume)
