@@ -276,9 +276,11 @@
     root.dataset.winctrl = a.winCtrlStyle || 'classic';
     if (a.winCtrlBlend) root.dataset.winctrlBlend = '1';
     else delete root.dataset.winctrlBlend;
+    const isDefaultPack = !a.iconPack || a.iconPack === 'default';
     if (window.TimotheosIcons && typeof TimotheosIcons.setBuiltinPack === 'function') {
       TimotheosIcons.setBuiltinPack(a.iconPack || 'default');
     }
+    root.dataset.iconBorders = (isDefaultPack || !!a.iconBorders) ? '1' : '0';
     const icSz = Math.max(14, Math.min(26, Number(a.iconSize) || 20));
     root.style.setProperty('--tb-ic-size', icSz + 'px');
     for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
@@ -877,6 +879,21 @@
     if (szRst && !szRst._wired) {
       szRst._wired = true;
       szRst.onclick = () => set({ iconSize: 20 });
+    }
+    const bdrChk = $('#optIconBorders'), bdrHint = $('#optIconBordersHint');
+    const isDefPack = cur === 'default';
+    if (bdrChk) {
+      bdrChk.checked = isDefPack ? true : !!a.iconBorders;
+      bdrChk.disabled = isDefPack;
+      if (!bdrChk._wired) {
+        bdrChk._wired = true;
+        bdrChk.onchange = () => set({ iconBorders: bdrChk.checked });
+      }
+    }
+    if (bdrHint) {
+      bdrHint.textContent = isDefPack
+        ? 'Always on for Timotheos Default'
+        : 'Applies globally across all panels';
     }
     const instBtn = $('#installIconPackBtn');
     if (instBtn && !instBtn._wired) {

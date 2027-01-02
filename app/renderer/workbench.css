@@ -1562,33 +1562,16 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
 .icon-size-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
 .icon-size-row input[type="range"] { width: 150px; accent-color: var(--accent); }
 
-/* ---- Borderless icons-only desktop toolbar buttons with configurable --tb-ic-size ---- */
+/* ---- Global desktop toolbar icon sizing (--tb-ic-size) & border toggle (data-icon-borders) ---- */
 :root:not(.sk) .lbtn,
 :root:not(.sk)[data-uistyle] .lbtn,
 :root:not(.sk) button.ib,
 :root:not(.sk)[data-uistyle] button.ib {
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
   width: calc(var(--tb-ic-size, 20px) + 8px);
   height: calc(var(--tb-ic-size, 20px) + 8px);
   min-width: calc(var(--tb-ic-size, 20px) + 6px);
   border-radius: 7px;
   padding: 0;
-}
-:root:not(.sk) .lbtn:hover:not(:disabled),
-:root:not(.sk)[data-uistyle] .lbtn:hover:not(:disabled),
-:root:not(.sk) button.ib:hover:not(:disabled),
-:root:not(.sk)[data-uistyle] button.ib:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 11%, transparent) !important;
-  border: 0 !important;
-}
-:root:not(.sk) .lbtn.on,
-:root:not(.sk)[data-uistyle] .lbtn.on,
-:root:not(.sk) button.ib.on,
-:root:not(.sk)[data-uistyle] button.ib.on {
-  background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
-  color: var(--accent);
 }
 :root:not(.sk) .lbtn svg.ic,
 :root:not(.sk) button.ib svg.ic,
@@ -1601,6 +1584,60 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
   min-width: 0;
   height: calc(var(--tb-ic-size, 20px) + 12px);
   padding: 0 10px;
+}
+/* Borderless icons-only mode (all panels) */
+:root:not(.sk)[data-icon-borders="0"] .lbtn,
+:root:not(.sk)[data-icon-borders="0"][data-uistyle] .lbtn,
+:root:not(.sk)[data-icon-borders="0"] button.ib,
+:root:not(.sk)[data-icon-borders="0"][data-uistyle] button.ib,
+:root:not(.sk)[data-icon-borders="0"] #toolbar button.tb,
+:root:not(.sk)[data-icon-borders="0"][data-uistyle] #toolbar button.tb {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+:root:not(.sk)[data-icon-borders="0"] .lbtn:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="0"][data-uistyle] .lbtn:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="0"] button.ib:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="0"][data-uistyle] button.ib:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="0"] #toolbar button.tb:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 11%, transparent) !important;
+  border: 0 !important;
+}
+:root:not(.sk)[data-icon-borders="0"] .lbtn.on,
+:root:not(.sk)[data-icon-borders="0"][data-uistyle] .lbtn.on,
+:root:not(.sk)[data-icon-borders="0"] button.ib.on,
+:root:not(.sk)[data-icon-borders="0"][data-uistyle] button.ib.on,
+:root:not(.sk)[data-icon-borders="0"] #toolbar button.tb.on {
+  background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
+  color: var(--accent);
+}
+/* Bordered button mode (always active for Timotheos Default, or when toggled ON globally) */
+:root:not(.sk)[data-icon-borders="1"] .lbtn,
+:root:not(.sk)[data-icon-borders="1"][data-uistyle] .lbtn,
+:root:not(.sk)[data-icon-borders="1"] button.ib,
+:root:not(.sk)[data-icon-borders="1"][data-uistyle] button.ib,
+:root:not(.sk)[data-icon-borders="1"] #toolbar button.tb,
+:root:not(.sk)[data-icon-borders="1"][data-uistyle] #toolbar button.tb {
+  border: 1px solid var(--line) !important;
+  background: color-mix(in srgb, var(--panel, var(--card)) 84%, var(--text) 4%) !important;
+}
+:root:not(.sk)[data-icon-borders="1"] .lbtn:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="1"][data-uistyle] .lbtn:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="1"] button.ib:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="1"][data-uistyle] button.ib:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="1"] #toolbar button.tb:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 12%, var(--panel, var(--card))) !important;
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line)) !important;
+}
+:root:not(.sk)[data-icon-borders="1"] .lbtn.on,
+:root:not(.sk)[data-icon-borders="1"][data-uistyle] .lbtn.on,
+:root:not(.sk)[data-icon-borders="1"] button.ib.on,
+:root:not(.sk)[data-icon-borders="1"][data-uistyle] button.ib.on,
+:root:not(.sk)[data-icon-borders="1"] #toolbar button.tb.on {
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel, var(--card))) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent);
 }
 .icon-guide {
   margin: 6px 0 12px;
