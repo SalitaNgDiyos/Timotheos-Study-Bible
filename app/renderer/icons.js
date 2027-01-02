@@ -89,6 +89,47 @@ const ICONS = {
   restart: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5"/>',
   setHere: '<path class="d" d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><path d="M12 8.5v5M9.5 11h5"/>',
 };
+const DEFAULT_ICONS = Object.freeze(Object.assign({}, ICONS));
+let activeBuiltinPack = 'default';
+let activeAddonPack = null;
+
+function listBuiltinPacks() {
+  const list = Array.isArray(window.TIMOTHEOS_BUILTIN_ICON_PACKS) ? window.TIMOTHEOS_BUILTIN_ICON_PACKS : [];
+  return [{ id: 'default', name: 'Timotheos Default', desc: 'Original clean line icons', license: 'AGPL-3.0-or-later', icons: DEFAULT_ICONS }, ...list];
+}
+function findBuiltinPack(id) {
+  if (!id || id === 'default') return null;
+  const list = Array.isArray(window.TIMOTHEOS_BUILTIN_ICON_PACKS) ? window.TIMOTHEOS_BUILTIN_ICON_PACKS : [];
+  return list.find(p => p && p.id === id) || null;
+}
+function applyLayers() {
+  Object.assign(ICONS, DEFAULT_ICONS);
+  const bp = findBuiltinPack(activeBuiltinPack);
+  if (bp && bp.icons) {
+    for (const [k, svg] of Object.entries(bp.icons)) {
+      if (typeof svg === 'string' && !/<script|on\w+\s*=/i.test(svg)) ICONS[k] = svg;
+    }
+  }
+  if (activeAddonPack) {
+    for (const [k, svg] of Object.entries(activeAddonPack)) {
+      if (typeof svg === 'string' && !/<script|on\w+\s*=/i.test(svg)) ICONS[k] = svg;
+    }
+  }
+  if (typeof document !== 'undefined') refreshIcons(document);
+}
+function setBuiltinPack(id) {
+  activeBuiltinPack = (typeof id === 'string' && id) ? id : 'default';
+  applyLayers();
+}
+function setAddonPack(map) {
+  activeAddonPack = (map && typeof map === 'object' && Object.keys(map).length) ? Object.assign({}, map) : null;
+  applyLayers();
+}
+function previewIcon(packId, name, size = 16) {
+  const bp = findBuiltinPack(packId);
+  const body = (bp && bp.icons && bp.icons[name]) || DEFAULT_ICONS[name] || '';
+  return `<svg class="ic-prev" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
 /** an inline SVG for an icon name */
 function icon(name, size = 18, cls = '') {
   return `<svg class="ic${cls ? ' ' + cls : ''}" data-ic="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -107,4 +148,4 @@ function refreshIcons(root = document) {
     if (n && ICONS[n] != null) svg.innerHTML = ICONS[n];
   }
 }
-window.TimotheosIcons = { icon, fillIcons, refreshIcons, ICONS };
+window.TimotheosIcons = { icon, fillIcons, refreshIcons, setBuiltinPack, setAddonPack, listBuiltinPacks, previewIcon, ICONS };

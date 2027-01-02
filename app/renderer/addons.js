@@ -343,18 +343,29 @@
       ['#wmPageSel', '#wmToneSel', '#wmKeySel'].forEach(sel => { const el = document.querySelector(sel); if (el) el.innerHTML = ''; });
     }
 
-    // 3. Apply custom SVG icon packs (restore original icons first) for both skin & extension packs
-    const iconsMap = (window.TimotheosIcons && window.TimotheosIcons.ICONS) || window.ICONS;
-    if (iconsMap) {
-      if (!origIcons) origIcons = Object.assign({}, iconsMap);
-      else Object.assign(iconsMap, origIcons);
+    // 3. Apply custom SVG icon packs (layered cleanly over any selected built-in icon set)
+    if (window.TimotheosIcons && typeof TimotheosIcons.setAddonPack === 'function') {
+      const merged = {};
       for (const a of list) {
         if (!a.enabled || !a.iconPack) continue;
         for (const [k, svg] of Object.entries(a.iconPack)) {
-          if (typeof svg === 'string' && !/<script|on\w+\s*=/i.test(svg)) iconsMap[k] = svg;
+          if (typeof svg === 'string' && !/<script|on\w+\s*=/i.test(svg)) merged[k] = svg;
         }
       }
-      if (window.TimotheosIcons && TimotheosIcons.refreshIcons) TimotheosIcons.refreshIcons(document);
+      TimotheosIcons.setAddonPack(merged);
+    } else {
+      const iconsMap = (window.TimotheosIcons && window.TimotheosIcons.ICONS) || window.ICONS;
+      if (iconsMap) {
+        if (!origIcons) origIcons = Object.assign({}, iconsMap);
+        else Object.assign(iconsMap, origIcons);
+        for (const a of list) {
+          if (!a.enabled || !a.iconPack) continue;
+          for (const [k, svg] of Object.entries(a.iconPack)) {
+            if (typeof svg === 'string' && !/<script|on\w+\s*=/i.test(svg)) iconsMap[k] = svg;
+          }
+        }
+        if (window.TimotheosIcons && TimotheosIcons.refreshIcons) TimotheosIcons.refreshIcons(document);
+      }
     }
 
     syncActiveSkinCss();

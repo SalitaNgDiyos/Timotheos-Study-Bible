@@ -2,3 +2,4 @@ Timotheos 0.6.203
 
 - Extensions & Library: .tmx rich editors and icon packs now go live immediately with no restart, raw SVG icon .zip archives auto-convert to Timotheos icon packs on install, Options -> Add-ons lists free icon sources, and jumping to any topic in large encyclopedias/dictionaries now syncs and scrolls the left topic list to the active topic.
 - Panel menu & Topic trees: added an Edit Layout toggle directly inside the panel options menu, and added Collapse all / Expand all to the right-click menu on topic tree headings in Library and Book Module panels.
+- Icon Sets under Options -> Skin: bundled 5 built-in icon sets (Phosphor Duotone, Lucide, Tabler Rounded, Jewel Color, Scriptorium Gold) with live-preview cards and zero-restart switching, plus a built-in Beginner's Guide and one-click installer for 3rd-party .tmx or raw SVG .zip icon packs.
