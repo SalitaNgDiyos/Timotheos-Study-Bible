@@ -227,8 +227,155 @@ function buildPayload(rec, dir) {
         });
       }
     }
+  } else if (rec.type === 'extension') {
+    if (contributes.iconPack && isSafeRel(contributes.iconPack)) {
+      const ip = path.join(root, contributes.iconPack);
+      if (fs.existsSync(ip)) {
+        try {
+          const parsed = JSON.parse(fs.readFileSync(ip, 'utf8'));
+          if (parsed && typeof parsed === 'object') payload.iconPack = parsed;
+        } catch (e) { /* ignore malformed icon pack */ }
+      }
+    }
+    const ed = contributes.editor;
+    if (ed && typeof ed === 'object' && isSafeRel(ed.script)) {
+      const sp = path.join(root, ed.script);
+      if (fs.existsSync(sp)) {
+        let css = '';
+        if (ed.css && isSafeRel(ed.css)) {
+          const cp = path.join(root, ed.css);
+          if (fs.existsSync(cp)) css = fs.readFileSync(cp, 'utf8');
+        }
+        payload.editor = {
+          id: rec.id,
+          name: rec.name,
+          script: fs.readFileSync(sp, 'utf8'),
+          css
+        };
+      }
+    }
   }
   return payload;
+}
+
+/* ---------------- Auto SVG-ZIP -> Timotheos Icon Pack Converter ---------------- */
+const ICON_ALIASES = {
+  back: ['arrow-left', 'arrow_left', 'back', 'chevron-left-circle', 'undo-2'],
+  forward: ['arrow-right', 'arrow_right', 'forward'],
+  prev: ['chevron-left', 'caret-left', 'angle-left', 'prev', 'previous'],
+  next: ['chevron-right', 'caret-right', 'angle-right', 'next'],
+  up: ['chevron-up', 'arrow-up', 'caret-up', 'up'],
+  down: ['chevron-down', 'arrow-down', 'caret-down', 'down'],
+  prevBook: ['skip-back', 'chevrons-left', 'rewind', 'step-back'],
+  nextBook: ['skip-forward', 'chevrons-right', 'fast-forward', 'step-forward'],
+  prevChap: ['chevrons-left', 'chevron-double-left', 'rewind'],
+  nextChap: ['chevrons-right', 'chevron-double-right', 'fast-forward'],
+  sidebar: ['panel-left', 'layout-sidebar', 'sidebar', 'sidebar-simple', 'dock-left'],
+  speaker: ['volume-2', 'speaker-high', 'speaker', 'volume-up', 'audio', 'headphones'],
+  copy: ['copy', 'files', 'clipboard-copy', 'document-duplicate'],
+  print: ['printer', 'print'],
+  import: ['download', 'download-simple', 'arrow-down-tray', 'import', 'export'],
+  info: ['info', 'information-circle', 'info-circle'],
+  compress: ['minimize-2', 'package', 'archive', 'compress', 'box'],
+  trash: ['trash-2', 'trash', 'delete', 'bin'],
+  textDown: ['a-arrow-down', 'text-decrease', 'font-size-decrease', 'zoom-out'],
+  textUp: ['a-arrow-up', 'text-increase', 'font-size-increase', 'zoom-in'],
+  fontColor: ['baseline', 'text-color', 'palette', 'droplet'],
+  type: ['type', 'text-t', 'font', 'typography', 'letter-t'],
+  verseBg: ['paint-bucket', 'highlighter', 'fill', 'background'],
+  highlighter: ['highlighter', 'marker', 'pen-tool', 'edit-3'],
+  underline: ['underline', 'text-underline'],
+  plus: ['plus', 'add', 'plus-circle'],
+  edit: ['pencil', 'edit', 'edit-2', 'note-pencil', 'pen'],
+  close: ['x', 'close', 'x-mark', 'times'],
+  hand: ['hand', 'hand-grabbing', 'hand-palm', 'hand-stop', 'grab'],
+  bible: ['book-marked', 'book-open-text', 'bible', 'book-2'],
+  book: ['book-open', 'book', 'books', 'library'],
+  commentary: ['message-square-text', 'message-square', 'chat-bubble', 'comment', 'commentary'],
+  search: ['search', 'magnifying-glass', 'magnifier'],
+  study: ['bookmark', 'bookmarks', 'notebook', 'study'],
+  gear: ['settings', 'cog', 'gear', 'gear-six'],
+  palette: ['palette', 'swatch', 'paint-brush', 'color-swatch'],
+  link: ['link', 'link-2', 'paperclip', 'chain'],
+  eye: ['eye', 'monitor', 'presentation', 'tv'],
+  grid: ['layout-grid', 'grid', 'squares-2x2', 'apps'],
+  pin: ['pin', 'map-pin', 'push-pin'],
+  history: ['history', 'clock', 'clock-counter-clockwise'],
+  undo: ['undo', 'arrow-u-up-left', 'arrow-uturn-left'],
+  redo: ['redo', 'arrow-u-up-right', 'arrow-uturn-right'],
+  library: ['library', 'books', 'bookshelf'],
+  panels: ['layout', 'layout-dashboard', 'columns', 'panels-top-left'],
+  float: ['external-link', 'arrow-up-right-from-square', 'picture-in-picture', 'window'],
+  folder: ['folder', 'folder-open'],
+  refresh: ['refresh-cw', 'arrows-clockwise', 'arrow-path', 'refresh'],
+  check: ['check', 'check-circle'],
+  dots: ['more-vertical', 'dots-three-vertical', 'ellipsis-vertical', 'dots-vertical'],
+  menu: ['menu', 'bars-3', 'list', 'align-justify'],
+  keyboard: ['keyboard'],
+};
+
+function normalizeSvgTo24(svgText) {
+  let s = String(svgText || '').replace(/<\?xml[\s\S]*?\?>/gi, '').replace(/<!--[\s\S]*?-->/g, '').trim();
+  const openM = /<svg\b([^>]*)>([\s\S]*?)<\/svg>/i.exec(s);
+  if (!openM) return null;
+  const attrs = openM[1];
+  let inner = openM[2]
+    .replace(/<(script|style|iframe|object|embed)\b[\s\S]*?<\/\1>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .trim();
+  if (!inner) return null;
+  let vb = [0, 0, 24, 24];
+  const vbM = /viewBox\s*=\s*["']\s*([-\d.]+)[,\s]+([-\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)\s*["']/i.exec(attrs);
+  if (vbM) vb = [+vbM[1], +vbM[2], +vbM[3] || 24, +vbM[4] || 24];
+  const [vx, vy, vw, vh] = vb;
+  if (vx !== 0 || vy !== 0 || Math.abs(vw - 24) > 0.1 || Math.abs(vh - 24) > 0.1) {
+    const sc = +(24 / Math.max(vw, vh)).toFixed(4);
+    const tx = vx ? ` translate(${-vx} ${-vy})` : '';
+    inner = `<g transform="scale(${sc})${tx}">${inner}</g>`;
+  }
+  return inner;
+}
+
+function convertSvgArchiveToPack(files, filename) {
+  const byStem = new Map();
+  for (const [rel, buf] of files.entries()) {
+    if (!/\.svg$/i.test(rel)) continue;
+    const stem = path.basename(rel, path.extname(rel)).toLowerCase()
+      .replace(/-(?:regular|outline|linear|line|solid|fill|filled|duotone|24|20|16)$/i, '')
+      .replace(/_/g, '-');
+    if (!byStem.has(stem)) byStem.set(stem, buf.toString('utf8'));
+  }
+  if (!byStem.size) return null;
+  const iconPack = {};
+  for (const [slot, aliases] of Object.entries(ICON_ALIASES)) {
+    const candidates = [slot.toLowerCase(), ...aliases];
+    let matched = null;
+    for (const c of candidates) {
+      if (byStem.has(c)) { matched = byStem.get(c); break; }
+    }
+    if (matched) {
+      const inner = normalizeSvgTo24(matched);
+      if (inner) iconPack[slot] = inner;
+    }
+  }
+  const count = Object.keys(iconPack).length;
+  if (!count) return null;
+  const baseName = path.basename(String(filename || 'Custom Icons'), path.extname(String(filename || ''))).replace(/[_-]+/g, ' ').trim() || 'Custom Icons';
+  const id = 'local.icons.' + safeDirName(baseName.toLowerCase()).slice(0, 44);
+  const manifest = {
+    id,
+    name: `${baseName} (Icon Pack)`,
+    version: '1.0.0',
+    type: 'extension',
+    author: 'Imported SVG Pack',
+    description: `Auto-converted ${count} icons from ${path.basename(String(filename || 'archive.zip'))} for Timotheos.`,
+    license: 'See source pack',
+    contributes: { iconPack: 'icons.json' },
+  };
+  const outFiles = new Map();
+  outFiles.set('manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8'));
+  outFiles.set('icons.json', Buffer.from(JSON.stringify(iconPack, null, 2) + '\n', 'utf8'));
+  return { manifest, files: outFiles };
 }
 
 function list(dir) {
@@ -239,12 +386,19 @@ function list(dir) {
 function installBuffer(buf, filename, dir) {
   const ext = path.extname(String(filename || '')).toLowerCase();
   const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
-  const files = extractArchiveToMap(buf);
-  const mfBuf = files.get('manifest.json');
-  if (!mfBuf) throw new Error('Add-on package is missing manifest.json');
-  let mfRaw;
-  try { mfRaw = JSON.parse(mfBuf.toString('utf8')); } catch (e) { throw new Error('Invalid JSON in manifest.json: ' + e.message); }
-  const manifest = validateManifest(mfRaw, ext);
+  let files = extractArchiveToMap(buf);
+  let mfBuf = files.get('manifest.json');
+  let manifest;
+  if (!mfBuf) {
+    const converted = convertSvgArchiveToPack(files, filename);
+    if (!converted) throw new Error('Add-on package is missing manifest.json (and no matching .svg icons were found to auto-convert)');
+    manifest = validateManifest(converted.manifest, '.tmx');
+    files = converted.files;
+  } else {
+    let mfRaw;
+    try { mfRaw = JSON.parse(mfBuf.toString('utf8')); } catch (e) { throw new Error('Invalid JSON in manifest.json: ' + e.message); }
+    manifest = validateManifest(mfRaw, ext);
+  }
 
   // Bundle (.tmpkg): install all nested add-on archives inside the bundle
   if (manifest.type === 'bundle') {

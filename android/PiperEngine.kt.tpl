@@ -227,7 +227,7 @@ object PiperEngine {
         dataDir = files.third?.absolutePath ?: ""
       )
       val cfg = OfflineTtsConfig(
-        model = OfflineTtsModelConfig(vits = vits, numThreads = 1, debug = false, provider = "cpu")
+        model = OfflineTtsModelConfig(vits = vits, numThreads = maxOf(2, minOf(4, Runtime.getRuntime().availableProcessors() / 2)), debug = false, provider = "cpu")
       )
       ttsEngine = OfflineTts(assetManager = null, config = cfg)
       loadedId = id
@@ -336,8 +336,10 @@ object PiperEngine {
     }
   }
 
+  /** sound made ahead of time: the reading service prepares the next sentences while the current one is played */
   class PiperPcm(val pcm: ShortArray, val sampleRate: Int)
 
+  /** make the sound of a text (no playing); null when there is nothing to say or the voice is missing */
   fun synthPcm(ctx: Context, voiceId: String, text: String, rate: Float, volume: Float): PiperPcm? {
     return try {
       val clean = text.trim()
@@ -402,6 +404,7 @@ object PiperEngine {
     stopFlag.set(false)
   }
 
+  /** stream a synthesized sentence through the persistent AudioTrack so Android keeps the audio pipeline active with the screen off */
   fun playPcmContinuous(p: PiperPcm): JSONObject {
     if (stopFlag.get()) return JSONObject().put("ok", true).put("canceled", true)
     return try {
@@ -433,26 +436,43 @@ object PiperEngine {
   }
 
   fun endStream() {
+    val t: AudioTrack?
+    val rate: Int
     synchronized(trackLock) {
-      val t = activeTrack
+      t = activeTrack
+      rate = activeTrackRate
       activeTrack = null
       activeTrackRate = 0
-      if (t != null) {
-        try { t.stop(); t.release() } catch (_: Exception) {}
-      }
+    }
+    if (t != null) {
+      try {
+        if (!stopFlag.get() && t.state == AudioTrack.STATE_INITIALIZED && t.playState == AudioTrack.PLAYSTATE_PLAYING) {
+          val pad = ShortArray(((if (rate > 0) rate else 22050) * 0.14).toInt().coerceAtLeast(1024))
+          t.write(pad, 0, pad.size)
+          try { Thread.sleep(160) } catch (_: InterruptedException) {}
+        }
+      } catch (_: Exception) {}
+      try { t.stop(); t.release() } catch (_: Exception) {}
     }
   }
 
-  fun speakLocal(ctx: Context, voiceId: String, text: String, rate: Float, volume: Float): JSONObject {
+  /** play sound that was made before; returns when it has been played or stop() was called */
+  fun playPcm(p: PiperPcm): JSONObject {
     beginStream()
+    val res = playPcmContinuous(p)
+    if (!stopFlag.get()) endStream()
+    return res
+  }
+
+  fun speakLocal(ctx: Context, voiceId: String, text: String, rate: Float, volume: Float): JSONObject {
+    stop()
+    stopFlag.set(false)
     val clean = text.trim()
     if (clean.isEmpty()) return JSONObject().put("ok", true)
     if (ensureEngine(ctx, voiceId) == null) return JSONObject().put("ok", false).put("error", "Piper voice not installed")
     val p = synthPcm(ctx, voiceId, clean, rate, volume) ?: return JSONObject().put("ok", true).put("canceled", stopFlag.get())
     if (stopFlag.get()) return JSONObject().put("ok", true).put("canceled", true)
-    val res = playPcmContinuous(p)
-    if (!stopFlag.get()) endStream()
-    return res
+    return playPcm(p)
   }
 
   fun stop() {

@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; script-src 'self' blob:">
 <title>Timotheos</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -162,19 +162,24 @@
       <button id="libPrev" class="lbtn" data-icon="prev" data-icon-size="16" title="Previous topic in the list (Alt+←)" aria-label="Previous topic"></button>
       <button id="libNext" class="lbtn" data-icon="next" data-icon-size="16" title="Next topic in the list (Alt+→)" aria-label="Next topic"></button>
       <button id="libToday" class="lbtn hidden" data-icon="study" data-icon-size="16" title="Today's reading"></button>
+      <button id="libSync" class="lbtn hidden" data-icon="link" data-icon-size="15" title="Sync with Bible: follow the active Bible verse automatically" aria-label="Sync with Bible" aria-pressed="true"></button>
       <span class="grow"></span>
       <button id="libMoreBtn" class="lbtn" data-icon="dots" data-icon-size="16" title="More: read aloud, print, export, properties, groups…" aria-label="More" aria-haspopup="menu"></button>
       <div id="libMoreMenu" class="libmenu hidden" role="menu">
-      <button id="libSpeak" data-label="Read aloud" class="lbtn" data-icon="speaker" data-icon-size="16" title="Read this topic aloud (again: stop)" aria-label="Read aloud"></button>
+      <div class="lib-speak-row">
+        <button id="libSpeak" data-label="Read aloud" class="lbtn" data-icon="speaker" data-icon-size="16" title="Read this topic aloud (again: stop)" aria-label="Read aloud"></button>
+        <button id="libVoice" class="lbtn tts-dd" title="Switch Read Aloud voice" aria-label="Switch Read Aloud voice">▾</button>
+      </div>
       <button id="libPrint" data-label="Print" class="lbtn" data-icon="print" data-icon-size="16" title="Print this topic" aria-label="Print"></button>
       <button id="libExport" data-label="Export topics…" class="lbtn" data-icon="import" data-icon-size="16" title="Export topics (.docx, .rtf, .html, .txt)" aria-label="Export"></button>
       <button id="libInfo" data-label="Properties" class="lbtn" data-icon="info" data-icon-size="16" title="Properties of this module (view and edit)" aria-label="Properties"></button>
       <button id="libCompress" data-label="Make the file smaller" class="lbtn" data-icon="compress" data-icon-size="16" title="Make this module file smaller" aria-label="Compress"></button>
+      <button id="libDelMod" data-label="Delete module…" class="lbtn" data-icon="trash" data-icon-size="15" title="Delete this module file…" aria-label="Delete module"></button>
       <button type="button" class="lbtn grabbtn" data-grab="lib" data-label="Drag to scroll" data-icon="hand" data-icon-size="15" title="Drag to scroll: when on, hold the left mouse button on the text and drag to scroll it (Shift+drag selects text; the middle button always drags)" aria-label="Drag to scroll" aria-pressed="false"></button>
         <button id="libGroupsBtn" class="lbtn" data-icon="sidebar" data-icon-size="16" data-label="Manage groups…" title="Make, rename and order the groups, and choose the group of each module"></button>
       <span id="libUserBar" class="libuser hidden"><span class="lmsep"></span>
                 <button id="libAddTopic" data-label="New topic" class="lbtn" data-icon="plus" data-icon-size="15" title="New topic"></button>
-        <button id="libAddSub" data-label="New sub-topic" class="lbtn" title="New child sub-topic" data-icon="plus" data-icon-size="13"></button>
+        <button id="libAddSub" data-label="New sub-topic" class="lbtn" title="New child sub-topic" data-icon="subTopic" data-icon-size="15"></button>
         <button id="libEditTopic" data-label="Edit this topic" class="lbtn" data-icon="edit" data-icon-size="15" title="Edit this topic"></button>
         <button id="libRenameTopic" data-label="Rename this topic" class="lbtn" data-icon="type" data-icon-size="15" title="Rename this topic"></button>
         <button id="libMoveUp" data-label="Move topic up" class="lbtn" data-icon="up" data-icon-size="14" title="Move topic up"></button>
@@ -443,6 +448,33 @@
               <select id="seClone" aria-label="Start from existing skin" title="Copy colours from an existing skin"></select>
             </div>
             <div id="seFields" class="se-fields"></div>
+            <div class="se-winctrl nophone tablet-ok">
+              <label class="se-wc-lbl"><span>Panel window controls</span>
+                <select id="seWinCtrl" aria-label="Panel window controls style">
+                  <option value="classic">Classic</option>
+                  <option value="jewel">Jewel Dot Pills</option>
+                  <option value="underbar">Neon Underbar Glow</option>
+                  <option value="capsule">Gradient Accent Capsule</option>
+                  <option value="orbs">Jewel Traffic Orbs</option>
+                  <option value="bezel">Stained-Glass Bezel</option>
+                  <optgroup label="Menu Only (single button)">
+                    <option value="menuonly">Menu · Minimal (⋮)</option>
+                    <option value="menuonly-orb">Menu · Jewel Orb</option>
+                    <option value="menuonly-diamond">Menu · Diamond Crest</option>
+                    <option value="menuonly-medallion">Menu · Gold Medallion</option>
+                    <option value="menuonly-bento">Menu · Bento Grid</option>
+                    <option value="menuonly-chevron">Menu · Chevron Drop</option>
+                    <option value="menuonly-sliders">Menu · Control Sliders</option>
+                    <option value="menuonly-bars">Menu · Staggered Bars</option>
+                    <option value="menuonly-glass">Menu · Split-Tone Glass</option>
+                  </optgroup>
+                </select>
+              </label>
+              <label class="se-wc-blend"><input type="checkbox" id="seWinCtrlBlend"> Blend with skin colours</label>
+              <label class="se-wc-lbl"><span>Panel title-bar pattern</span>
+                <select id="seCapPattern" aria-label="Panel title-bar pattern"></select>
+              </label>
+            </div>
             <div class="se-actions">
               <button type="button" id="seSave" class="primary">Save Skin</button>
               <button type="button" id="seExport">Export JSON</button>
@@ -450,10 +482,55 @@
               <button type="button" id="seCancel">Cancel</button>
             </div>
           </div>
-          <h4 class="nophone">Bible text background</h4>
-          <div class="orow nophone"><label><input type="radio" name="bgMode" value="skin"> Skin colour</label><label><input type="radio" name="bgMode" value="color"> My colour <input type="color" id="bgColor"></label></div>
-          <div class="orow nophone"><span class="olbl">Texture</span><select id="bgTexture"><option value="none">None</option><option value="paper">Paper</option><option value="linen">Linen</option><option value="vignette">Soft edges</option></select></div>
-          <div class="orow nophone"><span class="olbl">Non-Bible text texture</span><select id="paneTexture"><option value="none">None</option><option value="paper">Paper</option><option value="linen">Linen</option><option value="vignette">Soft edges</option><option value="same">Same as Bible text</option></select></div>
+          <h4 class="nophone tablet-ok">Panel Window Controls</h4>
+          <div id="winCtrlGrid" class="winctrl-grid nophone tablet-ok" role="radiogroup" aria-label="Panel window controls style"></div>
+          <div class="orow nophone tablet-ok"><label><input type="checkbox" id="winCtrlBlend"> Blend with current skin colours</label><span class="small">Adapts the panel title-bar buttons to match your active skin</span></div>
+          <h4 class="nophone tablet-ok">Panel Title-Bar Pattern</h4>
+          <div id="capPatternGrid" class="cpat-grid nophone tablet-ok" role="radiogroup" aria-label="Panel title-bar pattern"></div>
+          <div class="orow nophone tablet-ok icon-size-row">
+            <span class="olbl">Pattern colour</span>
+            <input type="color" id="optCapPatColor" value="#808080" aria-label="Panel title-bar pattern colour">
+            <button type="button" id="optCapPatColorReset" class="link0">reset to skin default</button>
+          </div>
+          <h4 class="nophone tablet-ok">Icon Set</h4>
+          <div id="iconPackGrid" class="iconpack-grid nophone tablet-ok" role="radiogroup" aria-label="Toolbar icon set"></div>
+          <div class="orow nophone tablet-ok icon-size-row">
+            <span class="olbl">Icon size</span>
+            <input type="range" id="optIconSize" min="14" max="26" step="1" value="20" aria-label="Toolbar icon size">
+            <b id="optIconSizeV">20px</b>
+            <button type="button" id="optIconSizeReset" class="link0">reset</button>
+          </div>
+          <div class="orow nophone tablet-ok">
+            <label><input type="checkbox" id="optIconBorders"> Show button borders around toolbar icons (all panels)</label>
+            <span id="optIconBordersHint" class="small">Always on for Timotheos Default</span>
+          </div>
+          <div class="orow nophone tablet-ok iconpack-bar">
+            <button type="button" id="installIconPackBtn">Install 3rd-Party Icon Pack (.tmx or .zip)…</button>
+            <span id="iconPackAddonNote" class="small"></span>
+          </div>
+          <details class="icon-guide nophone tablet-ok">
+            <summary>How to install 3rd-party icons (Beginner's Guide)</summary>
+            <ol class="icon-guide-steps">
+              <li><b>Download a free SVG icon set (.zip)</b> from any open-source icon site below, or download a ready-made <code>.tmx</code> Timotheos icon pack:
+                <div class="icon-guide-links">
+                  <a href="https://phosphoricons.com/" target="_blank" rel="noopener">Phosphor Icons (MIT)</a> ·
+                  <a href="https://lucide.dev/icons/" target="_blank" rel="noopener">Lucide (ISC)</a> ·
+                  <a href="https://tabler.io/icons" target="_blank" rel="noopener">Tabler Icons (MIT)</a> ·
+                  <a href="https://heroicons.com/" target="_blank" rel="noopener">Heroicons (MIT)</a> ·
+                  <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">Bootstrap Icons (MIT)</a> ·
+                  <a href="https://icon-sets.iconify.design/" target="_blank" rel="noopener">Iconify (200k+ SVG)</a>
+                </div>
+              </li>
+              <li><b>Keep the file as a <code>.zip</code></b> — you do <em>not</em> need to extract or convert it yourself.</li>
+              <li>Click <b>Install 3rd-Party Icon Pack (.tmx or .zip)…</b> above (or go to <b>Options → Add-ons → Install Add-on…</b>) and pick the downloaded file.</li>
+              <li><b>Done!</b> Timotheos automatically matches the SVG icons, converts the <code>.zip</code> into an add-on, and swaps your toolbar icons live with <b>no restart needed</b>.</li>
+              <li>To switch back to a built-in icon set later, simply disable or remove the 3rd-party icon pack in <b>Options → Add-ons</b>.</li>
+            </ol>
+          </details>
+          <h4 class="nophone tablet-ok">Bible text background</h4>
+          <div class="orow nophone tablet-ok"><label><input type="radio" name="bgMode" value="skin"> Skin colour</label><label><input type="radio" name="bgMode" value="color"> My colour <input type="color" id="bgColor"></label></div>
+          <div class="orow nophone tablet-ok"><span class="olbl">Texture</span><select id="bgTexture"><option value="none">None</option><option value="paper">Paper</option><option value="linen">Linen</option><option value="vignette">Soft edges</option></select></div>
+          <div class="orow nophone tablet-ok"><span class="olbl">Non-Bible text texture</span><select id="paneTexture"><option value="none">None</option><option value="paper">Paper</option><option value="linen">Linen</option><option value="vignette">Soft edges</option><option value="same">Same as Bible text</option></select></div>
           <h4>Colours in the text</h4>
           <div class="ogrid">
             <label>Words of Jesus <span><input type="color" id="colWoj"> <button class="link0" data-reset="woj">skin</button></span></label>
@@ -461,10 +538,13 @@
             <label>Verse numbers <span><input type="color" id="colVnum"> <button class="link0" data-reset="vnum">skin</button></span></label>
             <label>Strong's numbers <span><input type="color" id="colStrong"> <button class="link0" data-reset="strong">skin</button></span></label>
             <label>Selected verse <span><input type="color" id="colSel"> <button class="link0" data-reset="sel">skin</button></span></label>
+            <label>Module Greek text <span><input type="color" id="colModGreek"> <button class="link0" data-reset="modGreek">default</button></span></label>
+            <label>Module Hebrew text <span><input type="color" id="colModHebrew"> <button class="link0" data-reset="modHebrew">default</button></span></label>
           </div>
+          <div class="orow"><label title="Automatically brightens dark module text colours in dark themes and darkens pale module text colours in light themes for readability"><input type="checkbox" id="optAutoModColor" checked> Automatically adjust module text colours for dark/light theme</label></div>
           <div class="orow"><label><input type="checkbox" id="optAddedSameColor"> Show italicized (added) words in the normal text colour</label></div>
-          <div class="orow nophone"><label><input type="checkbox" id="optCapColor"> Coloured panel captions</label></div>
-          <div class="orow nophone"><span class="olbl">Panels have their own fonts and colours (palette button in each panel's caption)</span><button id="resetPanelSkins">Reset all panels</button></div>
+          <div class="orow nophone tablet-ok"><label><input type="checkbox" id="optCapColor"> Coloured panel captions</label></div>
+          <div class="orow nophone tablet-ok"><span class="olbl">Panels have their own fonts and colours (palette button in each panel's caption)</span><button id="resetPanelSkins">Reset all panels</button></div>
         </section>
         <section class="optpage hidden" data-o="fonts">
           <h4>Bible text</h4>
@@ -478,7 +558,9 @@
           <h4>Greek and Hebrew</h4>
           <div class="ogrid">
             <label>Greek font <select id="fontGreek"></select></label>
+            <label>Greek size offset <select id="greekSizeDelta"><option value="-4">−4 pt</option><option value="-3">−3 pt</option><option value="-2">−2 pt</option><option value="-1">−1 pt</option><option value="0">0 pt (same size)</option><option value="1">+1 pt</option><option value="2">+2 pt</option><option value="3">+3 pt</option><option value="4">+4 pt</option><option value="5">+5 pt</option><option value="6">+6 pt</option><option value="8">+8 pt</option></select></label>
             <label>Hebrew font <select id="fontHebrew"></select></label>
+            <label>Hebrew size offset <select id="hebrewSizeDelta"><option value="-4">−4 pt</option><option value="-3">−3 pt</option><option value="-2">−2 pt</option><option value="-1">−1 pt</option><option value="0">0 pt (same size)</option><option value="1">+1 pt</option><option value="2">+2 pt</option><option value="3">+3 pt</option><option value="4">+4 pt</option><option value="5">+5 pt</option><option value="6">+6 pt</option><option value="8">+8 pt</option></select></label>
           </div>
           <h4>Menus and panels</h4>
           <div class="ogrid">
@@ -516,8 +598,8 @@
         </section>
         <section class="optpage hidden" data-o="layout">
           <h4>Panel layout</h4>
-          <p class="small nophone">Drag a panel by its caption or tab onto any empty space you created, or onto the Left, Right, Top, Bottom, or Tab zones of another panel (drop outside to float it). Turn on <b>Detach edges</b> while arranging to pull any panel edge inward without stretching its neighbour and keep emptied spots open.</p>
-          <div class="orow nophone"><label title="When on, dragging a panel edge shrinks only that panel so you can open empty space, and closing or moving a panel keeps its space open"><input type="checkbox" id="optDetachEdges"> Detach adjacent panel edges (free arrange mode)</label></div>
+          <p class="small nophone tablet-ok">Drag a panel by its caption or tab onto any empty space you created, or onto the Left, Right, Top, Bottom, or Tab zones of another panel (drop outside to float it). Turn on <b>Detach edges</b> while arranging to pull any panel edge inward without stretching its neighbour and keep emptied spots open.</p>
+          <div class="orow nophone tablet-ok"><label title="When on, dragging a panel edge shrinks only that panel so you can open empty space, and closing or moving a panel keeps its space open"><input type="checkbox" id="optDetachEdges"> Detach adjacent panel edges (free arrange mode)</label></div>
           <div id="layoutPresets" class="presetgrid"></div>
           <div class="orow"><button id="saveLayoutBtn">Save current layout as…</button></div>
           <ul id="savedLayouts" class="savedl"></ul>
@@ -530,6 +612,7 @@
               <option value="bottom">Bottom (horizontal)</option>
             </select>
           </div>
+          <div class="orow"><label title="When on, switching to another layout automatically saves any changes made to the current custom layout (built-in presets are never modified)."><input type="checkbox" id="optAutoSaveLayouts" checked> Automatically save changes to custom layouts when switching</label></div>
           <h4>Toolbar</h4>
           <div class="ocol">
             <label><input type="radio" name="tbMode" value="both"> Icons and words</label>
@@ -537,10 +620,12 @@
           </div>
           <div class="orow"><span class="olbl">Spacing</span><select id="density"><option value="comfy">Comfortable</option><option value="compact">Compact</option></select></div>
           <div class="orow"><label><input type="checkbox" id="showStatus"> Show the status bar</label></div>
+          <div class="orow nophone"><label title="Round the corners of the desktop application window when not maximized (restart Timotheos if outer corners remain square)"><input type="checkbox" id="roundedWindow"> Rounded desktop window corners</label></div>
+          <div class="orow nophone linuxonly"><label title="Use your Linux desktop environment's native title bar and window borders (e.g. KDE, GNOME, XFCE). Restart Timotheos to apply."><input type="checkbox" id="nativeFrame"> Use native Linux window decorations <span class="small">(restart required)</span></label></div>
           <div class="orow nophone"><label title="Hold the left mouse button on the text and drag to scroll it. Shift+drag selects text; the middle button always drags."><input type="checkbox" data-grabopt="search"> Drag to scroll: Bible search results</label></div>
           <div class="orow nophone"><label><input type="checkbox" data-grabopt="bsearch"> Drag to scroll: Book search results</label></div>
           <div class="orow nophone"><label><input type="checkbox" data-grabopt="study"> Drag to scroll: My Study</label></div>
-          <div class="orow"><label title="On: while Library is docked, clicking a word in a Bible view opens a dictionary topic for that word in Library (right-click → Look up always works). Off: a click never looks anything up."><input type="checkbox" id="clickLookup" checked> Click a word in a Bible view to open its dictionary topic in Library <span class="small">(right-click → Look up always works)</span></label></div>
+          <div class="orow"><label title="On: while Library is docked, clicking a word in a Bible view opens a dictionary topic for that word in Library (Ctrl+Click and right-click → Look up always work). Off: a plain click never looks anything up."><input type="checkbox" id="clickLookup" checked> Click a word in a Bible view to open its dictionary topic in Library <span class="small">(Ctrl+Click and right-click → Look up always work)</span></label></div>
           <div class="orow"><label title="The active verse is lit and kept in the vertical middle of every Bible view that moves together; scrolling a view makes the verse in its middle the active verse"><input type="checkbox" id="centerActive"> Keep the active verse in the middle of the Bible views</label></div>
           <div class="orow"><label title="When on, expanding a book in the Bible tree automatically collapses any other expanded books so only one book is open at a time"><input type="checkbox" id="optTreeAutoCollapse"> Bible tree: collapse other books when opening a book</label></div>
         </section>
@@ -728,6 +813,7 @@
 <script src="download.js"></script>
 <script src="buildinfo.js"></script>
 <script src="updates.js"></script>
+<script src="icon-packs.js"></script>
 <script src="icons.js"></script>
 <script src="i18n.js"></script>
 <script src="popwin.js"></script>
@@ -735,6 +821,8 @@
 <script src="render.js"></script>
 <script src="translit.js"></script>
 <script src="modules.js"></script>
+<script src="bookview.js"></script>
+<script src="multipanel.js"></script>
 <script src="libgroups.js"></script>
 <script src="study.js"></script>
 <script src="ref-parser.js"></script>
@@ -743,6 +831,7 @@
 <script src="speech-ui.js"></script>
 <script src="tools-ui.js"></script>
 <script src="logo.js"></script>
+<script src="coloradjust.js"></script>
 <script src="addons.js"></script>
 <script src="backup-ui.js"></script>
 <script src="options.js"></script>

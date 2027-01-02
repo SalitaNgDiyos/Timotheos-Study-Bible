@@ -88,8 +88,9 @@
     toggleFootnotes: 'F',
     toggleHeadings: 'H',
     toggleWoj: 'J',
-    toggleAdded: 'I',
+    toggleAdded: 'Shift+I',
     toggleXrefs: 'X',
+    toggleParagraph: 'P',
     toggleHighlights: 'U',
     toggleNotes: 'N',
   };
@@ -120,15 +121,16 @@
     ['toggleWoj', 'Toggle words of Jesus in red'],
     ['toggleAdded', 'Toggle added words in italics'],
     ['toggleXrefs', 'Toggle cross-references'],
+    ['toggleParagraph', 'Toggle paragraph mode'],
     ['toggleHighlights', 'Toggle my highlighting'],
     ['toggleNotes', 'Toggle my notes under verses'],
   ];
 
   const DEFAULTS = {
-    skin: 'parchment', uiStyle: 'classic', bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true, addedSameColor: false,
-    fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', fontUi: 'system', uiSize: 13, paneSize: 14,
+    skin: 'parchment', uiStyle: 'classic', winCtrlStyle: 'classic', winCtrlBlend: false, bgMode: 'skin', bgColor: '#fffdf8', texture: 'none', paneTexture: 'none', colors: {}, capColor: true, addedSameColor: false,
+    fontText: 'Gentium Plus', fontGreek: 'Gentium Plus', fontHebrew: 'Noto Serif Hebrew', greekSizeDelta: 0, hebrewSizeDelta: 0, fontUi: 'system', uiSize: 13, paneSize: 14,
     lineH: 1.65, textWidth: 0, useModFont: true, vnPos: 'inline', vnStyle: 'normal', vnSize: 0.75, chapNum: 'none', otqLayout: 'default', otqBold: false, otqItalic: false,
-    tbMode: 'both', density: 'comfy', showStatus: true, customSkins: {},
+    tbMode: 'both', density: 'comfy', showStatus: true, roundedWindow: false, nativeFrame: false, customSkins: {},
     wmPage: 'skin', wmPageSurface: 'default', wmPageTone: 'default', wmSurface: 'brushed', wmTone: 'matched', wmFinish: 'metal', wmKey: 'matched', wmMenuSide: 'left', wmSize: '1', wmPillMovable: true, wmPillTilt: '0', wmNavPillStyle: 'classic', wmNavPillSize: '1', wmNavPillColorMode: 'natural', wmHideStatus: true, wmBibleMode: false, wmBibleModeScope: 'all', wmBibleModeBooks: true, wmWelcomePrompt: true, wmTbmDevMode: false
   };
   const BUNDLED = ['Gentium Plus', 'Literata', 'Source Serif 4', 'Inter', 'Noto Serif Hebrew'];
@@ -237,6 +239,9 @@
       const base = raw.dark ? SKINS.slate.v : SKINS.parchment.v;
       const entry = { name: String(raw.name || 'Custom Skin').slice(0, 48), dark: !!raw.dark, custom: true, v: Object.assign({}, base, raw.v) };
       if (raw.wm && typeof raw.wm === 'object') entry.wm = Object.assign({}, raw.wm);
+      if (typeof raw.winCtrlStyle === 'string' && raw.winCtrlStyle) entry.winCtrlStyle = raw.winCtrlStyle;
+      if (typeof raw.winCtrlBlend === 'boolean') entry.winCtrlBlend = raw.winCtrlBlend;
+      if (typeof raw.capPattern === 'string' && raw.capPattern) entry.capPattern = raw.capPattern;
       SKINS[id] = entry;
     }
   }
@@ -271,7 +276,22 @@
     root.dataset.theme = sk.dark ? 'dark' : 'light';
     root.dataset.skin = a.skin;
     root.dataset.uistyle = a.uiStyle || 'classic';
+    root.dataset.winctrl = a.winCtrlStyle || 'classic';
+    if (a.winCtrlBlend) root.dataset.winctrlBlend = '1';
+    else delete root.dataset.winctrlBlend;
+    if (a.capPattern && a.capPattern !== 'none') root.dataset.capPat = a.capPattern;
+    else delete root.dataset.capPat;
+    const isDefaultPack = !a.iconPack || a.iconPack === 'default';
+    if (window.TimotheosIcons && typeof TimotheosIcons.setBuiltinPack === 'function') {
+      TimotheosIcons.setBuiltinPack(a.iconPack || 'default');
+    }
+    root.dataset.iconBorders = (isDefaultPack || !!a.iconBorders) ? '1' : '0';
+    const icSz = Math.max(14, Math.min(26, Number(a.iconSize) || 20));
+    root.style.setProperty('--tb-ic-size', icSz + 'px');
+    root.style.removeProperty('--icon-color');
+    root.style.removeProperty('--cap-pat-color');
     for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
+    if (a.capPatternColor) root.style.setProperty('--cap-pat-color', a.capPatternColor);
     if (sk.fx) { root.dataset.fx = '1'; for (const [k, v] of Object.entries(sk.fx)) root.style.setProperty('--fx-' + k, v); }
     else delete root.dataset.fx;
     if (window.TimotheosAddons && TimotheosAddons.syncActiveSkinCss) TimotheosAddons.syncActiveSkinCss();
@@ -281,7 +301,23 @@
     else if (c.added) root.style.setProperty('--added', c.added);
     if (c.strong) { root.style.setProperty('--strong', c.strong); root.style.setProperty('--fn', c.strong); }
     if (c.sel) root.style.setProperty('--sel', c.sel);
-    root.style.setProperty('--vnum', c.vnum || sk.v.accent);
+    root.style.setProperty('--vnum', c.vnum || sk.accent || sk.v.accent);
+    const autoCol = a.autoModColor !== false;
+    root.dataset.autoModColor = autoCol ? '1' : '0';
+    const textBg = a.bgMode === 'color' ? a.bgColor : sk.v.textbg;
+    const adjCol = raw => (raw && autoCol && window.TimotheosColorAdjust)
+      ? (window.TimotheosColorAdjust.adjustColorForTheme(raw, !!sk.dark, textBg) || raw)
+      : raw;
+    if (c.modGreek) { root.dataset.modGreekColor = '1'; root.style.setProperty('--mod-greek-color', adjCol(c.modGreek)); }
+    else { delete root.dataset.modGreekColor; root.style.removeProperty('--mod-greek-color'); }
+    if (c.modHebrew) { root.dataset.modHebrewColor = '1'; root.style.setProperty('--mod-hebrew-color', adjCol(c.modHebrew)); }
+    else { delete root.dataset.modHebrewColor; root.style.removeProperty('--mod-hebrew-color'); }
+    const gd = Math.max(-4, Math.min(8, Number(a.greekSizeDelta) || 0));
+    const hd = Math.max(-4, Math.min(8, Number(a.hebrewSizeDelta) || 0));
+    if (gd) { root.dataset.greekDelta = '1'; root.style.setProperty('--greek-size-delta', gd + 'pt'); }
+    else { delete root.dataset.greekDelta; root.style.removeProperty('--greek-size-delta'); }
+    if (hd) { root.dataset.hebrewDelta = '1'; root.style.setProperty('--hebrew-size-delta', hd + 'pt'); }
+    else { delete root.dataset.hebrewDelta; root.style.removeProperty('--hebrew-size-delta'); }
     try { TimotheosLogo.sync(a.skin, sk.dark, sk.v.accent); } catch (e) { /* the icon stays as it was */ }
     root.style.setProperty('--textbg', a.bgMode === 'color' ? a.bgColor : sk.v.textbg);
     root.dataset.texture = a.texture;
@@ -303,12 +339,14 @@
     root.dataset.tb = a.tbMode;
     root.dataset.density = a.density;
     $('#statusbar').classList.toggle('hidden', !a.showStatus);
+    root.dataset.rounded = a.roundedWindow ? '1' : '0';
     greekHebrewFaces(a);
     if (window.refreshPaneLooks) window.refreshPaneLooks();
     if (window.applyZoom) window.applyZoom();
     if (window.applyLibSide) window.applyLibSide();
     if (window.TimotheosI18n) TimotheosI18n.apply(state.settings.lang || 'en');
     if (window.TimotheosSkins && TimotheosSkins.colors) TimotheosSkins.colors();   // the phone screens take the skin's colours (or keep their own)
+    if (window.TimotheosColorAdjust && TimotheosColorAdjust.refreshAll) TimotheosColorAdjust.refreshAll();
   }
 
   /** faces "TwGreek"/"TwHebrew" cover only Greek/Hebrew letters, so a Greek font can differ from the Latin one */
@@ -356,7 +394,15 @@
     const fi = m.querySelector('[data-act="fximport"]'); if (fi) fi.onclick = () => { closeMenus(); importMyFx(); };
   }
   function syncFormSafe() { try { syncForm(); } catch (e) { /* the Options form is not built yet */ } }
-  function setSkin(id) { pendingFx = null; A().skin = id; if (SKINS[id] && SKINS[id].uiStyle) A().uiStyle = SKINS[id].uiStyle; save({ theme: SKINS[id].dark ? 'dark' : 'light' }); store(); apply(); syncForm(); }
+  function setSkin(id) {
+    pendingFx = null;
+    A().skin = id;
+    if (SKINS[id] && SKINS[id].uiStyle) A().uiStyle = SKINS[id].uiStyle;
+    if (SKINS[id] && SKINS[id].winCtrlStyle) A().winCtrlStyle = SKINS[id].winCtrlStyle;
+    if (SKINS[id] && typeof SKINS[id].winCtrlBlend === 'boolean') A().winCtrlBlend = SKINS[id].winCtrlBlend;
+    if (SKINS[id] && typeof SKINS[id].capPattern === 'string') A().capPattern = SKINS[id].capPattern;
+    save({ theme: SKINS[id].dark ? 'dark' : 'light' }); store(); apply(); syncForm();
+  }
 
   /* ------------------------------------------------------------ panels menu */
   function syncDockToggles() {
@@ -457,23 +503,25 @@
     wirePanelsDlgChrome(m);
     const body = m.querySelector('.pm-dlg-body');
     const prevScroll = body ? body.scrollTop : 0;
+    const isExtraPanel = id => !!(window.TimotheosMultiPanels && TimotheosMultiPanels.isExtra(id));
     const kinds = [
       { id: 'newbv', title: 'Bible View', icon: 'bible', cap: 'bible', isNewBible: true },
-      ...TimotheosDock.panels().filter(p => !TimotheosDock.isBible(p.id)).map(p => Object.assign({}, p, { title: window.TimotheosI18n && TimotheosI18n.t ? TimotheosI18n.t(p.baseTitle || p.title) : (p.baseTitle || p.title) }))
+      { id: 'newbm', title: 'Book Module', icon: 'book', cap: 'lib', isNewBookMod: true },
+      ...TimotheosDock.panels().filter(p => !TimotheosDock.isBible(p.id) && !(TimotheosDock.isBookMod && TimotheosDock.isBookMod(p.id)) && !isExtraPanel(p.id)).map(p => Object.assign({}, p, { title: window.TimotheosI18n && TimotheosI18n.t ? TimotheosI18n.t(p.baseTitle || p.title) : (p.baseTitle || p.title) }))
     ];
     const spaces = TimotheosDock.findAvailableSpaces ? TimotheosDock.findAvailableSpaces() : [];
     const hasSpace = spaces.length > 0;
     const warn = hasSpace ? '' : `<div class="pm-warn" role="status"><div class="pm-warn-title">There is no more space available.</div><div class="pm-warn-sub">To make available space, turn on <b>Edit Layout</b> and move or resize some panels to open an empty space (at least 1&Prime; &times; 1&Prime;).</div></div>`;
     const isAlreadyOpen = k => {
-      if (k.isNewBible) return false;
+      if (k.isNewBible || k.isNewBookMod) return false;
       const loc = TimotheosDock.located && TimotheosDock.located(k.id);
       return !!(loc && !loc.hidden);
     };
     const rows = kinds.map(k => {
       const open = isAlreadyOpen(k);
-      const canDrag = hasSpace && !open;
-      const tip = open ? `${k.title} is already open — turn on Edit Layout to move it` : (hasSpace ? 'Click, hold, and drag onto an empty space' : 'No empty space available (at least 1\u2033 \u00d7 1\u2033 needed)');
-      return `<div class="pm-drag${canDrag ? '' : ' disabled'}" data-drag-kind="${esc(k.id)}" role="button" tabindex="${canDrag ? '0' : '-1'}" aria-disabled="${canDrag ? 'false' : 'true'}" title="${esc(tip)}"><span class="pm-grip">${TimotheosIcons.icon('grip', 14)}</span><span class="pic" style="color:var(--cap-${k.cap})">${TimotheosIcons.icon(k.icon, 15)}</span><span class="pm-lbl">${esc(k.title)}</span>${open ? '<span class="small">open</span>' : (hasSpace ? '<span class="small">drag</span>' : '')}</div>`;
+      const canDrag = hasSpace;
+      const tip = hasSpace ? (open ? `Drag onto an empty space to open another ${k.title}` : 'Click, hold, and drag onto an empty space') : 'No empty space available (at least 1\u2033 \u00d7 1\u2033 needed)';
+      return `<div class="pm-drag${canDrag ? '' : ' disabled'}" data-drag-kind="${esc(k.id)}" role="button" tabindex="${canDrag ? '0' : '-1'}" aria-disabled="${canDrag ? 'false' : 'true'}" title="${esc(tip)}"><span class="pm-grip">${TimotheosIcons.icon('grip', 14)}</span><span class="pic" style="color:var(--cap-${k.cap})">${TimotheosIcons.icon(k.icon, 15)}</span><span class="pm-lbl">${esc(k.title)}</span>${hasSpace ? `<span class="small">${open ? '+ new' : 'drag'}</span>` : ''}</div>`;
     }).join('');
     const detOn = TimotheosDock.getDetachMode ? TimotheosDock.getDetachMode() : false;
     const thumb = (lay) => TimotheosDock.thumbnailSvg ? TimotheosDock.thumbnailSvg(lay, { width: 32, height: 24 }) : TimotheosIcons.icon('layout', 15);
@@ -482,7 +530,7 @@
       return `<button class="laymenu-btn" data-preset="${id}">${thumb(p.layout)}<span class="laymenu-txt"><b>${esc(ttl)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
     }).join('');
     const savedObj = state.settings.savedLayouts || {};
-    const saved = Object.keys(savedObj).map(n => `<button class="laymenu-btn" data-saved="${esc(n)}">${thumb(savedObj[n])}<span class="laymenu-txt"><b>${esc(n)}</b></span></button>`).join('');
+    const saved = Object.keys(savedObj).map(n => `<div class="laymenu-row"><button class="laymenu-btn" data-saved="${esc(n)}">${thumb(savedObj[n])}<span class="laymenu-txt"><b>${esc(n)}</b></span></button><button type="button" class="laymenu-act" data-saved-ren="${esc(n)}" title="Rename “${esc(n)}”" aria-label="Rename ${esc(n)}">✎</button><button type="button" class="laymenu-act laymenu-del" data-saved-del="${esc(n)}" title="Remove “${esc(n)}”" aria-label="Remove ${esc(n)}">−</button></div>`).join('');
     body.innerHTML = `<div class="mh">Panels <span class="small">(click, hold &amp; drag)</span></div>${warn}${rows}
       <div class="msep"></div><div class="mh">Arranging</div>
       <button data-act="detach" class="${detOn ? 'on' : ''}">${TimotheosIcons.icon(detOn ? 'check' : 'detach', 15)}Edit Layout <span class="small">(leave empty spaces)</span></button>
@@ -497,13 +545,17 @@
       el.addEventListener('pointerdown', e => {
         if (!hasSpace || el.classList.contains('disabled')) return;
         const k = kindMap.get(el.dataset.dragKind);
-        if (!k || isAlreadyOpen(k) || !TimotheosDock.startMenuDrag) return;
+        if (!k || !TimotheosDock.startMenuDrag) return;
         TimotheosDock.startMenuDrag(e, {
           id: k.id, title: k.title, icon: k.icon, cap: k.cap,
           onDrop: async sp => {
             if (k.isNewBible) {
               const bid = (state.settings.views[state.active] || {}).bible || (state.modules.bibles[0] && state.modules.bibles[0].id);
               if (bid) await window.addView(bid, sp);
+            } else if (k.isNewBookMod) {
+              if (window.TimotheosNewBookModIn) await window.TimotheosNewBookModIn(sp);
+            } else if (isAlreadyOpen(k) && window.TimotheosMultiPanels && TimotheosMultiPanels.add) {
+              TimotheosMultiPanels.add(k.id, sp);
             } else {
               TimotheosDock.placeInSpace(k.id, sp, { onlyIfHidden: true });
             }
@@ -517,20 +569,57 @@
     body.querySelector('[data-act="clearall"]').onclick = () => { TimotheosDock.clearAll(); fillPanelsMenu(); };
     body.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { usePresetLayout(b.dataset.preset); fillPanelsMenu(); });
     body.querySelectorAll('[data-saved]').forEach(b => b.onclick = () => { useSavedLayout(b.dataset.saved); fillPanelsMenu(); });
+    body.querySelectorAll('[data-saved-ren]').forEach(b => b.onclick = e => { e.stopPropagation(); renameSavedLayout(b.dataset.savedRen); });
+    body.querySelectorAll('[data-saved-del]').forEach(b => b.onclick = e => { e.stopPropagation(); deleteSavedLayout(b.dataset.savedDel); });
     body.querySelector('[data-act="save"]').onclick = () => { saveLayoutAs(); };
+  }
+  function autoSaveCustomLayouts() {
+    return !(state && state.settings && state.settings.autoSaveCustomLayouts === false);
+  }
+  function layoutSnapshot() {
+    const st = TimotheosDock.state();
+    if (window.TimotheosPop && typeof TimotheosPop.snapshot === 'function') {
+      st.popWindows = TimotheosPop.snapshot();
+    }
+    return st;
+  }
+  function saveActiveCustomLayout(nextKey) {
+    if (!autoSaveCustomLayouts() || !window.TimotheosDock) return;
+    const cur = (state && state.settings && state.settings.activeLayoutKey) || '';
+    if (!cur.startsWith('saved:') || cur === nextKey) return;
+    const name = cur.slice(6);
+    const saved = state && state.settings && state.settings.savedLayouts;
+    if (!saved || !Object.prototype.hasOwnProperty.call(saved, name)) return;
+    const next = Object.assign({}, saved);
+    next[name] = layoutSnapshot();
+    save({ savedLayouts: next });
+    renderSavedLayouts();
   }
   function usePresetLayout(id) {
     if (!window.TimotheosDock) return;
+    saveActiveCustomLayout('preset:' + id);
     TimotheosDock.applyPreset(id);
     save({ activeLayoutKey: 'preset:' + id });
+    if (window.TimotheosPop && typeof TimotheosPop.syncForLayout === 'function') TimotheosPop.syncForLayout([]);
     renderLayoutStrip();
   }
   function useSavedLayout(name) {
     const all = (state && state.settings && state.settings.savedLayouts) || {};
     if (!window.TimotheosDock || !all[name]) return;
-    TimotheosDock.setLayout(all[name]);
+    saveActiveCustomLayout('saved:' + name);
+    const target = (state.settings && state.settings.savedLayouts && state.settings.savedLayouts[name]) || all[name];
+    TimotheosDock.setLayout(target);
     save({ activeLayoutKey: 'saved:' + name });
+    if (window.TimotheosPop && typeof TimotheosPop.syncForLayout === 'function') {
+      TimotheosPop.syncForLayout(Array.isArray(target && target.popWindows) ? target.popWindows : []);
+    }
     renderLayoutStrip();
+  }
+  function refreshLayoutMenus() {
+    renderSavedLayouts();
+    renderLayoutStrip();
+    const m = $('#layMenu');
+    if (m && !m.classList.contains('hidden')) fillPanelsMenu();
   }
   async function deleteSavedLayout(name) {
     const all = (state && state.settings && state.settings.savedLayouts) || {};
@@ -542,25 +631,60 @@
     const patch = { savedLayouts: next };
     if (state.settings.activeLayoutKey === 'saved:' + name) patch.activeLayoutKey = '';
     save(patch);
-    renderSavedLayouts();
-    renderLayoutStrip();
+    refreshLayoutMenus();
+    return true;
+  }
+  async function renameSavedLayout(oldName) {
+    const all = (state && state.settings && state.settings.savedLayouts) || {};
+    if (!Object.prototype.hasOwnProperty.call(all, oldName)) return false;
+    const p = TimotheosModules.modal('Rename layout', `<label class="field">New name for this layout <input id="layRenameInput" type="text" value="${esc(oldName)}"></label>`,
+      [{ label: 'Cancel', value: null }, { label: 'Rename', value: 'ok', primary: true }]);
+    setTimeout(() => { const inp = document.getElementById('layRenameInput'); if (inp) { inp.focus(); inp.select(); } }, 20);
+    const v = await p;
+    const newName = v === 'ok' ? (document.getElementById('layRenameInput') ? document.getElementById('layRenameInput').value.trim() : '') : '';
+    if (!newName || newName === oldName) return false;
+    if (Object.prototype.hasOwnProperty.call(all, newName)) {
+      if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash(`A layout named “${newName}” already exists.`);
+      return false;
+    }
+    const next = {};
+    for (const k of Object.keys(all)) next[k === oldName ? newName : k] = all[k];
+    const patch = { savedLayouts: next };
+    if (state.settings.activeLayoutKey === 'saved:' + oldName) patch.activeLayoutKey = 'saved:' + newName;
+    save(patch);
+    refreshLayoutMenus();
+    return true;
+  }
+  function reorderSavedLayouts(fromName, toName) {
+    if (!fromName || !toName || fromName === toName) return false;
+    const all = (state && state.settings && state.settings.savedLayouts) || {};
+    const keys = Object.keys(all);
+    const fromIdx = keys.indexOf(fromName);
+    const toIdx = keys.indexOf(toName);
+    if (fromIdx < 0 || toIdx < 0) return false;
+    keys.splice(fromIdx, 1);
+    keys.splice(toIdx, 0, fromName);
+    const next = {};
+    for (const k of keys) next[k] = all[k];
+    save({ savedLayouts: next });
+    refreshLayoutMenus();
     return true;
   }
   async function saveLayoutAs() {
     const name = await TimotheosModules.modal('Save layout', '<label class="field">Name of this layout <input id="layName" type="text" placeholder="e.g. Sermon preparation"></label>',
       [{ label: 'Cancel', value: null }, { label: 'Save', value: 'ok', primary: true }]).then(v => v && document.getElementById('layName').value.trim());
     if (!name) return;
-    const all = Object.assign({}, state.settings.savedLayouts || {}); all[name] = TimotheosDock.state();
+    const all = Object.assign({}, state.settings.savedLayouts || {}); all[name] = layoutSnapshot();
     save({ savedLayouts: all, activeLayoutKey: 'saved:' + name });
-    renderSavedLayouts();
-    renderLayoutStrip();
+    refreshLayoutMenus();
   }
   function renderSavedLayouts() {
     const ul = $('#savedLayouts'); if (!ul) return;
     const all = state.settings.savedLayouts || {};
     const thumb = lay => TimotheosDock.thumbnailSvg ? TimotheosDock.thumbnailSvg(lay, { width: 56, height: 42 }) : '';
-    ul.innerHTML = Object.keys(all).map(n => `<li>${thumb(all[n])}<span class="saved-name">${esc(n)}</span><button data-use="${esc(n)}">Use</button><button data-del="${esc(n)}" title="Delete this layout">×</button></li>`).join('');
+    ul.innerHTML = Object.keys(all).map(n => `<li>${thumb(all[n])}<span class="saved-name">${esc(n)}</span><button data-use="${esc(n)}">Use</button><button data-ren="${esc(n)}" title="Rename this layout">Rename</button><button data-del="${esc(n)}" title="Delete this layout">×</button></li>`).join('');
     ul.querySelectorAll('[data-use]').forEach(b => b.onclick = () => useSavedLayout(b.dataset.use));
+    ul.querySelectorAll('[data-ren]').forEach(b => b.onclick = () => renameSavedLayout(b.dataset.ren));
     ul.querySelectorAll('[data-del]').forEach(b => b.onclick = () => deleteSavedLayout(b.dataset.del));
   }
   function layoutStripPos() {
@@ -592,7 +716,7 @@
     const savedNames = Object.keys(savedObj);
     const savedTabs = savedNames.map(name => {
       const key = 'saved:' + name;
-      return `<button type="button" class="laytab${actKey === key ? ' on' : ''}" data-lkey="${esc(key)}" data-saved="${esc(name)}" title="Saved layout: ${esc(name)}">${esc(name)}</button>`;
+      return `<button type="button" class="laytab${actKey === key ? ' on' : ''}" draggable="true" data-lkey="${esc(key)}" data-saved="${esc(name)}" title="Saved layout: ${esc(name)} (drag to reorder · right-click to rename or remove)">${esc(name)}</button>`;
     });
     const activeSavedName = actKey.startsWith('saved:') ? actKey.slice(6) : '';
     const canRemove = savedNames.length > 0;
@@ -605,7 +729,56 @@
         <button type="button" class="laybtn" data-lact="pos" title="${esc(posLabels[pos] || 'Move layout strip')} (right-click for options)" aria-label="Move layout strip">⇄</button>
       </div>`;
     strip.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => usePresetLayout(b.dataset.preset));
-    strip.querySelectorAll('[data-saved]').forEach(b => b.onclick = () => useSavedLayout(b.dataset.saved));
+    let draggedSaved = null;
+    const closeLayCtx = () => { const old = document.getElementById('layTabCtx'); if (old) old.remove(); };
+    const openLayCtx = (name, x, y) => {
+      closeLayCtx();
+      const menu = document.createElement('div');
+      menu.id = 'layTabCtx';
+      menu.className = 'layctx';
+      menu.innerHTML = `<button type="button" data-cact="ren">✎ Rename “${esc(name)}”…</button><button type="button" data-cact="del">− Remove “${esc(name)}”…</button>`;
+      document.body.appendChild(menu);
+      const mr = menu.getBoundingClientRect();
+      menu.style.left = Math.max(6, Math.min(x, innerWidth - mr.width - 8)) + 'px';
+      menu.style.top = Math.max(6, Math.min(y, innerHeight - mr.height - 8)) + 'px';
+      menu.onclick = ev => {
+        const btn = ev.target.closest('button'); if (!btn) return;
+        closeLayCtx();
+        if (btn.dataset.cact === 'ren') renameSavedLayout(name);
+        else if (btn.dataset.cact === 'del') deleteSavedLayout(name);
+      };
+      const away = ev => { if (!menu.contains(ev.target)) { closeLayCtx(); document.removeEventListener('pointerdown', away, true); } };
+      setTimeout(() => document.addEventListener('pointerdown', away, true), 0);
+    };
+    strip.querySelectorAll('[data-saved]').forEach(b => {
+      b.onclick = () => useSavedLayout(b.dataset.saved);
+      b.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        openLayCtx(b.dataset.saved, e.clientX, e.clientY);
+      });
+      b.addEventListener('dragstart', e => {
+        draggedSaved = b.dataset.saved;
+        b.classList.add('dragging');
+        if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', draggedSaved); }
+      });
+      b.addEventListener('dragover', e => {
+        if (!draggedSaved || draggedSaved === b.dataset.saved) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        b.classList.add('drag-over');
+      });
+      b.addEventListener('dragleave', () => b.classList.remove('drag-over'));
+      b.addEventListener('drop', e => {
+        e.preventDefault();
+        b.classList.remove('drag-over');
+        const from = draggedSaved || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+        if (from && from !== b.dataset.saved) reorderSavedLayouts(from, b.dataset.saved);
+      });
+      b.addEventListener('dragend', () => {
+        draggedSaved = null;
+        strip.querySelectorAll('.laytab.dragging, .laytab.drag-over').forEach(el => el.classList.remove('dragging', 'drag-over'));
+      });
+    });
     strip.querySelector('[data-lact="add"]').onclick = () => saveLayoutAs();
     strip.querySelector('[data-lact="pos"]').onclick = () => setLayoutStripPos(nextPos);
     strip.querySelector('[data-lact="del"]').onclick = async () => {
@@ -838,11 +1011,16 @@
     if ($('#colAdded')) { $('#colAdded').value = a.colors.added || sk.added || sk.text; $('#colAdded').disabled = !!a.addedSameColor; }
     if ($('#optAddedSameColor')) $('#optAddedSameColor').checked = !!a.addedSameColor;
     $('#colStrong').value = a.colors.strong || sk.strong; $('#colSel').value = a.colors.sel || sk.sel;
+    if ($('#colModGreek')) $('#colModGreek').value = a.colors.modGreek || sk.text;
+    if ($('#colModHebrew')) $('#colModHebrew').value = a.colors.modHebrew || sk.text;
+    if ($('#optAutoModColor')) $('#optAutoModColor').checked = a.autoModColor !== false;
     $('#optCapColor').checked = a.capColor;
     $('#fontSize').value = state.settings.fontSize || 17; $('#fontSizeV').textContent = (state.settings.fontSize || 17) + ' px';
     $('#lineH').value = a.lineH; $('#lineHV').textContent = (+a.lineH).toFixed(2);
     $('#textWidth').value = String(a.textWidth);
     $('#useModFont').checked = a.useModFont;
+    if ($('#greekSizeDelta')) $('#greekSizeDelta').value = String(Number(a.greekSizeDelta) || 0);
+    if ($('#hebrewSizeDelta')) $('#hebrewSizeDelta').value = String(Number(a.hebrewSizeDelta) || 0);
     $('#uiSize').value = a.uiSize; $('#uiSizeV').textContent = a.uiSize + ' px';
     $('#paneSize').value = a.paneSize; $('#paneSizeV').textContent = a.paneSize + ' px';
     document.querySelectorAll('input[name="vnPos"]').forEach(r => { r.checked = r.value === (a.vnPos === 'hidden' ? 'hidden' : 'inline'); });   // the verses flow as paragraphs: no number column
@@ -853,14 +1031,196 @@
     if ($('#otqItalic')) $('#otqItalic').checked = !!a.otqItalic;
     document.querySelectorAll('input[name="tbMode"]').forEach(r => { r.checked = r.value === a.tbMode; });
     $('#density').value = a.density; $('#showStatus').checked = a.showStatus;
+    if ($('#roundedWindow')) $('#roundedWindow').checked = !!a.roundedWindow;
+    if ($('#nativeFrame')) $('#nativeFrame').checked = !!a.nativeFrame;
     if ($('#uiLang')) $('#uiLang').value = state.settings.lang || 'en';
     if ($('#uiStyleSel')) $('#uiStyleSel').value = a.uiStyle || 'classic';
+    if ($('#winCtrlBlend')) $('#winCtrlBlend').checked = !!a.winCtrlBlend;
+    fillWinCtrlGrid();
     if ($('#optLayoutStripPos')) $('#optLayoutStripPos').value = layoutStripPos();
+    if ($('#optAutoSaveLayouts')) $('#optAutoSaveLayouts').checked = autoSaveCustomLayouts();
     if ($('#optTreeAutoCollapse')) $('#optTreeAutoCollapse').checked = !!(state.settings && state.settings.treeAutoCollapse);
     if (window.TimotheosNet && TimotheosNet.syncUi) TimotheosNet.syncUi();
     if ($('#skinGrid').children.length) fillSkinGrid();
     syncWatchmakerForm();
     renderShortcutsEditor();
+  }
+
+  const WINCTRL_STYLES = [
+    ['classic', 'Classic'],
+    ['jewel', 'Jewel Dot Pills'],
+    ['underbar', 'Neon Underbar Glow'],
+    ['capsule', 'Gradient Accent Capsule'],
+    ['orbs', 'Jewel Traffic Orbs'],
+    ['bezel', 'Stained-Glass Bezel'],
+    ['menuonly', 'Menu · Minimal (⋮)'],
+    ['menuonly-orb', 'Menu · Jewel Orb'],
+    ['menuonly-diamond', 'Menu · Diamond Crest'],
+    ['menuonly-medallion', 'Menu · Gold Medallion'],
+    ['menuonly-bento', 'Menu · Bento Grid'],
+    ['menuonly-chevron', 'Menu · Chevron Drop'],
+    ['menuonly-sliders', 'Menu · Control Sliders'],
+    ['menuonly-bars', 'Menu · Staggered Bars'],
+    ['menuonly-glass', 'Menu · Split-Tone Glass'],
+  ];
+  function fillWinCtrlGrid() {
+    const g = $('#winCtrlGrid');
+    if (!g) return;
+    const a = ensure();
+    const cur = a.winCtrlStyle || 'classic';
+    const blend = !!a.winCtrlBlend;
+    g.dataset.winctrlBlend = blend ? '1' : '';
+    const dotsV = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="12" cy="19" r="2.3"/></svg>';
+    const minIc = '<svg width="10" height="10" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+    const maxIc = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+    const clsIc = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+    g.innerHTML = WINCTRL_STYLES.map(([id, label]) =>
+      `<button type="button" class="wccard${cur === id ? ' on' : ''}" data-wcstyle="${id}" role="radio" aria-checked="${cur === id}">` +
+        `<span class="wcprev" data-winctrl="${id}"${blend ? ' data-winctrl-blend="1"' : ''}>` +
+          `<span class="wcprev-tab">AMB</span>` +
+          `<span class="dbtns">` +
+            `<span class="dbtn dmore" data-act="more">${dotsV}</span>` +
+            `<span class="dbtn" data-act="min">${minIc}</span>` +
+            `<span class="dbtn" data-act="max">${maxIc}</span>` +
+            `<span class="dbtn" data-act="close">${clsIc}</span>` +
+          `</span>` +
+        `</span>` +
+        `<span class="wclbl">${esc(label)}</span>` +
+      `</button>`
+    ).join('');
+    g.querySelectorAll('.wccard').forEach(btn => {
+      btn.onclick = () => set({ winCtrlStyle: btn.dataset.wcstyle });
+    });
+    fillCapPatternGrid();
+    fillIconPackGrid();
+  }
+
+  const CAP_PATTERNS = [
+    ['none', 'None (Clean)', 'Default uncluttered panel title bar'],
+    ['pinstripes', 'Diagonal Pinstripes', 'Clean 45° architectural hairline hatching'],
+    ['dotmatrix', 'Micro Dot Matrix', 'Precision machined dot perforation'],
+    ['grip', 'Horizontal Grip', 'Refined horizontal pinstripe track'],
+    ['crosshatch', 'Diamond Crosshatch', 'Subtle woven linen diamond lattice'],
+    ['chevron', 'Carbon Chevron', 'Sleek micro-chevron twill weave'],
+    ['greekkey', 'Greek Key Fret', 'Subtle antique meander fretwork border'],
+    ['honeycomb', 'Micro-Hex Mesh', 'Crisp geometric hexagonal mesh'],
+    ['olivevine', 'Olive Branch Vine', 'Repeating Scripture-inspired olive leaves'],
+    ['waves', 'Ocean Waves', 'Serene overlapping Seigaiha wave arcs'],
+    ['mountains', 'Mountain Horizon', 'Layered monochrome mountain peaks'],
+    ['fern', 'Botanical Fern', 'Crisp repeating fine fern fronds'],
+    ['bamboo', 'Woven Bamboo', 'Organic natural basket-weave texture'],
+    ['river', 'River Ripples', 'Smooth undulating living-water currents'],
+    ['stars', 'Constellations', 'Subtle night-sky stars and lines'],
+    ['olive-right', 'Olive Branch (Right 25%)', 'Botanical olive sprig tucked at right corner'],
+    ['olive-twin', 'Olive Branch (Twin 25%)', 'Mirrored botanical olive sprigs at both corners'],
+    ['laurel-right', 'Engraved Laurel (Right 25%)', 'Classical bay-laurel sprig at right corner'],
+    ['fern-left', 'Fine Fern Frond (Left 25%)', 'Delicate tapering fern frond at left corner'],
+  ];
+  function fillCapPatternGrid() {
+    const g = $('#capPatternGrid');
+    if (!g) return;
+    const a = ensure();
+    const cur = a.capPattern || 'none';
+    const dotsV = '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="12" cy="19" r="2.3"/></svg>';
+    g.innerHTML = CAP_PATTERNS.map(([id, label, desc]) =>
+      `<button type="button" class="cpat-card${cur === id ? ' on' : ''}" data-cpat="${id}" role="radio" aria-checked="${cur === id}" title="${esc(desc)}">` +
+        `<span class="cpat-prev" data-cap-pat="${id}">` +
+          `<span class="cpat-tab">LIB</span>` +
+          `<span class="dcap-fill" aria-hidden="true"></span>` +
+          `<span class="cpat-dots">${dotsV}</span>` +
+        `</span>` +
+        `<span class="cpat-lbl">${esc(label)}</span>` +
+      `</button>`
+    ).join('');
+    g.querySelectorAll('.cpat-card').forEach(btn => {
+      btn.onclick = () => set({ capPattern: btn.dataset.cpat });
+    });
+    const colIn = $('#optCapPatColor'), colRst = $('#optCapPatColorReset');
+    const sk = SKINS[a.skin] || SKINS.parchment;
+    const curCol = a.capPatternColor || (sk && sk.v && (sk.v['cap-pat-color'] || sk.v.captext || sk.v.text)) || '#808080';
+    if (colIn) {
+      colIn.value = toHex6(curCol, '#808080');
+      if (!colIn._wired) {
+        colIn._wired = true;
+        colIn.oninput = () => set({ capPatternColor: colIn.value });
+      }
+    }
+    if (colRst && !colRst._wired) {
+      colRst._wired = true;
+      colRst.onclick = () => set({ capPatternColor: '' });
+    }
+  }
+
+  function fillIconPackGrid() {
+    const g = $('#iconPackGrid');
+    if (!g || !window.TimotheosIcons || typeof TimotheosIcons.listBuiltinPacks !== 'function') return;
+    const a = ensure();
+    const cur = a.iconPack || 'default';
+    const sample = ['bible', 'library', 'search', 'study', 'palette', 'gear'];
+    const packs = TimotheosIcons.listBuiltinPacks();
+    g.innerHTML = packs.map(p =>
+      `<button type="button" class="ipcard${cur === p.id ? ' on' : ''}" data-ipack="${esc(p.id)}" role="radio" aria-checked="${cur === p.id}" title="${esc(p.desc || '')}">` +
+        `<span class="ipprev">${sample.map(n => TimotheosIcons.previewIcon(p.id, n, 19)).join('')}</span>` +
+        `<span class="iplbl">${esc(p.name)}</span>` +
+        `<span class="ipdesc">${esc(p.desc || '')}</span>` +
+      `</button>`
+    ).join('');
+    g.querySelectorAll('.ipcard').forEach(btn => {
+      btn.onclick = () => set({ iconPack: btn.dataset.ipack });
+    });
+    const szIn = $('#optIconSize'), szVal = $('#optIconSizeV'), szRst = $('#optIconSizeReset');
+    const curSz = Math.max(14, Math.min(26, Number(a.iconSize) || 20));
+    if (szIn) {
+      szIn.value = String(curSz);
+      if (!szIn._wired) {
+        szIn._wired = true;
+        szIn.oninput = () => {
+          const v = Math.max(14, Math.min(26, Number(szIn.value) || 20));
+          if (szVal) szVal.textContent = v + 'px';
+          set({ iconSize: v });
+        };
+      }
+    }
+    if (szVal) szVal.textContent = curSz + 'px';
+    if (szRst && !szRst._wired) {
+      szRst._wired = true;
+      szRst.onclick = () => set({ iconSize: 20 });
+    }
+    const bdrChk = $('#optIconBorders'), bdrHint = $('#optIconBordersHint');
+    const isDefPack = cur === 'default';
+    if (bdrChk) {
+      bdrChk.checked = isDefPack ? true : !!a.iconBorders;
+      bdrChk.disabled = isDefPack;
+      if (!bdrChk._wired) {
+        bdrChk._wired = true;
+        bdrChk.onchange = () => set({ iconBorders: bdrChk.checked });
+      }
+    }
+    if (bdrHint) {
+      bdrHint.textContent = isDefPack
+        ? 'Always on for Timotheos Default'
+        : 'Applies globally across all panels';
+    }
+    const instBtn = $('#installIconPackBtn');
+    if (instBtn && !instBtn._wired) {
+      instBtn._wired = true;
+      instBtn.onclick = () => {
+        const b = document.getElementById('addonInstallBtn') || document.getElementById('installAddonBtn');
+        if (b) b.click();
+        else if (window.api && api.addonsInstallDialog) {
+          api.addonsInstallDialog().then(async r => {
+            if (r && r.ok && window.TimotheosAddons) { await TimotheosAddons.refresh(true); fillIconPackGrid(); }
+          });
+        }
+      };
+    }
+    const note = $('#iconPackAddonNote');
+    if (note && window.TimotheosAddons && typeof TimotheosAddons.list === 'function') {
+      const activeAddons = TimotheosAddons.list().filter(x => x && x.enabled && x.iconPack);
+      note.textContent = activeAddons.length
+        ? `3rd-party icon add-on active: ${activeAddons.map(x => (x.manifest && x.manifest.name) || x.id).join(', ')} (manage in Options → Add-ons)`
+        : 'Pick any built-in set above, or install a 3rd-party .tmx / SVG .zip pack.';
+    }
   }
 
   function set(patch, rerender) { Object.assign(A(), patch); store(); apply(); syncForm(); if (rerender) renderChapter(); }
@@ -904,10 +1264,15 @@
     if ($('#wmTbmDevMode')) $('#wmTbmDevMode').onchange = () => set({ wmTbmDevMode: $('#wmTbmDevMode').checked });
     const col = (id, k) => { $(id).oninput = () => { A().colors[k] = $(id).value; set({}); }; };
     col('#colWoj', 'woj'); if ($('#colAdded')) col('#colAdded', 'added'); col('#colVnum', 'vnum'); col('#colStrong', 'strong'); col('#colSel', 'sel');
+    if ($('#colModGreek')) col('#colModGreek', 'modGreek');
+    if ($('#colModHebrew')) col('#colModHebrew', 'modHebrew');
+    if ($('#optAutoModColor')) $('#optAutoModColor').onchange = () => set({ autoModColor: $('#optAutoModColor').checked });
+    if ($('#optAutoSaveLayouts')) $('#optAutoSaveLayouts').onchange = () => save({ autoSaveCustomLayouts: $('#optAutoSaveLayouts').checked });
     if ($('#optAddedSameColor')) $('#optAddedSameColor').onchange = () => set({ addedSameColor: $('#optAddedSameColor').checked });
     document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => { delete A().colors[b.dataset.reset]; set({}); });
     $('#optCapColor').onchange = () => set({ capColor: $('#optCapColor').checked });
     if ($('#uiStyleSel')) $('#uiStyleSel').onchange = () => set({ uiStyle: $('#uiStyleSel').value });
+    if ($('#winCtrlBlend')) $('#winCtrlBlend').onchange = () => set({ winCtrlBlend: $('#winCtrlBlend').checked });
     if ($('#uiLang')) {
       $('#uiLang').onchange = () => {
         save({ lang: $('#uiLang').value });
@@ -919,6 +1284,8 @@
     $('#fontText').onchange = () => set({ fontText: $('#fontText').value });
     $('#fontGreek').onchange = () => set({ fontGreek: $('#fontGreek').value });
     $('#fontHebrew').onchange = () => set({ fontHebrew: $('#fontHebrew').value });
+    if ($('#greekSizeDelta')) $('#greekSizeDelta').onchange = () => set({ greekSizeDelta: +$('#greekSizeDelta').value });
+    if ($('#hebrewSizeDelta')) $('#hebrewSizeDelta').onchange = () => set({ hebrewSizeDelta: +$('#hebrewSizeDelta').value });
     $('#fontUi').onchange = () => set({ fontUi: $('#fontUi').value });
     $('#fontSize').oninput = () => { save({ fontSize: +$('#fontSize').value }); set({}); };
     $('#lineH').oninput = () => set({ lineH: +$('#lineH').value });
@@ -936,6 +1303,20 @@
     document.querySelectorAll('input[name="tbMode"]').forEach(r => r.onchange = () => set({ tbMode: r.value }));
     $('#density').onchange = () => set({ density: $('#density').value });
     $('#showStatus').onchange = () => set({ showStatus: $('#showStatus').checked });
+    if ($('#roundedWindow')) $('#roundedWindow').onchange = () => {
+      const on = $('#roundedWindow').checked;
+      set({ roundedWindow: on });
+      if (window.TimotheosStudy && TimotheosStudy.flash) {
+        TimotheosStudy.flash(on ? 'Rounded window corners on (restart Timotheos for transparent outer corners)' : 'Rounded window corners off');
+      }
+    };
+    if ($('#nativeFrame')) $('#nativeFrame').onchange = () => {
+      const on = $('#nativeFrame').checked;
+      set({ nativeFrame: on });
+      if (window.TimotheosStudy && TimotheosStudy.flash) {
+        TimotheosStudy.flash(on ? 'Native Linux window decorations enabled (restart Timotheos to apply)' : 'Custom Timotheos window frame restored (restart Timotheos to apply)');
+      }
+    };
     wireSkinEditor();
     $('#optReset').onclick = async () => {
       const ok = await TimotheosModules.confirmBox('Reset appearance', 'Put the skin, fonts, colours, verse numbers and toolbar back to how Timotheos starts? Your modules, notes and layouts are not touched.');
@@ -1037,16 +1418,24 @@
     };
     window.addEventListener('timotheos:dock-change', () => { refreshOpenPanelsDlg(); broadcastPanelsState(); renderLayoutStrip(); });
     window.addEventListener('resize', () => { const m = $('#panelsMenu'); if (m && !m.classList.contains('hidden')) { clampPanelsDlg(m); refreshOpenPanelsDlg(); } });
+    document.documentElement.dataset.platform = /Android/i.test(navigator.userAgent) ? 'android' : (/Linux/i.test(navigator.userAgent) ? 'linux' : (/Mac/i.test(navigator.userAgent) ? 'darwin' : 'win32'));
+    if (window.api && api.onWindowState) {
+      api.onWindowState(st => {
+        if (!st) return;
+        document.documentElement.dataset.maximized = (st.maximized || st.fullScreen) ? '1' : '0';
+        if (st.nativeFrame != null) document.documentElement.dataset.nativeframe = st.nativeFrame ? '1' : '0';
+      });
+    }
     syncDockToggles();
     renderLayoutStrip();
   }
 
   /* ------------------------------------------------------------ Built-in Skin Editor */
   const SE_GROUPS = [
-    ['Window & Surfaces', [['bg', 'Window BG'], ['panel', 'Panel BG'], ['card', 'Card / Buttons'], ['line', 'Borders'], ['tool', 'Toolbar BG'], ['tooltext', 'Toolbar Text'], ['textbg', 'Reading BG']]],
+    ['Window & Surfaces', [['bg', 'Window BG'], ['panel', 'Panel BG'], ['card', 'Card / Buttons'], ['line', 'Borders'], ['tool', 'Toolbar BG'], ['tooltext', 'Toolbar Text'], ['icon-color', 'Toolbar Icons'], ['textbg', 'Reading BG']]],
     ['Text & Accents', [['text', 'Main Text'], ['muted', 'Muted Text'], ['heading', 'Headings'], ['accent', 'Accent'], ['accent-soft', 'Soft Accent'], ['sel', 'Selection']]],
     ['Bible & Study Marks', [['woj', 'Words of Jesus'], ['added', 'Added / Italics'], ['strong', "Strong's"], ['morph', 'Morphology'], ['fn', 'Footnotes']]],
-    ['Panel Captions', [['cap-bible', 'Bible'], ['cap-lib', 'Library'], ['cap-cmt', 'Commentary'], ['cap-dict', 'Dictionary'], ['cap-search', 'Search'], ['cap-study', 'My Study'], ['captext', 'Caption Text']]],
+    ['Panel Captions', [['cap-bible', 'Bible'], ['cap-lib', 'Library'], ['cap-cmt', 'Commentary'], ['cap-dict', 'Dictionary'], ['cap-search', 'Search'], ['cap-study', 'My Study'], ['captext', 'Caption Text'], ['cap-pat-color', 'Title-Bar Pattern']]],
     ['Scrollbars', [['sb-track', 'Track'], ['sb-thumb', 'Thumb'], ['sb-thumb-hover', 'Thumb Hover'], ['sb-thumb-active', 'Thumb Active']]]
   ];
   let seWired = false;
@@ -1113,6 +1502,13 @@
     if (!seDraft) return;
     const root = document.documentElement;
     root.dataset.theme = seDraft.dark ? 'dark' : 'light';
+    if (seDraft.winCtrlStyle) root.dataset.winctrl = seDraft.winCtrlStyle;
+    if (seDraft.winCtrlBlend) root.dataset.winctrlBlend = '1';
+    else delete root.dataset.winctrlBlend;
+    if (seDraft.capPattern && seDraft.capPattern !== 'none') root.dataset.capPat = seDraft.capPattern;
+    else delete root.dataset.capPat;
+    root.style.removeProperty('--icon-color');
+    root.style.removeProperty('--cap-pat-color');
     for (const [k, v] of Object.entries(seDraft.v)) root.style.setProperty('--' + k, v);
     if (root.classList.contains('sk') && window.TimotheosSkins && TimotheosSkins.previewCustom) {
       TimotheosSkins.previewCustom(seDraft);
@@ -1125,12 +1521,30 @@
     const groups = isPhone ? SE_GROUPS.slice(0, 3) : SE_GROUPS;
     host.innerHTML = groups.map(([title, items]) =>
       `<div class="se-group"><div class="se-gtitle">${esc(title)}</div><div class="se-grid">` +
-      items.map(([k, lbl]) => `<label class="se-item"><span>${esc(lbl)}</span><input type="color" data-sek="${k}" value="${toHex6(seDraft.v[k], '#808080')}"></label>`).join('') +
+      items.map(([k, lbl]) => {
+        const rawVal = k === 'icon-color'
+          ? (seDraft.v[k] || seDraft.v.tooltext || seDraft.v.text)
+          : k === 'cap-pat-color'
+            ? (seDraft.v[k] || A().capPatternColor || seDraft.v.captext || seDraft.v.text)
+            : seDraft.v[k];
+        const tip = k === 'icon-color'
+          ? ' title="Applies to tintable / monochrome icon sets (Default, Phosphor Duotone, Copperplate, Bold Solid Ink, Quill & Scroll, Blueprint)"'
+          : k === 'cap-pat-color'
+            ? ' title="Permanent tint for the monochrome Panel Title-Bar Pattern (stays across pattern changes until changed or reset)"'
+            : '';
+        return `<label class="se-item"${tip}><span>${esc(lbl)}</span><input type="color" data-sek="${k}" value="${toHex6(rawVal, '#808080')}"></label>`;
+      }).join('') +
       '</div></div>'
     ).join('');
     host.querySelectorAll('input[data-sek]').forEach(inp => {
       inp.oninput = () => {
         seDraft.v[inp.dataset.sek] = inp.value;
+        if (inp.dataset.sek === 'cap-pat-color') {
+          A().capPatternColor = inp.value;
+          store();
+          const colIn = $('#optCapPatColor');
+          if (colIn) colIn.value = inp.value;
+        }
         previewDraft();
       };
     });
@@ -1153,6 +1567,9 @@
         name: seEditId ? src.name : (src.name + ' Custom'),
         dark: !!src.dark,
         v: Object.assign({}, src.v),
+        winCtrlStyle: (seEditId && src.winCtrlStyle) || a.winCtrlStyle || 'classic',
+        winCtrlBlend: (seEditId && typeof src.winCtrlBlend === 'boolean') ? src.winCtrlBlend : !!a.winCtrlBlend,
+        capPattern: (seEditId && src.capPattern) || a.capPattern || 'none',
         wm: isPhone ? captureWmSnapshot(a) : (src.wm ? Object.assign({}, src.wm) : null)
       };
     }
@@ -1162,8 +1579,15 @@
         Object.entries(SKINS).filter(([, s]) => !s.fx).map(([id, s]) => `<option value="${esc(id)}">${esc(s.name)}</option>`).join('');
       sel.value = '';
     }
+    const cpSel = $('#seCapPattern');
+    if (cpSel) {
+      cpSel.innerHTML = CAP_PATTERNS.map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('');
+      cpSel.value = seDraft.capPattern || 'none';
+    }
     if ($('#seName')) $('#seName').value = seDraft.name;
     if ($('#seDark')) $('#seDark').checked = seDraft.dark;
+    if ($('#seWinCtrl')) $('#seWinCtrl').value = seDraft.winCtrlStyle || 'classic';
+    if ($('#seWinCtrlBlend')) $('#seWinCtrlBlend').checked = !!seDraft.winCtrlBlend;
     if ($('#seDelete')) $('#seDelete').classList.toggle('hidden', !seEditId);
     renderSeFields();
     ed.classList.remove('hidden');
@@ -1190,6 +1614,18 @@
       if (!id || !SKINS[id] || !seDraft) return;
       seDraft.v = Object.assign({}, SKINS[id].v);
       seDraft.dark = !!SKINS[id].dark;
+      if (SKINS[id].winCtrlStyle) {
+        seDraft.winCtrlStyle = SKINS[id].winCtrlStyle;
+        if ($('#seWinCtrl')) $('#seWinCtrl').value = seDraft.winCtrlStyle;
+      }
+      if (typeof SKINS[id].winCtrlBlend === 'boolean') {
+        seDraft.winCtrlBlend = SKINS[id].winCtrlBlend;
+        if ($('#seWinCtrlBlend')) $('#seWinCtrlBlend').checked = seDraft.winCtrlBlend;
+      }
+      if (typeof SKINS[id].capPattern === 'string') {
+        seDraft.capPattern = SKINS[id].capPattern;
+        if ($('#seCapPattern')) $('#seCapPattern').value = seDraft.capPattern;
+      }
       if ($('#seDark')) $('#seDark').checked = seDraft.dark;
       renderSeFields();
       previewDraft();
@@ -1198,6 +1634,21 @@
     if ($('#seDark')) $('#seDark').onchange = () => {
       if (!seDraft) return;
       seDraft.dark = $('#seDark').checked;
+      previewDraft();
+    };
+    if ($('#seWinCtrl')) $('#seWinCtrl').onchange = () => {
+      if (!seDraft) return;
+      seDraft.winCtrlStyle = $('#seWinCtrl').value;
+      previewDraft();
+    };
+    if ($('#seWinCtrlBlend')) $('#seWinCtrlBlend').onchange = () => {
+      if (!seDraft) return;
+      seDraft.winCtrlBlend = $('#seWinCtrlBlend').checked;
+      previewDraft();
+    };
+    if ($('#seCapPattern')) $('#seCapPattern').onchange = () => {
+      if (!seDraft) return;
+      seDraft.capPattern = $('#seCapPattern').value || 'none';
       previewDraft();
     };
     if ($('#seCancel')) $('#seCancel').onclick = () => closeSkinEditor(true);
@@ -1209,6 +1660,11 @@
       const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom';
       const id = seEditId || ('usr-' + slug + (a.customSkins['usr-' + slug] ? '-' + Date.now().toString(36).slice(-4) : ''));
       const saved = { name: name.slice(0, 48), dark: !!seDraft.dark, v: Object.assign({}, seDraft.v) };
+      if (!isPhone) {
+        saved.winCtrlStyle = ($('#seWinCtrl') && $('#seWinCtrl').value) || seDraft.winCtrlStyle || 'classic';
+        saved.winCtrlBlend = !!($('#seWinCtrlBlend') ? $('#seWinCtrlBlend').checked : seDraft.winCtrlBlend);
+        saved.capPattern = ($('#seCapPattern') && $('#seCapPattern').value) || seDraft.capPattern || 'none';
+      }
       if (isPhone) saved.wm = captureWmSnapshot(a);
       else if (seDraft.wm) saved.wm = Object.assign({}, seDraft.wm);
       a.customSkins[id] = saved;
@@ -1251,6 +1707,11 @@
       const a = ensure();
       const name = ($('#seName') && $('#seName').value.trim()) || 'Custom Skin';
       const obj = { format: 'timotheos-skin-v1', name, dark: !!seDraft.dark, v: seDraft.v };
+      if (!document.documentElement.classList.contains('sk')) {
+        obj.winCtrlStyle = ($('#seWinCtrl') && $('#seWinCtrl').value) || seDraft.winCtrlStyle || 'classic';
+        obj.winCtrlBlend = !!($('#seWinCtrlBlend') ? $('#seWinCtrlBlend').checked : seDraft.winCtrlBlend);
+        obj.capPattern = ($('#seCapPattern') && $('#seCapPattern').value) || seDraft.capPattern || 'none';
+      }
       if (document.documentElement.classList.contains('sk')) obj.wm = captureWmSnapshot(a);
       else if (seDraft.wm) obj.wm = seDraft.wm;
       const payload = JSON.stringify(obj, null, 2);
@@ -1280,8 +1741,13 @@
           const id = 'usr-' + slug + (a.customSkins['usr-' + slug] ? '-' + Date.now().toString(36).slice(-4) : '');
           const base = obj.dark ? SKINS.slate.v : SKINS.parchment.v;
           const cleanV = Object.assign({}, base);
-          for (const k of Object.keys(base)) if (typeof obj.v[k] === 'string' && obj.v[k].trim()) cleanV[k] = obj.v[k].trim();
+          for (const k of [...Object.keys(base), 'icon-color', 'cap-pat-color']) {
+            if (typeof obj.v[k] === 'string' && obj.v[k].trim()) cleanV[k] = obj.v[k].trim();
+          }
           const saved = { name, dark: !!obj.dark, v: cleanV };
+          if (typeof obj.winCtrlStyle === 'string' && obj.winCtrlStyle) saved.winCtrlStyle = obj.winCtrlStyle;
+          if (typeof obj.winCtrlBlend === 'boolean') saved.winCtrlBlend = obj.winCtrlBlend;
+          if (typeof obj.capPattern === 'string' && obj.capPattern) saved.capPattern = obj.capPattern;
           if (obj.wm && typeof obj.wm === 'object') saved.wm = Object.assign({}, obj.wm);
           a.customSkins[id] = saved;
           syncCustomSkins(a);
@@ -1505,6 +1971,8 @@
         if (msg.id === 'newbv') {
           const bid = (state.settings.views[state.active] || {}).bible || (state.modules.bibles[0] && state.modules.bibles[0].id);
           if (bid) await window.addView(bid, sps[0]);
+        } else if (msg.id === 'newbm') {
+          if (window.TimotheosNewBookModIn) await window.TimotheosNewBookModIn(sps[0]);
         } else {
           TimotheosDock.placeInSpace(msg.id, sps[0], { onlyIfHidden: true });
         }

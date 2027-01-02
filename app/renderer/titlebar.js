@@ -222,6 +222,15 @@
     if (drag) drag.ondblclick = () => { if (api.windowControl) api.windowControl('max'); };
   }
 
-  function init() { build(); wireKeys(); wireWinCtrls(); sync(); new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin', 'style'] }); }
+  function applyBuildTitle() {
+    const trk = window.TIMOTHEOS_BUILD && String(window.TIMOTHEOS_BUILD.track || '').toLowerCase();
+    if (trk !== 'timotheos-xpc') return;
+    const t = 'Timotheos XPC';
+    document.title = t;
+    const n = document.querySelector('#titlebar .tbname'); if (n) n.textContent = t;
+    const b = document.querySelector('#titlebar .brand'); if (b) b.title = t;
+  }
+
+  function init() { applyBuildTitle(); build(); wireKeys(); wireWinCtrls(); sync(); new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin', 'style'] }); }
   window.TimotheosTitlebar = { init, rebuild: build, sync, close };
 })();

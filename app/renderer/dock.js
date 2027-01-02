@@ -18,10 +18,12 @@
   let detachMode = false;            // when true: panel edges shrink independently & closing/moving leaves empty space open
   let snapGridMode = false;          // when true: dragging shows the 4x3 snap grid instead of smart empty-space/panel zones
   let maxed = null;                  // id of the panel whose group is maximized
+  const minimized = new Map();       // panel id -> collapse side ('left'|'right'|'top'|'bottom') for local panel minimize
   const ic = (n, s) => (typeof TimotheosIcons !== 'undefined' ? TimotheosIcons.icon(n, s) : '');
   const $ = s => document.querySelector(s);
   const clone = o => JSON.parse(JSON.stringify(o));
   const isBible = id => /^bv\d+$/.test(id);
+  const isBookMod = id => /^bm\d+$/.test(id);
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const A = (c, r, cs, rs, panels, active) => ({ x0: c, y0: r, x1: c + cs, y1: r + rs, panels, active: active || panels[0] });
   const EPS = 1e-3, MINW = 0.2, MINH = 0.25, MIN_SPACE_PX = 96; // 1 CSS inch = 96px
@@ -100,6 +102,8 @@
     out.hidden = keep(out.hidden);
     for (const id of PANELS.keys()) if (!seen.has(id)) { if (PANELS.get(id).startHidden) out.hidden.push(id); else placeHome(out, id, true); } // e.g. a panel new in this version, or a new Bible view (a panel that starts hidden waits in Layout & Panels)
     untab(out);
+    const docked = new Set(out.areas.flatMap(a => a.panels));
+    out.minimized = [...new Set(Array.isArray(out.minimized) ? out.minimized : [])].filter(id => docked.has(id)); // local panel minimize survives restarts and layout switches
     out.slots = Array.isArray(out.slots) ? out.slots.filter(s => s && s.x1 - s.x0 > EPS && s.y1 - s.y0 > EPS && !out.areas.some(a => hit(a, s))) : [];
     return out;
   }
@@ -595,13 +599,120 @@
   let view = { x: 0, y: 0, w: NC, h: NR };   // the part of the 4×3 area the shown areas are stretched over
   let groupEls = [], gutEls = [], cornerEls = [];
   const pct = (v, o, n) => ((v - o) / n * 100);
+  function minStripUnits() {
+    const grid = typeof document !== 'undefined' ? $('#grid') : null;
+    const gr = grid ? grid.getBoundingClientRect() : null;
+    const gw = (gr && gr.width > 120) ? gr.width : 1200;
+    const gh = (gr && gr.height > 120) ? gr.height : 800;
+    const isTouch = typeof document !== 'undefined' && (document.documentElement.classList.contains('mobile') || document.documentElement.classList.contains('tablet'));
+    const px = isTouch ? 32 : 26;
+    return { sw: Math.min(0.28, (px / gw) * view.w), sh: Math.min(0.28, (px / gh) * view.h) };
+  }
+
+  /** Compute non-destructive visual rectangles for locally minimized panels and their expanded neighbours. */
+  function computeMinimizedRects(areas, minMap, stripU) {
+    const sw = (stripU && stripU.sw) || 0.09;
+    const sh = (stripU && stripU.sh) || 0.1;
+    const rects = new Map();
+    for (const a of areas) rects.set(a, { x0: a.x0, y0: a.y0, x1: a.x1, y1: a.y1, minSide: null });
+    if (!minMap || !minMap.size) return rects;
+
+    const findSideNeighbors = (a, r, side) => {
+      const others = areas.filter(b => b !== a && !rects.get(b).minSide);
+      if (side === 'right') {
+        const ns = others.filter(b => { const rb = rects.get(b); return same(rb.x1, r.x0) && rb.y0 >= r.y0 - EPS && rb.y1 <= r.y1 + EPS && ovl(rb.y0, rb.y1, r.y0, r.y1) > EPS; });
+        const cov = ns.reduce((t, b) => t + (rects.get(b).y1 - rects.get(b).y0), 0);
+        return Math.abs(cov - (r.y1 - r.y0)) < 0.02 ? ns : null;
+      }
+      if (side === 'left') {
+        const ns = others.filter(b => { const rb = rects.get(b); return same(rb.x0, r.x1) && rb.y0 >= r.y0 - EPS && rb.y1 <= r.y1 + EPS && ovl(rb.y0, rb.y1, r.y0, r.y1) > EPS; });
+        const cov = ns.reduce((t, b) => t + (rects.get(b).y1 - rects.get(b).y0), 0);
+        return Math.abs(cov - (r.y1 - r.y0)) < 0.02 ? ns : null;
+      }
+      if (side === 'bottom') {
+        const ns = others.filter(b => { const rb = rects.get(b); return same(rb.y1, r.y0) && rb.x0 >= r.x0 - EPS && rb.x1 <= r.x1 + EPS && ovl(rb.x0, rb.x1, r.x0, r.x1) > EPS; });
+        const cov = ns.reduce((t, b) => t + (rects.get(b).x1 - rects.get(b).x0), 0);
+        return Math.abs(cov - (r.x1 - r.x0)) < 0.02 ? ns : null;
+      }
+      if (side === 'top') {
+        const ns = others.filter(b => { const rb = rects.get(b); return same(rb.y0, r.y1) && rb.x0 >= r.x0 - EPS && rb.x1 <= r.x1 + EPS && ovl(rb.x0, rb.x1, r.x0, r.x1) > EPS; });
+        const cov = ns.reduce((t, b) => t + (rects.get(b).x1 - rects.get(b).x0), 0);
+        return Math.abs(cov - (r.x1 - r.x0)) < 0.02 ? ns : null;
+      }
+      return null;
+    };
+
+    for (const [pid, prefSide] of minMap.entries()) {
+      const a = areas.find(x => x.panels && x.panels.includes(pid));
+      if (!a) continue;
+      const r = rects.get(a);
+      if (!r || r.minSide) continue;
+      const candidates = [];
+      if (prefSide) candidates.push(prefSide);
+      if (r.x0 < EPS) candidates.push('left');
+      if (r.x1 > NC - EPS) candidates.push('right');
+      if (r.y0 < EPS) candidates.push('top');
+      if (r.y1 > NR - EPS) candidates.push('bottom');
+      for (const s of ['right', 'left', 'bottom', 'top']) if (!candidates.includes(s)) candidates.push(s);
+      let chosen = null, ns = null;
+      for (const s of candidates) {
+        const hitNs = findSideNeighbors(a, r, s);
+        if (hitNs && hitNs.length) { chosen = s; ns = hitNs; break; }
+      }
+      if (!chosen) {
+        // Standalone panel (e.g. Detach mode with empty space around it): collapse toward its nearest outer edge
+        const w = r.x1 - r.x0, h = r.y1 - r.y0;
+        if (prefSide) chosen = prefSide;
+        else if (w > h * 1.4) chosen = r.y0 <= NR - r.y1 ? 'top' : 'bottom';
+        else chosen = r.x0 <= NC - r.x1 ? 'left' : 'right';
+      }
+      const effSw = Math.min(sw, (r.x1 - r.x0) * 0.45);
+      const effSh = Math.min(sh, (r.y1 - r.y0) * 0.45);
+      if (chosen === 'right') {
+        r.x0 = r.x1 - effSw;
+        if (ns) ns.forEach(b => { rects.get(b).x1 = r.x0; });
+      } else if (chosen === 'left') {
+        r.x1 = r.x0 + effSw;
+        if (ns) ns.forEach(b => { rects.get(b).x0 = r.x1; });
+      } else if (chosen === 'bottom') {
+        r.y0 = r.y1 - effSh;
+        if (ns) ns.forEach(b => { rects.get(b).y1 = r.y0; });
+      } else if (chosen === 'top') {
+        r.y1 = r.y0 + effSh;
+        if (ns) ns.forEach(b => { rects.get(b).y0 = r.y1; });
+      }
+      r.minSide = chosen;
+    }
+    return rects;
+  }
+
+  /** rebuild the in-memory minimized map from the layout's saved list */
+  function loadMin() { minimized.clear(); for (const id of (L && L.minimized) || []) minimized.set(id, null); }
+  /** write the in-memory minimized panels into the layout so they get saved */
+  function syncMin() { if (L) L.minimized = [...minimized.keys()]; }
+
+  function toggleMin(id) {
+    if (!id) return;
+    if (minimized.has(id)) {
+      minimized.delete(id);
+      render(); saveSoon();
+      return;
+    }
+    const at = locate(id);
+    if (!at || !at.area) return;
+    if (maxed && at.g.panels.includes(maxed)) maxed = null;
+    minimized.set(id, null);
+    render(); saveSoon();
+  }
+
   /** put every area and divider where the layout says (also while a divider is dragged) */
   function place() {
     const V = view;
-    for (const { el, a } of groupEls) {
+    for (const { el, a, r } of groupEls) {
+      const box = r || a;
       // Adjacent panels sit flush edge-to-edge with zero gap (the 6px divider stays centered on the shared seam)
-      Object.assign(el.style, { left: `${pct(a.x0, V.x, V.w)}%`, top: `${pct(a.y0, V.y, V.h)}%`,
-        width: `${(a.x1 - a.x0) / V.w * 100}%`, height: `${(a.y1 - a.y0) / V.h * 100}%` });
+      Object.assign(el.style, { left: `${pct(box.x0, V.x, V.w)}%`, top: `${pct(box.y0, V.y, V.h)}%`,
+        width: `${(box.x1 - box.x0) / V.w * 100}%`, height: `${(box.y1 - box.y0) / V.h * 100}%` });
     }
     for (const { el, a, xs, ys } of cornerEls) { el.style.left = `calc(${pct(a[xs], V.x, V.w)}% - 7px)`; el.style.top = `calc(${pct(a[ys], V.y, V.h)}% - 7px)`; }
     for (const gt of gutEls) {
@@ -633,9 +744,14 @@
   function openAddMenu(anchor, box) {
     document.querySelectorAll('.dadd-menu').forEach(x => x.remove());
     const isOpen = id => { const at = locate(id); return !!(at && !at.hidden); };
-    const kinds = [{ id: 'newbv', title: 'Bible View', open: false }, ...[...PANELS.values()].filter(p => !isBible(p.id)).map(p => ({ id: p.id, title: (window.TimotheosI18n && TimotheosI18n.t ? TimotheosI18n.t(p.baseTitle || p.title || p.id) : (p.baseTitle || p.title || p.id)), open: isOpen(p.id) }))];
+    const isExtra = id => !!(window.TimotheosMultiPanels && TimotheosMultiPanels.isExtra(id));
+    const kinds = [
+      { id: 'newbv', title: 'Bible View', open: false },
+      { id: 'newbm', title: 'Book Module', open: false },
+      ...[...PANELS.values()].filter(p => !isBible(p.id) && !isBookMod(p.id) && !isExtra(p.id)).map(p => ({ id: p.id, title: (window.TimotheosI18n && TimotheosI18n.t ? TimotheosI18n.t(p.baseTitle || p.title || p.id) : (p.baseTitle || p.title || p.id)), open: isOpen(p.id) }))
+    ];
     const m = document.createElement('div'); m.className = 'menu dadd-menu';
-    m.innerHTML = kinds.map(k => `<button type="button" data-id="${k.id}"${k.open ? ' disabled class="dim" title="Already open — turn on Edit Layout to move it"' : ''}>${esc(k.title)}${k.open ? ' <span class="small">(open)</span>' : ''}</button>`).join('');
+    m.innerHTML = kinds.map(k => `<button type="button" data-id="${k.id}" title="${k.open ? 'Open another ' + esc(k.title) + ' panel here' : 'Add ' + esc(k.title) + ' here'}">${esc(k.title)}${k.open ? ' <span class="small">(+ new)</span>' : ''}</button>`).join('');
     document.body.appendChild(m);
     const r = anchor.getBoundingClientRect();
     m.style.left = Math.max(4, Math.min(r.left, window.innerWidth - m.offsetWidth - 4)) + 'px';
@@ -647,8 +763,11 @@
     setTimeout(() => { document.addEventListener('mousedown', away, true); document.addEventListener('keydown', key, true); }, 0);
     m.querySelectorAll('button:not([disabled])').forEach(b => b.onclick = async () => {
       off();
-      if (b.dataset.id === 'newbv') { if (window.TimotheosNewViewIn) await window.TimotheosNewViewIn(box); }
-      else placeInSpace(b.dataset.id, box, { onlyIfHidden: true });
+      const id = b.dataset.id;
+      if (id === 'newbv') { if (window.TimotheosNewViewIn) await window.TimotheosNewViewIn(box); }
+      else if (id === 'newbm') { if (window.TimotheosNewBookModIn) await window.TimotheosNewBookModIn(box); }
+      else if (isOpen(id) && window.TimotheosMultiPanels && TimotheosMultiPanels.add) { TimotheosMultiPanels.add(id, box); }
+      else placeInSpace(id, box, { onlyIfHidden: true });
     });
     const f = m.querySelector('button:not([disabled])'); if (f) f.focus();
   }
@@ -663,6 +782,8 @@
       const x = Math.min(...shown.map(a => a.x0)), y = Math.min(...shown.map(a => a.y0));
       view = { x, y, w: Math.max(...shown.map(a => a.x1)) - x, h: Math.max(...shown.map(a => a.y1)) - y };
     } else view = { x: 0, y: 0, w: NC, h: NR };
+    const effRects = (!maxed && !focusMode && minimized.size) ? computeMinimizedRects(shown, minimized, minStripUnits()) : null;
+    const isMinArea = a => !!(effRects && effRects.get(a) && effRects.get(a).minSide);
     const activeSlots = (!maxed && !focusMode && Array.isArray(L.slots)) ? L.slots.filter(s => !shown.some(a => hit(a, s))) : [];
     if (activeSlots.length) {
       for (const sp of activeSlots) {
@@ -727,22 +848,30 @@
       }
     }
     for (const a of shown) {
-      const el = groupEl(a, { area: true });
-      grid.appendChild(el); groupEls.push({ el, a });
+      const eff = effRects ? effRects.get(a) : null;
+      const el = groupEl(a, { area: true, minSide: eff ? eff.minSide : null });
+      grid.appendChild(el); groupEls.push({ el, a, r: eff || a });
     }
-    // a divider sits on every edge two areas share; in detachMode dragging inward shrinks only the side dragged into
-    for (const a of shown) for (const b of shown) {
-      if (a !== b && same(a.x1, b.x0) && ovl(a.y0, a.y1, b.y0, b.y1) > EPS) addGut(grid, a, b, true);
-      if (a !== b && same(a.y1, b.y0) && ovl(a.x0, a.x1, b.x0, b.x1) > EPS) addGut(grid, a, b, false);
-    }
-    if (!maxed) for (const a of shown) { // edges that face empty space (and outer borders when detachMode is on) can be dragged too
-      const touching = (e, f) => shown.some(b => b !== a && (f === 'x1' ? same(b.x0, a.x1) && ovl(a.y0, a.y1, b.y0, b.y1) > EPS : f === 'x0' ? same(b.x1, a.x0) && ovl(a.y0, a.y1, b.y0, b.y1) > EPS : f === 'y1' ? same(b.y0, a.y1) && ovl(a.x0, a.x1, b.x0, b.x1) > EPS : same(b.y1, a.y0) && ovl(a.x0, a.x1, b.x0, b.x1) > EPS));
-      for (const f of ['x0', 'x1', 'y0', 'y1']) {
-        const bound = f === 'x0' ? a.x0 < EPS : f === 'x1' ? a.x1 > NC - EPS : f === 'y0' ? a.y0 < EPS : a.y1 > NR - EPS;
-        if ((!bound || detachMode) && !touching(a, f)) addFreeGut(grid, a, f);
+    // a divider sits on every edge two non-minimized areas share; in detachMode dragging inward shrinks only the side dragged into
+    if (!effRects) {
+      for (const a of shown) for (const b of shown) {
+        if (a !== b && same(a.x1, b.x0) && ovl(a.y0, a.y1, b.y0, b.y1) > EPS) addGut(grid, a, b, true);
+        if (a !== b && same(a.y1, b.y0) && ovl(a.x0, a.x1, b.x0, b.x1) > EPS) addGut(grid, a, b, false);
+      }
+      if (!maxed) for (const a of shown) { // edges that face empty space (and outer borders when detachMode is on) can be dragged too
+        const touching = (e, f) => shown.some(b => b !== a && (f === 'x1' ? same(b.x0, a.x1) && ovl(a.y0, a.y1, b.y0, b.y1) > EPS : f === 'x0' ? same(b.x1, a.x0) && ovl(a.y0, a.y1, b.y0, b.y1) > EPS : f === 'y1' ? same(b.y0, a.y1) && ovl(a.x0, a.x1, b.x0, b.x1) > EPS : same(b.y1, a.y0) && ovl(a.x0, a.x1, b.x0, b.x1) > EPS));
+        for (const f of ['x0', 'x1', 'y0', 'y1']) {
+          const bound = f === 'x0' ? a.x0 < EPS : f === 'x1' ? a.x1 > NC - EPS : f === 'y0' ? a.y0 < EPS : a.y1 > NR - EPS;
+          if ((!bound || detachMode) && !touching(a, f)) addFreeGut(grid, a, f);
+        }
+      }
+      if (!maxed) for (const a of shown) if (a.panels.some(isBible)) for (const ys of ['y0', 'y1']) for (const xs of ['x0', 'x1']) addCorner(grid, a, xs, ys);
+    } else {
+      for (const a of shown) if (!isMinArea(a)) for (const b of shown) if (!isMinArea(b)) {
+        if (a !== b && same(a.x1, b.x0) && ovl(a.y0, a.y1, b.y0, b.y1) > EPS) addGut(grid, a, b, true);
+        if (a !== b && same(a.y1, b.y0) && ovl(a.x0, a.x1, b.x0, b.x1) > EPS) addGut(grid, a, b, false);
       }
     }
-    if (!maxed) for (const a of shown) if (a.panels.some(isBible)) for (const ys of ['y0', 'y1']) for (const xs of ['x0', 'x1']) addCorner(grid, a, xs, ys);
     place();
     document.querySelectorAll('.dfloat').forEach(f => f.remove());
     L.floats.forEach((f, fi) => {
@@ -775,8 +904,12 @@
     div.style.setProperty('--cap', `var(--cap-${act.cap})`);
     div.classList.toggle('zoomable', !!(opts.zoomable && opts.zoomable(act0)));
     div.classList.toggle('isbv', isBible(act0));
+    div.classList.toggle('isbm', isBookMod(act0));
     div.classList.toggle('solo', ids.length === 1);
     if (maxed && ids.includes(maxed)) div.classList.add('max');
+    if (where.minSide) {
+      div.classList.add('dmin', (where.minSide === 'left' || where.minSide === 'right') ? 'dmin-v' : 'dmin-h', 'dmin-' + where.minSide);
+    }
     const tabs = ids.map(id => {
       const p = PANELS.get(id);
       return `<button class="dtab${id === act0 ? ' on' : ''}" data-id="${id}" style="--tc: var(--cap-${p.cap})" title="${esc(p.title)}">${ic(p.icon, 15)}<span>${esc(p.title)}</span></button>`;
@@ -784,25 +917,50 @@
     const hasBv = ids.some(isBible);
     const bvId = hasBv ? (isBible(act0) ? act0 : ids.find(isBible)) : null;
     const bvIdx = bvId ? +bvId.slice(2) : -1;
+    const hasBm = ids.some(isBookMod);
+    const bmId = hasBm ? (isBookMod(act0) ? act0 : ids.find(isBookMod)) : null;
+    const bmIdx = bmId ? +bmId.slice(2) : -1;
     const isMob = typeof document !== 'undefined' && document.documentElement.classList.contains('mobile');
+    const minArrow = { left: '▸', right: '◂', top: '▾', bottom: '▴' }[where.minSide] || '▸';
     div.innerHTML = `<header class="dcap${detachMode ? ' movable' : ''}">
         ${detachMode ? `<span class="dgrip">${ic('grip', 14)}</span>` : ''}
         <div class="dtabs">${tabs}</div>
         ${hasBv ? (isMob ? (window.TimotheosNav ? `<span class="dnav">${TimotheosNav.barHtml()}</span>` : '') : `<button type="button" class="bvbible" data-a="bible" data-bv-idx="${bvIdx}" title="Click to choose another Bible for this view · double-click to rename this view">${esc(PANELS.get(bvId).title)}</button>`) : ''}
+        ${hasBm ? `<button type="button" class="bmbible" data-bm-idx="${bmIdx}" title="Click to choose another book module for this panel">${esc(PANELS.get(bmId).title)}</button>` : ''}
+        <span class="dcap-fill" aria-hidden="true"></span>
         <span class="dbtns">
           <button class="dbtn" data-act="skin" title="This panel's own fonts and colours">${ic('palette', 14)}</button>
           <button class="dbtn dzoom" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">${ic('textDown', 15)}</button>
           <button class="dbtn dzoom" data-act="zoom+" title="Larger (Ctrl + mouse wheel up)">${ic('textUp', 15)}</button>
           <button class="dbtn" data-act="float" title="${where.float ? 'Dock again' : 'Float as a window'}">${ic(where.float ? 'dockIn' : 'float', 14)}</button>
-          ${where.float ? '' : `<button class="dbtn" data-act="max" title="${div.classList.contains('max') ? 'Restore' : 'Maximize'}">${ic(div.classList.contains('max') ? 'restore' : 'max', 14)}</button>`}
           ${opts.canPop && opts.canPop(act0) ? `<button class="dbtn" data-act="pop" title="Pop out into its own window (move it anywhere on the screen)">${ic('detach', 14)}</button>` : ''}
-          <button class="dbtn dmore" data-act="more" title="More: fonts and colours, size, float, maximize">${ic('dots', 14)}</button>
-          <button class="dbtn" data-act="close" title="Close (reopen from the Panels menu)">${ic('close', 14)}</button>
-        </span></header><div class="dbody"></div>`;
+          ${typeof document !== 'undefined' && document.documentElement.classList.contains('popwin') ? `<button class="dbtn" data-act="redock" title="Dock back into main window">${ic('dockIn', 14)}</button>` : ''}
+          <button class="dbtn dmore" data-act="more" title="Panel options: text size, fonts and colours, float, minimize, maximize" aria-label="Panel options"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>
+          ${where.float ? '' : `<button class="dbtn" data-act="min" title="Minimize panel" aria-label="Minimize panel"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`}
+          ${where.float ? '' : `<button class="dbtn" data-act="max" title="${div.classList.contains('max') ? 'Restore' : 'Maximize'}" aria-label="${div.classList.contains('max') ? 'Restore' : 'Maximize'}">${ic(div.classList.contains('max') ? 'restore' : 'max', 13)}</button>`}
+          <button class="dbtn" data-act="close" title="Close (reopen from the Panels menu)" aria-label="Close">${ic('close', 13)}</button>
+        </span>
+        ${typeof document !== 'undefined' && document.documentElement.classList.contains('popwin') ? `<span class="tb-winctrls nophone" aria-label="Window controls">
+          <button type="button" class="tb-wc" data-wc="min" title="Minimize" aria-label="Minimize"><svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M1.5 5.5h8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></button>
+          <button type="button" class="tb-wc" data-wc="max" title="Maximize / Restore" aria-label="Maximize"><svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><rect x="1.75" y="1.75" width="7.5" height="7.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.25"/></svg></button>
+          <button type="button" class="tb-wc tb-wc-close" data-wc="close" title="Close" aria-label="Close"><svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><path d="M2 2l7 7M9 2l-7 7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg></button>
+        </span>` : ''}</header><div class="dbody"></div>${where.minSide ? `<button type="button" class="dmin-bar" title="Click to restore ${esc(act.title)}" aria-label="Restore ${esc(act.title)}"><span class="dmin-ic" aria-hidden="true">${minArrow}</span><span class="dmin-lbl">${esc(act.title)}</span></button>` : ''}`;
     const body = div.querySelector('.dbody');
-    for (const id of ids) { const p = PANELS.get(id); body.appendChild(p.el); p.el.classList.toggle('hidden', id !== act0); }
+    for (const id of ids) { const p = PANELS.get(id); if (p.el.dataset.puiBorrowed !== '1') { body.appendChild(p.el); p.el.classList.toggle('hidden', id !== act0); } }
+    const minBar = div.querySelector('.dmin-bar');
+    if (minBar) minBar.addEventListener('click', e => { e.stopPropagation(); toggleMin(act0); });
     div.querySelector('.dcap').addEventListener('pointerdown', e => { if (detachMode || div.classList.contains('dfloat')) startDrag(e, div, g); });   // docked panels move only while Edit Layout is on; a floating window always moves by its title bar
-    div.querySelector('.dcap').addEventListener('dblclick', e => { if (!e.target.closest('.dbtn, .bvbible, .bvrename')) toggleFloat(g.active); });
+    div.querySelector('.dcap').addEventListener('dblclick', e => {
+      if (e.target.closest('.dbtn, .tb-wc, .bvbible, .bmbible, .bvrename')) return;
+      if (document.documentElement.classList.contains('popwin')) { if (window.api && api.windowControl) api.windowControl('max'); return; }
+      toggleFloat(g.active);
+    });
+    div.querySelectorAll('.dcap .tb-wc').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation();
+      if (window.api && api.windowControl) api.windowControl(b.dataset.wc);
+    }));
+    const bmBtn = div.querySelector('.dcap .bmbible');
+    if (bmBtn) bmBtn.addEventListener('click', e => { e.stopPropagation(); if (window.TimotheosBookViews && TimotheosBookViews.openModulePicker) TimotheosBookViews.openModulePicker(+bmBtn.dataset.bmIdx, bmBtn); });
     div.querySelectorAll('.dtab').forEach(b => b.addEventListener('click', () => activate(b.dataset.id)));
     div.querySelectorAll('.dbtn').forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.act;
@@ -810,8 +968,10 @@
       if (a === 'more') return moreMenu(div, b);
       if (a === 'skin') { if (opts.onSkin) opts.onSkin(act0, b); return; }
       if (a === 'pop') { if (opts.onPop) opts.onPop(act0); return; }
+      if (a === 'redock') { if (window.TimotheosPop && TimotheosPop.dockBack) TimotheosPop.dockBack(); return; }
       if (a === 'float') toggleFloat(act0);
       if (a === 'zoom-' || a === 'zoom+') { if (opts.onZoom) opts.onZoom(act0, a === 'zoom+' ? 1 : -1); }
+      if (a === 'min') { toggleMin(act0); return; }
       if (a === 'max') { maxed = maxed && ids.includes(maxed) ? null : act0; render(); }
     }));
     fitWatch(div);
@@ -1017,7 +1177,7 @@
   }
 
   function startDrag(e, groupDiv, g) {
-    if (e.button !== 0 || e.target.closest('.dbtn') || e.target.closest('.dnav') || e.target.closest('.bvbible') || e.target.closest('.bvrename')) return;
+    if (e.button !== 0 || e.target.closest('.dbtn') || e.target.closest('.dnav') || e.target.closest('.bvbible') || e.target.closest('.bmbible') || e.target.closest('.bvrename')) return;
     if (drag) cancelDrag();
     e.preventDefault();
     const tab = e.target.closest('.dtab');
@@ -1231,6 +1391,7 @@
   function activate(id) {
     const at = locate(id); if (!at || at.hidden) return;
     at.g.active = id;
+    if (minimized.has(id)) { minimized.delete(id); render(); saveSoon(); if (opts.onActivate) opts.onActivate(id); return; }
     // switch tabs without rebuilding (keeps scroll positions and focus)
     const grpEl = [...document.querySelectorAll('.dgroup')].find(x => x.querySelector(`[data-panel="${id}"]`));
     if (grpEl) {
@@ -1239,8 +1400,11 @@
       grpEl.style.setProperty('--cap', `var(--cap-${PANELS.get(id).cap})`);
       grpEl.classList.toggle('zoomable', !!(opts.zoomable && opts.zoomable(id)));
       grpEl.classList.toggle('isbv', isBible(id));
+      grpEl.classList.toggle('isbm', isBookMod(id));
       const bvb = grpEl.querySelector('.dcap .bvbible');
       if (bvb && isBible(id)) { bvb.dataset.bvIdx = String(+id.slice(2)); bvb.textContent = PANELS.get(id).title; }
+      const bmb = grpEl.querySelector('.dcap .bmbible');
+      if (bmb && isBookMod(id)) { bmb.dataset.bmIdx = String(+id.slice(2)); bmb.textContent = PANELS.get(id).title; }
     } else render();
     saveSoon();
     if (opts.onActivate) opts.onActivate(id);
@@ -1344,12 +1508,84 @@
   }
   function moreMenu(div, b) {
     document.querySelectorAll('.dmoremenu').forEach(m => m.remove());
-    const m = document.createElement('div'); m.className = 'menu dmoremenu';
-    const items = [...div.querySelectorAll(':scope > .dcap .dbtns .dbtn')].filter(x => !['more', 'close'].includes(x.dataset.act));
-    m.innerHTML = items.map(x => `<button data-act="${x.dataset.act}">${x.innerHTML}<span>${esc(x.title.replace(/\s*\(.*\)$/, ''))}</span></button>`).join('');
+    const m = document.createElement('div'); m.className = 'menu dmoremenu dmore-opt-a';
+    const byAct = {};
+    div.querySelectorAll(':scope > .dcap .dbtns .dbtn').forEach(x => { byAct[x.dataset.act] = x; });
+    const activeTab = div.querySelector(':scope > .dcap .dtab.on');
+    const actId = activeTab ? activeTab.dataset.id : '';
+    const zoomPct = () => {
+      try {
+        if (actId && actId.startsWith('bv') && typeof state !== 'undefined' && state.views) {
+          const v = state.views[+actId.slice(2)];
+          if (v && v.zoom) return Math.round(v.zoom * 100) + '%';
+        }
+        if (window.TimotheosOptions && TimotheosOptions.appearance) {
+          const z = (TimotheosOptions.appearance().zoom || {})[actId];
+          if (z) return Math.round(z * 100) + '%';
+        }
+      } catch (_) {}
+      return '100%';
+    };
+    const tile = (act, label, extraCls) => {
+      const x = byAct[act];
+      if (!x) return '';
+      const shortLbl = label || x.title.replace(/\s*\(.*\)$/, '');
+      const cls = extraCls ? `dm-tile ${extraCls}` : 'dm-tile';
+      return `<button type="button" class="${cls}" data-act="${act}" title="${esc(x.title)}">${x.innerHTML}<span>${esc(shortLbl)}</span></button>`;
+    };
+    const isMenuOnly = typeof document !== 'undefined' && String(document.documentElement.dataset.winctrl || '').startsWith('menuonly');
+    const actTiles = [
+      tile('skin', 'Style'),
+      tile('float', byAct.float && /Dock/i.test(byAct.float.title) ? 'Dock' : 'Float'),
+      tile('pop', 'Pop'),
+      tile('redock', 'Dock back'),
+    ].filter(Boolean).join('');
+    const winTiles = isMenuOnly ? [
+      tile('min', 'Min'),
+      tile('max', byAct.max && /Restore/i.test(byAct.max.title) ? 'Restore' : 'Max'),
+      tile('close', 'Close', 'dm-close'),
+    ].filter(Boolean).join('') : '';
+    const editLayoutBtn =
+      `<button type="button" class="dm-row-btn${detachMode ? ' on' : ''}" data-act="editlayout" title="${detachMode ? 'Turn off Edit Layout mode' : 'Turn on Edit Layout mode to move or resize panels freely'}">` +
+        `${ic(detachMode ? 'check' : 'detach', 13)}<span>Edit Layout</span>` +
+        (detachMode ? `<em class="dm-badge">ON</em>` : '') +
+      `</button>`;
+    const hideZoom = isBible(actId) || actId === 'par' || /^par\d+$/.test(actId);
+    m.innerHTML =
+      (hideZoom ? '' :
+        `<div class="dm-zoom-bar">` +
+          `<button type="button" class="dm-step" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">A−</button>` +
+          `<span class="dm-zval">${zoomPct()}</span>` +
+          `<button type="button" class="dm-step" data-act="zoom+" title="Larger (Ctrl + mouse wheel up)">A+</button>` +
+        `</div>`) +
+      (actTiles ? `<div class="dm-strip">${actTiles}</div>` : '') +
+      editLayoutBtn +
+      (winTiles ? `<div class="dm-sep"></div><div class="dm-strip dm-strip-win">${winTiles}</div>` : '');
     document.body.appendChild(m);
     const r = b.getBoundingClientRect(); m.style.position = 'fixed'; m.style.top = Math.round(r.bottom + 2) + 'px'; m.style.left = Math.round(Math.max(4, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 4))) + 'px'; m.style.zIndex = 300;
-    m.addEventListener('click', e => { const it = e.target.closest('[data-act]'); if (!it) return; m.remove(); const src = div.querySelector(`:scope > .dcap .dbtn[data-act="${it.dataset.act}"]`); if (src) src.click(); });
+    m.addEventListener('click', e => {
+      const it = e.target.closest('[data-act]'); if (!it) return;
+      const act = it.dataset.act;
+      if (act === 'editlayout') {
+        const on = toggleDetachMode();
+        const chk = document.getElementById('optDetachEdges');
+        if (chk) chk.checked = on;
+        if (window.TimotheosStudy && TimotheosStudy.flash) {
+          TimotheosStudy.flash(on ? 'Edit Layout ON — drag any panel title bar or edge to arrange' : 'Edit Layout OFF');
+        }
+        m.remove();
+        return;
+      }
+      const src = div.querySelector(`:scope > .dcap .dbtn[data-act="${act}"]`);
+      if (act === 'zoom-' || act === 'zoom+') {
+        if (src) src.click();
+        const zv = m.querySelector('.dm-zval');
+        if (zv) zv.textContent = zoomPct();
+        return;
+      }
+      m.remove();
+      if (src) src.click();
+    });
     if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, b, () => m.remove());
     setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', off, true); } }, true), 0);
   }
@@ -1376,6 +1612,104 @@
   /** reserve an exact empty space for the next newly added panel (e.g. a dragged Bible View) */
   function setNextRect(sp) {
     nextAddRect = sp ? { x0: +sp.x0, y0: +sp.y0, x1: +sp.x1, y1: +sp.y1 } : null;
+  }
+
+  function areaRectOf(id) {
+    if (!L) return null;
+    const at = locate(id);
+    if (!at || at.hidden || at.float) return null;
+    const a = L.areas[at.ai];
+    return a ? { x0: a.x0, y0: a.y0, x1: a.x1, y1: a.y1 } : null;
+  }
+
+  function findFreeRect(orig) {
+    if (!L || !orig) return null;
+    const r = { x0: +orig.x0, y0: +orig.y0, x1: +orig.x1, y1: +orig.y1 };
+    if (!(r.x1 > r.x0 && r.y1 > r.y0)) return null;
+    if (!L.areas.some(a => hit(a, r))) return r;
+    const spaces = findAvailableSpaces();
+    const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+    const oArea = (r.x1 - r.x0) * (r.y1 - r.y0);
+    let best = null, bestScore = 0;
+    for (const sp of spaces) {
+      const ix = Math.max(0, Math.min(r.x1, sp.x1) - Math.max(r.x0, sp.x0));
+      const iy = Math.max(0, Math.min(r.y1, sp.y1) - Math.max(r.y0, sp.y0));
+      const ov = (ix * iy) / (oArea || 1);
+      const hasCenter = cx >= sp.x0 && cx <= sp.x1 && cy >= sp.y0 && cy <= sp.y1;
+      if ((hasCenter || ov >= 0.45) && ov > bestScore) { best = sp; bestScore = ov; }
+    }
+    return best ? { x0: best.x0, y0: best.y0, x1: best.x1, y1: best.y1 } : null;
+  }
+
+  function askPlaceRect(title, icon) {
+    if (!L) return Promise.resolve(null);
+    if (placeAsk) { placeAsk.close(false); }
+    const tmpId = '__redock_tmp__';
+    const V = view;
+    const wb = $('#workbench').getBoundingClientRect(); const ratio = wb.height > 0 ? wb.height / wb.width : 0.62;
+    const mw = Math.min(460, innerWidth - 60), mh = Math.max(160, Math.min(300, Math.round(mw * ratio)));
+    const nameOf = a => a.panels.filter(x => PANELS.has(x)).map(x => PANELS.get(x).title).join(', ');
+    const spaces = findAvailableSpaces();
+    const order = [];
+    for (const sp of spaces) order.push({ space: sp });
+    const sides = a => (wOf(a) * (wb.width / V.w) >= hOf(a) * (wb.height / V.h)) ? ['right', 'left', 'bottom', 'top'] : ['bottom', 'top', 'right', 'left'];
+    L.areas.forEach((a, i) => { for (const z of sides(a)) order.push({ areaIndex: i, zone: z }); });
+    let pick = null; for (const t of order) { const sim = computeSmartDrop(L, tmpId, t, true); if (sim) { pick = { t, sim }; break; } }
+    const box = r => `left:${pct(r.x0, V.x, V.w)}%;top:${pct(r.y0, V.y, V.h)}%;width:${(r.x1 - r.x0) / V.w * 100}%;height:${(r.y1 - r.y0) / V.h * 100}%`;
+    const back = document.createElement('div'); back.className = 'placeback';
+    back.innerHTML = `<div class="placedlg" role="dialog" aria-modal="true" aria-labelledby="placeT">
+      <h3 id="placeT">${TimotheosIcons ? TimotheosIcons.icon(icon || 'layout', 17) : ''} Where should ${esc(title || 'this panel')} dock?</h3>
+      <p class="small">Its original space is no longer empty. Click an empty space or a panel to split it, then <b>Dock here</b>.</p>
+      <div class="placemap" style="width:${mw}px;height:${mh}px">
+        ${L.areas.map((a, i) => `<div class="pm-area" data-ai="${i}" style="${box(a)}"><span>${esc(nameOf(a))}</span></div>`).join('')}
+        ${spaces.map((sp, i) => `<div class="pm-space" data-si="${i}" style="${box(sp)}"><span>Empty space</span></div>`).join('')}
+        <div class="pm-new hidden"><span>${esc(title || 'Panel')}</span></div>
+      </div>
+      <p class="pm-where small" aria-live="polite"></p>
+      <div class="pm-btns"><button type="button" class="pill" data-a="cancel">Cancel</button><button type="button" class="pill primary" data-a="ok">Dock here</button></div>
+    </div>`;
+    document.body.appendChild(back);
+    const map = back.querySelector('.placemap'), nw = back.querySelector('.pm-new'), where = back.querySelector('.pm-where'), okB = back.querySelector('[data-a="ok"]');
+    const sideWord = { left: 'left half', right: 'right half', top: 'upper half', bottom: 'lower half' };
+    const describe = t => t.space ? 'an empty space' : `the ${sideWord[t.zone]} of ${nameOf(L.areas[t.areaIndex])}`;
+    const paint = (pk, hover) => {
+      if (!pk) { nw.classList.add('hidden'); where.textContent = 'There is no room to split: make an empty space first (Edit Layout).'; okB.disabled = true; return; }
+      nw.setAttribute('style', box(pk.sim.rect)); nw.classList.remove('hidden'); nw.classList.toggle('hov', !!hover);
+      where.innerHTML = `${esc(title || 'Panel')} goes in ${esc(describe(pk.t))}.`; okB.disabled = false;
+    };
+    const targetAt = e => {
+      const sp = e.target.closest('.pm-space'); if (sp) return { space: spaces[+sp.dataset.si] };
+      const ar = e.target.closest('.pm-area'); if (!ar) return null;
+      const r = ar.getBoundingClientRect(); const dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5;
+      return { areaIndex: +ar.dataset.ai, zone: Math.abs(dx) * r.width >= Math.abs(dy) * r.height ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'top' : 'bottom') };
+    };
+    const simOf = t => { const sim = t && computeSmartDrop(L, tmpId, t, true); return sim ? { t, sim } : null; };
+    map.addEventListener('pointermove', e => { const h = simOf(targetAt(e)); if (h) paint(h, true); else paint(pick); });
+    map.addEventListener('pointerleave', () => paint(pick));
+    map.addEventListener('click', e => { const h = simOf(targetAt(e)); if (h) { pick = h; paint(pick); } });
+    paint(pick);
+    return new Promise(res => {
+      const close = ok => {
+        document.removeEventListener('keydown', onKey, true);
+        back.remove();
+        placeAsk = null;
+        if (!ok || !pick) return res(null);
+        const lay = pick.sim.layout;
+        lay.areas = lay.areas.filter(a => !(a.panels.length === 1 && a.panels[0] === tmpId));
+        L = lay;
+        maxed = null;
+        if (focusMode) focusMode = false;
+        commit();
+        const r = pick.sim.rect;
+        res({ x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 });
+      };
+      const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); close(false); } else if (e.key === 'Enter' && !okB.disabled) { e.preventDefault(); close(true); } };
+      placeAsk = { close };
+      document.addEventListener('keydown', onKey, true);
+      back.addEventListener('click', e => { if (e.target === back) close(false); });
+      back.querySelector('[data-a="cancel"]').onclick = () => close(false);
+      okB.onclick = () => close(true);
+    });
   }
 
   /** place an existing panel kind into an exact empty space without moving or resizing any other panel */
@@ -1423,9 +1757,15 @@
     if (L) commit();
   }
   function retitle(id, title) {
-    const p = PANELS.get(id); if (!p) return; if (!p.baseTitle) p.baseTitle = p.title; const same = p.title === title; p.title = title; p.dynamicTitle = title !== p.baseTitle; if (same) return;
+    const p = PANELS.get(id); if (!p) return; if (!p.baseTitle) p.baseTitle = p.title; p.title = title; p.dynamicTitle = title !== p.baseTitle;
     document.querySelectorAll(`.dtab[data-id="${id}"]`).forEach(b => { const sp = b.querySelector('span'); if (sp) sp.textContent = title; b.title = title + ' — drag to move'; });
     if (isBible(id)) document.querySelectorAll(`.dcap .bvbible[data-bv-idx="${+id.slice(2)}"]`).forEach(b => { b.textContent = title; });
+    if (isBookMod(id)) {
+      document.querySelectorAll(`.dcap .bmbible[data-bm-idx="${+id.slice(2)}"]`).forEach(b => { b.textContent = title; });
+      const grp = p.el && p.el.closest && p.el.closest('.dgroup');
+      const bmb = grp && grp.querySelector('.dcap .bmbible');
+      if (bmb) bmb.textContent = title;
+    }
   }
 
   /** Bible views side by side (cols) or one under another (rows), inside the space they now take */
@@ -1452,7 +1792,7 @@
 
   function commit() { render(); saveSoon(); }
   let saveT = null;
-  function saveSoon() { record(); clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; if (opts.onSave && L) opts.onSave(clone(L)); }, 100); }
+  function saveSoon() { syncMin(); record(); clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; if (opts.onSave && L) opts.onSave(clone(L)); }, 100); }
 
   /* ---- undo / redo of layout changes (0.6.122). Changes coming within 0.4 s of each other are one step. The app adds its
    * own part (the Bible views) through opts.snapshot / opts.restore, so a closed Bible view comes back with its Bible. ---- */
@@ -1474,7 +1814,7 @@
     restoring = true;
     try {
       if (opts.restore && sn.x) await opts.restore(sn.x);
-      L = normalize(sn.L); maxed = null; focusMode = false; render();
+      L = normalize(sn.L); maxed = null; focusMode = false; loadMin(); render();
       clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; if (opts.onSave && L) opts.onSave(clone(L)); }, 100);
     } finally { restoring = false; }
     baseline();
@@ -1494,6 +1834,16 @@
     L.hidden = L.hidden.map(ren);
     if (maxed) maxed = ren(maxed);
     void n;   // the last panel element (bv<n-1>) is no longer in the layout; the app removes it next
+  }
+  function closeBookModView(i, n) {
+    if (!L) return;
+    detach('bm' + i, true);
+    if (maxed === 'bm' + i) maxed = null;
+    const ren = id => { const m = /^bm(\d+)$/.exec(id); return m && +m[1] > i ? 'bm' + (+m[1] - 1) : id; };
+    for (const g of [...L.areas, ...L.floats]) { g.panels = g.panels.map(ren); g.active = ren(g.active); }
+    L.hidden = L.hidden.map(ren);
+    if (maxed) maxed = ren(maxed);
+    void n;
   }
   function flush() {
     if (saveT) { clearTimeout(saveT); saveT = null; if (opts.onSave && L) opts.onSave(clone(L)); }
@@ -1634,15 +1984,15 @@
     L.floats = [];
     L.slots = [];
     L.hidden = [...hid];
-    maxed = null; focusMode = false;
+    maxed = null; focusMode = false; minimized.clear();
     commit();
   }
 
   function applyPreset(name) {
     const p = PRESETS[name]; if (!p) return;
-    L = normalize(p.layout); maxed = null; focusMode = false; commit();
+    L = normalize(p.layout); maxed = null; focusMode = false; loadMin(); commit();
   }
-  function setLayout(lay) { L = normalize(lay); maxed = null; focusMode = false; commit(); }
+  function setLayout(lay) { L = normalize(lay); maxed = null; focusMode = false; loadMin(); commit(); }
 
   function setDetachMode(on) {
     detachMode = !!on;
@@ -1664,20 +2014,23 @@
     snapGridMode = !!opts.snapGrid;
     detachMode = !!opts.detachMode;
     holder = document.createElement('div'); holder.id = 'dholder'; holder.hidden = true; document.body.appendChild(holder);
-    L = normalize(layout);
+    L = normalize(layout); loadMin();
     render(); baseline();
-    window.addEventListener('resize', () => document.querySelectorAll('.dfloat').forEach(clampFloat));
+    window.addEventListener('resize', () => {
+      document.querySelectorAll('.dfloat').forEach(clampFloat);
+      if (minimized.size && !maxed && !focusMode) render();
+    });
   }
 
   const apiObj = {
-    init, register, add, remove, retitle, render, show, askPlace, hide, activate, toggleFloat, toggleFocus, applyPreset, setLayout, isVisible, arrangeBible,
+    init, register, add, remove, retitle, render, show, askPlace, hide, activate, toggleFloat, toggleMin, toggleFocus, applyPreset, setLayout, isVisible, arrangeBible,
     setDetachMode, toggleDetachMode, getDetachMode, setSnapGrid, toggleSnapGrid, getSnapGrid,
-    setNextRect, placeInSpace, startMenuDrag, clearAll, setBlueprintGrid, openLayoutDesigner, createBlueprintSlots,
-    undo, redo, canUndo, canRedo, closeBibleView, flush, resetHistory: baseline,
+    setNextRect, placeInSpace, areaRectOf, findFreeRect, askPlaceRect, startMenuDrag, clearAll, setBlueprintGrid, openLayoutDesigner, createBlueprintSlots,
+    undo, redo, canUndo, canRedo, closeBibleView, closeBookModView, flush, resetHistory: baseline,
     rectOf: id => { const p = PANELS.get(id); const g = p && p.el.closest('.dgroup'); return g ? g.getBoundingClientRect() : null; },
     thumbnailSvg, findEmptySpaces: () => findEmptySpaces(L ? L.areas : []),
     findAvailableSpaces,
-    panels: () => [...PANELS.values()], panel: id => PANELS.get(id), state: () => clone(L), located: id => locate(id), PRESETS, isBible,
+    panels: () => [...PANELS.values()], panel: id => PANELS.get(id), state: () => clone(L), located: id => locate(id), PRESETS, isBible, isBookMod,
     get focus() { return focusMode; },
     get detachMode() { return detachMode; },
     get snapGrid() { return snapGridMode; }
@@ -1687,7 +2040,7 @@
     module.exports = {
       NC, NR, EPS, MINW, MINH, MIN_SPACE_PX, PRESETS,
       normalize, untab, findEmptySpaces, filterSpacesByMinPx, createBlueprintSlots, fitGrid, detachPanelFromLayout, fillHole,
-      computeSmartDrop, computeGridDrop, thumbnailSvg
+      computeSmartDrop, computeGridDrop, computeMinimizedRects, thumbnailSvg
     };
   }
 })();

@@ -224,16 +224,15 @@
     return true;
   }
   function navPillMenu() {
-    const speaking = !!(window.TimotheosSpeech && TimotheosSpeech.isSpeaking());
+    const barsHidden = root.classList.contains('sk-baroff');
     const bmOn = !!(window.TimotheosSkins && TimotheosSkins.WM && TimotheosSkins.WM.cfg().bibleMode);
     const s = sheet(`<div class="rows">
-      <button type="button" class="prr" data-pm="read">${ic('speaker', 20)}<span>${speaking ? 'Stop reading aloud' : 'Read aloud'}</span></button>
+      ${lastBook && lastBook.id ? `<button type="button" class="prr" data-pm="lastbook">${ic('book', 20)}<span>${esc(lastBook.title || 'Last book')}</span><small>Return to book</small></button>` : ''}
       <button type="button" class="prr" data-pm="biblemode">${ic('book', 20)}<span>Quiet Time Mode: ${bmOn ? 'On' : 'Off'}</span><small>${bmOn ? 'Notifications silenced — tap to turn off' : 'Silence interruptions during quiet time'}</small></button>
+      <button type="button" class="prr" data-pm="bars">${ic('eye', 20)}<span>${barsHidden ? 'Show navigation bars' : 'Hide navigation bars'}</span></button>
       <button type="button" class="prr" data-pm="view">${ic('text', 20)}<span>Reading view</span><small>text size, paragraphs, Strong’s, colours</small></button>
       <button type="button" class="prr" data-pm="tv">${ic('eye', 20)}<span>Present to TV</span><small>show active verse on Smart TV</small></button>
       <button type="button" class="prr" data-pm="bible">${ic('book', 20)}<span>Choose Bible</span><small>${esc(bibleAbbr())}</small></button>
-      <button type="button" class="prr" data-pm="library">${ic('library', 20)}<span>Library</span></button>
-      ${lastBook && lastBook.id ? `<button type="button" class="prr" data-pm="lastbook">${ic('book', 20)}<span>${esc(lastBook.title || 'Last book')}</span><small>Return to book</small></button>` : ''}
       <button type="button" class="prr" data-pm="go">${ic('search', 20)}<span>Go to verse…</span></button>
       <button type="button" class="prr" data-pm="search">${ic('search', 20)}<span>Search</span></button>
       <button type="button" class="prr" data-pm="opts">${ic('gear', 20)}<span>Options</span></button>
@@ -241,13 +240,12 @@
     s.onclick = e => {
       const b = e.target.closest('[data-pm]'); if (!b) return;
       const a = b.dataset.pm; closeSheet();
-      if (a === 'read') readHere();
+      if (a === 'lastbook') setTimeout(() => openLastBook(), 60);
       else if (a === 'biblemode') { if (window.TimotheosSkins && TimotheosSkins.toggleBibleMode) TimotheosSkins.toggleBibleMode(); }
+      else if (a === 'bars') { if (window.PUI_bars) window.PUI_bars(!barsHidden); }
       else if (a === 'view') setTimeout(() => readingSheet(), 60);
       else if (a === 'tv') setTimeout(() => { if (window.TimotheosTv) TimotheosTv.openModal(); }, 60);
       else if (a === 'bible') setTimeout(() => chooseBible(), 60);
-      else if (a === 'library') setTimeout(() => library(), 60);
-      else if (a === 'lastbook') setTimeout(() => openLastBook(), 60);
       else if (a === 'go') setTimeout(() => goSheetGrid(), 60);
       else if (a === 'search') setTimeout(() => search(), 60);
       else if (a === 'opts') runCommand('options');
@@ -679,7 +677,7 @@
     for (const q of [...new Set([word, w.lemma].filter(x => x && x.length >= 2))]) {
       const res = await api.wordLookup(q, true).catch(() => []);
       for (const r of res || []) {
-        if (r.kind !== 'dictionary' || cards.length >= lim || given.has(r.id)) continue; const h = r.hits[0]; const key = r.id + '|' + h.id; if (seen.has(key)) continue; seen.add(key);
+        if (r.kind !== 'dictionary' || cards.length >= lim || given.has(r.id)) continue; const h = r.hits[0]; const key = r.id + '|' + h.id; if (seen.has(key)) continue; seen.add(key); given.add(r.id);
         const t = await api.bookTopic(r.id, h.id).catch(() => null);
         cards.push({ k: r.title || r.abbr, sub: (t && t.subject) || h.subject, html: t ? sanitize(t.html) : '', id: r.id, tid: h.id, find: q, approx: !h.exact });
       }

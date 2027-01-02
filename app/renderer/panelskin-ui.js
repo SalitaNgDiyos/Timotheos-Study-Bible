@@ -72,6 +72,44 @@
       ${row('color', 'Text')}${row('btn', 'Buttons &amp; icons')}${row('tab', 'Tab name')}${row('head', 'Headings &amp; titles')}${row('note', 'Notes, hints &amp; field labels')}${row('vnum', 'Verse numbers')}${row('link', 'Verse links')}${row('bg', 'Page Background Color')}
       <div class="swrow"><button type="button" class="pskdef" title="This panel goes back to the colours of the skin">Default Colors</button></div>`, m => {
       m.classList.add('pskmenu');
+      const grp = (btn && btn.closest && btn.closest('.dgroup')) || (document.querySelector(`.dtab[data-id="${id}"]`) && document.querySelector(`.dtab[data-id="${id}"]`).closest('.dgroup'));
+      requestAnimationFrame(() => {
+        if (!m.isConnected) return;
+        const vw = innerWidth, vh = innerHeight, w = m.offsetWidth, h = m.offsetHeight, gap = 8;
+        let left = null, top = null;
+        if (grp) {
+          const gr = grp.getBoundingClientRect();
+          if (gr.width > 0 && gr.height > 0) {
+            if (gr.top - gap - h >= 4) {
+              top = gr.top - gap - h;
+              left = Math.max(4, Math.min(gr.left, vw - w - 4));
+            } else if (gr.left - gap - w >= 4) {
+              left = gr.left - gap - w;
+              top = Math.max(4, Math.min(gr.top, vh - h - 4));
+            } else if (gr.right + gap + w <= vw - 4) {
+              left = gr.right + gap;
+              top = Math.max(4, Math.min(gr.top, vh - h - 4));
+            } else if (gr.bottom + gap + h <= vh - 4) {
+              top = gr.bottom + gap;
+              left = Math.max(4, Math.min(gr.left, vw - w - 4));
+            }
+          }
+        }
+        if (left === null || top === null) {
+          const visBtn = (btn && btn.getBoundingClientRect && btn.getBoundingClientRect().width > 0)
+            ? btn
+            : (grp && grp.querySelector(':scope > .dcap .dmore'));
+          if (visBtn) {
+            const br = visBtn.getBoundingClientRect();
+            left = Math.max(4, Math.min(br.right - w, vw - w - 4));
+            top = Math.max(4, Math.min(br.bottom + 4, vh - h - 4));
+          }
+        }
+        if (left !== null && top !== null) {
+          m.style.left = Math.round(left) + 'px';
+          m.style.top = Math.round(top) + 'px';
+        }
+      });
       const sc = m.querySelector('.pskscale'); sc.oninput = () => { m.querySelector('.pskpct').textContent = sc.value + '%'; set(id, 'scale', +sc.value === 100 ? null : +sc.value / 100); };
       m.querySelector('.psktextfont').onchange = e => set(id, 'font', e.target.value || null);
       m.querySelector('.pskuifont').onchange = e => set(id, 'uiFont', e.target.value || null);

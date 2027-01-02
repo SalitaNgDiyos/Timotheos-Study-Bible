@@ -70,18 +70,28 @@
   let timer = 0, lastSeen = null, refs = [], reader = () => api.clipRead(), myCopy = '';
   function setClipmon(on) { const c = ccfg(); c.on = on; save({ clipmon: c }); if (on) startClip(); else stopClip(); flash(on ? 'Clipboard monitor on: copy text with Bible references in any program' : 'Clipboard monitor off'); syncMenu(); }
   function startClip() { stopClip(); lastSeen = null; timer = setInterval(poll, 1200); poll(); }
-  function stopClip() { clearInterval(timer); timer = 0; }
-  async function poll() {
-    let t = ''; try { t = (await reader()) || ''; } catch (e) { return; }
-    if (lastSeen === null) { lastSeen = t; return; }
+  function stopClip() {
+    clearInterval(timer); timer = 0;
+    if (window.api && api.clipClose) api.clipClose().catch(() => {});
+  }
+  async function poll(pushedText) {
+    let t = '';
+    if (typeof pushedText === 'string') t = pushedText;
+    else { try { t = (await reader()) || ''; } catch (e) { return; } }
+    if (lastSeen === null && typeof pushedText !== 'string') { lastSeen = t; return; }
     if (t === lastSeen) return; lastSeen = t;
     if (!t.trim() || t === myCopy) return;
     const found = await api.findRefs(t).catch(() => []); if (!found.length) return;
     refs = found.slice(0, 60); await renderClip();
   }
+  function clipThemeVars() {
+    const cs = getComputedStyle(document.documentElement);
+    const keys = ['--bg', '--panel', '--card', '--line', '--text', '--muted', '--accent', '--accent-soft', '--woj', '--added', '--tool', '--tooltext', '--font-text', '--font-ui'];
+    const vars = {};
+    for (const k of keys) vars[k] = cs.getPropertyValue(k).trim();
+    return vars;
+  }
   async function renderClip() {
-    let box = $('#clipwin');
-    if (!box) { box = document.createElement('div'); box.id = 'clipwin'; box.className = 'clipwin'; document.body.appendChild(box); wireClip(box); }
     const all = state.modules.bibles; const c = ccfg();
     const id = (all.find(b => b.id === c.bible) || {}).id || state.settings.openBibles[0] || (all[0] || {}).id;
     let inf = state.infos.get(id); if (!inf && id) { try { inf = await api.bibleInfo(id); state.infos.set(id, inf); } catch (e) { /* none */ } }
@@ -92,6 +102,22 @@
       if (id) { const d = await api.chapter([id], r.b, r.c).catch(() => null); const rows = d ? d.rows.filter(x => x.v >= r.v && x.v <= (r.v2 || r.v) && x.cells[0] != null) : []; txt = rows.map(x => `${rows.length > 1 ? `<sup>${x.v}</sup>` : ''}${TWRender.render(x.cells[0], inf || { rules: [] }, show)}`).join(' '); }
       body += `<div class="cref" data-go="${r.b}.${r.c}.${r.v}"><a class="cgo">${esc(r.label)}</a> <span>${txt || '<span class="small">(not in this Bible)</span>'}</span></div>`;
     }
+    if (window.api && api.clipShow) {
+      await api.clipShow({
+        count: refs.length,
+        bibles: all.map(b => ({ id: b.id, abbr: (state.infos.get(b.id) || {}).abbr || b.abbr })),
+        bibleId: id,
+        front: !!c.front,
+        bodyHtml: body,
+        theme: document.documentElement.dataset.theme || 'light',
+        rounded: !!(state.settings.appearance && state.settings.appearance.roundedWindow),
+        vars: clipThemeVars(),
+      }).catch(() => {});
+      if (c.front) api.appCmd('front').catch(() => {});
+      return;
+    }
+    let box = $('#clipwin');
+    if (!box) { box = document.createElement('div'); box.id = 'clipwin'; box.className = 'clipwin'; document.body.appendChild(box); wireClip(box); }
     box.innerHTML = `<div class="clcap"><b>Clipboard: ${refs.length} reference${refs.length === 1 ? '' : 's'}</b><select class="cbible" title="Bible">${all.map(b => `<option value="${esc(b.id)}"${b.id === id ? ' selected' : ''}>${esc((state.infos.get(b.id) || {}).abbr || b.abbr)}</option>`).join('')}</select>
       <button class="tb clist" title="Add all to the current verse list">+ List</button><label class="small" title="Bring Timotheos to the front when references are copied"><input type="checkbox" class="cfront"${c.front ? ' checked' : ''}> to front</label><button class="tb cclose" title="Close (the monitor stays on)">×</button></div><div class="cbody">${body}</div>`;
     box.classList.remove('hidden');
@@ -167,17 +193,22 @@
     return `{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\froman Gentium Plus;}}\\f0\\fs${size}\n` + blks.map(b => (b.kind === 'h1' || b.kind === 'h2' ? `\\sb240\\sa120\\b\\fs${b.kind === 'h1' ? 32 : 26} ` : b.kind === 'li' ? '{\\pntext \\u8226?\\tab}' : '') + merge(b.runs).map(rtfRun).join('') + (b.kind === 'h1' || b.kind === 'h2' ? `\\b0\\fs${size}\\sb0\\sa0` : '') + '\\par\n').join('') + '}';
   }
   /** export the open topic, or every topic of the module */
-  async function exportTopics() {
-    const id = TimotheosModules.lib.cur; if (!id) return flash('Open a module in the Library first');
-    const info = (state.modules.books || []).find(b => b.id === id) || {}; const curLi = $('#libTopics li.cur');
+  async function exportTopics(src) {
+    const useSrc = src && src.id ? src : null;
+    const id = useSrc ? useSrc.id : TimotheosModules.lib.cur; if (!id) return flash('Open a module in the Library first');
+    const allTopics = useSrc ? (useSrc.topics || []) : TimotheosModules.lib.topics;
+    const info = (state.modules.books || []).find(b => b.id === id) || {};
+    const curLi = useSrc ? null : $('#libTopics li.cur');
+    const curTid = useSrc ? useSrc.curTid : (curLi ? (isNaN(+curLi.dataset.tid) ? curLi.dataset.tid : +curLi.dataset.tid) : null);
+    const curSubj = useSrc ? (useSrc.curSubject || '') : (curLi ? curLi.textContent.trim() : '');
     const r = await TimotheosModules.modal('Export topics', `<p>From <b>${esc(info.title || info.name || '')}</b></p>
-      <label class="field">What <select id="exW"><option value="one">The open topic${curLi ? ': ' + esc(curLi.textContent.trim().slice(0, 50)) : ''}</option><option value="all">All ${TimotheosModules.lib.topics.length} topics of the module</option></select></label>
+      <label class="field">What <select id="exW"><option value="one">The open topic${curSubj ? ': ' + esc(curSubj.slice(0, 50)) : ''}</option><option value="all">All ${allTopics.length} topics of the module</option></select></label>
       <label class="field">Format <select id="exF"><option value="docx">Word document (.docx)</option><option value="rtf">Rich Text (.rtf)</option><option value="html">Web page (.html)</option><option value="txt">Plain text (.txt)</option></select></label>
       <label><input type="checkbox" id="exT" checked> Topic titles as headings</label>
       <p class="small">Locked (encrypted) modules are never read, so they cannot be exported.</p>`, [{ label: 'Cancel', value: null }, { label: 'Export…', value: 'ok', primary: true }]);
     const what = ($('#exW') || {}).value, fmt = ($('#exF') || {}).value || 'docx', titles = ($('#exT') || {}).checked !== false;
     if (r !== 'ok') return;
-    const tids = what === 'all' ? TimotheosModules.lib.topics.map(t => t.id) : [curLi ? (isNaN(+curLi.dataset.tid) ? curLi.dataset.tid : +curLi.dataset.tid) : null].filter(x => x != null);
+    const tids = what === 'all' ? allTopics.map(t => t.id) : [curTid].filter(x => x != null);
     if (!tids.length) return flash('Open a topic first');
     let html = '', first = '', n = 0;
     for (const tid of tids) { const t = await api.bookTopic(id, tid).catch(() => null); if (!t) continue; n++; if (!first) first = t.subject; html += (titles ? `<h2>${esc(t.subject)}</h2>` : '') + `<div>${window.sanitize ? sanitize(t.html) : t.html}</div>`; if (n % 50 === 0) flash(`Reading ${n} of ${tids.length}…`); }
@@ -224,7 +255,7 @@
   function markSelection(style) {
     const t = selected(); if (!t) return false;
     const mod = t.el.dataset.amod, tid = t.el.dataset.atid; const all = store(); const byMod = all[mod] || (all[mod] = {});
-    const deco = x => ['ul', 'bold'].includes(x || '');
+    const deco = x => x === 'bold' || x === 'ul' || String(x || '').startsWith('ul-');
     const list = (byMod[tid] || []).filter(x => x.e <= t.s || x.s >= t.e || (style !== null && x.style !== style && deco(x.style) !== deco(style)));
     if (style) list.push({ s: t.s, e: t.e, style });
     list.sort((a, b) => a.s - b.s);
@@ -253,9 +284,9 @@
     });
   }
 
-  /* ------------------------------------------------------------ printing the Library topic */
-  function printTopic() {
-    const e = $('#libBody .entry'); if (!e) return flash('Open a topic first');
+  /* ------------------------------------------------------------ printing the Library or Book Module topic */
+  function printTopic(entryEl) {
+    const e = (entryEl && entryEl.nodeType === 1 ? entryEl : null) || $('#libBody .entry'); if (!e) return flash('Open a topic first');
     let p = $('#printArea'); if (!p) { p = document.createElement('div'); p.id = 'printArea'; document.body.appendChild(p); }
     p.innerHTML = e.innerHTML; p.querySelectorAll('button, input, select').forEach(x => x.remove());
     document.body.classList.add('printing-topic');
@@ -269,6 +300,19 @@
     if (ccfg().on && !/\b(mobile|phone|popwin)\b/.test(document.documentElement.className)) startClip();   // no clipboard monitor in the phone app
     const ex = $('#libExport'); if (ex) ex.onclick = exportTopics;
     const pr = $('#libPrint'); if (pr) pr.onclick = printTopic;
+    if (window.api && api.onClipAction) {
+      api.onClipAction(act => {
+        if (!act || !act.type) return;
+        const c = ccfg();
+        if (act.type === 'go' && act.b && act.c) go({ b: act.b, c: act.c, v: act.v || 1 });
+        else if (act.type === 'list') TimotheosStudy.addToList(refs.map(r => ({ b: r.b, c: r.c, v: r.v, v2: r.v2 })));
+        else if (act.type === 'bible' && act.bible) { c.bible = act.bible; save({ clipmon: c }); renderClip(); }
+        else if (act.type === 'front') { c.front = !!act.front; save({ clipmon: c }); }
+      });
+    }
+    if (window.api && api.onClipChanged) {
+      api.onClipChanged(t => { if (ccfg().on) poll(t); });
+    }
     // what Timotheos itself copies is not shown by the clipboard monitor
     document.addEventListener('copy', () => { setTimeout(() => api.clipRead().then(t => { myCopy = t; lastSeen = t; }).catch(() => {}), 50); });
   }

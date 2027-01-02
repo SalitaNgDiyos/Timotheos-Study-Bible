@@ -10,7 +10,7 @@ html.tablet {
 
 /* Hide desktop window chrome controls and non-Android items */
 html.tablet .tb-winctrls,
-html.tablet .nophone,
+html.tablet .nophone:not(.tablet-ok),
 html.tablet .menu kbd,
 html.tablet #ctxMenu kbd,
 html.tablet .tmdrop kbd {

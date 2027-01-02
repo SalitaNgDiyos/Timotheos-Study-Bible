@@ -11,7 +11,10 @@ const EMPTY_MOD = { rules: [] };
 // Lookup: clicking a word puts the dictionaries that know it into the Library panel, one card per dictionary,
 // cascaded like the Commentary panel. Back / Forward step through your lookups.
 const lkpState = { back: [], fwd: [], cur: null };
-function showFeed(on) { const t = $('#tab-lib'); if (t) t.classList.toggle('lookfeed', !!on); }
+function showFeed(on) {
+  const t = $('#tab-lib'); if (t) t.classList.toggle('lookfeed', !!on);
+  if (on && window.TimotheosDock) TimotheosDock.retitle('lib', 'Library');
+}
 window.hideLookupFeed = () => showFeed(false);
 // what the phone's global Back / Forward (phone.js) needs to know about, and put back, on the lookup page
 window.TimotheosLookup = { snapshot: () => { const t = $('#tab-lib'); return t && t.classList.contains('lookfeed') && lkpState.cur ? { html: lkpState.cur.html, title: lkpState.cur.title } : null; },
@@ -28,6 +31,7 @@ function setLookupHtml(html, pushHistory = true, title = '') {
   $('#lkpTitle').textContent = title || '';
   showFeed(true); syncLookupButtons();
   if (window.TimotheosTools) try { TimotheosTools.applyMarks(box); } catch (e) { /* no marks here */ }
+  if (window.TimotheosColorAdjust) try { TimotheosColorAdjust.applyToContainer(box); } catch (e) { /* ignore */ }
 }
 function lookupStep(d) {
   const from = d < 0 ? lkpState.back : lkpState.fwd;
@@ -52,14 +56,23 @@ async function showLookup(o) {
   const strongs = (o.strongs || []).filter(Boolean), morphs = (o.morphs || []).filter(Boolean);
   const word = (o.word || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
   const activeBible = (views()[state.active] || {}).bible || '';
-  const cards = []; const seen = new Set();
+  const cards = []; const seen = new Set(); const seenDicts = new Set();
   const title = [word, ...strongs, ...morphs].filter(Boolean).join(' · ') || 'Lookup';
+  const libLoc = window.TimotheosDock && TimotheosDock.located ? TimotheosDock.located('lib') : null;
+  const libOpen = !!(libLoc && !libLoc.hidden);
+  const bmKeys = [...new Set([...strongs, (o.lemma || '').trim(), word].filter(Boolean))];
+  if (bmKeys.length && window.TimotheosBookViews && TimotheosBookViews.hasOpen && TimotheosBookViews.hasOpen()) {
+    const bmHit = TimotheosBookViews.lookupWord(bmKeys);
+    if (!libOpen) { if (await bmHit) return; }
+  }
   if (!(await openTab('lib'))) return;   // the Library gets its own space first (asked when it is closed)
   setLookupHtml('<p class="hint">Looking up…</p>', true, title);
   const lookupOne = async (kind, key) => {
     const r = await api.lookup(kind, key, activeBible).catch(() => null);
     if (!r) return lookupCard(kind === 'strong' ? "Strong's" : 'Morph', '', key, `<div class="src">${kind === 'strong' ? "No Strong's dictionary entry found" : 'No morphology dictionary entry found'}</div>`);
-    return lookupCard(r.dict, kind === 'strong' ? "Strong's number" : 'Morphology', r.subject || key, sanitize(r.html), null, null, `<p><a class="findlink" data-find="${esc(key)}" title="Search the open Bibles for ${esc(key)}">Find ${kind === 'morph' ? 'm/ ' : ''}${esc(key)}</a></p>`);
+    if (r.dictId) seenDicts.add(r.dictId);
+    if (r.dict) seenDicts.add(String(r.dict).trim().toLowerCase());
+    return lookupCard(r.dict, kind === 'strong' ? "Strong's number" : 'Morphology', r.subject || key, sanitize(r.html), r.dictId || null, r.id != null ? r.id : null, `<p><a class="findlink" data-find="${esc(key)}" title="Search the open Bibles for ${esc(key)}">Find ${kind === 'morph' ? 'm/ ' : ''}${esc(key)}</a></p>`);
   };
   if (o.lemma) cards.push(`<div class="src lkplemma">Lemma: <b>${esc(o.lemma)}</b></div>`);
   for (const m of morphs) cards.push(await lookupOne('morph', m));
@@ -70,7 +83,11 @@ async function showLookup(o) {
   for (const w of tryWords) {
     const res = await api.wordLookup(w, true).catch(() => []);
     for (const r of res || []) {
-      const hit = r.hits[0]; const key = r.id + '|' + hit.id; if (seen.has(key)) continue; seen.add(key);
+      const hit = r.hits[0];
+      const dTitle = String(r.title || '').trim().toLowerCase();
+      if (r.kind === 'dictionary' && (seenDicts.has(r.id) || (dTitle && seenDicts.has(dTitle)))) continue;
+      const key = r.id + '|' + hit.id; if (seen.has(key)) continue; seen.add(key);
+      if (r.kind === 'dictionary') { seenDicts.add(r.id); if (dTitle) seenDicts.add(dTitle); }
       rawHits.push({ r, hit });
     }
   }
@@ -148,7 +165,9 @@ async function init() {
   if (window.TimotheosTour) TimotheosTour.auto().catch(() => {});   // first start: the tour; after an update: the tour of what is new (once, never when switched off)
   if (api.onSettingsChanged) api.onSettingsChanged(s => {
     if (!s) return;
-    state.settings = Object.assign({}, state.settings, s);
+    state.settings = (window.TimotheosPop && TimotheosPop.isPop && TimotheosPop.isPop() && TimotheosPop.mergeRemoteSettings)
+      ? TimotheosPop.mergeRemoteSettings(state.settings, s)
+      : Object.assign({}, state.settings, s);
     try { if (window.TimotheosOptions && TimotheosOptions.apply) TimotheosOptions.apply(); } catch (_) {}
     try { applyZoom(); renderFolders(); } catch (_) {}
   });
@@ -221,28 +240,39 @@ window.runCommand = runCommand;
 
 /* ---------------- docked panels ---------------- */
 function initDock() {
-  const P = [['tree', 'Books & chapters', 'tree', 'bible', '#pane-tree'],
+  const P = [['tree', 'Bible Tree', 'tree', 'bible', '#pane-tree'],
     ['cmt', 'Commentary', 'commentary', 'cmt', '#tab-cmt'], ['lib', 'Library', 'book', 'lib', '#tab-lib'],
     ['search', 'Search', 'search', 'search', '#tab-search'], ['study', 'My Study', 'study', 'study', '#tab-study']];
   for (const [id, title, icon, cap, sel] of P) TimotheosDock.register({ id, title, icon, cap, el: $(sel) });
   // Parallel Bibles (0.6.120): waits in Layout & Panels until it is dragged in
   if (window.TimotheosParallel && $('#tab-par')) { TimotheosParallel.init(); TimotheosDock.register({ id: 'par', title: 'Parallel Bibles', icon: 'parallel', cap: 'bible', el: $('#tab-par'), startHidden: true }); }
   ensurePanes(); // the Bible views are panels of the grid too
+  if (window.TimotheosBookViews) TimotheosBookViews.ensurePanes();
+  if (window.TimotheosMultiPanels) TimotheosMultiPanels.ensurePanes();
   TimotheosDock.init(state.settings.dock, {
     canPop: () => !!(window.TimotheosPop && TimotheosPop.can()), onPop: id => TimotheosPop.popOut(id),
     onSave: layout => save({ dock: layout }),
     // undo / redo of layout changes (0.6.122): the Bible views are part of what is undone
-    snapshot: () => ({ views: JSON.parse(JSON.stringify(views())), active: state.active }),
-    restore: async x => { if (JSON.stringify(x.views) !== JSON.stringify(views())) { state.active = Math.min(Math.max(0, x.active || 0), Math.max(0, x.views.length - 1)); await setViews(JSON.parse(JSON.stringify(x.views))); } },
+    snapshot: () => ({ views: JSON.parse(JSON.stringify(views())), active: state.active, bookViews: window.TimotheosBookViews ? TimotheosBookViews.snapshot() : undefined, extraPanels: window.TimotheosMultiPanels ? TimotheosMultiPanels.snapshot() : undefined }),
+    restore: async x => {
+      if (JSON.stringify(x.views) !== JSON.stringify(views())) { state.active = Math.min(Math.max(0, x.active || 0), Math.max(0, x.views.length - 1)); await setViews(JSON.parse(JSON.stringify(x.views))); }
+      if (x.bookViews && window.TimotheosBookViews) await TimotheosBookViews.restore(x.bookViews);
+      if (x.extraPanels && window.TimotheosMultiPanels) TimotheosMultiPanels.restore(x.extraPanels);
+    },
     onHistory: () => { if (window.TimotheosOptions && TimotheosOptions.syncLayoutHistory) TimotheosOptions.syncLayoutHistory(); },
     snapGrid: !!state.settings.snapGrid,
     onModeChange: () => { if (window.TimotheosOptions && TimotheosOptions.syncDockToggles) TimotheosOptions.syncDockToggles(); },
-    zoomable: id => !!ZOOM_TARGETS[id],
+    zoomable: id => !!ZOOM_TARGETS[id] || /^bm\d+$/.test(id) || !!(window.TimotheosMultiPanels && TimotheosMultiPanels.isExtra(id)),
     onZoom: (id, d) => zoomPanel(id, d),
     onRender: () => { if (window.TimotheosPanelSkin) TimotheosPanelSkin.applyAll(); if (window.TimotheosNav) TimotheosNav.syncAll(); paneEls.forEach((sec, i) => syncPanePickerState(sec, i)); },
-    onClose: id => { if (/^bv\d+$/.test(id)) { closeView(+id.slice(2)); return true; } return false; },
+    onClose: id => {
+      if (/^bv\d+$/.test(id)) { closeView(+id.slice(2)); return true; }
+      if (/^bm\d+$/.test(id)) { if (window.TimotheosBookViews) TimotheosBookViews.close(+id.slice(2)); return true; }
+      if (window.TimotheosMultiPanels && TimotheosMultiPanels.isExtra(id)) { TimotheosMultiPanels.close(id); return true; }
+      return false;
+    },
     onSkin: (id, btn) => TimotheosPanelSkin.menu(id, btn),
-    onActivate: id => { if (/^bv\d+$/.test(id)) { const k = +id.slice(2); if (views()[k] && k !== state.active) setActive(k); return; } if (id === 'search') TimotheosSearch.onOpen(false); if (id === 'study') TimotheosStudy.onOpen(); }
+    onActivate: id => { if (/^bv\d+$/.test(id)) { const k = +id.slice(2); if (views()[k] && k !== state.active) setActive(k); return; } if (/^bm\d+$/.test(id)) { if (window.TimotheosBookViews && TimotheosBookViews.setActive) TimotheosBookViews.setActive(+id.slice(2)); return; } if (id === 'search') TimotheosSearch.onOpen(false); if (id === 'study') TimotheosStudy.onOpen(); }
   });
   TimotheosPanelSkin.applyAll();
 }
@@ -255,7 +285,7 @@ const ZOOM_TARGETS = {
   mod: []   // the three screens: book, dictionary and commentary text (and verse text in search results), see --mod-zoom
 };
 const ZOOM_NAMES = {
-  tree: 'Bible tree', study: 'My Study',
+  tree: 'Bible Tree', study: 'My Study',
   cmt: 'Commentary', lib: 'Library',
   search: 'Search results', mod: 'Module'
 };
@@ -263,11 +293,12 @@ function zoomPanel(id, d) {
   if (id === 'bible') return zoomView(state.active, d);
   if (typeof id === 'number') return zoomView(id, d);
   if (id === 'ui') { if (window.TimotheosOptions && TimotheosOptions.stepUiSize) TimotheosOptions.stepUiSize(d); return; }
-  if (!ZOOM_TARGETS[id]) return;
+  if (!ZOOM_TARGETS[id] && !/^bm\d+$/.test(id) && !(window.TimotheosMultiPanels && TimotheosMultiPanels.isExtra(id))) return;
   const a = TimotheosOptions.appearance(); a.zoom = Object.assign({}, a.zoom);
   const z = Math.round(Math.min(2.5, Math.max(0.6, (a.zoom[id] || 1) + d * 0.1)) * 10) / 10;
   a.zoom[id] = z; save({ appearance: a }); applyZoom();
-  TimotheosStudy.flash(`${ZOOM_NAMES[id] || id} text ${Math.round(z * 100)}%`);
+  const nm = ZOOM_NAMES[id] || ((TimotheosDock.panel(id) || {}).title || id);
+  TimotheosStudy.flash(`${nm} text ${Math.round(z * 100)}%`);
 }
 function applyTextZoomEl(el, zf) {
   if (!el) return;
@@ -284,6 +315,15 @@ function applyTextZoomEl(el, zf) {
 function applyZoom() {
   const z = TimotheosOptions.appearance().zoom || {};
   for (const [id, sels] of Object.entries(ZOOM_TARGETS)) for (const s of sels) applyTextZoomEl($(s), z[id] || 1);
+  document.querySelectorAll('.bmview').forEach(el => {
+    const spl = el.querySelector('.bmsplit');
+    if (spl) spl.style.zoom = '';
+    applyTextZoomEl(el.querySelector('.bmbody'), z['bm' + el.dataset.bmi] || 1);
+  });
+  document.querySelectorAll('.mppanel').forEach(el => {
+    const pid = el.dataset.panel;
+    el.querySelectorAll('[data-pz], .lookup, .results, .cmtbody, .mp-tr-body, .mp-st-body, .mp-par-body').forEach(t => applyTextZoomEl(t, z[pid] || 1));
+  });
   document.documentElement.style.setProperty('--mod-zoom', z.mod || 1);
 }
 window.applyZoom = applyZoom;
@@ -297,7 +337,7 @@ function wireZoom() {
     const pane = e.target.closest && e.target.closest('.bv');
     const uiChrome = e.target.closest && e.target.closest('#titlebar, #toolbar, #statusbar, .dcap, #optionsDlg');
     const p = pane ? +pane.dataset.i : uiChrome ? 'ui' : e.target.closest && ((e.target.closest('.dpanel') || {}).dataset?.panel);
-    if (p == null || (p !== 'bible' && p !== 'ui' && typeof p !== 'number' && !ZOOM_TARGETS[p])) return;
+    if (p == null || (p !== 'bible' && p !== 'ui' && typeof p !== 'number' && !ZOOM_TARGETS[p] && !/^bm\d+$/.test(p))) return;
     const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
     const now = Date.now();
     if (now - lastT > 250 || (acc > 0 && dy < 0) || (acc < 0 && dy > 0)) acc = 0;
@@ -396,9 +436,17 @@ function syncViewMenu() {
   if (sec) { const sh = viewShow(state.active); sec.querySelectorAll('.bvside [data-k]').forEach(b => b.classList.toggle('on', !!sh[b.dataset.k])); }
 }
 
-function save(patch) { Object.assign(state.settings, patch); api.setSettings(patch).then(() => { if (window.TimotheosOptions && TimotheosOptions.scheduleAutoSyncPush) TimotheosOptions.scheduleAutoSyncPush(); }).catch(() => {}); }
+function save(patch) {
+  Object.assign(state.settings, patch);
+  const out = (window.TimotheosPop && TimotheosPop.isPop && TimotheosPop.isPop() && TimotheosPop.stripLocalPatch)
+    ? TimotheosPop.stripLocalPatch(patch)
+    : patch;
+  if (!out) return;
+  api.setSettings(out).then(() => { if (window.TimotheosOptions && TimotheosOptions.scheduleAutoSyncPush) TimotheosOptions.scheduleAutoSyncPush(); }).catch(() => {});
+}
 function flushAppState() {
   if (!state.settings) return;
+  if (window.TimotheosPop && TimotheosPop.isPop && TimotheosPop.isPop()) return;
   const patch = {};
   if (window.TimotheosDock && TimotheosDock.flush) {
     const lay = TimotheosDock.flush();
@@ -460,7 +508,7 @@ async function refreshModules(list, opts) {
   await Promise.all(vs.map(v => ensureInfo(v.bible)));
   renderModuleList(); renderDictSelects(); renderPopupSelects(); renderFolders();
   TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); if (window.TimotheosSearch && TimotheosSearch.fillBibleList) TimotheosSearch.fillBibleList();
-  const describeLater = () => { if ((state.modules.books || []).some(b => !b.opened)) api.describeModules().then(l => { state.allModules = Object.assign(l, { errors: state.modules.errors }); state.modules = visibleModules(state.allModules); renderDictSelects(); renderModuleManager(); TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); }).catch(() => {}); };
+  const describeLater = () => { if ((state.modules.books || []).some(b => !b.opened)) api.describeModules().then(l => { state.allModules = Object.assign(l, { errors: state.modules.errors }); state.modules = visibleModules(state.allModules); renderDictSelects(); renderModuleManager(); TimotheosModules.renderLibraryList(); TimotheosModules.fillLibSelect(); TimotheosBookSearch.fillScope(); if (window.TimotheosBookViews) TimotheosBookViews.refreshAll(); }).catch(() => {}); };
   $('#empty').classList.toggle('hidden', ids.length > 0);
   const ei = $('#emptyImport'); if (ei && !ei.onclick) ei.onclick = () => runCommand('import');
   const er = $('#emptyRestore'); if (er && !er.onclick) er.onclick = () => {
@@ -472,8 +520,7 @@ async function refreshModules(list, opts) {
   $('#grid').classList.toggle('hidden', ids.length === 0);
   await rebuildNav();
   await go(state.ref, false);
-  // the Bible text comes first (0.6.127): reading the other Bibles and the library modules waits until it is on screen,
-  // so that work does not hold up the text on a computer or phone with many modules
+  // Restore secondary panels (Book Views, Multi-Panels, Library, Module Manager) right after the Bible is live so clicks respond immediately
   setTimeout(async () => {
     renderModuleManager();
     if (window.TimotheosBookViews) await TimotheosBookViews.refreshAll(force);
@@ -482,6 +529,7 @@ async function refreshModules(list, opts) {
       await TimotheosModules.openBookModule(TimotheosModules.lib.cur, TimotheosModules.lib.curTid, false, null, { quiet: true, force: true });
     } else if (TimotheosModules.restoreLibraryState) TimotheosModules.restoreLibraryState();
   }, 0);
+  // Background module preloading waits until the UI settles and yields whenever the user clicks or types
   setTimeout(() => { preloadBibles(); describeLater(); }, 1200);
 }
 function statusMods() {
@@ -550,6 +598,34 @@ function renderModuleManager() {
   if (enBtn) enBtn.disabled = !shown.some(r => r.hidden);
   if (disBtn) disBtn.disabled = !shown.some(r => !r.hidden);
 }
+async function confirmAndDeleteModule(id) {
+  if (!id) return false;
+  const r = (state.allModules.bibles || []).concat(state.allModules.books || []).find(m => m.id === id) || {};
+  if (r.notebook || /^nb:/.test(id)) {
+    TimotheosModules.messageBox('Cannot delete', 'This module is built from your own notes and has no file on disk.');
+    return false;
+  }
+  const label = r.title || r.name || id;
+  const mob = document.documentElement.classList.contains('mobile');
+  const ok = mob
+    ? await TimotheosModules.confirmBox('Uninstall the module', `Uninstall <b>${esc(label)}</b>?<br><span class="small">Its file is deleted from this device. To get it back, import it again.</span>`)
+    : await TimotheosModules.confirmBox('Move module to Trash', `Move <b>${esc(label)}</b> to the Trash?<br><span class="small">The file (or module folder) is removed from Timotheos and moved to your system Trash so you can restore it later if needed.</span>`);
+  if (!ok) return false;
+  try {
+    const nextList = await api.deleteModuleFile(id);
+    if (window.TimotheosParallel && TimotheosParallel.pruneBible) TimotheosParallel.pruneBible(id);
+    if (window.TimotheosModules && TimotheosModules.onModuleDeleted) TimotheosModules.onModuleDeleted(id);
+    await refreshModules(nextList);
+    if (window.TimotheosDownload && TimotheosDownload.onModuleDeleted) TimotheosDownload.onModuleDeleted(r);
+    flashMsg((mob ? 'Uninstalled: ' : 'Moved to Trash: ') + label);
+    return true;
+  } catch (err) {
+    TimotheosModules.messageBox('Could not delete', esc(err.message));
+    return false;
+  }
+}
+window.confirmAndDeleteModule = confirmAndDeleteModule;
+
 function wireModuleManager() {
   const box = $('#modMgr'); if (!box) return;
   $('#modFilter').oninput = renderModuleManager;
@@ -586,21 +662,7 @@ function wireModuleManager() {
       catch (err) { TimotheosModules.messageBox('Could not open folder', esc(err.message)); }
       return;
     }
-    if (e.target.closest('.mmdel')) {
-      const r = (state.allModules.bibles || []).concat(state.allModules.books || []).find(m => m.id === id) || {};
-      const mob = document.documentElement.classList.contains('mobile');
-      const ok = mob
-        ? await TimotheosModules.confirmBox('Uninstall the module', `Uninstall <b>${esc(r.name || id)}</b>?<br><span class="small">Its file is deleted from this device. To get it back, import it again.</span>`)
-        : await TimotheosModules.confirmBox('Delete the module file', `Permanently delete <b>${esc(r.name || id)}</b> from your hard drive?<br><span class="small">This cannot be undone. The file (or module folder) is removed from Timotheos and deleted from disk.</span>`);
-      if (!ok) return;
-      try {
-        const nextList = await api.deleteModuleFile(id);
-        if (window.TimotheosParallel && TimotheosParallel.pruneBible) TimotheosParallel.pruneBible(id);
-        await refreshModules(nextList);
-        flashMsg((mob ? 'Uninstalled: ' : 'Deleted from hard drive: ') + (r.name || id));
-      }
-      catch (err) { TimotheosModules.messageBox('Could not delete', esc(err.message)); }
-    }
+    if (e.target.closest('.mmdel')) await confirmAndDeleteModule(id);
   });
 }
 
@@ -787,7 +849,7 @@ async function rescan() {
 const VIEW_KEYS = ['strongs', 'morph', 'lemma', 'columns', 'footnotes', 'headings', 'woj', 'added', 'xrefs', 'tags', 'paragraph'];
 const defaultShowVal = key => key === 'paragraph' ? state.settings.show.paragraph !== false : !!state.settings.show[key];
 const SIDE = [['strongs', 'S', "Strong's numbers (S)"], ['morph', 'M', 'Morphology codes (M)'], ['lemma', 'L', 'Lemmas (L)'], ['columns', '⫼', 'Intralinear View: each word over its original word (Alt+I)'], ['footnotes', 'F', 'Footnotes (F)'], ['headings', 'H', 'Headings (H)'],
-  ['woj', 'J', 'Words of Jesus in red (J)'], ['added', 'I', 'Added words in italics (I)'], ['xrefs', 'X', 'Cross-references (X)']];
+  ['woj', 'J', 'Words of Jesus in red (J)'], ['added', 'I', 'Added words in italics (Shift+I)'], ['xrefs', 'X', 'Cross-references (X)']];
 const views = () => state.settings.views || [];
 function initViews() {
   const defZoom = state.settings.bibleZoom || 1;
@@ -892,16 +954,21 @@ function applyNewBibleViewDefaults(v) {
 }
 async function addView(bible, targetRect) {
   await ensureInfo(bible);
-  if (targetRect && window.TimotheosDock) {
+  if (window.TimotheosDock) {
     const vs0 = views();
     for (let k = 0; k < vs0.length; k++) {
       const loc = TimotheosDock.located('bv' + k);
-      if (loc && loc.hidden && TimotheosDock.placeInSpace('bv' + k, targetRect)) {
-        vs0[k].bible = bible;
-        if (!document.documentElement.classList.contains('mobile')) applyNewBibleViewDefaults(vs0[k]);
-        state.active = k;
-        await setViews([...vs0]);
-        return;
+      if (loc && loc.hidden) {
+        const placed = targetRect
+          ? TimotheosDock.placeInSpace('bv' + k, targetRect)
+          : await TimotheosDock.show('bv' + k, { quiet: true });
+        if (placed) {
+          vs0[k].bible = bible;
+          if (!document.documentElement.classList.contains('mobile')) applyNewBibleViewDefaults(vs0[k]);
+          state.active = k;
+          await setViews([...vs0]);
+          return;
+        }
       }
     }
   }
@@ -1018,9 +1085,9 @@ async function switchPaneBible(i, bible, fromNav = false, targetRef = null) {
   }
 }
 window.switchPaneBible = switchPaneBible;
-async function useBible(bible) {
+async function useBible(bible, targetRef = null) {
   if (!views().length) return addView(bible);
-  return switchPaneBible(state.active, bible);
+  return switchPaneBible(state.active, bible, false, targetRef);
 }
 window.TimotheosCloseView = i => closeView(i);
 function closeView(i) {
@@ -1104,6 +1171,15 @@ function applyPaneLook(sec, i) {
   bar('.bvfcolor', v.color); bar('.bvselbg', v.selBg); bar('.bvpen', state.pen && state.pen.color);
   const pb = sec.querySelector('.bvpen'); if (pb) pb.classList.toggle('on', !!(state.pen && state.pen.kind === 'hl'));
   const ub = sec.querySelector('.bvul'); if (ub) ub.classList.toggle('on', !!(state.pen && state.pen.kind === 'ul'));
+  const prb = sec.querySelector('.bvpara');
+  if (prb) {
+    const paraOn = viewShow(i).paragraph !== false;
+    prb.classList.toggle('on', paraOn);
+    prb.setAttribute('aria-pressed', paraOn ? 'true' : 'false');
+    prb.title = paraOn
+      ? 'Paragraph mode: ON (verses flow in paragraphs). Click to insert a line break at the end of every verse.'
+      : 'Paragraph mode: OFF (one verse per line). Click to flow verses in paragraphs.';
+  }
 }
 function paneHtml() {
   const mob = document.documentElement.classList.contains('mobile');
@@ -1115,12 +1191,14 @@ function paneHtml() {
         <button data-a="menu" class="bvmenubtn" title="What this view shows, and its options" aria-haspopup="true">${TimotheosIcons.icon('menu', 16)}</button>
         <span class="bvsep"></span>
         <button data-a="copyv" title="Copy the current verse (Ctrl+C)">${TimotheosIcons.icon('copy', 15)}</button>
-        <button data-a="speak" class="bvspeak" title="Read aloud from the active verse (press again to stop). Voice, speed, repeat: Options → Read aloud">${TimotheosIcons.icon('speaker', 15)}</button>
+        <span class="bv-speak-wrap"><button data-a="speak" class="bvspeak" title="Read aloud from the active verse (press again to stop).">${TimotheosIcons.icon('speaker', 14)}</button><button data-a="voice" class="bvvoice" title="Switch Read Aloud voice" aria-label="Switch Read Aloud voice">▾</button></span>
         <button data-a="info" title="Bible info: about this module">${TimotheosIcons.icon('info', 15)}</button>
+        <button data-a="delmod" title="Delete this Bible module file…">${TimotheosIcons.icon('trash', 15)}</button>
         <button data-a="link" class="bvlink" title="Sync: move together with the other Bible views (click to let this view read on by itself)">${TimotheosIcons.icon('link', 15)}</button>
         <button data-a="parset" class="bvparbtn" title="Parallel Bible sets: switch this view between a single Bible and a Parallel set" aria-pressed="false">${TimotheosIcons.icon('parallel', 15)}</button>
         <button data-a="grab" class="bvgrab" data-grab="v" title="Drag to scroll: when on, hold the left mouse button on this view's text and drag to scroll it (Shift+drag selects text; the middle button always drags)" aria-pressed="false">${TimotheosIcons.icon('hand', 15)}</button>
         <button data-a="wpop" class="bvwpop" title="" aria-pressed="false"><span class="wpglyph">Ωא</span></button>
+        <button data-a="para" class="bvpara" title="Paragraph mode: ON (verses flow in paragraphs). Click to insert a line break at the end of every verse." aria-pressed="true"><span class="paraglyph">¶</span></button>
         <button data-a="zin" title="Font up (Ctrl + mouse wheel up)">${TimotheosIcons.icon('textUp', 15)}</button>
         <button data-a="zout" title="Font down (Ctrl + mouse wheel down)">${TimotheosIcons.icon('textDown', 15)}</button>
         <button data-a="fcolor" class="bvfcolor" title="Font colour">${TimotheosIcons.icon('fontColor', 15)}<i class="bar"></i></button>
@@ -1221,14 +1299,15 @@ function wireMenuHoverClose(m, anchor, onClose) {
   return close;
 }
 window.wireMenuHoverClose = wireMenuHoverClose;
-function paneMenu(btn, html, wire) {
+function paneMenu(btn, html, wire, opts) {
   document.querySelectorAll('.bvmenu').forEach(m => { if (m._hoverClose) m._hoverClose(); else m.remove(); });
   const m = document.createElement('div'); m.className = 'menu bvmenu'; m.innerHTML = html; document.body.appendChild(m);
   const r = btn.getBoundingClientRect(); const side = !!btn.closest('.bvside');
   m.style.left = Math.max(4, Math.min(side ? r.right + 4 : r.left, innerWidth - m.offsetWidth - 8)) + 'px';
   m.style.top = Math.max(4, Math.min(side ? r.top : r.bottom + 2, innerHeight - m.offsetHeight - 8)) + 'px';
   wire(m);
-  wireMenuHoverClose(m, btn, () => m.remove());
+  if (!opts || !opts.sticky) wireMenuHoverClose(m, btn, () => m.remove());
+  return m;
 }
 function toggleLink(i) {
   const v = views()[i]; if (!v) return;
@@ -1270,6 +1349,10 @@ function wireViews() {
     if (act === 'copyv') return TimotheosStudy.copyDialog();
     if (act === 'link') return toggleLink(i);
     if (act === 'wpop') return toggleWordPopup(i);
+    if (act === 'para') {
+      const next = toggleViewShow(i, 'paragraph', !viewShow(i).paragraph);
+      return flashMsg(next ? 'Paragraph mode: on' : 'Paragraph mode: off (line break after each verse)');
+    }
     if (act === 'vnum') {
       const ap = TimotheosOptions.appearance(); const now = (v.vnPos || ap.vnPos) === 'hidden' ? 'hidden' : 'inline';   // verses flow as paragraphs: in the text, or hidden
       v.vnPos = now === 'hidden' ? 'inline' : 'hidden'; if (v.vnPos === ap.vnPos) delete v.vnPos;
@@ -1299,11 +1382,13 @@ function wireViews() {
       });
     }
     if (act === 'speak') return window.TimotheosSpeech && TimotheosSpeech.speakView(i, a);
+    if (act === 'voice') return window.TimotheosSpeech && TimotheosSpeech.openVoiceMenu && TimotheosSpeech.openVoiceMenu(a, { viewIdx: i });
     if (act === 'opts') return viewOptions(i, a);
     if (act === 'bible') return TimotheosViewUI.bibleMenu(a, i, false);
     if (act === 'parset') return window.TimotheosParallel && TimotheosParallel.openPaneSetMenu && TimotheosParallel.openPaneSetMenu(a, i);
     if (act === 'menu') return TimotheosViewUI.mainMenu(a, i);
     if (act === 'info') return TimotheosProps.open(v.bible);
+    if (act === 'delmod') return confirmAndDeleteModule(v.bible);
     if (act === 'fcolor') return TimotheosViewUI.colorMenu(a, 'Font colour of this view', v.color, c => { if (c) v.color = c; else delete v.color; storeViews(); ensurePanes(); });
     if (act === 'selbg') return TimotheosViewUI.colorMenu(a, 'Background of the active verse', v.selBg, c => { if (c) v.selBg = c; else delete v.selBg; storeViews(); ensurePanes(); });
     if (act === 'pen') return TimotheosViewUI.penMenu(a);
@@ -1546,6 +1631,7 @@ async function go(ref, pushSave = true) {
   syncNavControls();
   await renderChapter(true, views().map((_, i) => i).filter(i => sameMove(i, state.active) || !(paneTexts()[i] && paneTexts()[i].childElementCount)));
   if (refChanged || !($('#cmtHead') && $('#cmtHead').textContent)) TimotheosModules.updateCommentary();
+  if (window.TimotheosMultiPanels && state.ref) TimotheosMultiPanels.syncRef(state.ref.b, state.ref.c, state.ref.v);
   if (!ref.fromSpeech && window.TimotheosSpeech && TimotheosSpeech.onUserNavigate) {
     TimotheosSpeech.onUserNavigate(state.active, { b: state.ref.b, c: state.ref.c, v: state.ref.v || 1 }, 'go');
   }
@@ -2067,17 +2153,47 @@ window.stepPopupZoom = stepPopupZoom;
 function wirePopupResize() {
   const p = $('#popup');
   applySavedPopupSize();
-  p.addEventListener('click', e => { const b = e.target.closest('[data-pz]'); if (b) { e.stopPropagation(); popupHold = true; stepPopupZoom(b.dataset.pz === '+' ? 1 : -1); setTimeout(() => { popupHold = false; }, 400); } });
+  p.addEventListener('click', e => {
+    const b = e.target.closest('[data-pz]');
+    if (b) { e.stopPropagation(); popupHold = true; stepPopupZoom(b.dataset.pz === '+' ? 1 : -1); setTimeout(() => { popupHold = false; }, 400); return; }
+    const rst = e.target.closest('[data-pz-reset]');
+    if (rst) {
+      e.stopPropagation();
+      popupHold = true;
+      const a = TimotheosOptions.appearance();
+      a.vrefPopupMax = null;
+      save({ appearance: a });
+      rst.classList.add('hidden');
+      p.classList.remove('sized'); p.style.width = ''; p.style.height = '';
+      fitPopup();
+      if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash('Verse popup max size reset');
+      setTimeout(() => { popupHold = false; }, 300);
+    }
+  });
   p.addEventListener('mousedown', e => {
     const r = p.getBoundingClientRect();
     if (e.clientX < r.right - 18 || e.clientY < r.bottom - 18) return;
     popupHold = true; clearTimeout(hideTimer);
+    p.style.maxWidth = (window.innerWidth - 20) + 'px';
+    p.style.maxHeight = (window.innerHeight - 20) + 'px';
     p.style.width = p.offsetWidth + 'px'; p.style.height = p.offsetHeight + 'px'; p.classList.add('sized');
     const up = () => {
       document.removeEventListener('mouseup', up, true);
       setTimeout(() => { popupHold = false; }, 50);
-      if (p.classList.contains('fitted')) { p.style.width = p.offsetWidth + 'px'; p.style.height = p.offsetHeight + 'px'; p.classList.add('sized'); }   // a verse-link popup: the size lasts until it closes; the next one fits its own text again
-      else {   // a word popup (Strong's, morphology, footnote): Timotheos remembers the size, as before
+      if (p.classList.contains('fitted')) {
+        // a verse-link popup: remember the user's max limit size while keeping minimum size automated
+        const w = Math.max(220, Math.round(p.offsetWidth));
+        const h = Math.max(90, Math.round(p.offsetHeight));
+        const a = TimotheosOptions.appearance();
+        a.vrefPopupMax = { w, h };
+        p.style.width = w + 'px'; p.style.height = h + 'px';
+        p.style.maxWidth = w + 'px'; p.style.maxHeight = h + 'px';
+        p.classList.add('sized');
+        save({ appearance: a });
+        const rst = p.querySelector('[data-pz-reset]');
+        if (rst) rst.classList.remove('hidden');
+        if (window.TimotheosStudy && TimotheosStudy.flash) TimotheosStudy.flash(`Verse popup max size saved (${w} × ${h})`);
+      } else {   // a word popup (Strong's, morphology, footnote): Timotheos remembers the size, as before
         const a = TimotheosOptions.appearance(); a.popupSize = { w: p.offsetWidth, h: p.offsetHeight };
         p.style.width = a.popupSize.w + 'px'; p.style.height = a.popupSize.h + 'px'; p.classList.add('sized');
         save({ appearance: a });
@@ -2103,7 +2219,11 @@ function applySavedPopupSize() {
 /** o.fit: a verse-link popup, which takes the size of its verse (fitPopup); without it a word popup, placed the old way */
 function showPopupHtml(el, html, o = {}) {
   clearTimeout(hideTimer);
-  const p = $('#popup'); p.innerHTML = `<div class="pzbar"><button type="button" data-pz="-" title="Smaller text in popups (Ctrl + mouse wheel down)">A−</button><span class="pzv"></span><button type="button" data-pz="+" title="Larger text in popups (Ctrl + mouse wheel up)">A+</button></div><div class="pzbody">${html}</div>`;
+  const p = $('#popup');
+  const hasMax = !!(o.fit && TimotheosOptions.appearance().vrefPopupMax);
+  p.innerHTML = `<div class="pzbar"><button type="button" data-pz="-" title="Smaller text in popups (Ctrl + mouse wheel down)">A−</button><span class="pzv"></span><button type="button" data-pz="+" title="Larger text in popups (Ctrl + mouse wheel up)">A+</button>${o.fit ? `<button type="button" data-pz-reset class="${hasMax ? '' : 'hidden'}" title="Reset verse popup max size to automatic">↺</button>` : ''}</div><div class="pzbody">${html}</div>`;
+  const pb = p.querySelector('.pzbody');
+  if (pb && window.TimotheosColorAdjust) TimotheosColorAdjust.applyToContainer(pb);
   p.classList.toggle('fitted', !!o.fit);
   if (o.fit) { popupAnchor = el.getBoundingClientRect(); p.classList.remove('sized'); p.style.width = ''; p.style.height = ''; applyPopupZoom(); fitPopup(); p.scrollTop = 0; return; }
   popupAnchor = null; applySavedPopupSize();
@@ -2114,30 +2234,34 @@ function showPopupHtml(el, html, o = {}) {
   p.style.left = x + 'px'; p.style.top = y + 'px';
   const ph = p.offsetHeight; if (y + ph > H - 10) p.style.top = Math.max(10, r.top - ph - 6) + 'px';
 }
-/** The popup takes the size of its own text (a short verse is small, a long one grows), inside the window as far as it goes:
- *  it first gets wider, in steps, so it stays low; it sits below the word, or above it, wherever the whole text fits, and it
- *  only scrolls when even the widest, tallest place in the window is too small. The corner at its foot still resizes it by hand. */
+/** The popup takes the size of its own text (a short verse is small, a long one grows), capped by any user-set vrefPopupMax
+ *  (and the window bounds). Minimum size stays automated; dragging the resize corner persists the max limit. */
 let popupAnchor = null;
 function fitPopup() {
   const p = $('#popup'); if (!p || !popupAnchor) return;
   const r = popupAnchor, W = window.innerWidth, H = window.innerHeight, M = 10, G = 6;
+  const savedMax = (TimotheosOptions.appearance().vrefPopupMax) || null;
+  const maxW = Math.min(W - 2 * M, savedMax && savedMax.w ? Math.max(220, Math.round(savedMax.w)) : (W - 2 * M));
+  const maxH = Math.min(H - 2 * M, savedMax && savedMax.h ? Math.max(90, Math.round(savedMax.h)) : (H - 2 * M));
   p.style.visibility = 'hidden'; p.classList.remove('hidden');
-  p.style.maxWidth = (W - 2 * M) + 'px'; p.style.maxHeight = 'none'; p.style.height = 'auto';
-  const room = Math.max(r.top - M - G, H - r.bottom - M - G);                       // the taller side of the word
-  const steps = [...new Set([340, 440, 540, 660, 800, W - 2 * M].map(w => Math.min(w, W - 2 * M)))].sort((a, b) => a - b);
+  p.style.maxWidth = maxW + 'px'; p.style.maxHeight = 'none'; p.style.height = 'auto';
+  const room = Math.min(maxH, Math.max(r.top - M - G, H - r.bottom - M - G));      // the taller side, capped by user maxH
+  const steps = [...new Set([340, 440, 540, 660, 800, maxW].map(w => Math.min(w, maxW)))].sort((a, b) => a - b);
   let w = steps[steps.length - 1], h = 0;
-  p.style.width = 'auto'; p.style.maxWidth = Math.min(340, W - 2 * M) + 'px';        // a very short text is not stretched to a box
-  if (p.offsetHeight <= room) { steps.length = 0; w = p.offsetWidth; }
-  p.style.maxWidth = (W - 2 * M) + 'px';
+  p.style.width = 'auto'; p.style.maxWidth = Math.min(340, maxW) + 'px';            // short text stays compact (automated minimum)
+  if (p.offsetHeight <= room) { steps.length = 0; w = Math.min(p.offsetWidth, maxW); }
+  p.style.maxWidth = maxW + 'px';
   for (const cand of steps) { p.style.width = cand + 'px'; h = p.offsetHeight; if (h <= room) { w = cand; break; } if (cand === steps[steps.length - 1]) w = cand; }
-  p.style.width = w + 'px'; h = p.offsetHeight; w = p.offsetWidth;
+  p.style.width = w + 'px'; h = p.offsetHeight; w = Math.min(p.offsetWidth, maxW);
+  const effH = Math.min(h, maxH);
   const below = H - r.bottom - M - G, above = r.top - M - G;
-  let y, mh = null;
-  if (h <= below) y = r.bottom + G;
-  else if (h <= above) y = r.top - G - h;
-  else if (h <= H - 2 * M) y = Math.min(Math.max(M, r.bottom + G), H - M - h);       // does not fit on either side: lie over the word, but whole
-  else { y = M; mh = H - 2 * M; }                                                  // bigger than the window: scroll
-  p.style.maxHeight = mh ? mh + 'px' : 'none'; if (mh) p.style.height = mh + 'px';
+  let y, mh = h > maxH ? maxH : null;
+  if (effH <= below) y = r.bottom + G;
+  else if (effH <= above) y = r.top - G - effH;
+  else if (effH <= H - 2 * M) y = Math.min(Math.max(M, r.bottom + G), H - M - effH);
+  else { y = M; mh = Math.min(maxH, H - 2 * M); }
+  p.style.maxHeight = mh ? mh + 'px' : (savedMax ? maxH + 'px' : 'none');
+  if (mh) p.style.height = mh + 'px';
   p.style.left = Math.min(Math.max(M, r.left), W - w - M) + 'px'; p.style.top = y + 'px';
   p.style.visibility = '';
 }
@@ -2249,7 +2373,7 @@ async function phoneVerse(b, c, v, modSpec) {
   const bid = await bibleForBook(b, modSpec);
   if (P) { try { P.wordPopClose(); } catch (e) { /* none */ } try { P.closeSheet(); } catch (e) { /* none */ } try { P.clearPages(); } catch (e) { /* none */ } }
   if (!bid) return getModules();
-  if (views()[state.active].bible !== bid) await useBible(bid);
+  if (views()[state.active].bible !== bid) return useBible(bid, { b, c, v });
   return go({ b, c, v });
 }
 async function followLink(href, linkText, linkEl) {
@@ -2276,7 +2400,7 @@ async function followLink(href, linkText, linkEl) {
         if (openIdx >= 0) setActive(openIdx, true);
         else {
           const bid = await bibleForBook(legacyRef.b);
-          if (bid) await useBible(bid);
+          if (bid) return useBible(bid, { b: legacyRef.b, c: legacyRef.c, v: legacyRef.v1 });
         }
       }
       return go({ b: legacyRef.b, c: legacyRef.c, v: legacyRef.v1 });
@@ -2304,7 +2428,7 @@ async function followLink(href, linkText, linkEl) {
         if (inf && inf.books && inf.books[b]) {
           const existingIdx = views().findIndex(vw => vw.bible === targetBible);
           if (existingIdx >= 0) setActive(existingIdx, true);
-          else await useBible(targetBible);
+          else return useBible(targetBible, { b, c, v });
           switched = true;
         }
       }
@@ -2317,7 +2441,7 @@ async function followLink(href, linkText, linkEl) {
         if (openIdx >= 0) setActive(openIdx, true);
         else {
           const bid = await bibleForBook(b, modSpec);
-          if (bid) await useBible(bid);
+          if (bid) return useBible(bid, { b, c, v });
         }
       }
     }
@@ -2355,7 +2479,7 @@ function about() {
     <tr><th>Legal</th><td><button type="button" class="pill" data-legal="LICENSE">Licence</button> <button type="button" class="pill" data-legal="THIRD-PARTY-LICENSES">Third-party notices</button> <button type="button" class="pill" data-legal="NOTICE">Notice</button> <button type="button" class="pill" data-legal="fonts">Fonts</button></td></tr>
     <tr><th>Updates</th><td><button type="button" class="pill" id="aboutUpdates">Check for updates</button> <span class="small">Looks up the newest release on GitHub: when you press this, and quietly when Timotheos starts (you can turn that off there).</span></td></tr>
     <tr><th>Say Thank You</th><td><button type="button" class="pill" id="aboutThankYou">Say Thank You…</button> <span class="small">Share how Timotheos has helped your study of God’s Word. Nothing is sent automatically.</span></td></tr>
-    <tr><th>Problem report</th><td><button type="button" class="pill" id="aboutReport">Copy problem report</button> <span class="small">The version, this device, how the Bible views are set, the last buttons used and any errors, as text to paste when you report a problem. Nothing is sent.</span></td></tr>
+    <tr><th>Problem report</th><td><button type="button" class="pill" id="aboutReport">Copy problem report</button> <button type="button" class="pill" id="aboutReportView">View crash tracker…</button> <span class="small">The version, this device, how the Bible views are set, the last buttons used, any stalls/crashes, and errors. Nothing is sent.</span></td></tr>
     <tr><th>Program folder</th><td><code class="sel">${esc(s.appDir || '')}</code></td></tr>
     <tr><th>Your data folder</th><td><code class="sel">${esc(s.userDataDir || '')}</code>${s.portable ? ' (portable mode)' : ''}</td></tr>
     <tr><th>Module folders</th><td>${(s.moduleFolders || []).map(esc).join('<br>') || 'none'}</td></tr></table>
@@ -2371,6 +2495,7 @@ function about() {
       TimotheosModules.modal({ LICENSE: 'Licence – AGPL-3.0-or-later', 'THIRD-PARTY-LICENSES': 'Third-party notices', NOTICE: 'Notice', fonts: 'Font licences' }[k], `<pre class="legaltext">${esc(body)}</pre>`, [{ label: 'OK', value: true, primary: true }], true);
     });
     const rp = $('#aboutReport'); if (rp) rp.onclick = () => TimotheosReport.copy();
+    const rpv = $('#aboutReportView'); if (rpv) rpv.onclick = () => { if (TimotheosReport.view) TimotheosReport.view(); else TimotheosReport.copy(); };
     const ub = $('#aboutUpdates'); if (ub) ub.onclick = () => { const c = document.querySelector('#modalBtns button'); if (c) c.click(); setTimeout(() => runCommand('checkUpdates'), 120); };
     const ty = $('#aboutThankYou'); if (ty) ty.onclick = () => { const c = document.querySelector('#modalBtns button'); if (c) c.click(); setTimeout(() => thankYou(), 120); };
     const q = $('#aboutVerse'); if (!q) return;
@@ -2546,21 +2671,28 @@ function wireUi() {
   document.addEventListener('click', e => {
     const fl = e.target.closest('[data-find]');
     if (fl) { e.preventDefault(); $('#popup').classList.add('hidden'); TimotheosSearch.find((/^[GH]\d/i.test(fl.dataset.find) ? '' : 'm/ ') + fl.dataset.find); return; }
+    const ctrlWordLookup = !!(e.ctrlKey && !e.altKey && !e.shiftKey && e.button === 0 && inBibleText(e.target) && !e.target.closest('button, input, select, textarea, .menu'));
+    const ctrlWord = (ctrlWordLookup && window.TimotheosModules && TimotheosModules.wordAt) ? TimotheosModules.wordAt(e) : '';
     // a click anywhere in a verse (on a word, a number or the blank space) makes it the active verse
     let row = e.target.closest('.bv tr[data-v], .bv .pv[data-v]');
     if (!row) row = verseNear(e);   // the blank space between and beside the verses belongs to the nearest verse
-    if (row && !e.target.closest('button, input, select, textarea, .menu') && !String(window.getSelection()).trim()) selectVerse(+row.dataset.v, false);
+    if (!ctrlWordLookup && row && !e.target.closest('button, input, select, textarea, .menu') && !String(window.getSelection()).trim()) selectVerse(+row.dataset.v, false);
     const link = e.target.closest('[data-href]');
     if (link) {
       e.preventDefault(); if (phoneVerseLink(link)) return;
-      if (!clickLooksUp() && inBibleText(link) && /[?&]t=[GH]?\d|\?[GH]\d+\b|\[morph\]/i.test(link.dataset.href || '')) return;   // a Strong's / morph link in the Bible text: right-click → Look up
+      if (!ctrlWordLookup && !clickLooksUp() && inBibleText(link) && /[?&]t=[GH]?\d|\?[GH]\d+\b|\[morph\]/i.test(link.dataset.href || '')) return;   // a Strong's / morph link in the Bible text: Ctrl+Click or right-click → Look up
       followLink(link.dataset.href, link.textContent, link); return;
     }
     const t = popupTarget(e.target);
     if (t) {
       if ((document.documentElement.classList.contains('mobile') || document.documentElement.classList.contains('sk')) && isWordTarget(t) && t.closest('.bv')) return;
-      if (!clickLooksUp() && inBibleText(t)) return;   // words, Strong's words, footnote and cross-reference marks: hover shows them; right-click → Look up opens the Library
+      if (!ctrlWordLookup && !clickLooksUp() && inBibleText(t)) return;   // words, Strong's words, footnote and cross-reference marks: hover shows them; Ctrl+Click or right-click → Look up opens the Library
       pin(t); return;
+    }
+    if (ctrlWordLookup && window.TimotheosModules && TimotheosModules.lookupWord) {
+      const w = ctrlWord;
+      if (w) TimotheosModules.lookupWord(w);
+      return;
     }
   });
   wireHover();

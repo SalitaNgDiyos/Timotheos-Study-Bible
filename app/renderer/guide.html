@@ -159,16 +159,15 @@
     </ul></li>
   <li>Drop a panel anywhere else to <b>float</b> it as a small window. Move a floating window by its caption (Edit Layout does not need to be on) and resize it from its bottom-right corner. It can go partly past the edges of the Timotheos window. Dragging only moves it; it never docks by itself: use its <b>Dock</b> button. When a panel floats, the place it left stays empty and no other panel grows or shrinks; <b>Dock</b> puts it back into that place.</li>
   <li><b>Pop out</b> (the button with the arrow out of a box on a panel's caption): the panel moves into a window of its own, which you can drag anywhere on your screen or onto another monitor. Its place in the main window stays empty. Close that window with its own close button and it is simply gone. Timotheos remembers the popped-out windows, with their place and size, and opens them again at the next start; closing the main window closes them all. A popped-out window reads from the main window, so notes, highlights and bookmarks you make in either one show in both. Changes to options made in a popped-out window last only in that window.</li>
-  <li>Caption buttons:
+  <li>Caption buttons &amp; Panel Options menu (<b>⋮</b>):
     <ul>
-      <li><b>A− / A+</b>: text size, on panels with Bible, commentary, dictionary or book text.</li>
-      <li><b>Float / dock again</b>.</li>
-      <li><b>Maximize</b>.</li>
-      <li><b>Close</b>.</li>
+      <li>Click the panel's <b>⋮</b> options button for a compact 2-row popover with <b>A− / 100% / A+</b> text size, <b>Style</b>, <b>Float / Dock</b>, <b>Pop</b>, and a direct <b>Edit Layout</b> toggle (with live <b>ON</b> badge) so you can enter or leave arrange mode from any panel.</li>
+      <li><b>Minimize (−)</b>: collapses a docked panel into a thin clickable strip along its edge (left, right, top, or bottom) while adjacent panels expand into its space. Minimized states are preserved across restarts and layout switches; click the strip to restore the panel.</li>
+      <li><b>Maximize</b> and <b>Close</b>: shown on the title bar, or tucked inside the <b>⋮</b> menu when a <i>Menu Only</i> style is selected in <i>Options → Skin → Panel Window Controls</i>.</li>
     </ul>
     Double-click a caption to float it or dock it again.</li>
-  <li><b>Adding and moving panels (improved 0.6.95):</b> open <i>View → Layout &amp; Panels…</i>, then <b>click, hold, and drag</b> any panel kind (Bible View, Book Module, Bible Tree, Commentary, Library, Bible search, Book search, My Study, or Parallel Bibles) onto an available empty space at least 1&Prime; &times; 1&Prime; in size. The menu stays on top while you drag and available empty spaces highlight with a green border. Only the dropped panel sizes itself into that space; other panels stay in place without moving or splitting. If no empty space is available yet, the menu shows a notice reminding you to enable <b>Edit Layout</b> and move or resize panels to open space.</li>
-  <li><b>Edit Layout:</b> switch on <b>Edit Layout</b> in the <i>View → Layout &amp; Panels…</i> window (or <i>Options → Layout &amp; toolbar</i>) while arranging to pull any panel edge inward without stretching its neighbour—opening empty spaces between or around panels—and to keep a panel's old space open when you move or close it. Switch it off when done to return to linked dividers and automatic gap-filling.</li>
+  <li><b>Adding and moving panels:</b> open <i>View → Layout &amp; Panels…</i>, then <b>click, hold, and drag</b> any panel kind (Bible View, Book Module, Bible Tree, Commentary, Library, Bible search, Book search, My Study, or Parallel Bibles) onto an available empty space at least 1&Prime; &times; 1&Prime; in size. The menu stays on top while you drag and available empty spaces highlight with a green border. Only the dropped panel sizes itself into that space; other panels stay in place without moving or splitting. If no empty space is available yet, the menu shows a notice reminding you to enable <b>Edit Layout</b> and move or resize panels to open space.</li>
+  <li><b>Edit Layout:</b> toggle <b>Edit Layout</b> directly from any panel's <b>⋮</b> options menu, from <i>View → Layout &amp; Panels…</i>, or from <i>Options → Layout &amp; toolbar</i> to pull any panel edge inward without stretching its neighbour—opening empty spaces between or around panels—and to keep a panel's old space open when you move or close it. Switch it off when done to return to linked dividers and automatic gap-filling.</li>
   <li><b>Closing a panel:</b> the panel closes and an <b>empty space</b> stays where it was; no other panel moves or grows. This is so for Bible views too: closing one Bible view leaves its own place empty, and the other views stay where they are. Fill the empty space by dragging a panel in from <i>View → Layout &amp; Panels…</i>, or choose a layout there.</li>
   <li><b>Add Panel and Split Space:</b> every empty space (the one a closed panel leaves, or a place made with Split Space) shows two links: <b>Add Panel</b> lists every panel (Bible View, Book Module, Bible Tree, Commentary, Library, Bible search, Book search, My Study, Parallel Bibles); the one you pick fills exactly that space and no other panel moves or grows. <b>Split Space</b> opens the grid picker (rest the mouse to preview, click to choose how many columns × rows, only as many as fit) and divides the space into empty places, each with its own links. When a space is too small to split, only <b>Add Panel</b> shows. Both work with Edit Layout on or off; you can still drag a panel in too.</li>
   <li><b>Change grid…:</b> each block of empty places has its own <b>Change grid…</b> button at its top. The picker starts at the block's present grid; as the mouse moves over it, the block changes on screen at once, and a click keeps it. <b>Cancel</b> (or Esc) puts it back. Only that block changes; the open panels and other blocks stay. The small <b>×</b> beside it removes that block's empty places.</li>
@@ -239,23 +238,19 @@
     <ul>
       <li>A filled dot means it comments on this very verse.</li>
       <li>A ring means it comments on the passage, chapter or book.</li>
+      <li><b>Church Fathers (Historical Christian Faith):</b> verse-by-verse patristic commentaries render in a clean editorial layout with author year badges and expandable <i>Read more</i> sections.</li>
     </ul></li>
-  <li><b>Library</b> panel: open any commentary, dictionary, book or devotional.
+  <li><b>Library &amp; Book Module</b> panels: open any commentary, dictionary, book or devotional.
     <ul>
-      <li>The tiles at the top are your <b>groups</b> (Commentaries, Dictionaries, Books, Devotionals… and your own). Click a tile to drop down its modules and choose one. The tile of the open module is marked. The bar stays one row: in a narrow panel the counts go first, then the groups that do not fit fold into a last tile <b>+N</b>, which lists them with their modules (the tile of the open module always stays). Its topics are listed on the left and the text is shown on the right; the list stays on the left even in a narrow panel.</li>
-      <li><b>⋯</b> at the right of the bar holds Read aloud, Print, Export topics, Properties, Make the file smaller, Drag to scroll and <b>Manage groups…</b> (and, for your own modules, the topic buttons). In <i>Manage groups…</i> rename, reorder and delete groups, make new ones, and choose the group of each module.</li>
-      <li>Drag the line between the topic list and the text to make the list wider or narrower (double-click the line to reset it). The first button on the bar hides or shows the list.</li>
-      <li>Type in <i>Find a topic…</i> to filter the list.</li>
-      <li>When topics have topics inside them, the list is an outline: click the ▶ arrow to open or close a branch, or the name to open its page and its branch. The number in brackets is how many entries are right under it. Long titles are not cut; scroll the list sideways. Timotheos remembers the branches you opened in each module.</li>
-      <li>Arrow buttons on the bar:
-        <ul>
-          <li>Left/right arrows (or <kbd>Alt+←</kbd> / <kbd>Alt+→</kbd>): previous or next topic.</li>
-          <li>Back arrow: the topic you read before.</li>
-          <li>In the list, <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Page Up</kbd> <kbd>Page Down</kbd>, <kbd>Home</kbd> <kbd>End</kbd> also work.</li>
-        </ul></li>
-      <li>Links in the text work; Bible references jump to the verse.</li>
-      <li>Devotionals open at today's reading.</li>
-      <li><b>ⓘ</b> opens the module's <b>Properties</b>; the box icon makes the file smaller (see below).</li>
+      <li>The tiles at the top of Library are your <b>groups</b> (Commentaries, Dictionaries, Books, Devotionals… and your own). Click a tile to drop down its modules and choose one. The tile of the open module is marked. The bar stays one row: in a narrow panel the counts go first, then the groups that do not fit fold into a last tile <b>+N</b>.</li>
+      <li><b>Sync with Bible (link icon):</b> when a commentary or verse-synced book module is open in the Library or a Book Module panel, it automatically follows the active Bible verse (toggle the link button in the toolbar on or off anytime).</li>
+      <li><b>Active topic heading &amp; live topic-list sync:</b> the current topic name always appears at the top of the reading pane, and jumping to any entry in large encyclopedias or dictionaries (even thousands of entries down) automatically scrolls and highlights that topic in the left topic list.</li>
+      <li><b>Outline tree &amp; Collapse all / Expand all:</b> when topics are nested, click the ▶ arrow to open or close a branch, or <b>right-click any topic heading</b> in Library or a Book Module panel to choose <b>Collapse all</b> or <b>Expand all</b> (the state is remembered per module).</li>
+      <li><b>Optional Rich-Text Editor (<code>.tmx</code>):</b> install an optional SunEditor rich-text editor extension in <i>Options → Add-ons</i> to edit user book/topic modules with a full compact rich-text toolbar—goes live immediately with no restart.</li>
+      <li><b>⋯</b> at the right of the bar holds Read aloud, Print, Export topics, Properties, Make the file smaller, Drag to scroll and <b>Manage groups…</b> (and, for your own modules, the topic buttons).</li>
+      <li>Drag the line between the topic list and the text to make the list wider or narrower (double-click the line to reset it). The first button on the bar hides or shows the list. Type in <i>Find a topic…</i> to filter the list.</li>
+      <li>Arrow buttons on the bar: Left/right arrows (or <kbd>Alt+←</kbd> / <kbd>Alt+→</kbd>) step to the previous or next topic; Back arrow returns to the previous topic; <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Page Up</kbd> <kbd>Page Down</kbd>, <kbd>Home</kbd> <kbd>End</kbd> navigate the list.</li>
+      <li>Links in the text work; Bible references jump to the verse; devotionals open at today's reading; <b>ⓘ</b> opens the module's <b>Properties</b> (including editable USFM/SFM/PTX Bible properties).</li>
     </ul></li>
   <li><b>Cross-references</b>: when <kbd>X</kbd> is on, a verse that has them ends with a small mark such as <b>†3</b> (three references). Click the mark to list them.
     <ul>
@@ -401,62 +396,50 @@
 <figure class="guide-fig"><img src="guide-img/shot-workspace-ink.webp" alt="Timotheos Dark Ink Skin" loading="lazy"><figcaption>Dark Ink Splatter theme: full multi-panel study workspace with high-contrast dark surfaces.</figcaption></figure>
 <figure class="guide-fig"><img src="guide-img/shot-workspace-light.webp" alt="Timotheos Light Paper Skin" loading="lazy"><figcaption>Light Paper skin: bright, crisp daytime typography across all Bible, Library, Commentary, and Parallel panels.</figcaption></figure>
 
-<p><b>Skin</b> on the toolbar switches between eight skins: Parchment, Office Blue, Sampaguita, Narra, Sepia, and the dark Slate, Midnight and Dusk. The title bar, menus and panel captions take the skin's colours.</p>
+<p><b>Skin</b> on the toolbar switches between built-in light and dark skins, your imported Firefox themes, and your own custom skins. The title bar, menus, scrollbars and panel captions take the skin's colours.</p>
 <h3>Importing a Firefox theme as a skin</h3>
+<figure class="guide-fig"><img src="guide-img/desktop-options-skins-firefox.png" alt="Options Skin and Firefox Themes" loading="lazy"><figcaption>Options → Skin &amp; colours: built-in skins, imported Firefox themes, Custom skins, and Tabs &amp; buttons style.</figcaption></figure>
 <p>If you use Firefox on this computer, Timotheos can copy the themes you installed there and offer them as skins. The theme gives the window frame, toolbar, pop-up and field colours, and its header picture.</p>
 <ol>
   <li>Install the theme in Firefox first (from <code>addons.mozilla.org</code>), if you have not already.</li>
-  <li>In Timotheos click <b>Skin</b> on the toolbar and choose <b>Import themes from my Firefox…</b>. (The same button is in <i>Options → Appearance</i>, under the skin pictures.)</li>
+  <li>In Timotheos click <b>Skin</b> on the toolbar and choose <b>Import themes from my Firefox…</b>. (The same button is in <i>Options → Skin &amp; colours</i>, under the skin pictures.)</li>
   <li>Timotheos looks in the Firefox profiles on this computer (Windows, Linux including Snap and Flatpak, and macOS) and copies every installed theme. A window tells you how many it found and their names.</li>
   <li>Open the <b>Skin</b> menu again: the themes are under <b>My Firefox themes</b>. Click one to use it. In <i>Options</i> they show as skin pictures marked <i>Firefox</i>.</li>
 </ol>
-<div class="tip"><b>Good to know.</b> Firefox's own built-in themes (System, Light, Dark, Alpenglow) live inside Firefox and cannot be copied; only themes you added are found. The copies stay on this computer and keep their authors' terms. If Firefox has no installed themes, or no profile is found, the window says so and nothing changes. Run the import again after you install a new theme. This is for the computer version; the phone has no Firefox profile to copy from.</div>
-<p><b>Options</b> (<kbd>Ctrl+,</kbd>). Changes apply at once and are saved.</p>
+<div class="tip"><b>Good to know.</b> Firefox's own built-in themes (System, Light, Dark, Alpenglow) live inside Firefox and cannot be copied; only themes you added are found. The copies stay on this computer and keep their authors' terms. This is for the computer version; the phone has no Firefox profile to copy from.</div>
+
+<h3>Customize / Create Skin, Panel Window Controls &amp; Icon Sets</h3>
+<figure class="guide-fig"><img src="guide-img/desktop-options-create-skin.png" alt="Customize or Create Skin Editor" loading="lazy"><figcaption>Customize / Create Skin: edit Window &amp; Surfaces (including Toolbar Icons colour), Text &amp; Accents, Bible &amp; Study Marks, Panel Window Controls, and export or import skin JSON.</figcaption></figure>
 <ul>
-  <li><b>Skin &amp; colours</b>:
-    <ul>
-      <li>The background behind the Bible text (the skin's or your own colour).</li>
-      <li>A paper, linen or soft-edge texture.</li>
-      <li>Your own colours for the words of Jesus, verse numbers, Strong's numbers and the selected verse.</li>
-      <li>Coloured or plain panel captions.</li>
-    </ul></li>
-  <li><b>Fonts</b>:
-    <ul>
-      <li>Bible font, size, line spacing and text width.</li>
-      <li>Separate Greek and Hebrew fonts.</li>
-      <li>Menu font and size; panel text size.</li>
-      <li>Whether to use a Bible module's own font.</li>
-    </ul>
-    Five fonts come with Timotheos and work on any computer: Gentium Plus, Literata, Source Serif 4, Inter and Noto Serif Hebrew. The fonts installed on your computer are listed too.</li>
-  <li><b>Verse numbers</b>:
-    <ul>
-      <li>Where: in the text, or hidden.</li>
-      <li>Style: normal, raised, bold or in a circle.</li>
-      <li>Their size.</li>
-      <li>A large chapter number at verse 1.</li>
-      <li><b>Old Testament quotes (<code>&lt;FO&gt;</code>)</b>: choose <i>Default</i> (small caps), <i>Block</i> (double line break before the quote, whole quote indented with first-line double indent), or <i>Inline</i> (no indents), plus independent <b>Bold</b> and <b>Italic</b> toggles.</li>
-    </ul></li>
-  <li><b>Layout &amp; toolbar</b>:
-    <ul>
-      <li>Layouts and saved layouts (with optional auto-save when switching custom layouts).</li>
-      <li>Toolbar icons with or without words, compact spacing, status bar, rounded desktop window corners, and <b>Use native Linux window decorations</b> (automatically hides the duplicate in-app title).</li>
-      <li><b>Book Module panels</b>: open unlimited standalone Book Module panels alongside Library; clicking or looking up a word, Strong’s number, or lemma automatically syncs every open Book Module panel as well as the Library lookup feed.</li>
-    </ul></li>
-  <li><b>Modules</b>:
-    <ul>
-      <li>Where the Apocrypha goes.</li>
-      <li>The Strong's and morphology dictionaries.</li>
-      <li><b>Verse links (popups and previews)</b>: tick one or more Bibles for Old Testament, New Testament, and Deuterocanon / Apocrypha (showing only Bibles with Deuterocanon books) to preview hovered links in a parallel popup.</li>
-      <li>Working modules directory (change where imported, downloaded, and user modules are stored, or reset to default) and additional Module folders (add, remove, rescan).</li>
-    </ul></li>
+  <li><b>Customize / Create Skin…</b>: build your own light or dark skin starting from any existing skin, tune Window &amp; Surfaces, Text &amp; Accents, Bible &amp; Study Marks, Panel Captions, Scrollbars, and <b>Toolbar Icons</b> colour (for tintable/monochrome icon sets), pick a default Panel Window Control style, and <b>Save Skin</b> or <b>Export / Import Skin JSON</b>.</li>
+  <li><b>Panel Window Controls</b>: choose Classic, Jewel Dot Pills, Neon Underbar Glow, Gradient Accent Capsule, Jewel Traffic Orbs, Stained-Glass Bezel, or any of the 9 single-button <b>Menu Only</b> styles (Minimal, Jewel Orb, Diamond Crest, Gold Medallion, Bento Grid, Chevron Drop, Control Sliders, Staggered Bars, Split-Tone Glass), plus <b>Blend with current skin colours</b>.</li>
+</ul>
+<figure class="guide-fig"><img src="guide-img/desktop-options-winctrl-iconsets.png" alt="Panel Window Controls and Built-in 3D and Shaped Icon Sets" loading="lazy"><figcaption>Options → Skin &amp; colours: Panel Window Controls and the 13 curated built-in 3D, glass, and uniquely shaped Icon Sets with live previews.</figcaption></figure>
+<ul>
+  <li><b>Icon Set (13 curated built-in sets + 3rd-party packs):</b> switch live with zero restart between <i>Timotheos Default</i> and 13 curated icon sets — including <b>Glossy Fluent 3D Clay</b>, <b>3D Frosted Glassmorphism</b>, <b>Carved Wood &amp; Ivory 3D</b>, <b>Solaris Glass</b>, <b>Engraved Copperplate</b>, <b>Soft Tactile Clay</b>, <b>Bold Solid Ink</b>, <b>Quill &amp; Scroll Sketch</b>, <b>Sculpted Emblem Badges</b>, <b>Broken-Line Blueprint</b>, <b>Cyber Circuit</b>, <b>Phosphor Duotone</b>, and <b>Scriptorium Gold</b>.</li>
+  <li><b>Icon size &amp; global button borders:</b> drag the <b>Icon size</b> slider (<code>14px</code>–<code>26px</code>, default <code>20px</code>) to enlarge or reduce toolbar icons across all panels (Bible View, Parallel Bibles, Library, Book Module, Commentary, My Study, Navigation, and Top Toolbar), and toggle <b>Show button borders around toolbar icons (all panels)</b> (always on for Timotheos Default; defaults to clean borderless icons-only for custom icon sets).</li>
+  <li><b>Install 3rd-party icons (.tmx or raw SVG .zip):</b> click <b>Install 3rd-Party Icon Pack (.tmx or .zip)…</b> (or expand the built-in <i>Beginner's Guide</i> right below it). Download any free SVG icon <code>.zip</code> from Phosphor, Lucide, Tabler, Heroicons, Bootstrap Icons, or Iconify, keep it as a <code>.zip</code>, and select it — Timotheos auto-converts it into an add-on and swaps your icons live with no restart.</li>
 </ul>
 
-<h3>Modular Add-ons, Privacy &amp; PC Config Sync</h3>
+<p><b>Options</b> (<kbd>Ctrl+,</kbd>). Changes apply at once and are saved.</p>
 <ul>
-  <li><b>Add-ons (Options → Add-ons):</b> Extend Timotheos with free community packs: zero-JS <code>.tmskin</code> themes/phone presets/icon packs, zero-JS <code>.tmfont</code> script font packs, <code>.tmx</code> extensions, and <code>.tmpkg</code> bundles. Install via <b>Install add-on…</b> or drag and drop directly onto the window.</li>
+  <li><b>Skin &amp; colours</b>: Tabs &amp; buttons style (Classic, Angled Slate &amp; Gold, Angled Folder Tabs, Studio Hardware, Frosted Glass, 45° Chamfered Grid), Bible text background and texture (Paper, Linen, Soft edges), custom colours for Words of Jesus, Verse numbers, Strong's numbers and Selected verse, and coloured or plain panel captions.</li>
+  <li><b>Fonts</b>: Bible font, size, line spacing and text width; separate Greek and Hebrew fonts; menu font and size; panel text size; and whether to use a Bible module's own font. Five bundled fonts (Gentium Plus, Literata, Source Serif 4, Inter, Noto Serif Hebrew) work on any computer alongside your system fonts.</li>
+  <li><b>Verse numbers</b>: Where (inline or hidden), style (normal, raised, bold, circle), size, large chapter number at verse 1, and <b>Old Testament quotes (<code>&lt;FO&gt;</code>)</b> (Default small caps, Block, or Inline, with Bold and Italic toggles).</li>
+  <li><b>Layout &amp; toolbar</b>: Layouts and saved layouts (with optional auto-save when switching custom layouts), toolbar icons with or without words, compact spacing, status bar, rounded desktop window corners, <b>Use native Linux window decorations</b>, and unlimited standalone <b>Book Module</b> panels.</li>
+  <li><b>Read aloud (Natural Offline Voices):</b> choose from built-in system voices or download 100% offline <b>Piper neural voices</b> (English US/UK and more) directly in <i>Options → Read aloud</i>, with volume, pitch, tempo, and chapter/range repeat controls.</li>
+  <li><b>Modules</b>: Where the Apocrypha goes, Strong's and morphology dictionaries, parallel <b>Verse links (popups and previews)</b> for OT/NT/Deuterocanon, Working modules directory, and persistent Module folders (add, remove, rescan).</li>
+</ul>
+<figure class="guide-fig"><img src="guide-img/desktop-options-read-aloud-voices.png" alt="Options Read Aloud Offline Natural Voices" loading="lazy"><figcaption>Options → Read aloud: built-in catalog of 100% offline Piper natural neural voices with one-click download.</figcaption></figure>
+
+<h3>Modular Add-ons, Backup &amp; Restore, Privacy &amp; PC Config Sync</h3>
+<figure class="guide-fig"><img src="guide-img/desktop-options-backup-restore.png" alt="Options Backup and Restore (.tmbak)" loading="lazy"><figcaption>Options → Backup &amp; Restore: selectively back up Settings &amp; Layouts, My Study Data, Bibles, My User Modules, Add-ons, and Library Modules locally or to your cloud folder.</figcaption></figure>
+<figure class="guide-fig"><img src="guide-img/desktop-options-sync-pc.png" alt="Options Multi-Device PC Config Sync" loading="lazy"><figcaption>Options → Sync (PC): synchronize panel layouts, skins, fonts, colours, and settings across computers via Google Drive, Dropbox, or OneDrive.</figcaption></figure>
+<ul>
+  <li><b>Add-ons (Options → Add-ons):</b> Extend Timotheos with free community packs: zero-JS <code>.tmskin</code> themes/phone presets/icon packs, zero-JS <code>.tmfont</code> script font packs, <code>.tmx</code> extensions (such as the optional SunEditor rich-text editor or standalone icon packs), raw SVG icon <code>.zip</code> archives (auto-converted on install), and <code>.tmpkg</code> bundles. Add-ons go live immediately with <b>no restart needed</b>.</li>
+  <li><b>Backup &amp; Restore (Options → Backup &amp; Restore):</b> Back up and restore your settings, layouts, study data, Bibles, My User Modules, Add-ons, and Imported Library Modules as a single <code>.tmbak</code> archive—locally or to your Cloud Sync folder—with preview and <b>Merge</b> or <b>Replace</b> restore (plus an automatic safety backup).</li>
+  <li><b>Multi-Device PC Config Sync (Options → Sync (PC)):</b> Synchronize panel layouts, saved layouts, skins, fonts, colours, and preferences across computers via Google Drive, Dropbox, or OneDrive (with auto-sync and manual Push/Pull controls). Machine-specific module folder paths stay local to each PC.</li>
   <li><b>Internet &amp; Privacy (offline by default):</b> All network activity (update checks, online module downloads, cloud sync) stays completely disabled until you explicitly enable Internet access in <i>Options → Internet &amp; Privacy</i>.</li>
-  <li><b>PC Config Sync (Options → Sync):</b> Synchronize panel layouts, skins, fonts, colours, and preferences across computers via Google Drive, Dropbox, or OneDrive without blocking the interface.</li>
-  <li><b>Backup &amp; Restore (Options → Backup &amp; Restore):</b> Back up and restore your settings, study data, selected Bibles, My User Modules, and Add-ons locally or to cloud folders with live size estimates and one-click backup deletion.</li>
   <li><b>Crash Report Tracker (Help → About):</b> Records diagnostic reports locally to help troubleshoot issues; nothing is ever sent automatically.</li>
 </ul>
 </section>
@@ -466,7 +449,9 @@
 <p><i>File → Modules → Download…</i> lists modules you can fetch without leaving the program. Choose a <b>repository</b> at the top:</p>
 <ul>
   <li><b>Timotheos</b>: modules offered by the author of Timotheos.</li>
+  <li><b>Church Fathers (Historical Christian Faith)</b>: public-domain verse-by-verse patristic commentaries (Complete Set, 4 Era Packs, and Top 40 Major Authors).</li>
   <li><b>eBible.org</b>: Bibles in very many languages that their publishers allow to be shared. Type a language or a title to find one.</li>
+  <li><b>WordModules.com</b>: community theWord modules (known encrypted/locked entries are automatically hidden).</li>
   <li><b>Add a repository…</b>: paste the address of a catalog that another site publishes for Timotheos. <i>Remove this one</i> takes it out of the list again.</li>
 </ul>
 <p>Click <b>Download</b> beside a module. Timotheos fetches it, imports it and says when it is in your library. In this window Timotheos uses the internet only when you ask. (The only other time is the look for a new version of Timotheos itself, see <i>Check for updates</i>.) Nothing about you or your study is sent.</p>
@@ -589,7 +574,7 @@
 <tr><td><kbd>Ctrl+C</kbd> / <kbd>F9</kbd></td><td>Copy the current verse / Copy verses window</td></tr>
 <tr><td><kbd>Ctrl+L</kbd></td><td>Add the current verse to the verse list</td></tr>
 <tr><td><kbd>Ctrl+Shift+1</kbd>…<kbd>0</kbd> / <kbd>Ctrl+1</kbd>…<kbd>0</kbd></td><td>Set / go to a bookmark</td></tr>
-<tr><td><kbd>S M F H J I X C U N</kbd></td><td>Show or hide Strong's, morphology, footnotes, headings, red letters, italics, cross-references, commentary marks, highlighting, notes</td></tr>
+<tr><td><kbd>S M F H J Shift+I X C U N</kbd></td><td>Show or hide Strong's, morphology, footnotes, headings, red letters, italics, cross-references, commentary marks, highlighting, notes</td></tr>
 <tr><td><kbd>Ctrl+H</kbd> / <kbd>Ctrl+J</kbd></td><td>Bible views side by side / one under another</td></tr><tr><td><kbd>L</kbd> / <kbd>Alt+I</kbd></td><td>lemmas / intralinear view in the active view</td></tr>
 <tr><td><kbd>Ctrl +</kbd> <kbd>Ctrl −</kbd>, <kbd>Ctrl</kbd>+wheel</td><td>Text size</td></tr>
 <tr><td><kbd>F11</kbd></td><td>Reading focus</td></tr>
@@ -668,7 +653,8 @@
 </section>
 
 <section id="p-a"><h2>Quiet Reader</h2>
-<figure class="guide-fig"><img src="guide-img/phone-quiet-reader.svg" alt="Timotheos Phone Quiet Reader and Watchmaker Toolbar" loading="lazy"><figcaption>Quiet Reader with Watchmaker top toolbar (Brushed Metal &amp; Matte Enamel keycaps), Paragraph / One-per-line mode, Floating Nav Pill, and Global Phone Skin Studio.</figcaption></figure>
+<figure class="guide-fig"><img src="guide-img/android-quiet-reader.jpg" alt="Timotheos Quiet Reader on Android" loading="lazy"><figcaption>Quiet Reader on Android with the Watchmaker top verse &amp; Bible pill, highlighted verse, and Floating Nav Pill.</figcaption></figure>
+<figure class="guide-fig"><img src="guide-img/android-tools-menu.jpg" alt="Timotheos Tools and Navigation menu on Android" loading="lazy"><figcaption>The More tools menu on Android with quick tiles for Library, Search, Commentary, My Study, Parallel Bibles, Read Aloud, Modules, and Options.</figcaption></figure>
 
 <ul>
   <li>Tap the page to show the top strip: Back, Forward, the place, Search and More. It hides again by itself.</li>
@@ -680,7 +666,11 @@
 </section>
 
 <section id="p-read"><h2>Reading</h2>
-<figure class="guide-fig"><img src="guide-img/phone-tools-tv.svg" alt="Timotheos Phone Reading View, Smart TV Presenter and Word Corrections" loading="lazy"><figcaption>Phone Reading View controls, Smart TV Landscape Presenter (Bible &amp; Library Books + Piper Natural Voices), and Word Correction handoff (Email or silent TBM Developer Mode).</figcaption></figure>
+<figure class="guide-fig"><img src="guide-img/android-reading-view.jpg" alt="Reading View settings on Android" loading="lazy"><figcaption>Reading View (Aa): text size, paragraph mode, Strong's, footnotes, headings, words of Jesus, and colours.</figcaption></figure>
+<figure class="guide-fig"><img src="guide-img/android-verse-menu.jpg" alt="Verse tools menu on Android" loading="lazy"><figcaption>Long-hold verse menu on Android: Copy, Highlight, Note, Bookmark, Cross-references, Commentaries, and Lookup.</figcaption></figure>
+<figure class="guide-fig"><img src="guide-img/android-strongs-lookup.jpg" alt="Strong's Greek lexicon lookup on Android" loading="lazy"><figcaption>Strong's Greek lexicon lookup over Ang Malayang Biblia (AMB).</figcaption></figure>
+<figure class="guide-fig"><img src="guide-img/android-read-aloud.jpg" alt="Read Aloud player on Android" loading="lazy"><figcaption>Background Read Aloud player with offline Piper natural voices and lock-screen controls.</figcaption></figure>
+<figure class="guide-fig"><img src="guide-img/android-backup-restore.jpg" alt="Backup and Restore options on Android" loading="lazy"><figcaption>Local Backup &amp; Restore for settings, study data, Bibles, and user modules.</figcaption></figure>
 
 <ul>
   <li><b>Several Bibles</b>: <b>Parallel Bibles</b> shows up to 8 Bibles verse by verse (stacked on the phone). The older two-Bible view (one above the other) was removed in 0.6.126.</li>
@@ -717,8 +707,11 @@
 </section>
 
 <section id="p-study"><h2>Library, search and study</h2>
+<figure class="guide-fig"><img src="guide-img/android-library-book.jpg" alt="Library Book Reader on Android" loading="lazy"><figcaption>Library Book Reader on Android with topic navigation and one-tap Back-to-Book return.</figcaption></figure>
+<figure class="guide-fig"><img src="guide-img/android-bible-search.jpg" alt="Offline Bible Search on Android" loading="lazy"><figcaption>Offline Bible, Book, and Verse Search on Android.</figcaption></figure>
 <ul>
   <li><b>Library</b>: your commentaries, dictionaries, books, devotionals and maps, in groups along the top (the same groups as on the computer). Tap <b>Groups…</b> under the list to make your own groups and choose the group of each module. Devotionals open at today's reading.</li>
+  <li><b>Topic navigation &amp; Back to Book</b>: move from topic to topic using the top arrows, horizontal swipes, or the <b>Previous / Next</b> topic cards at the bottom of each topic (which show the neighbouring topic titles). When you tap a Bible link inside a book, tap <b>Back (←)</b> on the floating nav pill or the <b>Back-to-Book</b> return chip to return straight to your exact topic and scroll position.</li>
   <li><b>Topic outline</b>: in a dictionary or book whose topics have topics inside them, a ▶ arrow sits before each such topic with the number of entries under it in brackets. Tap the arrow to open or close that branch (you stay on the list); tap the name to read its page, which also opens its branch. The topic you are reading is highlighted with the branches above it open, and Timotheos remembers what you opened in each module. Long titles are not cut: swipe the list sideways. Lists without topics inside topics (Strong's numbers) stay plain lists.</li>
   <li><b>Search</b>: the Bibles, or every library book. Some examples:
     <ul>
@@ -738,6 +731,8 @@
 <p>By default all Internet activity is turned off (<i>Options → Internet &amp; Privacy</i>). When Internet access is enabled, a new version number of Timotheos is released once a day, at 12 am Manila time, on days with changes. Fixes made during the day come at once as <b>builds</b> of the same version (for example <i>0.6.189 · build 812</i>): the card at start-up and <i>More → Help → Check for updates</i> offer them, so you can update whenever you choose. Untick <i>Include today's builds</i> there to get only the daily releases.</p>
 </section>
 <section id="p-modules"><h2>Modules</h2>
+<figure class="guide-fig"><img src="guide-img/android-download-modules.jpg" alt="In-app module downloads from eBible.org on Android" loading="lazy"><figcaption>In-app Download Modules browsing eBible.org, WordModules.com, and SalitaNgDiyos Official.</figcaption></figure>
+<figure class="guide-fig"><img src="guide-img/android-salitangdiyos-repo.jpg" alt="SalitaNgDiyos Official module repository on Android" loading="lazy"><figcaption>SalitaNgDiyos Official repository showing live install status and one-tap updates.</figcaption></figure>
 <h3>Archives on the phone</h3>
 <p>The same archives open on the phone: <code>.zip</code>, <code>.7z</code>, <code>.rar</code>, <code>.tar</code>, <code>.tar.gz</code>/<code>.tgz</code>, <code>.tar.bz2</code>, <code>.tar.xz</code>, <code>.tar.zst</code> and single <code>.gz</code>, <code>.bz2</code>, <code>.xz</code>, <code>.zst</code> files. In <i>Modules → Import modules</i> choose the archive in Android's file chooser (if the chooser greys it out, switch it to show all files). Standard <code>.zip</code> and <code>.twzip</code> archives stream directly to storage using very little memory, so large dictionaries unpack cleanly on a phone; other archive formats still unpack in memory. A protected archive asks for its password in a box. The password is not saved.</p>
 <h3>SWORD modules on the phone</h3>

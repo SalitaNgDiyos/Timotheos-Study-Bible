@@ -37,7 +37,7 @@
         linuxCache = Array.isArray(res) ? res : (res && Array.isArray(res.voices) ? res.voices : []);
       }
       nativeList = Array.isArray(linuxCache) ? linuxCache : [];
-      if (isLinuxHost()) return nativeList.filter(v => v && v.backend === 'piper');
+      if (isLinuxHost()) return nativeList.filter(v => v && (v.backend === 'piper' || v.backend === 'spd-say'));
     }
     if (!haveWeb()) return nativeList;
     let v = speechSynthesis.getVoices();
@@ -72,6 +72,8 @@
   }
   function stop() {
     run++; busy = false; desk = null; ctl = { paused: false, jump: 0, target: null };
+    if (barRO) { try { barRO.disconnect(); } catch (_) {} barRO = null; }
+    barHost = null;
     if (ns) { ns = null; nativeCall('stop'); }
     cancelSpeech();
     marks(false); document.querySelectorAll('.ttsbtn.on').forEach(e => e.classList.remove('on'));
@@ -103,7 +105,7 @@
           volume: c.volume == null ? 1 : c.volume
         }).then(r => {
           if (r && r.ok === false && !r.canceled && busy && !ctl.paused && !ctl.jump && !ctl.target) {
-            flash(r.error || 'Could not start speech output on Linux');
+            flash(r.error || 'Could not start speech output');
             stop();
           }
           done();
@@ -122,14 +124,70 @@
     });
   }
   function chunks(t) {
-    if (t.length < 280) return [t];
+    const lim = nat() ? 180 : 280;
+    const clean = String(t || '').replace(/\s+/g, ' ').trim();
+    if (clean.length <= lim) return clean ? [clean] : [];
     const out = []; let cur = '';
-    for (const s of t.match(/[^.!?;:]+[.!?;:]*\s*/g) || [t]) { if ((cur + s).length > 280 && cur) { out.push(cur); cur = ''; } cur += s; }
-    if (cur) out.push(cur); return out;
+    const flush = () => { const s = cur.trim(); if (s) out.push(s); cur = ''; };
+    const splitWords = str => {
+      const words = str.trim().split(/\s+/).filter(Boolean);
+      const res = []; let buf = '';
+      for (const word of words) {
+        if (buf && (buf.length + 1 + word.length) > lim) { res.push(buf); buf = word; }
+        else buf = buf ? (buf + ' ' + word) : word;
+      }
+      if (buf) res.push(buf);
+      return res;
+    };
+    const small = [];
+    for (const sen of clean.match(/[^.!?;:]+[.!?;:]*\s*/g) || [clean]) {
+      if (sen.trim().length <= lim) { small.push(sen); continue; }
+      let part = '';
+      for (const w of sen.match(/[^,]+,?\s*/g) || [sen]) {
+        if ((part + w).trim().length > lim && part.trim()) { small.push(part); part = ''; }
+        if (w.trim().length > lim) { for (const seg of splitWords(w)) small.push(seg + ' '); }
+        else part += w;
+      }
+      if (part.trim()) small.push(part);
+    }
+    for (const x of small) { if ((cur + x).trim().length > lim && cur.trim()) flush(); cur += x; }
+    flush(); return out;
   }
   const ic = n => (window.TimotheosIcons ? TimotheosIcons.icon(n, 22) : '');
   const SVG = { play: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', pause: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>', stop: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>',
     prev: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>', next: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l11 7L4 19z"/></svg>' };
+  let barHost = null, barRO = null;
+  function setBarHost(el) {
+    const next = el && el.closest ? (el.closest('.dgroup') || el.closest('.dpanel') || el.closest('.bv')) : null;
+    if (next === barHost) return;
+    if (barRO) { try { barRO.disconnect(); } catch (_) {} barRO = null; }
+    barHost = next;
+    if (barHost && typeof ResizeObserver === 'function') {
+      barRO = new ResizeObserver(() => positionBar());
+      barRO.observe(barHost);
+    }
+  }
+  function positionBar() {
+    const b = document.getElementById('ttsbar');
+    if (!b || b.classList.contains('hidden')) return;
+    const isMob = document.documentElement.classList.contains('phone') || document.documentElement.classList.contains('mobile');
+    if (!isMob && barHost && barHost.isConnected) {
+      const r = barHost.getBoundingClientRect();
+      if (r.width > 40 && r.height > 40) {
+        const cx = Math.round(r.left + r.width / 2);
+        const bot = Math.max(8, Math.round(window.innerHeight - r.bottom + 10));
+        b.style.left = Math.max(100, Math.min(window.innerWidth - 100, cx)) + 'px';
+        b.style.bottom = bot + 'px';
+        b.style.maxWidth = Math.max(180, Math.round(r.width - 16)) + 'px';
+        return;
+      }
+    }
+    b.style.left = '';
+    b.style.bottom = '';
+    b.style.maxWidth = '';
+  }
+  window.addEventListener('resize', positionBar);
+
   /** the little player that shows while something is read: previous verse, pause, next verse, stop */
   function bar(label) {
     let b = document.getElementById('ttsbar');
@@ -153,12 +211,13 @@
     }
     b.classList.remove('hidden'); b.querySelector('[data-t="pause"]').innerHTML = ctl.paused ? SVG.play : SVG.pause;
     document.getElementById('ttsLbl').textContent = label || '';
+    positionBar();
     emit(label || '');
   }
   /** read pieces one after another, marking each element while it is read; true when all were read */
   async function speakPieces(pieces, lang, my, label) {
     const v = await voiceFor(lang);
-    if (!v) { flash(isLinuxHost() ? 'No Piper natural voice installed yet – download one in Options → Read aloud' : (have() ? `No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud` : 'Reading aloud is not available on this device')); return false; }
+    if (!v) { flash(isLinuxHost() ? 'No voice found on Linux – install Speech Dispatcher (e.g. RHVoice) or download a Piper natural voice in Options → Read aloud' : (have() ? `No voice for ${NAMES[lang] || lang} on this device – choose one in Options → Read aloud` : 'Reading aloud is not available on this device')); return false; }
     let k = 0;
     while (k < pieces.length) {
       if (!alive(my)) return false;
@@ -200,7 +259,9 @@
   /** the readable text of an element: without verse numbers, Strong's numbers, footnote marks, cross-references */
   function readable(el) {
     const c = el.cloneNode(true);
-    c.querySelectorAll('sup, .xrs, .unote, .noteicon, .vno, .cm, .cl, .fnlist, .rabbr, .src').forEach(x => x.remove());
+    c.querySelectorAll('sup, .xrs, .unote, .noteicon, .vno, .cm, .cl, .fnlist, .rabbr, .src').forEach(x => {
+      x.replaceWith(document.createTextNode(' '));
+    });
     return (c.textContent || '').replace(/\s+/g, ' ').trim();
   }
   const sameCh = (a, b) => a && b && a.b === b.b && a.c === b.c;
@@ -263,6 +324,7 @@
     if (nat() && !bypassNat) return speakNative(i, mode, range, lang, btn);
     const my = ++run; busy = true; ctl = { paused: false, jump: 0, target: null };
     desk = { kind: 'view', i, mode, range, lang, btn, bibleId, cur: null };
+    setBarHost(btn || paneTexts()[i]);
     if (btn) btn.classList.add('on', 'ttsbtn');
     try {
       if (range) await goRef(i, range.from);
@@ -313,7 +375,7 @@
    * The page only marks the verse that is being read, turns to the next chapter with it, and keeps the playlist filled up. */
   const nat = () => !!(window.TwSpeech && typeof window.TwSpeech.start === 'function');
   const nativeCall = (fn, ...a) => { try { return window.TwSpeech[fn](...a); } catch (e) { return null; } };
-  const NAHEAD = 25;                // chapters kept in the playlist after the one being read
+  const NAHEAD = 15;                // chapters kept in the playlist after the one being read
   let ns = null;                    // { kind, i, mode, loop, metas:[{b,c,v,lbl,el}], bibleId, last, starts, g, exhausted, want, cur, shown, lang, btn, range }
   /** the readable verses of a chapter, from the Bible's own text (no pane has to show it) */
   async function chapPieces(bibleId, b, c, lo, hi) {
@@ -447,7 +509,7 @@
         await addChap(cur.b, cur.c, cur.v || 1, Infinity);
         // preload up to 2 following non-empty chapters directly into the initial start payload
         let preloaded = 0;
-        while (ns === s && preloaded < 5) {
+        while (ns === s && preloaded < 2) {
           const nx = nextRef(s.last, bibleId);
           if (!nx) { s.exhausted = true; break; }
           s.last = nx;
@@ -515,7 +577,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) nativeSync(); });
   if (nat()) setTimeout(nativeSync, 3500);
 
-  /** the open Library topic */
+  /** the open Library or Book Module topic */
   async function speakTopic(btn, bodyEl, modId) {
     const body = bodyEl || document.querySelector('#libBody'); if (!body || !body.textContent.trim()) return flash('Open a topic first');
     if (busy) { stop(); return; }
@@ -525,13 +587,13 @@
     const pieces = blocks.length ? blocks.map(el => ({ text: readable(el), el })) : readable(body).split(/(?<=[.!?])\s+/).map(text => ({ text }));
     const bypassNat = !!(window.TimotheosTv && TimotheosTv.shouldRouteAudio && TimotheosTv.shouldRouteAudio());
     if (nat() && !bypassNat) return speakTopicNative(pieces, cfg().lang || langOf(m.lang), m.title || '', btn);
-    const my = ++run; busy = true; ctl = { paused: false, jump: 0 }; if (btn) btn.classList.add('on', 'ttsbtn');
+    const my = ++run; busy = true; ctl = { paused: false, jump: 0 }; setBarHost(btn || body); if (btn) btn.classList.add('on', 'ttsbtn');
     try { await speakPieces(pieces, cfg().lang || langOf(m.lang), my, m.title || ''); } finally { if (my === run) stop(); }
   }
   async function sample(l) {
     if (busy) stop();
     const t = { en: 'For God so loved the world.', fil: 'Sapagka\'t gayon na lamang ang pagsinta ng Dios sa sanglibutan.' };
-    const my = ++run; busy = true; ctl = { paused: false, jump: 0 };
+    const my = ++run; busy = true; ctl = { paused: false, jump: 0 }; setBarHost(null);
     try { await speakPieces([{ text: t[l] || NAMES[l] || l }], l, my, ''); } finally { if (my === run) stop(); }
   }
 
@@ -579,7 +641,7 @@
       </div>
       <p class="small" id="ttsPiperStatus" aria-live="polite"></p>` : '';
     const hintTail = isLinuxHost()
-      ? (all.length ? 'More natural Piper voices can be downloaded below.' : 'Download a natural Piper voice below to enable Read Aloud on Linux.')
+      ? (all.length ? 'Built-in Piper natural voices and Linux Speech Dispatcher voices (such as RHVoice or system Piper) are supported. More Piper voices can be downloaded below.' : 'Download a natural Piper voice below, or configure Linux Speech Dispatcher (such as RHVoice or system Piper).')
       : 'More voices come with the device\'s own speech settings.';
     root.innerHTML = `${have() ? `<p class="small">${all.length} voice${all.length === 1 ? '' : 's'} found on this device. A Bible is read in the voice chosen for its language. ${hintTail}</p>` : '<p class="note">Reading aloud is not available on this device.</p>'}${piperBox}
       <h4>Language and voice</h4>
@@ -632,6 +694,9 @@
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.try) sample(t.dataset.try);
       else if (t.id === 'ttsPiperInstall') {
+        if (window.TimotheosNet && !TimotheosNet.isAllowed(state.settings)) {
+          if (TimotheosNet.requireOnline && !(await TimotheosNet.requireOnline('Download Natural Voice'))) return;
+        }
         const pick = root.querySelector('#ttsPiperPick');
         const st = root.querySelector('#ttsPiperStatus');
         const id = pick ? pick.value : 'en_US-lessac-medium';
@@ -664,9 +729,74 @@
   }
   /** the old "Read Aloud: Voices…" menu entry: the settings page */
   function voicesDialog() { if (window.TimotheosOptions) TimotheosOptions.open('speech'); }
+  /** quick dropdown menu beside any Read Aloud speaker icon to switch voices in one click */
+  async function openVoiceMenu(anchor, opts) {
+    document.querySelectorAll('.tts-vmenu').forEach(x => x.remove());
+    opts = opts || {};
+    const c = cfg();
+    let lang = c.lang || '';
+    if (!lang && opts.lang) lang = langOf(opts.lang);
+    if (!lang && typeof opts.viewIdx === 'number') {
+      const v = views()[opts.viewIdx];
+      const inf = v && state.infos ? state.infos.get(v.bible) : null;
+      if (inf && inf.lang) lang = langOf(inf.lang);
+    }
+    if (!lang) {
+      const inf = state.infos ? state.infos.get(((views()[state.active] || {}).bible)) : null;
+      lang = langOf(inf && inf.lang);
+    }
+    linuxCache = null;
+    const all = await voices();
+    const curUri = (c.voices && c.voices[lang]) || '';
+    const isNat = v => v.backend === 'piper' || /natural|neural|online/i.test(v.name || '');
+    const same = all.filter(v => sameLang(v.lang, lang)).sort((a, b) => (isNat(b) ? 1 : 0) - (isNat(a) ? 1 : 0));
+    const rest = all.filter(v => !sameLang(v.lang, lang)).sort((a, b) => (isNat(b) ? 1 : 0) - (isNat(a) ? 1 : 0));
+    const m = document.createElement('div');
+    m.className = 'menu tts-vmenu';
+    m.setAttribute('role', 'menu');
+    const row = (uri, label, sub, checked) =>
+      `<button type="button" role="menuitemradio" aria-checked="${checked ? 'true' : 'false'}" class="${checked ? 'on' : ''}" data-uri="${esc(uri)}"><span class="ttsv-chk">${checked ? '✓' : ''}</span><span class="ttsv-lbl">${esc(label)}</span>${sub ? `<span class="small">${esc(sub)}</span>` : ''}</button>`;
+    const parts = [];
+    parts.push(`<div class="mh">Voice (${esc(NAMES[lang] || lang)})</div>`);
+    parts.push(row('', 'Automatic', '', !curUri));
+    if (same.length) {
+      for (const v of same) parts.push(row(v.voiceURI, (isNat(v) ? '★ ' : '') + v.name, v.lang || '', curUri === v.voiceURI));
+    } else if (!all.length) {
+      parts.push(`<div class="small" style="padding:4px 8px">No voices found yet.</div>`);
+    }
+    if (rest.length) {
+      parts.push('<div class="msep"></div><div class="mh">Other languages</div>');
+      for (const v of rest.slice(0, 30)) parts.push(row(v.voiceURI, (isNat(v) ? '★ ' : '') + v.name, v.lang || '', curUri === v.voiceURI));
+    }
+    parts.push('<div class="msep"></div><button type="button" data-act="opts"><span class="ttsv-chk"></span><span class="ttsv-lbl">More voice settings…</span></button>');
+    m.innerHTML = parts.join('');
+    document.body.appendChild(m);
+    const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 80, bottom: 80, right: 80 };
+    const mw = m.offsetWidth || 240, mh = m.offsetHeight || 220;
+    const left = Math.max(4, Math.min(r.left, window.innerWidth - mw - 4));
+    const top = (r.bottom + 4 + mh > window.innerHeight - 4) ? Math.max(4, r.top - mh - 4) : (r.bottom + 4);
+    m.style.left = Math.round(left) + 'px';
+    m.style.top = Math.round(top) + 'px';
+    const off = () => { m.remove(); document.removeEventListener('mousedown', away, true); document.removeEventListener('keydown', key, true); };
+    const away = e => { if (!m.contains(e.target) && (!anchor || !anchor.contains(e.target))) off(); };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); off(); } };
+    if (window.wireMenuHoverClose) window.wireMenuHoverClose(m, anchor, off);
+    setTimeout(() => { document.addEventListener('mousedown', away, true); document.addEventListener('keydown', key, true); }, 0);
+    m.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      off();
+      if (b.dataset.act === 'opts') { voicesDialog(); return; }
+      const uri = b.dataset.uri || '';
+      const n = cfg();
+      if (uri) n.voices[lang] = uri; else delete n.voices[lang];
+      store(n);
+      const picked = all.find(v => v.voiceURI === uri);
+      flash('Voice: ' + (picked ? picked.name : 'Automatic'));
+    });
+  }
   /** the player's buttons, for the phone screens' own players: 'prev' | 'pause' | 'next' | 'stop' */
   function control(t) { const b = document.getElementById('ttsbar'); const x = b && b.querySelector(`[data-t="${t}"]`); if (x) x.click(); else if (t === 'stop') stop(); }
   function setCfg(k, v) { const n = cfg(); n[k] = v; store(n); emit(); }
   window.TimotheosSpeech = {
-    clearVoiceCache: () => { linuxCache = null; }, askBackground, speakView, speakTopic, voicesDialog, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
+    clearVoiceCache: () => { linuxCache = null; }, askBackground, speakView, speakTopic, voicesDialog, openVoiceMenu, fillOptions, stop, onUserNavigate, isSpeaking: () => busy, isPaused: () => ctl.paused, label: () => lastLabel, langOf, control, cfg, setCfg, voices, NAMES, sample, have };
 })();

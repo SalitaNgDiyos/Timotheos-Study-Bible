@@ -48,6 +48,7 @@ const ICONS = {
   restore: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  subTopic: '<path d="M5 4v10h6"/><path d="M8.5 11.5L11 14l-2.5 2.5"/><path d="M16.5 10v8M12.5 14h8"/>',
   folder: '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>',
   type: '<path d="M4 7V5h16v2M9 20h6M12 5v15"/>',
@@ -89,9 +90,58 @@ const ICONS = {
   restart: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5"/>',
   setHere: '<path class="d" d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><path d="M12 8.5v5M9.5 11h5"/>',
 };
+const DEFAULT_ICONS = Object.freeze(Object.assign({}, ICONS));
+let activeBuiltinPack = 'default';
+let activeAddonPack = null;
+
+function listBuiltinPacks() {
+  const list = Array.isArray(window.TIMOTHEOS_BUILTIN_ICON_PACKS) ? window.TIMOTHEOS_BUILTIN_ICON_PACKS : [];
+  return [{ id: 'default', name: 'Timotheos Default', desc: 'Original clean line icons', license: 'AGPL-3.0-or-later', icons: DEFAULT_ICONS }, ...list];
+}
+function findBuiltinPack(id) {
+  if (!id || id === 'default') return null;
+  const list = Array.isArray(window.TIMOTHEOS_BUILTIN_ICON_PACKS) ? window.TIMOTHEOS_BUILTIN_ICON_PACKS : [];
+  return list.find(p => p && p.id === id) || null;
+}
+function applyLayers() {
+  Object.assign(ICONS, DEFAULT_ICONS);
+  const bp = findBuiltinPack(activeBuiltinPack);
+  if (bp && bp.icons) {
+    for (const [k, svg] of Object.entries(bp.icons)) {
+      if (typeof svg === 'string' && !/<script|on\w+\s*=/i.test(svg)) ICONS[k] = svg;
+    }
+  }
+  if (activeAddonPack) {
+    for (const [k, svg] of Object.entries(activeAddonPack)) {
+      if (typeof svg === 'string' && !/<script|on\w+\s*=/i.test(svg)) ICONS[k] = svg;
+    }
+  }
+  if (typeof document !== 'undefined') refreshIcons(document);
+}
+function setBuiltinPack(id) {
+  activeBuiltinPack = (typeof id === 'string' && id) ? id : 'default';
+  applyLayers();
+}
+function setAddonPack(map) {
+  activeAddonPack = (map && typeof map === 'object' && Object.keys(map).length) ? Object.assign({}, map) : null;
+  applyLayers();
+}
+let _svgUid = 0;
+function scopeSvgIds(svg) {
+  if (!svg || svg.indexOf('url(#') === -1) return svg;
+  const p = 'tmi' + (++_svgUid) + '_';
+  return svg
+    .replace(/\bid="([^"]+)"/g, (_, id) => `id="${p}${id}"`)
+    .replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${p}${id})`);
+}
+function previewIcon(packId, name, size = 19) {
+  const bp = findBuiltinPack(packId);
+  const body = scopeSvgIds((bp && bp.icons && bp.icons[name]) || DEFAULT_ICONS[name] || '');
+  return `<svg class="ic-prev" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
 /** an inline SVG for an icon name */
 function icon(name, size = 18, cls = '') {
-  return `<svg class="ic${cls ? ' ' + cls : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  return `<svg class="ic${cls ? ' ' + cls : ''}" data-ic="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${scopeSvgIds(ICONS[name] || '')}</svg>`;
 }
 /** fill every element that has data-icon="name" with its icon */
 function fillIcons(root = document) {
@@ -100,4 +150,11 @@ function fillIcons(root = document) {
     el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon, +(el.dataset.iconSize || 18)));
   }
 }
-window.TimotheosIcons = { icon, fillIcons, ICONS };
+/** live-refresh every rendered SVG icon in the DOM after an icon pack is installed or toggled */
+function refreshIcons(root = document) {
+  for (const svg of root.querySelectorAll('svg.ic[data-ic]')) {
+    const n = svg.dataset.ic;
+    if (n && ICONS[n] != null) svg.innerHTML = scopeSvgIds(ICONS[n]);
+  }
+}
+window.TimotheosIcons = { icon, fillIcons, refreshIcons, setBuiltinPack, setAddonPack, listBuiltinPacks, previewIcon, ICONS };
