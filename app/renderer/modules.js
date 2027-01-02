@@ -527,14 +527,15 @@ function revealTopic(li) {
   for (const p of chain) setBranch(p, true);
 }
 
-function renderTopicList(list, maxRender = 500) {
+function renderTopicList(list, maxRender = 500, startAt = 0) {
   const ul = $('#libTopics'); ul.innerHTML = '';
   // the page is counted in top entries (a topic with no parent, or whose parent is not in the list): each one is shown with everything below it
   // (a Greek word with its G-numbers), so a big dictionary shows its sub-topics at once and not 12,000 entries further on
   const ids = new Set(list.map(t => t.id));
   const kids = new Map(); for (const t of list) if (t.pid && ids.has(t.pid)) (kids.get(t.pid) || kids.set(t.pid, []).get(t.pid)).push(t);
   const roots = list.filter(t => !t.pid || !ids.has(t.pid));
-  const slice = roots.length > maxRender ? roots.slice(0, maxRender) : roots;
+  const from = Math.max(0, Math.min(startAt || 0, Math.max(0, roots.length - 1)));
+  const slice = roots.length > maxRender || from > 0 ? roots.slice(from, from + maxRender) : roots;
   // an outline: a parent has an arrow (closed or open) and the number of lines under it; a list with no parents at all stays a plain list
   const flat = kids.size === 0;
   const found = !!(($('#libFilter') && $('#libFilter').value) || '').trim();   // search results: every branch open, nothing remembered
@@ -542,6 +543,13 @@ function renderTopicList(list, maxRender = 500) {
   ul.setAttribute('role', flat ? 'listbox' : 'tree');
   const opened = found ? null : openSet(lib.cur);
   const lines = [];
+  if (from > 0) {
+    const prev = document.createElement('li');
+    prev.className = 'hint';
+    prev.textContent = `Show earlier topics… (${from.toLocaleString()} above)`;
+    prev.onclick = () => renderTopicList(list, maxRender, Math.max(0, from - 500));
+    ul.appendChild(prev);
+  }
   const add = (t, depth) => {
     const li = document.createElement('li'); li.dataset.tid = t.id; li.dataset.depth = depth; li.textContent = t.subject || '(untitled)';
     li.style.paddingLeft = (6 + Math.min(depth, 12) * 14 + (flat ? 0 : 16)) + 'px';
@@ -561,11 +569,11 @@ function renderTopicList(list, maxRender = 500) {
   ul.append(...lines);
   // hide what sits under a closed branch
   if (!flat) { const shut = []; for (const li of lines) { const d = +li.dataset.depth; while (shut.length && shut[shut.length - 1] >= d) shut.pop(); li.hidden = shut.length > 0; if (li.classList.contains('parent') && !li.classList.contains('open')) shut.push(d); } }
-  if (roots.length > maxRender) {
+  if (roots.length > from + maxRender) {
     const more = document.createElement('li');
     more.className = 'hint';
-    more.textContent = `Show next 500… (${(roots.length - maxRender).toLocaleString()} more)`;
-    more.onclick = () => renderTopicList(list, maxRender + 500);
+    more.textContent = `Show next 500… (${(roots.length - from - maxRender).toLocaleString()} more)`;
+    more.onclick = () => renderTopicList(list, maxRender + 500, from);
     ul.appendChild(more);
   }
   const curInfo = (state.modules.books || []).find(b => b.id === lib.cur) || {};
@@ -744,7 +752,7 @@ async function showTopic(id, tid, addHistory = true, anchor = null) {
   if (addHistory) { lib.history.push({ id, tid: effectiveTid, anchor: effectiveAnchor }); if (lib.history.length > 100) lib.history.shift(); }
   const info = (state.modules.books || []).find(b => b.id === id) || {};
   if (window.TimotheosDock) TimotheosDock.retitle('lib', (info.title || info.abbr) ? `Library · ${info.title || info.abbr}` : 'Library');
-  $('#libBody').innerHTML = `<div class="entry" data-subject="${esc(t.subject)}">${TimotheosTools.bodyHtml(id, effectiveTid, sanitize(t.html) || '<p class="hint">(empty)</p>')}</div>`;
+  $('#libBody').innerHTML = `<div class="entry" data-subject="${esc(t.subject)}">${t.subject ? `<h4 class="topic-head">${esc(t.subject)}</h4>` : ''}${TimotheosTools.bodyHtml(id, effectiveTid, sanitize(t.html) || '<p class="hint">(empty)</p>')}</div>`;
   TimotheosTools.applyMarks($('#libBody'));
   enhanceHcfStreams($('#libBody'));
   if (window.TimotheosColorAdjust) TimotheosColorAdjust.applyToContainer($('#libBody'));
@@ -763,8 +771,23 @@ async function showTopic(id, tid, addHistory = true, anchor = null) {
     }, { passive: true });
   }
   document.querySelectorAll('#libTopics li.cur').forEach(x => x.classList.remove('cur'));
-  const li = document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(tid))}"]`) || document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
-  if (li) { revealTopic(li); li.classList.add('cur'); li.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  let li = document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(tid))}"]`) || document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
+  if (!li && Array.isArray(lib.topics) && lib.topics.length) {
+    const byId = new Map(lib.topics.map(x => [String(x.id), x]));
+    let cur = byId.get(String(effectiveTid)) || byId.get(String(tid));
+    let guard = 0;
+    while (cur && cur.pid && byId.has(String(cur.pid)) && guard++ < 40) cur = byId.get(String(cur.pid));
+    if (cur) {
+      const ids = new Set(lib.topics.map(x => x.id));
+      const roots = lib.topics.filter(x => !x.pid || !ids.has(x.pid));
+      const idx = roots.findIndex(x => String(x.id) === String(cur.id));
+      if (idx >= 0) {
+        renderTopicList(lib.topics, 500, Math.max(0, idx - 120));
+        li = document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(tid))}"]`) || document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
+      }
+    }
+  }
+  if (li) { revealTopic(li); li.classList.add('cur'); li.scrollIntoView({ block: 'center', inline: 'nearest' }); }
   if (effectiveAnchor) scrollToBookmark($('#libBody'), effectiveAnchor);
   updateStepButtons();
 }

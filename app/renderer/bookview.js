@@ -276,7 +276,7 @@ const TimotheosBookViews = (() => {
     if (bodyEl) {
       const inner = typeof sanitize === 'function' ? sanitize(t.html) : (t.html || '');
       const styled = window.TimotheosTools ? TimotheosTools.bodyHtml(rs.mod, effectiveTid, inner || '<p class="hint">(empty)</p>') : (inner || '<p class="hint">(empty)</p>');
-      bodyEl.innerHTML = `<div class="entry" data-subject="${esc(t.subject || '')}">${styled}</div>`;
+      bodyEl.innerHTML = `<div class="entry" data-subject="${esc(t.subject || '')}">${t.subject ? `<h4 class="topic-head">${esc(t.subject)}</h4>` : ''}${styled}</div>`;
       if (window.TimotheosTools) TimotheosTools.applyMarks(bodyEl);
       if (window.TimotheosModules && TimotheosModules.enhanceHcfStreams) TimotheosModules.enhanceHcfStreams(bodyEl);
       applyLook(i);
