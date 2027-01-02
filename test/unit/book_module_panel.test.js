@@ -36,8 +36,8 @@ check(/tree:\s*'Bible Tree'/.test(skinUiSrc) && /tree:\s*'Bible Tree'/.test(popw
   'panelskin-ui.js, popwin.js, and pui.js use Bible Tree label');
 
 // 2. Book view top header: show topic-head h4 without duplicate in-body module header, set panel caption title
-check(/#libBody'\)\.innerHTML\s*=\s*`<div class="entry" data-subject="\$\{esc\(t\.subject\)\}">\$\{t\.subject \? `<h4 class="topic-head">\$\{esc\(t\.subject\)\}<\/h4>` : ''\}\$\{TimotheosTools\.bodyHtml/.test(modSrc),
-  'modules.js renders #libBody with topic-head h4 and without duplicate in-body module src header');
+check(/t\.includeTopic !== false && !dupHead/.test(modSrc) && /#libBody'\)\.innerHTML\s*=\s*`<div class="entry" data-subject="\$\{esc\(t\.subject\)\}">\$\{showHead \? `<h4 class="topic-head">\$\{esc\(t\.subject\)\}<\/h4>` : ''\}\$\{rawBodyHtml\}<\/div>`/.test(modSrc),
+  'modules.js renders #libBody with topic-head h4 when includeTopic is allowed and not duplicated');
 check(/TimotheosDock\.retitle\('lib',\s*\(info\.title\s*\|\|\s*info\.abbr\)\s*\?\s*`Library · \$\{info\.title \|\| info\.abbr\}`\s*:\s*'Library'\)/.test(modSrc),
   'modules.js puts open module title into Library panel top header');
 
@@ -57,8 +57,8 @@ check(/bodyEl\s*\|\|\s*document\.querySelector\('#libBody'\)/.test(speechSrc)
   && /\['bm',\s*'\.bmbody'\]/.test(grabSrc)
   && /\.bmbody\s+\.ebody\[data-amod\]/.test(viewMenuSrc),
   'speech-ui, tools-ui, grabscroll, and viewmenu-ui support Book Module panels');
-check(/<div class="entry" data-subject="\$\{esc\(t\.subject \|\| ''\)\}">\$\{t\.subject \? `<h4 class="topic-head">\$\{esc\(t\.subject\)\}<\/h4>` : ''\}\$\{styled\}<\/div>/.test(bvSrc),
-  'Book Module panel shows topic-head h4 without duplicate module header');
+check(/t\.includeTopic !== false && !dupHead/.test(bvSrc) && /<div class="entry" data-subject="\$\{esc\(t\.subject \|\| ''\)\}">\$\{showHead \? `<h4 class="topic-head">\$\{esc\(t\.subject\)\}<\/h4>` : ''\}\$\{styled\}<\/div>/.test(bvSrc),
+  'Book Module panel shows topic-head h4 when includeTopic is allowed and not duplicated');
 
 // 4. Custom layout auto-save on switch (on by default, custom layouts only, never overwrites presets)
 check(/id="optAutoSaveLayouts"\s+checked/.test(html) && /saveActiveCustomLayout/.test(optSrc),

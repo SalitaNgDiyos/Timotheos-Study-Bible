@@ -284,7 +284,11 @@ const TimotheosBookViews = (() => {
     if (bodyEl) {
       const inner = typeof sanitize === 'function' ? sanitize(t.html) : (t.html || '');
       const styled = window.TimotheosTools ? TimotheosTools.bodyHtml(rs.mod, effectiveTid, inner || '<p class="hint">(empty)</p>') : (inner || '<p class="hint">(empty)</p>');
-      bodyEl.innerHTML = `<div class="entry" data-subject="${esc(t.subject || '')}">${t.subject ? `<h4 class="topic-head">${esc(t.subject)}</h4>` : ''}${styled}</div>`;
+      const normHead = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().replace(/[:.\-–—]+$/, '').toLowerCase();
+      const leadChunk = styled.replace(/^\s*(?:<(?:style|script)\b[^>]*>[\s\S]*?<\/(?:style|script)>)+/i, '').match(/^\s*<(?:h[1-6]|p|div|b|strong)[^>]*>([\s\S]*?)<\/(?:h[1-6]|p|div|b|strong)>/i);
+      const dupHead = !!(t.subject && leadChunk && normHead(leadChunk[1]) === normHead(t.subject));
+      const showHead = !!(t.subject && t.includeTopic !== false && !dupHead);
+      bodyEl.innerHTML = `<div class="entry" data-subject="${esc(t.subject || '')}">${showHead ? `<h4 class="topic-head">${esc(t.subject)}</h4>` : ''}${styled}</div>`;
       if (window.TimotheosTools) TimotheosTools.applyMarks(bodyEl);
       if (window.TimotheosModules && TimotheosModules.enhanceHcfStreams) TimotheosModules.enhanceHcfStreams(bodyEl);
       applyLook(i);

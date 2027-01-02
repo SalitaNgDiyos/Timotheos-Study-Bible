@@ -335,6 +335,8 @@ function openTheWord(db, tabs, stub) {
     return null;
   }
 
+  const includeTopic = cfg['ttw.include.topic'] !== '0' && cfg['include.topic'] !== '0';
+
   function topic(id, depth = 0) {
     const t = topicMeta(id);
     const raw = body(id);
@@ -358,11 +360,12 @@ function openTheWord(db, tabs, stub) {
               anchor: kv.anchor || target.anchor || null,
               subject: (t && t.subject) ? t.subject : target.subject,
               html: target.html,
+              includeTopic,
             };
           }
         }
       }
-      return { id, subject: t ? t.subject : String(id), html: '' };
+      return { id, subject: t ? t.subject : String(id), html: '', includeTopic };
     }
     let html;
     if (ct === 'rvf' || /^-8 \d/.test(raw || '')) {
@@ -372,7 +375,7 @@ function openTheWord(db, tabs, stub) {
       const plain = rv == null ? plainFallback(id) : '';
       html = rv != null ? rv : `<p class="note">This RichView entry could not be read.${plain ? ' Plain text:' : ''}</p>${plain}`;
     } else html = toHtml(raw || '', ct, fontOpts);
-    return { id, subject: t ? t.subject : String(id), html };
+    return { id, subject: t ? t.subject : String(id), html, includeTopic };
   }
 
   function forVerse(b, c, v) {

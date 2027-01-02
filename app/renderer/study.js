@@ -60,7 +60,7 @@ function setLayout(l) {
 const TOGGLE_MAP = [
   ['toggleStrongs', 'strongs'], ['toggleMorph', 'morph'], ['toggleLemma', 'lemma'],
   ['toggleFootnotes', 'footnotes'], ['toggleHeadings', 'headings'], ['toggleWoj', 'woj'],
-  ['toggleAdded', 'added'], ['toggleXrefs', 'xrefs'],
+  ['toggleAdded', 'added'], ['toggleXrefs', 'xrefs'], ['toggleParagraph', 'paragraph'],
   ['toggleHighlights', 'highlights'], ['toggleNotes', 'notes'],
 ];
 function typing(e) { const t = e.target; return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || (t.classList && t.classList.contains('rec'))); }
@@ -478,7 +478,7 @@ async function editNoteIn(k, draft, store) {
     <div class="nlev"><b>Explanation</b> <span class="small">what you learned from this ${wordOf ? 'word' : 'verse'}</span></div>
     <div class="row tight noted"><button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><button type="button" data-cmd="insertUnorderedList">• List</button></div>
     <div id="noteEd" class="noteed" contenteditable="true">${cur.html}</div>
-    <p class="small">${topical ? 'Verses with the same topic are gathered in <b>My Topical Verses</b> (Library → Dictionaries), with their subtopics.' : 'This note stays in <b>My Study</b>. The Topic and Subtopic are optional here; to gather verses by topic in the Library, use <b>Add to My Topical Verses</b> in the verse menu.'} Bible references you type (e.g. Rom 5:8) become links.</p></div>`;
+    <p class="small">${topical ? 'Verses with the same topic are gathered in <b>My Topical Verses</b> (Library → Dictionaries), with their subtopics.' : 'This note stays in <b>My Study</b>. The Topic and Subtopic are optional here; to gather verses by topic in the Library, use <b>Add verse to My Topical Verses</b> in the verse menu.'} Bible references you type (e.g. Rom 5:8) become links.</p></div>`;
   const p = TimotheosModules.modal(topical ? `My topical verse: ${refName(r)}` : wordOf ? `My note on “${esc(wordOf)}” (${refName(r)})` : `My note on ${refName(r)}`, html, [was ? { label: topical ? 'Delete verse' : 'Delete note', value: 'del' } : null, { label: 'Cancel', value: null }, { label: 'Save', value: 'save', primary: true }].filter(Boolean));
   setTimeout(() => {
     document.querySelectorAll('.noted button').forEach(bt => { bt.onmousedown = e => { e.preventDefault(); document.execCommand(bt.dataset.cmd); }; });
@@ -604,7 +604,7 @@ function learnTree() {
   return tops;
 }
 const byName = m => [...m.values()].sort((a, z) => topicNorm(a.name).localeCompare(topicNorm(z.name)));
-/** the sub-menu of "Add to My Topical Verses": every topic opens a list with "Add here", its subtopics (each the same again) and "Add subtopic…" */
+/** the sub-menu of "Add verse to My Topical Verses": every topic opens a list with "Add here", its subtopics (each the same again) and "Add subtopic…" */
 function learnMenu(scope) {
   const att = (t, p) => `data-w="${scope}" data-t="${esc(t)}" data-p="${esc(p)}"`;
   const node = (nd, topic) => `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>${esc(nd.name)}</span><span class="car">›</span></button><div class="mflyout">`
@@ -1067,7 +1067,7 @@ function wireContextMenu() {
       `<div class="mrow"><span>${tgt && tgt.partial ? 'Highlight selection' : 'Highlight verse'}</span>${HL_STYLES.map(([s, n]) => `<button data-a="hl" data-s="${s}" class="sw hl-${s}" title="${n}">${s === 'ul' ? 'U' : s === 'bold' ? 'B' : ''}</button>`).join('')}<button data-a="hl" data-s="" title="Remove highlighting">✕</button></div>`,
       `<button data-a="note">${study.ud.notes[nk] ? 'Edit my note…' : 'Add a note…'}</button>`,
       word && !par ? `<button data-a="wnote">Note on “${esc(shortQ(word))}”…</button>` : '',
-      `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>Add to My Topical Verses</span><span class="car">›</span></button><div class="mflyout">${learnMenu('')}</div></div>`,
+      `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>Add verse to My Topical Verses</span><span class="car">›</span></button><div class="mflyout">${learnMenu('')}</div></div>`,
       `<button data-a="xr">Cross-references</button>`,
       `<button data-a="addxr">Add a cross-reference…</button>`,
       `<button data-a="cmt">Commentaries on this verse</button>`,
@@ -1241,7 +1241,7 @@ function ask(title, label, value = '') {
 function renderNotesList(body) {
   const all = Object.entries(study.ud.notes || {}).map(([k, n]) => ({ k, r: parseKey(k), n })).sort((a, b) => orderOf(a.r.b) - orderOf(b.r.b) || a.r.c - b.r.c || a.r.v - b.r.v);
   const view = study.notesView === 'verse' ? 'verse' : 'topic';
-  body.innerHTML = `<p class="small">Your notes on verses, each with an optional <b>Topic</b> and <b>Subtopics</b>, and your <b>Explanation</b>. Add one from the menu of a verse. Verses you add with <b>Add to My Topical Verses</b> in the verse menu are kept apart, in <b>My Topical Verses</b>, a dictionary in your Library.</p>
+  body.innerHTML = `<p class="small">Your notes on verses, each with an optional <b>Topic</b> and <b>Subtopics</b>, and your <b>Explanation</b>. Add one from the menu of a verse. Verses you add with <b>Add verse to My Topical Verses</b> in the verse menu are kept apart, in <b>My Topical Verses</b>, a dictionary in your Library.</p>
     <div class="row tight nbar"><span class="seg2"><button type="button" data-view="topic" class="${view === 'topic' ? 'on' : ''}">By topic</button><button type="button" data-view="verse" class="${view === 'verse' ? 'on' : ''}">By verse</button></span>
       <input id="nFilter" type="search" placeholder="Filter: a topic or a subtopic" value="${esc(study.notesQ || '')}" autocomplete="off"></div>
     <div class="row tight nbtns">${ib('book', 'Open My Topical Verses, the dictionary of verses by topic', 'id="openEncBtn"')}${ib('exportDict', 'Export My Topical Verses as a dictionary (.dct.twm)…', 'id="exportEncBtn"')}${all.length ? ib('exportNote', 'Export all your verse notes as a commentary (.cmt.twm)…', 'id="exportNotesCmtBtn"') : ''}</div>
@@ -1306,7 +1306,7 @@ function renderNotesList(body) {
   const ee = $('#exportEncBtn');
   if (ee) ee.onclick = async () => {
     const n = noteTopics('topical').length;
-    if (!n) return TimotheosModules.messageBox('Export as a dictionary', '<p>My Topical Verses is empty. Right-click a verse and choose Add to My Topical Verses first.</p>');
+    if (!n) return TimotheosModules.messageBox('Export as a dictionary', '<p>My Topical Verses is empty. Right-click a verse and choose Add verse to My Topical Verses first.</p>');
     const res = await TimotheosModules.modal('Export My Topical Verses as a theWord dictionary (.dct.twm)', `<div class="grid2"><label>Title <input id="edTitle" value="My Topical Verses"></label><label>Abbreviation <input id="edAbbr" value="MyTopical"></label></div><p class="small">${n} topic${n === 1 ? '' : 's'}. Each topic becomes one entry, with its subtopics as entries under it, and their verses and explanations. Notes without a topic are left out.</p>`, [{ label: 'Cancel', value: null }, { label: 'Choose where…', value: 'file' }, { label: 'Save in my modules', value: 'lib', primary: true }]);
     if (!res) return;
     try {
@@ -1433,7 +1433,7 @@ function showKeys() {
   const rows = [['←  →', 'Previous / next chapter'], ['Ctrl+← →', 'Previous / next book'], ['↑  ↓', 'Previous / next verse'], ['Alt+← →, Backspace', 'Back / forward in history'],
     ['type a number', 'Go to that verse (Shift+number: chapter)'], [sc.goto || 'Ctrl+G', 'Go to a reference'], [sc.search || 'Ctrl+F', 'Word Search (Bibles)'], [sc.verseSearch || 'Ctrl+Shift+F', 'Bible Verse Search'], [sc.bookSearch || 'Ctrl+Alt+F', 'Word Search (Books & Modules)'], [sc.guide || 'F1', 'User Guide'], ['Alt+F / Alt+V / Alt+H', 'Open the File, View or Help menu'], [sc.import || 'Ctrl+I', 'Import modules'], [sc.addFolder || 'Ctrl+O', 'Add a module folder'], ['Ctrl+Shift+1…0 / Ctrl+1…0', 'Set / go to bookmark'],
     ['Ctrl+C', 'Copy the current verse (or the selection)'], [sc.copyVerses || 'F9', 'Copy Verses dialog'], [sc.addVerseList || 'Ctrl+L', 'Add the current verse to the verse list'], [`${sc.layoutCols || 'Ctrl+H'} / ${sc.layoutRows || 'Ctrl+J'}`, 'Bibles side by side / one under another'],
-    [`${sc.toggleStrongs || 'S'} ${sc.toggleMorph || 'M'} ${sc.toggleLemma || 'L'} ${sc.toggleFootnotes || 'F'} ${sc.toggleHeadings || 'H'} ${sc.toggleWoj || 'J'} ${sc.toggleAdded || 'Shift+I'} ${sc.toggleXrefs || 'X'}`, "Strong's, morphology, lemmas, footnotes, headings, red letters, italics, cross-references"], [sc.columnsMode || 'Alt+I', 'Intralinear View'], [sc.rescan || 'Ctrl+Shift+F5', 'Rescan modules'], [`${sc.undoLayout || 'Ctrl+Alt+Z'} / ${sc.redoLayout || 'Ctrl+Alt+Y'}`, 'Undo / redo layout change'], [`${sc.toggleHighlights || 'U'} ${sc.toggleNotes || 'N'}`, 'My highlighting, my notes'],
+    [`${sc.toggleStrongs || 'S'} ${sc.toggleMorph || 'M'} ${sc.toggleLemma || 'L'} ${sc.toggleFootnotes || 'F'} ${sc.toggleHeadings || 'H'} ${sc.toggleWoj || 'J'} ${sc.toggleAdded || 'Shift+I'} ${sc.toggleXrefs || 'X'} ${sc.toggleParagraph || 'P'}`, "Strong's, morphology, lemmas, footnotes, headings, red letters, italics, cross-references, paragraph mode"], [sc.columnsMode || 'Alt+I', 'Intralinear View'], [sc.rescan || 'Ctrl+Shift+F5', 'Rescan modules'], [`${sc.undoLayout || 'Ctrl+Alt+Z'} / ${sc.redoLayout || 'Ctrl+Alt+Y'}`, 'Undo / redo layout change'], [`${sc.toggleHighlights || 'U'} ${sc.toggleNotes || 'N'}`, 'My highlighting, my notes'],
     ['Ctrl + / Ctrl −', 'Bible text size'], ['Ctrl + mouse wheel', 'Text size of the Bible, Commentary, Lookup, Library or Search panel under the mouse'], ['Ctrl+P', 'Print'], [sc.options || 'Ctrl+,', 'Options (fonts, skins, verse numbers, shortcuts…)'], ['drag a panel caption', 'Move, tab, stack or float a panel'], ['Esc', 'Close menus and popups'], ['right-click a verse', 'Copy, bookmark, highlight, note, cross-references, find']];
   TimotheosModules.messageBox('Keyboard shortcuts', `<table class="imp">${rows.map(([k, d]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(d)}</td></tr>`).join('')}</table><div class="row"><button id="editKeysFromHelp" class="primary">Customize shortcuts in Options…</button></div>`);
   setTimeout(() => { const b = $('#editKeysFromHelp'); if (b) b.onclick = () => { $('#modal').classList.add('hidden'); TimotheosOptions.open('keys'); }; }, 30);
@@ -1453,7 +1453,7 @@ function openSearchVerseMenu(e, item) {
   const items = [
     `<div class="mh">${esc(label)}${abbr ? ` <span class="small">${esc(abbr)}</span>` : ''}</div>`,
     `<div class="msw"><button type="button" class="msub" data-a="list"><span>Add to verse lists</span><span class="car">›</span></button><div class="mflyout">${listMenu}</div></div>`,
-    `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>Add to My Topical Verses</span><span class="car">›</span></button><div class="mflyout">${learnMenu('')}</div></div>`,
+    `<div class="msw"><button type="button" class="msub" data-a="mlnone"><span>Add verse to My Topical Verses</span><span class="car">›</span></button><div class="mflyout">${learnMenu('')}</div></div>`,
     `<button type="button" data-a="copyone">Copy selected verse</button>`,
     `<button type="button" data-a="copyall">Copy all verses</button>`,
     `<button type="button" data-a="listall">Copy all verses to list</button>`,

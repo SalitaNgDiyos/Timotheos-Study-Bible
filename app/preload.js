@@ -181,6 +181,7 @@ contextBridge.exposeInMainWorld('TimotheosHost', {
   piperTts: true,
   pop: isPopQuery,
   openPopWindow: (label, url, opts) => call('win:openPop', label, url, opts || {}),
+  closeAllPopWindows: () => call('win:closeAllPops'),
   reportRead: () => call('report:read'),
   reportWrite: data => call('report:write', data),
   reportOpenFolder: () => call('report:openFolder'),

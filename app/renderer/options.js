@@ -90,6 +90,7 @@
     toggleWoj: 'J',
     toggleAdded: 'Shift+I',
     toggleXrefs: 'X',
+    toggleParagraph: 'P',
     toggleHighlights: 'U',
     toggleNotes: 'N',
   };
@@ -120,6 +121,7 @@
     ['toggleWoj', 'Toggle words of Jesus in red'],
     ['toggleAdded', 'Toggle added words in italics'],
     ['toggleXrefs', 'Toggle cross-references'],
+    ['toggleParagraph', 'Toggle paragraph mode'],
     ['toggleHighlights', 'Toggle my highlighting'],
     ['toggleNotes', 'Toggle my notes under verses'],
   ];
@@ -574,6 +576,13 @@
   function autoSaveCustomLayouts() {
     return !(state && state.settings && state.settings.autoSaveCustomLayouts === false);
   }
+  function layoutSnapshot() {
+    const st = TimotheosDock.state();
+    if (window.TimotheosPop && typeof TimotheosPop.snapshot === 'function') {
+      st.popWindows = TimotheosPop.snapshot();
+    }
+    return st;
+  }
   function saveActiveCustomLayout(nextKey) {
     if (!autoSaveCustomLayouts() || !window.TimotheosDock) return;
     const cur = (state && state.settings && state.settings.activeLayoutKey) || '';
@@ -582,7 +591,7 @@
     const saved = state && state.settings && state.settings.savedLayouts;
     if (!saved || !Object.prototype.hasOwnProperty.call(saved, name)) return;
     const next = Object.assign({}, saved);
-    next[name] = TimotheosDock.state();
+    next[name] = layoutSnapshot();
     save({ savedLayouts: next });
     renderSavedLayouts();
   }
@@ -591,6 +600,7 @@
     saveActiveCustomLayout('preset:' + id);
     TimotheosDock.applyPreset(id);
     save({ activeLayoutKey: 'preset:' + id });
+    if (window.TimotheosPop && typeof TimotheosPop.syncForLayout === 'function') TimotheosPop.syncForLayout([]);
     renderLayoutStrip();
   }
   function useSavedLayout(name) {
@@ -600,6 +610,9 @@
     const target = (state.settings && state.settings.savedLayouts && state.settings.savedLayouts[name]) || all[name];
     TimotheosDock.setLayout(target);
     save({ activeLayoutKey: 'saved:' + name });
+    if (window.TimotheosPop && typeof TimotheosPop.syncForLayout === 'function') {
+      TimotheosPop.syncForLayout(Array.isArray(target && target.popWindows) ? target.popWindows : []);
+    }
     renderLayoutStrip();
   }
   function refreshLayoutMenus() {
@@ -661,7 +674,7 @@
     const name = await TimotheosModules.modal('Save layout', '<label class="field">Name of this layout <input id="layName" type="text" placeholder="e.g. Sermon preparation"></label>',
       [{ label: 'Cancel', value: null }, { label: 'Save', value: 'ok', primary: true }]).then(v => v && document.getElementById('layName').value.trim());
     if (!name) return;
-    const all = Object.assign({}, state.settings.savedLayouts || {}); all[name] = TimotheosDock.state();
+    const all = Object.assign({}, state.settings.savedLayouts || {}); all[name] = layoutSnapshot();
     save({ savedLayouts: all, activeLayoutKey: 'saved:' + name });
     refreshLayoutMenus();
   }

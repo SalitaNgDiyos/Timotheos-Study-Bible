@@ -490,7 +490,7 @@ async function refreshNotebook(to) {
   let hit = lib.topics.find(x => x.id === want);
   if (!hit && lib.curTid != null) { const gone = String(lib.curTid); const top = gone.includes('|') ? gone.slice(0, gone.indexOf('|')) : gone; hit = lib.topics.find(x => x.id === top); }   // the page is gone: its topic
   if (hit) await showTopic(id, hit.id, false);
-  else { $('#libBody').innerHTML = '<div class="entry"><p class="hint">My Topical Verses is empty. Right-click a verse and choose Add to My Topical Verses, and it appears here.</p></div>'; lib.curTid = null; }
+  else { $('#libBody').innerHTML = '<div class="entry"><p class="hint">My Topical Verses is empty. Right-click a verse and choose Add verse to My Topical Verses, and it appears here.</p></div>'; lib.curTid = null; }
 }
 // the Edit, Delete and Rename buttons of a My Topical Verses page
 document.addEventListener('click', e => {
@@ -775,7 +775,12 @@ async function showTopic(id, tid, addHistory = true, anchor = null) {
   if (addHistory) { lib.history.push({ id, tid: effectiveTid, anchor: effectiveAnchor }); if (lib.history.length > 100) lib.history.shift(); }
   const info = (state.modules.books || []).find(b => b.id === id) || {};
   if (window.TimotheosDock) TimotheosDock.retitle('lib', (info.title || info.abbr) ? `Library · ${info.title || info.abbr}` : 'Library');
-  $('#libBody').innerHTML = `<div class="entry" data-subject="${esc(t.subject)}">${t.subject ? `<h4 class="topic-head">${esc(t.subject)}</h4>` : ''}${TimotheosTools.bodyHtml(id, effectiveTid, sanitize(t.html) || '<p class="hint">(empty)</p>')}</div>`;
+  const rawBodyHtml = TimotheosTools.bodyHtml(id, effectiveTid, sanitize(t.html) || '<p class="hint">(empty)</p>');
+  const normHead = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().replace(/[:.\-–—]+$/, '').toLowerCase();
+  const leadChunk = rawBodyHtml.replace(/^\s*(?:<(?:style|script)\b[^>]*>[\s\S]*?<\/(?:style|script)>)+/i, '').match(/^\s*<(?:h[1-6]|p|div|b|strong)[^>]*>([\s\S]*?)<\/(?:h[1-6]|p|div|b|strong)>/i);
+  const dupHead = !!(t.subject && leadChunk && normHead(leadChunk[1]) === normHead(t.subject));
+  const showHead = !!(t.subject && t.includeTopic !== false && !dupHead);
+  $('#libBody').innerHTML = `<div class="entry" data-subject="${esc(t.subject)}">${showHead ? `<h4 class="topic-head">${esc(t.subject)}</h4>` : ''}${rawBodyHtml}</div>`;
   TimotheosTools.applyMarks($('#libBody'));
   enhanceHcfStreams($('#libBody'));
   if (window.TimotheosColorAdjust) TimotheosColorAdjust.applyToContainer($('#libBody'));
