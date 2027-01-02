@@ -48,6 +48,7 @@ const ICONS = {
   restore: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  subTopic: '<path d="M5 4v10h6"/><path d="M8.5 11.5L11 14l-2.5 2.5"/><path d="M16.5 10v8M12.5 14h8"/>',
   folder: '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>',
   type: '<path d="M4 7V5h16v2M9 20h6M12 5v15"/>',

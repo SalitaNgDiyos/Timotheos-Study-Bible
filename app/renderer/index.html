@@ -179,7 +179,7 @@
         <button id="libGroupsBtn" class="lbtn" data-icon="sidebar" data-icon-size="16" data-label="Manage groups…" title="Make, rename and order the groups, and choose the group of each module"></button>
       <span id="libUserBar" class="libuser hidden"><span class="lmsep"></span>
                 <button id="libAddTopic" data-label="New topic" class="lbtn" data-icon="plus" data-icon-size="15" title="New topic"></button>
-        <button id="libAddSub" data-label="New sub-topic" class="lbtn" title="New child sub-topic" data-icon="plus" data-icon-size="13"></button>
+        <button id="libAddSub" data-label="New sub-topic" class="lbtn" title="New child sub-topic" data-icon="subTopic" data-icon-size="15"></button>
         <button id="libEditTopic" data-label="Edit this topic" class="lbtn" data-icon="edit" data-icon-size="15" title="Edit this topic"></button>
         <button id="libRenameTopic" data-label="Rename this topic" class="lbtn" data-icon="type" data-icon-size="15" title="Rename this topic"></button>
         <button id="libMoveUp" data-label="Move topic up" class="lbtn" data-icon="up" data-icon-size="14" title="Move topic up"></button>
@@ -487,6 +487,11 @@
           <div class="orow nophone"><label><input type="checkbox" id="winCtrlBlend"> Blend with current skin colours</label><span class="small">Adapts the panel title-bar buttons to match your active skin</span></div>
           <h4 class="nophone">Panel Title-Bar Pattern</h4>
           <div id="capPatternGrid" class="cpat-grid nophone" role="radiogroup" aria-label="Panel title-bar pattern"></div>
+          <div class="orow nophone icon-size-row">
+            <span class="olbl">Pattern colour</span>
+            <input type="color" id="optCapPatColor" value="#808080" aria-label="Panel title-bar pattern colour">
+            <button type="button" id="optCapPatColorReset" class="link0">reset to skin default</button>
+          </div>
           <h4 class="nophone">Icon Set</h4>
           <div id="iconPackGrid" class="iconpack-grid nophone" role="radiogroup" aria-label="Toolbar icon set"></div>
           <div class="orow nophone icon-size-row">

@@ -1550,12 +1550,14 @@
         `${ic(detachMode ? 'check' : 'detach', 13)}<span>Edit Layout</span>` +
         (detachMode ? `<em class="dm-badge">ON</em>` : '') +
       `</button>`;
+    const hideZoom = isBible(actId) || actId === 'par' || /^par\d+$/.test(actId);
     m.innerHTML =
-      `<div class="dm-zoom-bar">` +
-        `<button type="button" class="dm-step" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">A−</button>` +
-        `<span class="dm-zval">${zoomPct()}</span>` +
-        `<button type="button" class="dm-step" data-act="zoom+" title="Larger (Ctrl + mouse wheel up)">A+</button>` +
-      `</div>` +
+      (hideZoom ? '' :
+        `<div class="dm-zoom-bar">` +
+          `<button type="button" class="dm-step" data-act="zoom-" title="Smaller (Ctrl + mouse wheel down)">A−</button>` +
+          `<span class="dm-zval">${zoomPct()}</span>` +
+          `<button type="button" class="dm-step" data-act="zoom+" title="Larger (Ctrl + mouse wheel up)">A+</button>` +
+        `</div>`) +
       (actTiles ? `<div class="dm-strip">${actTiles}</div>` : '') +
       editLayoutBtn +
       (winTiles ? `<div class="dm-sep"></div><div class="dm-strip dm-strip-win">${winTiles}</div>` : '');

@@ -481,7 +481,7 @@ const TimotheosBookViews = (() => {
         <button type="button" class="lbtn bmul" title="Underline: choose a style and colour, then select text" aria-label="Underline">${TimotheosIcons.icon('underline', 15)}<i class="bar"></i></button>
         <span class="bmuser hidden"><span class="lsep"></span>
           <button type="button" class="lbtn bmaddtopic" title="New topic" aria-label="New topic">${TimotheosIcons.icon('plus', 15)}</button>
-          <button type="button" class="lbtn bmaddsub" title="New child sub-topic" aria-label="New sub-topic">${TimotheosIcons.icon('plus', 13)}</button>
+          <button type="button" class="lbtn bmaddsub" title="New child sub-topic" aria-label="New sub-topic">${TimotheosIcons.icon('subTopic', 15)}</button>
           <button type="button" class="lbtn bmedittopic" title="Edit this topic" aria-label="Edit topic">${TimotheosIcons.icon('edit', 15)}</button>
           <button type="button" class="lbtn bmrentopic" title="Rename this topic" aria-label="Rename topic">${TimotheosIcons.icon('type', 15)}</button>
           <button type="button" class="lbtn bmmoveup" title="Move topic up" aria-label="Move topic up">${TimotheosIcons.icon('up', 14)}</button>
