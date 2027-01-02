@@ -276,6 +276,9 @@
     root.dataset.winctrl = a.winCtrlStyle || 'classic';
     if (a.winCtrlBlend) root.dataset.winctrlBlend = '1';
     else delete root.dataset.winctrlBlend;
+    if (window.TimotheosIcons && typeof TimotheosIcons.setBuiltinPack === 'function') {
+      TimotheosIcons.setBuiltinPack(a.iconPack || 'default');
+    }
     for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
     if (sk.fx) { root.dataset.fx = '1'; for (const [k, v] of Object.entries(sk.fx)) root.style.setProperty('--fx-' + k, v); }
     else delete root.dataset.fx;
@@ -1064,6 +1067,46 @@
     g.querySelectorAll('.wccard').forEach(btn => {
       btn.onclick = () => set({ winCtrlStyle: btn.dataset.wcstyle });
     });
+    fillIconPackGrid();
+  }
+
+  function fillIconPackGrid() {
+    const g = $('#iconPackGrid');
+    if (!g || !window.TimotheosIcons || typeof TimotheosIcons.listBuiltinPacks !== 'function') return;
+    const a = ensure();
+    const cur = a.iconPack || 'default';
+    const sample = ['bible', 'library', 'search', 'study', 'palette', 'gear'];
+    const packs = TimotheosIcons.listBuiltinPacks();
+    g.innerHTML = packs.map(p =>
+      `<button type="button" class="ipcard${cur === p.id ? ' on' : ''}" data-ipack="${esc(p.id)}" role="radio" aria-checked="${cur === p.id}" title="${esc(p.desc || '')}">` +
+        `<span class="ipprev">${sample.map(n => TimotheosIcons.previewIcon(p.id, n, 15)).join('')}</span>` +
+        `<span class="iplbl">${esc(p.name)}</span>` +
+        `<span class="ipdesc">${esc(p.desc || '')}</span>` +
+      `</button>`
+    ).join('');
+    g.querySelectorAll('.ipcard').forEach(btn => {
+      btn.onclick = () => set({ iconPack: btn.dataset.ipack });
+    });
+    const instBtn = $('#installIconPackBtn');
+    if (instBtn && !instBtn._wired) {
+      instBtn._wired = true;
+      instBtn.onclick = () => {
+        const b = document.getElementById('addonInstallBtn') || document.getElementById('installAddonBtn');
+        if (b) b.click();
+        else if (window.api && api.addonsInstallDialog) {
+          api.addonsInstallDialog().then(async r => {
+            if (r && r.ok && window.TimotheosAddons) { await TimotheosAddons.refresh(true); fillIconPackGrid(); }
+          });
+        }
+      };
+    }
+    const note = $('#iconPackAddonNote');
+    if (note && window.TimotheosAddons && typeof TimotheosAddons.list === 'function') {
+      const activeAddons = TimotheosAddons.list().filter(x => x && x.enabled && x.iconPack);
+      note.textContent = activeAddons.length
+        ? `3rd-party icon add-on active: ${activeAddons.map(x => (x.manifest && x.manifest.name) || x.id).join(', ')} (manage in Options → Add-ons)`
+        : 'Pick any built-in set above, or install a 3rd-party .tmx / SVG .zip pack.';
+    }
   }
 
   function set(patch, rerender) { Object.assign(A(), patch); store(); apply(); syncForm(); if (rerender) renderChapter(); }
