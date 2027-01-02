@@ -1745,10 +1745,58 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
   background: color-mix(in srgb, var(--panel, var(--card)) 82%, var(--text) 5%);
   color: var(--text);
 }
-.ipprev svg { flex: none; width: 15px; height: 15px; }
+.ipprev svg { flex: none; width: 19px; height: 19px; }
 .iplbl { font: 600 12px/1.2 var(--font-ui); }
 .ipdesc { font: 400 11px/1.25 var(--font-ui); color: var(--muted); }
 .iconpack-bar { flex-wrap: wrap; gap: 8px; align-items: center; }
+.icon-size-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.icon-size-row input[type="range"] { width: 150px; accent-color: var(--accent); }
+
+/* ---- Borderless icons-only desktop toolbar buttons with configurable --tb-ic-size ---- */
+:root:not(.sk) .lbtn,
+:root:not(.sk)[data-uistyle] .lbtn,
+:root:not(.sk) button.ib,
+:root:not(.sk)[data-uistyle] button.ib {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  width: calc(var(--tb-ic-size, 20px) + 8px);
+  height: calc(var(--tb-ic-size, 20px) + 8px);
+  min-width: calc(var(--tb-ic-size, 20px) + 6px);
+  border-radius: 7px;
+  padding: 0;
+}
+:root:not(.sk) .lbtn.tts-dd,
+:root:not(.sk)[data-uistyle] .lbtn.tts-dd {
+  width: 14px !important;
+  min-width: 14px !important;
+}
+:root:not(.sk) .lbtn:hover:not(:disabled),
+:root:not(.sk)[data-uistyle] .lbtn:hover:not(:disabled),
+:root:not(.sk) button.ib:hover:not(:disabled),
+:root:not(.sk)[data-uistyle] button.ib:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 11%, transparent) !important;
+  border: 0 !important;
+}
+:root:not(.sk) .lbtn.on,
+:root:not(.sk)[data-uistyle] .lbtn.on,
+:root:not(.sk) button.ib.on,
+:root:not(.sk)[data-uistyle] button.ib.on {
+  background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
+  color: var(--accent);
+}
+:root:not(.sk) .lbtn svg.ic,
+:root:not(.sk) button.ib svg.ic,
+:root:not(.sk) #toolbar button.tb svg.ic {
+  width: var(--tb-ic-size, 20px);
+  height: var(--tb-ic-size, 20px);
+}
+:root:not(.sk) .libmenu .lbtn {
+  width: 100% !important;
+  min-width: 0;
+  height: calc(var(--tb-ic-size, 20px) + 12px);
+  padding: 0 10px;
+}
 .icon-guide {
   margin: 6px 0 12px;
   padding: 8px 12px;

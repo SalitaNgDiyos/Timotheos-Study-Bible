@@ -484,6 +484,12 @@
           <div class="orow nophone"><label><input type="checkbox" id="winCtrlBlend"> Blend with current skin colours</label><span class="small">Adapts the panel title-bar buttons to match your active skin</span></div>
           <h4 class="nophone">Icon Set</h4>
           <div id="iconPackGrid" class="iconpack-grid nophone" role="radiogroup" aria-label="Toolbar icon set"></div>
+          <div class="orow nophone icon-size-row">
+            <span class="olbl">Icon size</span>
+            <input type="range" id="optIconSize" min="14" max="26" step="1" value="20" aria-label="Toolbar icon size">
+            <b id="optIconSizeV">20px</b>
+            <button type="button" id="optIconSizeReset" class="link0">reset</button>
+          </div>
           <div class="orow nophone iconpack-bar">
             <button type="button" id="installIconPackBtn">Install 3rd-Party Icon Pack (.tmx or .zip)…</button>
             <span id="iconPackAddonNote" class="small"></span>

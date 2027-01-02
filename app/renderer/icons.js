@@ -125,14 +125,22 @@ function setAddonPack(map) {
   activeAddonPack = (map && typeof map === 'object' && Object.keys(map).length) ? Object.assign({}, map) : null;
   applyLayers();
 }
-function previewIcon(packId, name, size = 16) {
+let _svgUid = 0;
+function scopeSvgIds(svg) {
+  if (!svg || svg.indexOf('url(#') === -1) return svg;
+  const p = 'tmi' + (++_svgUid) + '_';
+  return svg
+    .replace(/\bid="([^"]+)"/g, (_, id) => `id="${p}${id}"`)
+    .replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${p}${id})`);
+}
+function previewIcon(packId, name, size = 19) {
   const bp = findBuiltinPack(packId);
-  const body = (bp && bp.icons && bp.icons[name]) || DEFAULT_ICONS[name] || '';
+  const body = scopeSvgIds((bp && bp.icons && bp.icons[name]) || DEFAULT_ICONS[name] || '');
   return `<svg class="ic-prev" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 /** an inline SVG for an icon name */
 function icon(name, size = 18, cls = '') {
-  return `<svg class="ic${cls ? ' ' + cls : ''}" data-ic="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  return `<svg class="ic${cls ? ' ' + cls : ''}" data-ic="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${scopeSvgIds(ICONS[name] || '')}</svg>`;
 }
 /** fill every element that has data-icon="name" with its icon */
 function fillIcons(root = document) {
@@ -145,7 +153,7 @@ function fillIcons(root = document) {
 function refreshIcons(root = document) {
   for (const svg of root.querySelectorAll('svg.ic[data-ic]')) {
     const n = svg.dataset.ic;
-    if (n && ICONS[n] != null) svg.innerHTML = ICONS[n];
+    if (n && ICONS[n] != null) svg.innerHTML = scopeSvgIds(ICONS[n]);
   }
 }
 window.TimotheosIcons = { icon, fillIcons, refreshIcons, setBuiltinPack, setAddonPack, listBuiltinPacks, previewIcon, ICONS };
