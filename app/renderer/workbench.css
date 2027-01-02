@@ -1563,18 +1563,49 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
 .icon-size-row input[type="range"] { width: 150px; accent-color: var(--accent); }
 
 /* ---- Global desktop toolbar icon sizing (--tb-ic-size) & border toggle (data-icon-borders) ---- */
+:root:not(.sk) .bvside {
+  width: calc(var(--tb-ic-size, 20px) + 12px);
+}
+:root:not(.sk) .bvside button:not(.bvvoice) {
+  width: calc(var(--tb-ic-size, 20px) + 6px);
+  height: calc(var(--tb-ic-size, 20px) + 6px);
+  border-radius: 6px;
+}
 :root:not(.sk) .lbtn,
 :root:not(.sk)[data-uistyle] .lbtn,
 :root:not(.sk) button.ib,
-:root:not(.sk)[data-uistyle] button.ib {
+:root:not(.sk)[data-uistyle] button.ib,
+:root:not(.sk) .parbar .navic,
+:root:not(.sk) .parbar .parsave,
+:root:not(.sk) .parbar .parmore,
+:root:not(.sk) .hovf-more {
   width: calc(var(--tb-ic-size, 20px) + 8px);
   height: calc(var(--tb-ic-size, 20px) + 8px);
   min-width: calc(var(--tb-ic-size, 20px) + 6px);
   border-radius: 7px;
   padding: 0;
 }
+:root:not(.sk) .navhdr1 .navic,
+:root:not(.sk) .dcap .navic {
+  width: calc(var(--tb-ic-size, 20px) + 6px);
+  height: calc(var(--tb-ic-size, 20px) + 6px);
+  border-radius: 6px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+:root:not(.sk) #toolbar button.tb {
+  min-height: calc(var(--tb-ic-size, 20px) + 8px);
+  padding: 3px 7px;
+}
 :root:not(.sk) .lbtn svg.ic,
 :root:not(.sk) button.ib svg.ic,
+:root:not(.sk) .bvside button:not(.bvvoice) svg.ic,
+:root:not(.sk) .parbar .navic svg.ic,
+:root:not(.sk) .parbar .parsave svg.ic,
+:root:not(.sk) .navhdr1 .navic svg.ic,
+:root:not(.sk) .dcap .navic svg.ic,
 :root:not(.sk) #toolbar button.tb svg.ic {
   width: var(--tb-ic-size, 20px);
   height: var(--tb-ic-size, 20px);
@@ -1585,11 +1616,19 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
   height: calc(var(--tb-ic-size, 20px) + 12px);
   padding: 0 10px;
 }
-/* Borderless icons-only mode (all panels) */
+/* Borderless icons-only mode (ALL panels) */
 :root:not(.sk)[data-icon-borders="0"] .lbtn,
 :root:not(.sk)[data-icon-borders="0"][data-uistyle] .lbtn,
 :root:not(.sk)[data-icon-borders="0"] button.ib,
 :root:not(.sk)[data-icon-borders="0"][data-uistyle] button.ib,
+:root:not(.sk)[data-icon-borders="0"] .bvside button:not(.bvvoice),
+:root:not(.sk)[data-icon-borders="0"][data-uistyle] .bvside button:not(.bvvoice),
+:root:not(.sk)[data-icon-borders="0"] .parbar .navic,
+:root:not(.sk)[data-icon-borders="0"] .parbar .parsave,
+:root:not(.sk)[data-icon-borders="0"] .parbar .parmore,
+:root:not(.sk)[data-icon-borders="0"] .navhdr1 .navic,
+:root:not(.sk)[data-icon-borders="0"] .dcap .navic,
+:root:not(.sk)[data-icon-borders="0"] .hovf-more,
 :root:not(.sk)[data-icon-borders="0"] #toolbar button.tb,
 :root:not(.sk)[data-icon-borders="0"][data-uistyle] #toolbar button.tb {
   border: 0 !important;
@@ -1600,6 +1639,13 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
 :root:not(.sk)[data-icon-borders="0"][data-uistyle] .lbtn:hover:not(:disabled),
 :root:not(.sk)[data-icon-borders="0"] button.ib:hover:not(:disabled),
 :root:not(.sk)[data-icon-borders="0"][data-uistyle] button.ib:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="0"] .bvside button:not(.bvvoice):hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="0"] .parbar .navic:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="0"] .parbar .parsave:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="0"] .parbar .parmore:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="0"] .navhdr1 .navic:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="0"] .dcap .navic:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="0"] .hovf-more:hover:not(:disabled),
 :root:not(.sk)[data-icon-borders="0"] #toolbar button.tb:hover:not(:disabled) {
   background: color-mix(in srgb, var(--text) 11%, transparent) !important;
   border: 0 !important;
@@ -1608,15 +1654,25 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
 :root:not(.sk)[data-icon-borders="0"][data-uistyle] .lbtn.on,
 :root:not(.sk)[data-icon-borders="0"] button.ib.on,
 :root:not(.sk)[data-icon-borders="0"][data-uistyle] button.ib.on,
+:root:not(.sk)[data-icon-borders="0"] .bvside button:not(.bvvoice).on,
+:root:not(.sk)[data-icon-borders="0"] .parbar .parmore.on,
 :root:not(.sk)[data-icon-borders="0"] #toolbar button.tb.on {
   background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
   color: var(--accent);
 }
-/* Bordered button mode (always active for Timotheos Default, or when toggled ON globally) */
+/* Bordered button mode (always active for Timotheos Default, or when toggled ON globally across ALL panels) */
 :root:not(.sk)[data-icon-borders="1"] .lbtn,
 :root:not(.sk)[data-icon-borders="1"][data-uistyle] .lbtn,
 :root:not(.sk)[data-icon-borders="1"] button.ib,
 :root:not(.sk)[data-icon-borders="1"][data-uistyle] button.ib,
+:root:not(.sk)[data-icon-borders="1"] .bvside button:not(.bvvoice),
+:root:not(.sk)[data-icon-borders="1"][data-uistyle] .bvside button:not(.bvvoice),
+:root:not(.sk)[data-icon-borders="1"] .parbar .navic,
+:root:not(.sk)[data-icon-borders="1"] .parbar .parsave,
+:root:not(.sk)[data-icon-borders="1"] .parbar .parmore,
+:root:not(.sk)[data-icon-borders="1"] .navhdr1 .navic,
+:root:not(.sk)[data-icon-borders="1"] .dcap .navic,
+:root:not(.sk)[data-icon-borders="1"] .hovf-more,
 :root:not(.sk)[data-icon-borders="1"] #toolbar button.tb,
 :root:not(.sk)[data-icon-borders="1"][data-uistyle] #toolbar button.tb {
   border: 1px solid var(--line) !important;
@@ -1626,6 +1682,13 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
 :root:not(.sk)[data-icon-borders="1"][data-uistyle] .lbtn:hover:not(:disabled),
 :root:not(.sk)[data-icon-borders="1"] button.ib:hover:not(:disabled),
 :root:not(.sk)[data-icon-borders="1"][data-uistyle] button.ib:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="1"] .bvside button:not(.bvvoice):hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="1"] .parbar .navic:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="1"] .parbar .parsave:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="1"] .parbar .parmore:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="1"] .navhdr1 .navic:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="1"] .dcap .navic:hover:not(:disabled),
+:root:not(.sk)[data-icon-borders="1"] .hovf-more:hover:not(:disabled),
 :root:not(.sk)[data-icon-borders="1"] #toolbar button.tb:hover:not(:disabled) {
   background: color-mix(in srgb, var(--text) 12%, var(--panel, var(--card))) !important;
   border-color: color-mix(in srgb, var(--accent) 55%, var(--line)) !important;
@@ -1634,6 +1697,8 @@ html.popwin .dcap .tb-wc { width: 34px; height: 100%; }
 :root:not(.sk)[data-icon-borders="1"][data-uistyle] .lbtn.on,
 :root:not(.sk)[data-icon-borders="1"] button.ib.on,
 :root:not(.sk)[data-icon-borders="1"][data-uistyle] button.ib.on,
+:root:not(.sk)[data-icon-borders="1"] .bvside button:not(.bvvoice).on,
+:root:not(.sk)[data-icon-borders="1"] .parbar .parmore.on,
 :root:not(.sk)[data-icon-borders="1"] #toolbar button.tb.on {
   background: color-mix(in srgb, var(--accent) 18%, var(--panel, var(--card))) !important;
   border-color: var(--accent) !important;
