@@ -622,8 +622,23 @@ async function showTopic(id, tid, addHistory = true, anchor = null) {
     }, { passive: true });
   }
   document.querySelectorAll('#libTopics li.cur').forEach(x => x.classList.remove('cur'));
-  const li = document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(tid))}"]`) || document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
-  if (li) { revealTopic(li); li.classList.add('cur'); li.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  let li = document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(tid))}"]`) || document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
+  if (!li && Array.isArray(lib.topics) && lib.topics.length) {
+    const byId = new Map(lib.topics.map(x => [String(x.id), x]));
+    let cur = byId.get(String(effectiveTid)) || byId.get(String(tid));
+    let guard = 0;
+    while (cur && cur.pid && byId.has(String(cur.pid)) && guard++ < 40) cur = byId.get(String(cur.pid));
+    if (cur) {
+      const ids = new Set(lib.topics.map(x => x.id));
+      const roots = lib.topics.filter(x => !x.pid || !ids.has(x.pid));
+      const idx = roots.findIndex(x => String(x.id) === String(cur.id));
+      if (idx >= 0) {
+        renderTopicList(lib.topics, 500, Math.max(0, idx - 120));
+        li = document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(tid))}"]`) || document.querySelector(`#libTopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
+      }
+    }
+  }
+  if (li) { revealTopic(li); li.classList.add('cur'); li.scrollIntoView({ block: 'center', inline: 'nearest' }); }
   if (effectiveAnchor) scrollToBookmark($('#libBody'), effectiveAnchor);
   updateStepButtons();
 }

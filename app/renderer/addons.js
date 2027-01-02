@@ -343,16 +343,18 @@
       ['#wmPageSel', '#wmToneSel', '#wmKeySel'].forEach(sel => { const el = document.querySelector(sel); if (el) el.innerHTML = ''; });
     }
 
-    // 3. Apply custom SVG icon packs (restore original icons first)
-    if (window.ICONS) {
-      if (!origIcons) origIcons = Object.assign({}, window.ICONS);
-      else Object.assign(window.ICONS, origIcons);
+    // 3. Apply custom SVG icon packs (restore original icons first) for both skin & extension packs
+    const iconsMap = (window.TimotheosIcons && window.TimotheosIcons.ICONS) || window.ICONS;
+    if (iconsMap) {
+      if (!origIcons) origIcons = Object.assign({}, iconsMap);
+      else Object.assign(iconsMap, origIcons);
       for (const a of list) {
-        if (!a.enabled || a.type !== 'skin' || !a.iconPack) continue;
+        if (!a.enabled || !a.iconPack) continue;
         for (const [k, svg] of Object.entries(a.iconPack)) {
-          if (typeof svg === 'string' && !/<script|on\w+\s*=/i.test(svg)) window.ICONS[k] = svg;
+          if (typeof svg === 'string' && !/<script|on\w+\s*=/i.test(svg)) iconsMap[k] = svg;
         }
       }
+      if (window.TimotheosIcons && TimotheosIcons.refreshIcons) TimotheosIcons.refreshIcons(document);
     }
 
     syncActiveSkinCss();
@@ -395,6 +397,7 @@
     } catch (e) { cachedList = []; }
     applySkins(cachedList);
     applyFonts(cachedList);
+    syncActiveEditorState();
     if (applyNow && window.TimotheosOptions) {
       try {
         if (TimotheosOptions.refreshAddons) TimotheosOptions.refreshAddons();
@@ -507,8 +510,20 @@
       const fams = (a.fonts || []).map(f => f.family);
       return fams.length ? `${fams.length} font${fams.length === 1 ? '' : 's'}: ${fams.join(', ')}` : 'Font pack';
     }
-    return 'Extension (.tmx — runtime activates in Phase 2)';
+    const parts = [];
+    if (a.editor) parts.push('Rich text editor');
+    if (a.iconPack) parts.push(`Icon pack (${Object.keys(a.iconPack).length} icons)`);
+    return parts.length ? parts.join(' · ') : 'Extension (.tmx)';
   }
+
+  const ICON_SOURCES_HTML = `<div class="addon-sources small" style="margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;line-height:1.5">
+    <b>More free icon sets</b> (download any SVG <code>.zip</code> and install it here — Timotheos auto-converts &amp; applies it live):
+    <a class="link" data-href="https://phosphoricons.com/">Phosphor Icons</a> ·
+    <a class="link" data-href="https://tabler.io/icons">Tabler Icons</a> ·
+    <a class="link" data-href="https://lucide.dev/icons/">Lucide</a> ·
+    <a class="link" data-href="https://github.com/microsoft/fluentui-system-icons">Fluent UI</a> ·
+    <a class="link" data-href="https://www.mingcute.com/">MingCute</a>
+  </div>`;
 
   function renderPanel() {
     const box = document.getElementById('addonsList');
@@ -524,10 +539,10 @@
         <ul class="small">
           <li><code>.tmskin</code> — Themes, phone toolbar &amp; Bible background presets, icon packs (zero-JS, safe)</li>
           <li><code>.tmfont</code> — Script font packs for Greek, Hebrew, Latin, and more (zero-JS, safe)</li>
-          <li><code>.tmx</code> — Functional extensions (panels, formats, search, backup, sharing)</li>
-          <li><code>.tmpkg</code> — Curated multi-item bundles</li>
+          <li><code>.tmx</code> — Extensions (rich text editor, icon packs) — live immediately, no restart</li>
+          <li><code>.zip</code> — Raw SVG icon packs (auto-converted to a Timotheos icon pack on install)</li>
         </ul>
-      </div>`;
+      </div>${ICON_SOURCES_HTML}`;
       return;
     }
 
@@ -551,7 +566,7 @@
           </span>
         </div>
       </div>`;
-    }).join('');
+    }).join('') + ICON_SOURCES_HTML;
   }
 
   function wireUi() {
@@ -587,9 +602,20 @@
     }
   }
 
-  let loadedEditorId = null;
+  let loadedEditorKey = null;
   function activeEditorAddon() {
     return cachedList.find(a => a && a.enabled !== false && a.editor && a.editor.script) || null;
+  }
+  function editorKeyOf(a) {
+    return a ? `${a.id}@${(a.manifest && a.manifest.version) || ''}:${a.sha256 || ''}` : null;
+  }
+  function syncActiveEditorState() {
+    const key = editorKeyOf(activeEditorAddon());
+    if (key !== loadedEditorKey) {
+      loadedEditorKey = null;
+      document.querySelectorAll('style[data-tm-addon-editor]').forEach(el => el.remove());
+      if (!key) window.TimotheosEditorExtension = null;
+    }
   }
   function hasRichEditor() {
     return !!activeEditorAddon();
@@ -607,8 +633,9 @@
   async function mountRichEditor(hostEl, initialHtml) {
     const addon = activeEditorAddon();
     if (!addon || !hostEl) return null;
+    const key = editorKeyOf(addon);
     try {
-      if (loadedEditorId !== addon.id) {
+      if (loadedEditorKey !== key) {
         document.querySelectorAll('style[data-tm-addon-editor]').forEach(el => el.remove());
         if (addon.editor.css) {
           const st = document.createElement('style');
@@ -618,7 +645,7 @@
         }
         window.TimotheosEditorExtension = null;
         await loadBlobScript(addon.editor.script);
-        loadedEditorId = addon.id;
+        loadedEditorKey = key;
       }
       if (window.TimotheosEditorExtension && typeof window.TimotheosEditorExtension.mount === 'function') {
         return window.TimotheosEditorExtension.mount(hostEl, initialHtml);

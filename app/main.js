@@ -850,7 +850,7 @@ app.whenReady().then(async () => {
       title: 'Install Timotheos Add-on',
       properties: ['openFile', 'multiSelections'],
       filters: [
-        { name: 'Timotheos Add-ons', extensions: ['tmskin', 'tmfont', 'tmx', 'tmpkg'] },
+        { name: 'Timotheos Add-ons & SVG Icon Packs', extensions: ['tmskin', 'tmfont', 'tmx', 'tmpkg', 'zip'] },
         { name: 'Skin & Theme Packs (.tmskin)', extensions: ['tmskin'] },
         { name: 'Font Packs (.tmfont)', extensions: ['tmfont'] },
         { name: 'Extensions (.tmx)', extensions: ['tmx'] },

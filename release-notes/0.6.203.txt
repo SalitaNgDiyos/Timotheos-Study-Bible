@@ -1,0 +1,3 @@
+Timotheos 0.6.203
+
+- Extensions & Library: .tmx rich editors and icon packs now go live immediately with no restart, raw SVG icon .zip archives auto-convert to Timotheos icon packs on install, Options -> Add-ons lists free icon sources, and jumping to any topic in large encyclopedias/dictionaries now syncs and scrolls the left topic list to the active topic.

@@ -91,7 +91,7 @@ const ICONS = {
 };
 /** an inline SVG for an icon name */
 function icon(name, size = 18, cls = '') {
-  return `<svg class="ic${cls ? ' ' + cls : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  return `<svg class="ic${cls ? ' ' + cls : ''}" data-ic="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 }
 /** fill every element that has data-icon="name" with its icon */
 function fillIcons(root = document) {
@@ -100,4 +100,11 @@ function fillIcons(root = document) {
     el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon, +(el.dataset.iconSize || 18)));
   }
 }
-window.TimotheosIcons = { icon, fillIcons, ICONS };
+/** live-refresh every rendered SVG icon in the DOM after an icon pack is installed or toggled */
+function refreshIcons(root = document) {
+  for (const svg of root.querySelectorAll('svg.ic[data-ic]')) {
+    const n = svg.dataset.ic;
+    if (n && ICONS[n] != null) svg.innerHTML = ICONS[n];
+  }
+}
+window.TimotheosIcons = { icon, fillIcons, refreshIcons, ICONS };
