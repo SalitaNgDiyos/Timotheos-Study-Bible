@@ -162,7 +162,7 @@ const TimotheosBookViews = (() => {
     showTopic(i, tid, true);
   }
 
-  function renderTopics(i, items, maxRender = 500) {
+  function renderTopics(i, items, maxRender = 500, startAt = 0) {
     const sec = paneEls[i], rs = runState[i];
     if (!sec || !rs) return;
     const ul = sec.querySelector('.bmtopics');
@@ -175,7 +175,8 @@ const TimotheosBookViews = (() => {
     const kids = new Map();
     for (const t of listArr) if (t.pid && ids.has(t.pid)) (kids.get(t.pid) || kids.set(t.pid, []).get(t.pid)).push(t);
     const roots = listArr.filter(t => !t.pid || !ids.has(t.pid));
-    const slice = roots.length > maxRender ? roots.slice(0, maxRender) : roots;
+    const from = Math.max(0, Math.min(startAt || 0, Math.max(0, roots.length - 1)));
+    const slice = roots.slice(from, from + maxRender);
     const flat = kids.size === 0;
     const found = !!(flt && flt.value || '').trim();
     ul.classList.toggle('outline', !flat);
@@ -208,6 +209,13 @@ const TimotheosBookViews = (() => {
       lines.push(li);
       if (depth < 40) for (const c of k || []) addNode(c, depth + 1);
     };
+    if (from > 0) {
+      const prev = document.createElement('li');
+      prev.className = 'hint';
+      prev.textContent = `Show earlier topics… (${from.toLocaleString()} above)`;
+      prev.onclick = () => renderTopics(i, listArr, maxRender, Math.max(0, from - 500));
+      ul.appendChild(prev);
+    }
     for (const t of slice) addNode(t, 0);
     ul.append(...lines);
     if (!flat) {
@@ -219,11 +227,11 @@ const TimotheosBookViews = (() => {
         if (li.classList.contains('parent') && !li.classList.contains('open')) shut.push(d);
       }
     }
-    if (roots.length > maxRender) {
+    if (from + slice.length < roots.length) {
       const more = document.createElement('li');
       more.className = 'hint';
-      more.textContent = `Show next 500… (${(roots.length - maxRender).toLocaleString()} more)`;
-      more.onclick = () => renderTopics(i, listArr, maxRender + 500);
+      more.textContent = `Show next 500… (${(roots.length - from - slice.length).toLocaleString()} more)`;
+      more.onclick = () => renderTopics(i, listArr, maxRender + 500, from);
       ul.appendChild(more);
     }
     if (cnt) {
@@ -299,8 +307,23 @@ const TimotheosBookViews = (() => {
       }
     }
     sec.querySelectorAll('.bmtopics li.cur').forEach(x => x.classList.remove('cur'));
-    const curLi = sec.querySelector(`.bmtopics li[data-tid="${CSS.escape(String(tid))}"]`) || sec.querySelector(`.bmtopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
-    if (curLi) { revealTopic(i, curLi); curLi.classList.add('cur'); curLi.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    const findLi = () => sec.querySelector(`.bmtopics li[data-tid="${CSS.escape(String(tid))}"]`) || sec.querySelector(`.bmtopics li[data-tid="${CSS.escape(String(effectiveTid))}"]`);
+    let curLi = findLi();
+    if (!curLi && Array.isArray(rs.topics) && rs.topics.length) {
+      const byId = new Map(rs.topics.map(x => [String(x.id), x]));
+      let root = byId.get(String(effectiveTid)) || byId.get(String(tid));
+      let guard = 0;
+      while (root && root.pid && byId.has(String(root.pid)) && guard++ < 40) root = byId.get(String(root.pid));
+      if (root) {
+        const roots = rs.topics.filter(x => !x.pid || !byId.has(String(x.pid)));
+        const rIdx = roots.findIndex(x => String(x.id) === String(root.id));
+        if (rIdx >= 0) {
+          renderTopics(i, rs.topics, 500, Math.max(0, rIdx - 120));
+          curLi = findLi();
+        }
+      }
+    }
+    if (curLi) { revealTopic(i, curLi); curLi.classList.add('cur'); curLi.scrollIntoView({ block: 'center', inline: 'nearest' }); }
     updateButtons(i);
   }
 
