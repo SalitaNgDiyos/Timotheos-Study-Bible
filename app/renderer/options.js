@@ -239,6 +239,7 @@
       if (raw.wm && typeof raw.wm === 'object') entry.wm = Object.assign({}, raw.wm);
       if (typeof raw.winCtrlStyle === 'string' && raw.winCtrlStyle) entry.winCtrlStyle = raw.winCtrlStyle;
       if (typeof raw.winCtrlBlend === 'boolean') entry.winCtrlBlend = raw.winCtrlBlend;
+      if (typeof raw.capPattern === 'string' && raw.capPattern) entry.capPattern = raw.capPattern;
       SKINS[id] = entry;
     }
   }
@@ -286,6 +287,7 @@
     const icSz = Math.max(14, Math.min(26, Number(a.iconSize) || 20));
     root.style.setProperty('--tb-ic-size', icSz + 'px');
     root.style.removeProperty('--icon-color');
+    root.style.removeProperty('--cap-pat-color');
     for (const [k, v] of Object.entries(sk.v)) root.style.setProperty('--' + k, v);
     if (sk.fx) { root.dataset.fx = '1'; for (const [k, v] of Object.entries(sk.fx)) root.style.setProperty('--fx-' + k, v); }
     else delete root.dataset.fx;
@@ -395,6 +397,7 @@
     if (SKINS[id] && SKINS[id].uiStyle) A().uiStyle = SKINS[id].uiStyle;
     if (SKINS[id] && SKINS[id].winCtrlStyle) A().winCtrlStyle = SKINS[id].winCtrlStyle;
     if (SKINS[id] && typeof SKINS[id].winCtrlBlend === 'boolean') A().winCtrlBlend = SKINS[id].winCtrlBlend;
+    if (SKINS[id] && typeof SKINS[id].capPattern === 'string') A().capPattern = SKINS[id].capPattern;
     save({ theme: SKINS[id].dark ? 'dark' : 'light' }); store(); apply(); syncForm();
   }
 
@@ -1404,7 +1407,7 @@
     ['Window & Surfaces', [['bg', 'Window BG'], ['panel', 'Panel BG'], ['card', 'Card / Buttons'], ['line', 'Borders'], ['tool', 'Toolbar BG'], ['tooltext', 'Toolbar Text'], ['icon-color', 'Toolbar Icons'], ['textbg', 'Reading BG']]],
     ['Text & Accents', [['text', 'Main Text'], ['muted', 'Muted Text'], ['heading', 'Headings'], ['accent', 'Accent'], ['accent-soft', 'Soft Accent'], ['sel', 'Selection']]],
     ['Bible & Study Marks', [['woj', 'Words of Jesus'], ['added', 'Added / Italics'], ['strong', "Strong's"], ['morph', 'Morphology'], ['fn', 'Footnotes']]],
-    ['Panel Captions', [['cap-bible', 'Bible'], ['cap-lib', 'Library'], ['cap-cmt', 'Commentary'], ['cap-dict', 'Dictionary'], ['cap-search', 'Search'], ['cap-study', 'My Study'], ['captext', 'Caption Text']]],
+    ['Panel Captions', [['cap-bible', 'Bible'], ['cap-lib', 'Library'], ['cap-cmt', 'Commentary'], ['cap-dict', 'Dictionary'], ['cap-search', 'Search'], ['cap-study', 'My Study'], ['captext', 'Caption Text'], ['cap-pat-color', 'Title-Bar Pattern']]],
     ['Scrollbars', [['sb-track', 'Track'], ['sb-thumb', 'Thumb'], ['sb-thumb-hover', 'Thumb Hover'], ['sb-thumb-active', 'Thumb Active']]]
   ];
   let seWired = false;
@@ -1474,6 +1477,10 @@
     if (seDraft.winCtrlStyle) root.dataset.winctrl = seDraft.winCtrlStyle;
     if (seDraft.winCtrlBlend) root.dataset.winctrlBlend = '1';
     else delete root.dataset.winctrlBlend;
+    if (seDraft.capPattern && seDraft.capPattern !== 'none') root.dataset.capPat = seDraft.capPattern;
+    else delete root.dataset.capPat;
+    root.style.removeProperty('--icon-color');
+    root.style.removeProperty('--cap-pat-color');
     for (const [k, v] of Object.entries(seDraft.v)) root.style.setProperty('--' + k, v);
     if (root.classList.contains('sk') && window.TimotheosSkins && TimotheosSkins.previewCustom) {
       TimotheosSkins.previewCustom(seDraft);
@@ -1487,8 +1494,16 @@
     host.innerHTML = groups.map(([title, items]) =>
       `<div class="se-group"><div class="se-gtitle">${esc(title)}</div><div class="se-grid">` +
       items.map(([k, lbl]) => {
-        const rawVal = k === 'icon-color' ? (seDraft.v[k] || seDraft.v.tooltext || seDraft.v.text) : seDraft.v[k];
-        const tip = k === 'icon-color' ? ' title="Applies to tintable / monochrome icon sets (Default, Phosphor Duotone, Copperplate, Bold Solid Ink, Quill & Scroll, Blueprint)"' : '';
+        const rawVal = k === 'icon-color'
+          ? (seDraft.v[k] || seDraft.v.tooltext || seDraft.v.text)
+          : k === 'cap-pat-color'
+            ? (seDraft.v[k] || seDraft.v.captext || seDraft.v.text)
+            : seDraft.v[k];
+        const tip = k === 'icon-color'
+          ? ' title="Applies to tintable / monochrome icon sets (Default, Phosphor Duotone, Copperplate, Bold Solid Ink, Quill & Scroll, Blueprint)"'
+          : k === 'cap-pat-color'
+            ? ' title="Custom tint for the monochrome Panel Title-Bar Pattern (defaults to Caption Text when unchanged)"'
+            : '';
         return `<label class="se-item"${tip}><span>${esc(lbl)}</span><input type="color" data-sek="${k}" value="${toHex6(rawVal, '#808080')}"></label>`;
       }).join('') +
       '</div></div>'
@@ -1520,6 +1535,7 @@
         v: Object.assign({}, src.v),
         winCtrlStyle: (seEditId && src.winCtrlStyle) || a.winCtrlStyle || 'classic',
         winCtrlBlend: (seEditId && typeof src.winCtrlBlend === 'boolean') ? src.winCtrlBlend : !!a.winCtrlBlend,
+        capPattern: (seEditId && src.capPattern) || a.capPattern || 'none',
         wm: isPhone ? captureWmSnapshot(a) : (src.wm ? Object.assign({}, src.wm) : null)
       };
     }
@@ -1528,6 +1544,11 @@
       sel.innerHTML = '<option value="">Copy colours from…</option>' +
         Object.entries(SKINS).filter(([, s]) => !s.fx).map(([id, s]) => `<option value="${esc(id)}">${esc(s.name)}</option>`).join('');
       sel.value = '';
+    }
+    const cpSel = $('#seCapPattern');
+    if (cpSel) {
+      cpSel.innerHTML = CAP_PATTERNS.map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('');
+      cpSel.value = seDraft.capPattern || 'none';
     }
     if ($('#seName')) $('#seName').value = seDraft.name;
     if ($('#seDark')) $('#seDark').checked = seDraft.dark;
@@ -1567,6 +1588,10 @@
         seDraft.winCtrlBlend = SKINS[id].winCtrlBlend;
         if ($('#seWinCtrlBlend')) $('#seWinCtrlBlend').checked = seDraft.winCtrlBlend;
       }
+      if (typeof SKINS[id].capPattern === 'string') {
+        seDraft.capPattern = SKINS[id].capPattern;
+        if ($('#seCapPattern')) $('#seCapPattern').value = seDraft.capPattern;
+      }
       if ($('#seDark')) $('#seDark').checked = seDraft.dark;
       renderSeFields();
       previewDraft();
@@ -1587,6 +1612,11 @@
       seDraft.winCtrlBlend = $('#seWinCtrlBlend').checked;
       previewDraft();
     };
+    if ($('#seCapPattern')) $('#seCapPattern').onchange = () => {
+      if (!seDraft) return;
+      seDraft.capPattern = $('#seCapPattern').value || 'none';
+      previewDraft();
+    };
     if ($('#seCancel')) $('#seCancel').onclick = () => closeSkinEditor(true);
     if ($('#seSave')) $('#seSave').onclick = () => {
       if (!seDraft) return;
@@ -1599,6 +1629,7 @@
       if (!isPhone) {
         saved.winCtrlStyle = ($('#seWinCtrl') && $('#seWinCtrl').value) || seDraft.winCtrlStyle || 'classic';
         saved.winCtrlBlend = !!($('#seWinCtrlBlend') ? $('#seWinCtrlBlend').checked : seDraft.winCtrlBlend);
+        saved.capPattern = ($('#seCapPattern') && $('#seCapPattern').value) || seDraft.capPattern || 'none';
       }
       if (isPhone) saved.wm = captureWmSnapshot(a);
       else if (seDraft.wm) saved.wm = Object.assign({}, seDraft.wm);
@@ -1645,6 +1676,7 @@
       if (!document.documentElement.classList.contains('sk')) {
         obj.winCtrlStyle = ($('#seWinCtrl') && $('#seWinCtrl').value) || seDraft.winCtrlStyle || 'classic';
         obj.winCtrlBlend = !!($('#seWinCtrlBlend') ? $('#seWinCtrlBlend').checked : seDraft.winCtrlBlend);
+        obj.capPattern = ($('#seCapPattern') && $('#seCapPattern').value) || seDraft.capPattern || 'none';
       }
       if (document.documentElement.classList.contains('sk')) obj.wm = captureWmSnapshot(a);
       else if (seDraft.wm) obj.wm = seDraft.wm;
@@ -1675,10 +1707,13 @@
           const id = 'usr-' + slug + (a.customSkins['usr-' + slug] ? '-' + Date.now().toString(36).slice(-4) : '');
           const base = obj.dark ? SKINS.slate.v : SKINS.parchment.v;
           const cleanV = Object.assign({}, base);
-          for (const k of Object.keys(base)) if (typeof obj.v[k] === 'string' && obj.v[k].trim()) cleanV[k] = obj.v[k].trim();
+          for (const k of [...Object.keys(base), 'icon-color', 'cap-pat-color']) {
+            if (typeof obj.v[k] === 'string' && obj.v[k].trim()) cleanV[k] = obj.v[k].trim();
+          }
           const saved = { name, dark: !!obj.dark, v: cleanV };
           if (typeof obj.winCtrlStyle === 'string' && obj.winCtrlStyle) saved.winCtrlStyle = obj.winCtrlStyle;
           if (typeof obj.winCtrlBlend === 'boolean') saved.winCtrlBlend = obj.winCtrlBlend;
+          if (typeof obj.capPattern === 'string' && obj.capPattern) saved.capPattern = obj.capPattern;
           if (obj.wm && typeof obj.wm === 'object') saved.wm = Object.assign({}, obj.wm);
           a.customSkins[id] = saved;
           syncCustomSkins(a);
