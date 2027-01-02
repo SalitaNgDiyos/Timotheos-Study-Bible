@@ -63,6 +63,22 @@ const TimotheosPop = (() => {
     if (msg.t === 'closed') { l.splice(k, 1); store(l); return; }
     if (msg.t === 'bounds') { l[k] = { ...l[k], x: msg.x, y: msg.y, w: msg.w, h: msg.h }; store(l); }
   }
+  /** snapshot current popped-out windows so a saved layout can restore them */
+  function snapshot() {
+    return list().map(e => Object.assign({}, e, e.ref ? { ref: Object.assign({}, e.ref) } : {}, e.origRect ? { origRect: Object.assign({}, e.origRect) } : {}));
+  }
+  /** switch popped-out windows when switching layouts: close previous layout's pop-outs and open the new layout's pop-outs */
+  async function syncForLayout(nextPops) {
+    if (!can()) return;
+    const next = (Array.isArray(nextPops) ? nextPops : []).filter(x => x && x.label && x.panel);
+    if (H().closeAllPopWindows) {
+      try { await H().closeAllPopWindows(); } catch (_) {}
+    }
+    store(next);
+    for (const e of next) {
+      try { await H().openPopWindow(e.label, urlOf(e), e); } catch (_) {}
+    }
+  }
   /** at the start of the main window: the windows that were open last time come back where they were */
   function restore() {
     if (!can()) return;
@@ -95,6 +111,6 @@ const TimotheosPop = (() => {
     setT(); setTimeout(setT, 1500);
   }
   window.addEventListener('timotheos:popmsg', e => { if (e && e.detail) onMessage(e.detail); });
-  return { popOut, onMessage, restore, adjustSettings, afterInit, stripLocalPatch, mergeRemoteSettings, isPop, can };
+  return { popOut, onMessage, restore, snapshot, syncForLayout, adjustSettings, afterInit, stripLocalPatch, mergeRemoteSettings, isPop, can };
 })();
 window.TimotheosPop = TimotheosPop;

@@ -334,15 +334,20 @@
         emit(`<sup class="morph${show.morph ? '' : ' hide'}" data-morph="${esc(code)}"${lemma ? ` data-lemma="${esc(lemma)}"` : ''}>${esc(code)}</sup>`);
         continue;
       }
+      const paraOff = !!(show && show.paragraph === false);
+      const emitSpace = () => {
+        const plain = cur.html.replace(/<[^>]*>/g, '');
+        if (plain && !/\s$/.test(plain)) emit(' ');
+      };
       switch (t) {
         case '<FI>': pushInline(`<span class="added${show.added ? '' : ' plain'}">`, '</span>'); continue;
         case '<FR>': pushInline(`<span class="woj${show.woj ? '' : ' plain'}">`, '</span>'); continue;
         case '<FO>': pushInline('<span class="otq">', '</span>'); continue;
         case '<FU>': pushInline('<span class="u">', '</span>'); continue;
         case '<Fi>': case '<Fr>': case '<Fo>': case '<Fu>': popInline(); continue;
-        case '<CL>': if (clStartsSegment(toks, k + 1)) newSeg('cl'); else emit('<br>'); continue;
-        case '<CM>': newSeg('cm'); continue;
-        case '<CI>': newSeg('ci'); continue;
+        case '<CL>': if (paraOff) emitSpace(); else if (clStartsSegment(toks, k + 1)) newSeg('cl'); else emit('<br>'); continue;
+        case '<CM>': if (paraOff) emitSpace(); else newSeg('cm'); continue;
+        case '<CI>': if (paraOff) emitSpace(); else newSeg('ci'); continue;
         case '<v>': pushInline('<span class="variant">', '</span>'); continue;
         case '</v>': popInline(); continue;
         case '<wt>': case '<Q>': case '<q>': case '<E>': case '<e>': case '<T>': case '<t>': case '<_MORPH_>':
@@ -354,9 +359,9 @@
         continue;
       }
       const piLvl = parsePiTag(t);
-      if (piLvl !== null) { if (isSegStart()) cur.pi = piLvl; continue; }
+      if (piLvl !== null) { if (!paraOff && isSegStart()) cur.pi = piLvl; continue; }
       const pfLvl = parsePfTag(t);
-      if (pfLvl !== null) { if (isSegStart()) cur.pf = pfLvl; continue; }
+      if (pfLvl !== null) { if (!paraOff && isSegStart()) cur.pf = pfLvl; continue; }
       if (/^<a\s/i.test(t)) {
         const href = attr(t, 'href') || '';
         const { meta, nolink, target } = hrefMeta(href);
@@ -373,8 +378,8 @@
       if (/^<\/a>$/i.test(t)) { popInline(); continue; }
       if (/^<(b|i|u|s|sup|sub|em|strong|small|big)\b[^>]*>$/i.test(t)) { const n = /^<(\w+)/.exec(t)[1].toLowerCase(); pushInline(`<${n}>`, `</${n}>`); continue; }
       if (/^<\/(b|i|u|s|sup|sub|em|strong|small|big)>$/i.test(t)) { popInline(); continue; }
-      if (/^<br\s*\/?>$/i.test(t)) { emit('<br>'); continue; }
-      if (/^<p\b[^>]*>$/i.test(t)) { newSeg('cm'); continue; }
+      if (/^<br\s*\/?>$/i.test(t)) { emit(paraOff ? ' ' : '<br>'); continue; }
+      if (/^<p\b[^>]*>$/i.test(t)) { if (paraOff) emitSpace(); else newSeg('cm'); continue; }
       if (/^<\/p>$/i.test(t)) continue;
       if (/^<font\b/i.test(t)) {
         const color = attr(t, 'color'); const size = attr(t, 'size'); const face = attr(t, 'face');
@@ -606,6 +611,11 @@
         emit(`<sup class="morph${show.morph ? '' : ' hide'}" data-morph="${esc(code)}"${lemma ? ` data-lemma="${esc(lemma)}"` : ''}>${esc(code)}</sup>`);
         continue;
       }
+      const paraOff = !!(show && show.paragraph === false);
+      const emitSpace = () => {
+        const plain = cur.html.replace(/<[^>]*>/g, '');
+        if (plain && !/\s$/.test(plain)) emit(' ');
+      };
       switch (t) {
         case '<FI>': pushInline(`<span class="added${show.added ? '' : ' plain'}">`, '</span>'); continue;
         case '<FR>': pushInline(`<span class="woj${show.woj ? '' : ' plain'}">`, '</span>'); continue;
@@ -613,14 +623,15 @@
         case '<FU>': pushInline('<span class="u">', '</span>'); continue;
         case '<Fi>': case '<Fr>': case '<Fo>': case '<Fu>': popInline(); continue;
         case '<CL>': {
+          if (paraOff) { emitSpace(); continue; }
           cur.lpf = 0;
           // Inside .piblk the block margin already supplies cur.pi, so a plain <br> avoids double-indenting <CL> lines.
           const clInd = cur.piLvl > 0 ? 0 : (cur.pi || 0);
           emit('<br>' + (clInd ? `<span class="pind" style="width:${clInd}px"></span>` : ''));
           continue;
         }
-        case '<CM>': newPara('cm'); continue;
-        case '<CI>': newPara('ci'); continue;
+        case '<CM>': if (paraOff) emitSpace(); else newPara('cm'); continue;
+        case '<CI>': if (paraOff) emitSpace(); else newPara('ci'); continue;
         case '<v>': pushInline('<span class="variant">', '</span>'); continue;
         case '</v>': popInline(); continue;
         case '<wt>': case '<Q>': case '<q>': case '<E>': case '<e>': case '<T>': case '<t>': case '<_MORPH_>':

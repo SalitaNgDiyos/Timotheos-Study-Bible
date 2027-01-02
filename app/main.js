@@ -732,6 +732,16 @@ app.whenReady().then(async () => {
     return { ok: true, maximized: !w.isDestroyed() && w.isMaximized() };
   });
   handle('win:openPop', (label, relUrl, opts) => openPopWin(label, relUrl, opts || {}));
+  handle('win:closeAllPops', () => {
+    for (const pw of [...popWins.values()]) {
+      if (pw && !pw.isDestroyed()) {
+        pw.__redocking = true;
+        try { pw.close(); } catch (_) {}
+      }
+    }
+    popWins.clear();
+    return true;
+  });
   handle('tv:start', async opts => {
     if (!tvServer) tvServer = require('./lib/tv-server').createTvServer(path.join(__dirname, 'renderer', 'tv-slide.html'));
     return await tvServer.start(opts || {});

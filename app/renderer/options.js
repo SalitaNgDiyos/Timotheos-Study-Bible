@@ -90,6 +90,7 @@
     toggleWoj: 'J',
     toggleAdded: 'Shift+I',
     toggleXrefs: 'X',
+    toggleParagraph: 'P',
     toggleHighlights: 'U',
     toggleNotes: 'N',
   };
@@ -120,6 +121,7 @@
     ['toggleWoj', 'Toggle words of Jesus in red'],
     ['toggleAdded', 'Toggle added words in italics'],
     ['toggleXrefs', 'Toggle cross-references'],
+    ['toggleParagraph', 'Toggle paragraph mode'],
     ['toggleHighlights', 'Toggle my highlighting'],
     ['toggleNotes', 'Toggle my notes under verses'],
   ];
@@ -540,22 +542,27 @@
     body.querySelector('[data-act="detach"]').onclick = () => { TimotheosDock.toggleDetachMode(); syncDockToggles(); fillPanelsMenu(); };
     body.querySelector('[data-act="reset"]').onclick = () => { window.runCommand('resetLayout'); fillPanelsMenu(); };
     body.querySelector('[data-act="clearall"]').onclick = () => { TimotheosDock.clearAll(); fillPanelsMenu(); };
-    body.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { TimotheosDock.applyPreset(b.dataset.preset); fillPanelsMenu(); });
-    body.querySelectorAll('[data-saved]').forEach(b => b.onclick = () => { TimotheosDock.setLayout(state.settings.savedLayouts[b.dataset.saved]); fillPanelsMenu(); });
+    body.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { TimotheosDock.applyPreset(b.dataset.preset); if (window.TimotheosPop && TimotheosPop.syncForLayout) TimotheosPop.syncForLayout([]); fillPanelsMenu(); });
+    body.querySelectorAll('[data-saved]').forEach(b => b.onclick = () => { const t = state.settings.savedLayouts[b.dataset.saved]; TimotheosDock.setLayout(t); if (window.TimotheosPop && TimotheosPop.syncForLayout) TimotheosPop.syncForLayout(Array.isArray(t && t.popWindows) ? t.popWindows : []); fillPanelsMenu(); });
     body.querySelector('[data-act="save"]').onclick = () => { saveLayoutAs(); };
+  }
+  function layoutSnapshot() {
+    const st = TimotheosDock.state();
+    if (window.TimotheosPop && typeof TimotheosPop.snapshot === 'function') st.popWindows = TimotheosPop.snapshot();
+    return st;
   }
   async function saveLayoutAs() {
     const name = await TimotheosModules.modal('Save layout', '<label class="field">Name of this layout <input id="layName" type="text" placeholder="e.g. Sermon preparation"></label>',
       [{ label: 'Cancel', value: null }, { label: 'Save', value: 'ok', primary: true }]).then(v => v && document.getElementById('layName').value.trim());
     if (!name) return;
-    const all = Object.assign({}, state.settings.savedLayouts || {}); all[name] = TimotheosDock.state();
+    const all = Object.assign({}, state.settings.savedLayouts || {}); all[name] = layoutSnapshot();
     save({ savedLayouts: all }); renderSavedLayouts();
   }
   function renderSavedLayouts() {
     const ul = $('#savedLayouts'); const all = state.settings.savedLayouts || {};
     const thumb = lay => TimotheosDock.thumbnailSvg ? TimotheosDock.thumbnailSvg(lay, { width: 56, height: 42 }) : '';
     ul.innerHTML = Object.keys(all).map(n => `<li>${thumb(all[n])}<span class="saved-name">${esc(n)}</span><button data-use="${esc(n)}">Use</button><button data-del="${esc(n)}" title="Delete this layout">×</button></li>`).join('');
-    ul.querySelectorAll('[data-use]').forEach(b => b.onclick = () => TimotheosDock.setLayout(all[b.dataset.use]));
+    ul.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { const t = all[b.dataset.use]; TimotheosDock.setLayout(t); if (window.TimotheosPop && TimotheosPop.syncForLayout) TimotheosPop.syncForLayout(Array.isArray(t && t.popWindows) ? t.popWindows : []); });
     ul.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const c = Object.assign({}, all); delete c[b.dataset.del]; save({ savedLayouts: c }); renderSavedLayouts(); });
   }
 
